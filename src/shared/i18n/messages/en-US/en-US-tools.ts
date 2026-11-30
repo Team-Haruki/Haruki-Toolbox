@@ -539,6 +539,7 @@ export default {
         "submitting": "Submitting..."
       },
       "inheritTab": {
+        "jpPausedTitle": "JP transfers temporarily unavailable",
         "title": "Transfer-code data upload",
         "steps": {
           "prep": {
@@ -900,6 +901,7 @@ export default {
         "rate_limited": "Too many submissions (at most 10 per hour); please try again later",
         "server_busy": "Too many people are using this right now; please try again later",
         "game_degraded": "The game server is unstable at the moment; please try again later",
+        "jp_inherit_paused": "The JP server has introduced an image CAPTCHA, so transfer-code uploads are temporarily unavailable",
         "vault_unavailable": "Transfer-code uploads are unavailable right now; please try again later",
         "identity_unavailable": "Your account details cannot be checked right now; please try again later",
         "store_unavailable": "The service is unavailable right now; please try again later",

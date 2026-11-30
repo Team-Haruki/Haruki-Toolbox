@@ -539,6 +539,7 @@ export default {
         "submitting": "提交中..."
       },
       "inheritTab": {
+        "jpPausedTitle": "日服引继暂时关闭",
         "title": "引继码上传数据",
         "steps": {
           "prep": {
@@ -900,6 +901,7 @@ export default {
         "rate_limited": "提交太频繁了（每小时最多 10 次），请稍后再试",
         "server_busy": "现在使用的人太多，请稍后再试",
         "game_degraded": "游戏服务器暂时不稳定，请稍后再试",
+        "jp_inherit_paused": "由于日服引入图形验证码，引继功能暂时无法使用",
         "vault_unavailable": "引继码上传暂时不可用，请稍后再试",
         "identity_unavailable": "暂时无法核对你的账号信息，请稍后再试",
         "store_unavailable": "服务暂时不可用，请稍后再试",
