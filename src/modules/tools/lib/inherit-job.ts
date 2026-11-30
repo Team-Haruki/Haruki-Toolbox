@@ -477,6 +477,7 @@ export const KNOWN_API_ERROR_CODES = [
   "rate_limited",
   "server_busy",
   "game_degraded",
+  "jp_inherit_paused",
   "vault_unavailable",
   "identity_unavailable",
   "store_unavailable",

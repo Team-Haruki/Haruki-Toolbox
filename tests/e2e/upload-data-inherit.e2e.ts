@@ -19,7 +19,7 @@ function job(status: string, stepStatus: Partial<Record<Step, string>>, extra: R
   const now = new Date().toISOString()
   return {
     id: JOB_ID,
-    server: "jp",
+    server: "en",
     upload_type: "suite",
     new_password_mode: "random",
     status,
@@ -163,7 +163,32 @@ async function fillForm(page: Page, password: string) {
   await page.locator("#inherit-password").fill(password)
 }
 
+async function selectGlobalServer(page: Page) {
+  await page.locator("#upload-data-inherit-form").getByRole("combobox").first().click()
+  await page.getByRole("option", { name: /国际服|Global|EN/ }).click()
+}
+
 test.describe("transfer-code upload", () => {
+  test("pauses JP transfer uploads while keeping the Global form available", async ({ page }) => {
+    await signIn(page)
+    const calls = await mockApi(page)
+    await page.goto("/upload-data?tab=inherit")
+    const warning = page.getByTestId("inherit-jp-paused")
+    const submit = page.locator('button[form="upload-data-inherit-form"]')
+    await expect(warning).toContainText(/图形验证码|image CAPTCHA/)
+    await expect(page.locator("#inherit-id")).toBeDisabled()
+    await expect(page.locator("#inherit-password")).toBeDisabled()
+    await expect(page.locator("#inherit-text")).toBeDisabled()
+    await expect(submit).toBeDisabled()
+    await page.locator("#upload-data-inherit-form").dispatchEvent("submit")
+
+    await selectGlobalServer(page)
+    await expect(warning).toHaveCount(0)
+    await expect(page.locator("#inherit-id")).toBeEnabled()
+    await expect(submit).toBeEnabled()
+    expect(calls.some((call) => call.path === "/api/inherit/jobs")).toBe(false)
+  })
+
   for (const { name, text } of [
     { name: "JP", text: "引き継ぎID：AbCdEFGH12345678\nパスワード：aBcD1234" },
     { name: "EN", text: "Transfer ID: AbCdEFGH12345678\nPassword: aBcD1234" },
@@ -181,20 +206,19 @@ test.describe("transfer-code upload", () => {
         ws.send(JSON.stringify({ type: "snapshot", job: AWAITING() }))
       })
       await page.goto("/upload-data?tab=inherit")
+      await selectGlobalServer(page)
       const information = page.locator("#inherit-text")
       await expect(information).toHaveAttribute("placeholder", /粘贴|Paste/)
       await expect(information).toHaveAttribute("rows", "4")
       await information.fill(text)
       await expect(page.locator("#inherit-id")).toHaveValue("")
       await expect(page.locator("#inherit-password")).toHaveValue("")
-      await page.locator("#upload-data-inherit-form").getByRole("combobox").first().click()
-      await page.getByRole("option", { name: name === "JP" ? /日服|JP/ : /国际服|EN/ }).click()
       // Editing the text alone must not create a job.
       expect(calls.some((call) => call.path === "/api/inherit/jobs")).toBe(false)
       await page.locator('button[form="upload-data-inherit-form"]').click()
       await expect(page.getByTestId("inherit-confirm")).toBeVisible()
       expect(calls.find((call) => call.path === "/api/inherit/jobs")?.body).toEqual({
-        server: name === "JP" ? "jp" : "en",
+        server: "en",
         upload_type: "suite",
         inherit_id: "AbCdEFGH12345678",
         inherit_password: "aBcD1234",
@@ -219,6 +243,7 @@ test.describe("transfer-code upload", () => {
       ws.send(JSON.stringify({ type: "snapshot", job: AWAITING() }))
     })
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await fillForm(page, "manualPass123")
     await page.locator("#inherit-text").fill("Transfer ID: AbCdEFGH12345678")
     await page.locator('button[form="upload-data-inherit-form"]').click()
@@ -252,6 +277,7 @@ test.describe("transfer-code upload", () => {
         ws.send(JSON.stringify({ type: "snapshot", job: AWAITING() }))
       })
       await page.goto("/upload-data?tab=inherit")
+      await selectGlobalServer(page)
       // The paste must take priority over these valid but different credentials.
       await fillForm(page, "manualPass123")
       await page.locator(`input[name="inherit-new-password-mode"][value="${mode}"]`).check()
@@ -288,6 +314,7 @@ test.describe("transfer-code upload", () => {
       },
     })
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await page.locator("#inherit-text").fill("Transfer ID: AbCdEFGH12345678\nPassword: testPass123")
     await page.locator('button[form="upload-data-inherit-form"]').click()
     await expect(page.locator("#inherit-text-error")).toBeVisible()
@@ -299,6 +326,7 @@ test.describe("transfer-code upload", () => {
   test("asks to sign in first", async ({ page }) => {
     await page.route("**/*", (route) => new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort())
     await page.goto("/upload-data?tab=inherit")
+    await expect(page.getByTestId("inherit-jp-paused")).toBeVisible()
     await expect(page.getByTestId("inherit-login-required")).toBeVisible()
     await expect(page.locator("#inherit-id")).toHaveCount(0)
   })
@@ -316,6 +344,7 @@ test.describe("transfer-code upload", () => {
       ws.send(JSON.stringify({ type: "snapshot", job: job("running", { bootstrap: "running" }) }))
     })
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await expect(page.locator("#inherit-id")).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem("haruki_inherit"))).toBeNull()
 
@@ -329,7 +358,7 @@ test.describe("transfer-code upload", () => {
     await learnMore.getByRole("button").click()
     await expect(learnMore.getByText(/风险说明|^Risk$/)).toBeVisible()
 
-    // No "remember" option and no JP-disabled notice any more.
+    // The old credential storage option is gone.
     await expect(page.getByText(/记住引继信息|remember transfer info/i)).toHaveCount(0)
     await expect(page.locator("#inherit-id")).toBeEnabled()
 
@@ -361,7 +390,7 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-job")).toBeVisible()
     const create = calls.find((call) => call.path === "/api/inherit/jobs")
     expect(create?.body).toEqual({
-      server: "jp",
+      server: "en",
       upload_type: "suite",
       inherit_id: "ABCDEFGH12345678",
       inherit_password: "abcd1234",
@@ -480,6 +509,7 @@ test.describe("transfer-code upload", () => {
       })
 
       await page.goto("/upload-data?tab=inherit")
+      await selectGlobalServer(page)
       await fillForm(page, "Passw0rd12")
       await page.locator('button[form="upload-data-inherit-form"]').click()
 
@@ -507,6 +537,7 @@ test.describe("transfer-code upload", () => {
     })
 
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await fillForm(page, "Passw0rd12")
     await page.locator('button[form="upload-data-inherit-form"]').click()
 
