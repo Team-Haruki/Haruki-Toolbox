@@ -44,7 +44,9 @@ import { revealElement } from "@/modules/tools/lib/reveal-element"
 import { INHERIT_FIELD_IDS, useInheritUploadForm } from "@/modules/tools/composables/useInheritUploadForm"
 import { useInheritJob } from "@/modules/tools/composables/useInheritJob"
 import { useInheritVault } from "@/modules/tools/composables/useInheritVault"
+import { useInheritCaptcha } from "@/modules/tools/composables/useInheritCaptcha"
 import InheritJobPanel from "@/modules/tools/components/inherit/InheritJobPanel.vue"
+import InheritCaptchaDialog from "@/modules/tools/components/inherit/InheritCaptchaDialog.vue"
 import InheritVaultPanel from "@/modules/tools/components/inherit/InheritVaultPanel.vue"
 
 const props = defineProps<{
@@ -62,6 +64,8 @@ const form = useInheritUploadForm(toRef(props, "canShowMySekaiDataType"))
 const jpInheritPaused = computed(() => form.server.value === "jp")
 const inheritJob = useInheritJob(currentUserId)
 const vault = useInheritVault(currentUserId)
+const { visible: captchaVisible, url: captchaUrl, status: captchaStatus, open: openCaptcha, close: closeCaptcha } = useInheritCaptcha()
+let captchaRetrying = false
 const vaultPanel = useTemplateRef<InstanceType<typeof InheritVaultPanel>>("vaultPanel")
 
 const notesOpen = ref(false)
@@ -104,6 +108,13 @@ async function submit() {
     if (started.resumed) toast.info(t("tools.uploadData.inheritJob.toast.resumedRunning"))
   } catch (error) {
     const problem = toInheritApiError(error)
+    if (problem.code === "captcha_required" && !captchaRetrying) {
+      captchaRetrying = true
+      const outcome = await openCaptcha(form.server.value)
+      if (outcome === "success") await submit()
+      captchaRetrying = false
+      return
+    }
     const message = describeInheritApiError(t, problem)
     const field = FIELD_ERROR_CODES[problem.code]
     if (field) {
@@ -491,4 +502,5 @@ watch(
       <InheritVaultPanel ref="vaultPanel" :vault="vault" />
     </div>
   </template>
+  <InheritCaptchaDialog :open="captchaVisible" :url="captchaUrl" :status="captchaStatus" @update:open="(value) => { if (!value) closeCaptcha() }" />
 </template>

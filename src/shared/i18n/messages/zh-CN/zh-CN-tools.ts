@@ -540,6 +540,12 @@ export default {
       },
       "inheritTab": {
         "jpPausedTitle": "日服引继暂时关闭",
+        "captcha": {
+          "title": "人机验证",
+          "description": "游戏需要完成人机验证。请在下方完成，随后引继会继续。",
+          "storeFailed": "验证通过，但未能保存，请重新完成验证。",
+          "close": "关闭"
+        },
         "title": "引继码上传数据",
         "steps": {
           "prep": {
@@ -902,6 +908,7 @@ export default {
         "server_busy": "现在使用的人太多，请稍后再试",
         "game_degraded": "游戏服务器暂时不稳定，请稍后再试",
         "jp_inherit_paused": "由于日服引入图形验证码，引继功能暂时无法使用",
+        "captcha_required": "游戏要求完成人机验证，请完成后重试",
         "vault_unavailable": "引继码上传暂时不可用，请稍后再试",
         "identity_unavailable": "暂时无法核对你的账号信息，请稍后再试",
         "store_unavailable": "服务暂时不可用，请稍后再试",

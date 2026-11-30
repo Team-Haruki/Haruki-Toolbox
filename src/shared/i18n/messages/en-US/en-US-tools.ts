@@ -540,6 +540,12 @@ export default {
       },
       "inheritTab": {
         "jpPausedTitle": "JP transfers temporarily unavailable",
+        "captcha": {
+          "title": "Human verification",
+          "description": "The game requires a CAPTCHA. Complete it below and your transfer will continue.",
+          "storeFailed": "Verified, but it could not be saved; please complete the verification again.",
+          "close": "Close"
+        },
         "title": "Transfer-code data upload",
         "steps": {
           "prep": {
@@ -902,6 +908,7 @@ export default {
         "server_busy": "Too many people are using this right now; please try again later",
         "game_degraded": "The game server is unstable at the moment; please try again later",
         "jp_inherit_paused": "The JP server has introduced an image CAPTCHA, so transfer-code uploads are temporarily unavailable",
+        "captcha_required": "The game is asking for a CAPTCHA; please complete it and try again",
         "vault_unavailable": "Transfer-code uploads are unavailable right now; please try again later",
         "identity_unavailable": "Your account details cannot be checked right now; please try again later",
         "store_unavailable": "The service is unavailable right now; please try again later",
