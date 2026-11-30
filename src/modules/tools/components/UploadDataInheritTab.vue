@@ -61,10 +61,10 @@ const userStore = useUserStore()
 const currentUserId = () => (userStore.isLoggedIn ? userStore.userId : null)
 
 const form = useInheritUploadForm(toRef(props, "canShowMySekaiDataType"))
-const jpInheritPaused = computed(() => form.server.value === "jp")
+const jpCaptchaNotice = computed(() => form.server.value === "jp")
 const inheritJob = useInheritJob(currentUserId)
 const vault = useInheritVault(currentUserId)
-const { visible: captchaVisible, url: captchaUrl, status: captchaStatus, open: openCaptcha, close: closeCaptcha } = useInheritCaptcha()
+const { visible: captchaVisible, status: captchaStatus, frame: captchaFrame, open: openCaptcha, sendClick: sendCaptchaClick, close: closeCaptcha } = useInheritCaptcha()
 let captchaRetrying = false
 const vaultPanel = useTemplateRef<InstanceType<typeof InheritVaultPanel>>("vaultPanel")
 
@@ -101,7 +101,7 @@ const FIELD_ERROR_CODES: Record<string, "inheritId" | "inheritPassword"> = {
 }
 
 async function submit() {
-  if (jpInheritPaused.value || inheritJob.creating.value || !form.validate()) return
+  if (inheritJob.creating.value || !form.validate()) return
   try {
     const started = await inheritJob.create(form.toCreateInput())
     form.clearSecrets()
@@ -110,8 +110,8 @@ async function submit() {
     const problem = toInheritApiError(error)
     if (problem.code === "captcha_required" && !captchaRetrying) {
       captchaRetrying = true
-      const outcome = await openCaptcha(form.server.value)
-      if (outcome === "success") await submit()
+      const outcome = await openCaptcha()
+      if (outcome === "solved" || outcome === "already_valid") await submit()
       captchaRetrying = false
       return
     }
@@ -171,6 +171,13 @@ function openVaultReset() {
 // The vault gains an entry once the credential is stored, and its code
 // changes when the new one is: keep its list in step with the job.
 watch(
+  () => inheritJob.job.value?.status,
+  async (status) => {
+    if (status === "awaiting_captcha" && !captchaVisible.value) await openCaptcha()
+  },
+)
+
+watch(
   () => [inheritJob.job.value?.vaultEntryId ?? "", inheritJob.job.value?.status ?? "", inheritJob.newCode.value?.inheritId ?? ""] as const,
   ([entryId, status, codeId], previous) => {
     if (!previous) return
@@ -181,13 +188,13 @@ watch(
 
 <template>
   <Alert
-    v-if="jpInheritPaused"
+    v-if="jpCaptchaNotice"
     class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100"
     data-testid="inherit-jp-paused"
   >
     <LucideAlertTriangle class="h-5 w-5" />
-    <AlertTitle>{{ t("tools.uploadData.inheritTab.jpPausedTitle") }}</AlertTitle>
-    <AlertDescription class="text-current">{{ t("tools.uploadData.inheritErrors.jp_inherit_paused") }}</AlertDescription>
+    <AlertTitle>{{ t("tools.uploadData.inheritTab.captcha.noticeTitle") }}</AlertTitle>
+    <AlertDescription class="text-current">{{ t("tools.uploadData.inheritTab.captcha.notice") }}</AlertDescription>
   </Alert>
 
   <template v-if="!userStore.isLoggedIn">
@@ -252,7 +259,7 @@ watch(
 
     <template v-else>
       <!-- The one prominent notice of this step; everything else is a short note or under "learn more". -->
-      <Alert v-if="!jpInheritPaused" class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100" data-testid="inherit-form-warning">
+      <Alert class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100" data-testid="inherit-form-warning">
         <Smartphone class="h-5 w-5" />
         <AlertTitle>{{ t("tools.uploadData.inheritTab.alerts.warning1.title") }}</AlertTitle>
         <AlertDescription class="text-current">{{ t("tools.uploadData.inheritTab.alerts.warning1.description") }}</AlertDescription>
@@ -346,7 +353,6 @@ watch(
                       <Input
                         :id="INHERIT_FIELD_IDS.inheritId"
                         v-model="form.inheritId.value"
-                        :disabled="jpInheritPaused"
                         class="pl-10"
                         autocomplete="off"
                         autocapitalize="off"
@@ -368,7 +374,6 @@ watch(
                       <InputWithToggle
                         :id="INHERIT_FIELD_IDS.inheritPassword"
                         v-model="form.inheritPassword.value"
-                        :disabled="jpInheritPaused"
                         type="password"
                         class="w-full pl-10"
                         autocomplete="off"
@@ -397,7 +402,6 @@ watch(
                   <textarea
                     :id="INHERIT_FIELD_IDS.inheritText"
                     v-model="form.inheritText.value"
-                    :disabled="jpInheritPaused"
                     rows="4"
                     autocomplete="off"
                     autocapitalize="off"
@@ -419,7 +423,7 @@ watch(
             <Separator />
 
             <UploadStep :step="4" :title="t('tools.uploadData.inheritTab.steps.newPassword.title')">
-                <fieldset :disabled="jpInheritPaused" class="min-w-0 space-y-2" data-testid="inherit-new-password-mode">
+                <fieldset class="min-w-0 space-y-2" data-testid="inherit-new-password-mode">
                   <legend class="sr-only">{{ t("tools.uploadData.inheritTab.newPassword.label") }}</legend>
                   <div class="grid gap-2 @min-[30rem]:grid-cols-2">
                     <label
@@ -458,7 +462,7 @@ watch(
         </CardContent>
         <CardFooter class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <p class="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">{{ t("tools.uploadData.inheritTab.submitHint") }}</p>
-          <Button type="submit" form="upload-data-inherit-form" :disabled="jpInheritPaused || inheritJob.creating.value">
+          <Button type="submit" form="upload-data-inherit-form" :disabled="inheritJob.creating.value">
             <Loader2 v-if="inheritJob.creating.value" class="mr-2 h-4 w-4 animate-spin" />
             <ScanSearch v-else class="mr-2 h-4 w-4" />
             {{ inheritJob.creating.value ? t("tools.uploadData.inheritTab.submitting") : t("tools.uploadData.inheritTab.submit") }}
@@ -502,5 +506,5 @@ watch(
       <InheritVaultPanel ref="vaultPanel" :vault="vault" />
     </div>
   </template>
-  <InheritCaptchaDialog :open="captchaVisible" :url="captchaUrl" :status="captchaStatus" @update:open="(value) => { if (!value) closeCaptcha() }" />
+  <InheritCaptchaDialog :open="captchaVisible" :status="captchaStatus" :frame="captchaFrame" @update:open="(value) => { if (!value) closeCaptcha() }" @click="sendCaptchaClick" />
 </template>

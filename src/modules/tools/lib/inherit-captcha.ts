@@ -1,46 +1,61 @@
 import type { InheritServer } from "@/types"
 
 /**
- * The game sits behind an AWS WAF CAPTCHA. When an inherit call is refused
- * with `captcha_required`, the owner completes the challenge on a page the
- * backend serves and relays through the inherit egress, so the token AWS WAF
- * issues is valid from the backend's IP. The served page tells this window
- * the outcome with `postMessage`; it never carries the token (the page posts
- * that to the backend itself).
+ * The game gates inherit behind an AWS WAF CAPTCHA that must be solved by a
+ * human on the game's own domain. The backend runs a headless browser on the
+ * inherit egress that does exactly that and streams the challenge here over a
+ * WebSocket (`/api/inherit/captcha/ws`, proxied to the captcha service); we
+ * show its frames and send the owner's clicks. The token never touches this
+ * window — the captcha service caches it server-side and the inherit resumes.
  */
-export const INHERIT_CAPTCHA_MESSAGE_SOURCE = "haruki-captcha"
+export const INHERIT_CAPTCHA_WS_PATH = "/api/inherit/captcha/ws"
 
-export type InheritCaptchaStatus = "success" | "store_failed" | "error"
+export type InheritCaptchaStatus = "connecting" | "solving" | "solved" | "already_valid" | "busy" | "error"
 
-export interface InheritCaptchaMessage {
-  status: InheritCaptchaStatus
-  /** A short, non-secret reason, set only when `status` is `error`. */
-  error?: string
+export interface InheritCaptchaServerMessage {
+  type: "frame" | "solved" | "already_valid" | "busy" | "error"
+  /** base64 JPEG, for `frame`. */
+  data?: string
+  status?: string
 }
 
-/**
- * parseInheritCaptchaMessage reads a window message from the captcha page,
- * returning null for anything that is not one of ours.
- */
-export function parseInheritCaptchaMessage(data: unknown): InheritCaptchaMessage | null {
-  if (!data || typeof data !== "object") return null
-  const record = data as Record<string, unknown>
-  if (record.source !== INHERIT_CAPTCHA_MESSAGE_SOURCE) return null
-  const status = record.status
-  if (status !== "success" && status !== "store_failed" && status !== "error") return null
-  const error = typeof record.error === "string" ? record.error : undefined
-  return { status, error }
+/** parseInheritCaptchaMessage reads a server WebSocket frame, or null. */
+export function parseInheritCaptchaMessage(raw: unknown): InheritCaptchaServerMessage | null {
+  if (typeof raw !== "string") return null
+  let obj: unknown
+  try {
+    obj = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!obj || typeof obj !== "object") return null
+  const record = obj as Record<string, unknown>
+  const type = record.type
+  if (type !== "frame" && type !== "solved" && type !== "already_valid" && type !== "busy" && type !== "error") {
+    return null
+  }
+  return {
+    type,
+    data: typeof record.data === "string" ? record.data : undefined,
+    status: typeof record.status === "string" ? record.status : undefined,
+  }
 }
 
-/**
- * resolveInheritCaptchaUrl is the absolute URL of the captcha page for a
- * server, built from the API base the same way the job WebSocket URL is.
- */
-export function resolveInheritCaptchaUrl(apiBase: string, server: InheritServer, origin = "http://localhost"): string {
+/** resolveInheritCaptchaWsUrl is the ws(s):// URL of the captcha proxy. */
+export function resolveInheritCaptchaWsUrl(apiBase: string, origin = "http://localhost"): string {
   const safeOrigin = origin || "http://localhost"
-  const base = apiBase.trim().replace(/\/+$/, "")
-  const path = `${base}/api/inherit/captcha/${encodeURIComponent(server)}`
+  const base = (apiBase || "").trim().replace(/\/+$/, "")
+  const path = base + INHERIT_CAPTCHA_WS_PATH
   const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(base) ? new URL(path) : new URL(path, safeOrigin)
-  url.hash = ""
+  url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:"
   return url.toString()
 }
+
+/** A click on the streamed challenge, in the frame's own pixel coordinates. */
+export interface InheritCaptchaClick {
+  type: "click"
+  x: number
+  y: number
+}
+
+export type { InheritServer }

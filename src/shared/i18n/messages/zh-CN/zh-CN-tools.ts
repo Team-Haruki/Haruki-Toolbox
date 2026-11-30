@@ -542,8 +542,12 @@ export default {
         "jpPausedTitle": "日服引继暂时关闭",
         "captcha": {
           "title": "人机验证",
-          "description": "游戏需要完成人机验证。请在下方完成，随后引继会继续。",
-          "storeFailed": "验证通过，但未能保存，请重新完成验证。",
+          "description": "游戏需要你完成一次人机验证。在下方窗口里完成后，引继会继续。",
+          "noticeTitle": "日服引继可能需要验证码",
+          "notice": "由于日服引继新增验证码，使用引继上传的时候可能出现验证码需要你完成",
+          "connecting": "正在连接验证码…",
+          "busy": "有其他人正在验证，请稍后再试。",
+          "error": "验证码加载失败，请关闭后重试。",
           "close": "关闭"
         },
         "title": "引继码上传数据",
@@ -648,6 +652,7 @@ export default {
         "status": {
           "running": "进行中",
           "awaiting_confirm": "等待确认",
+          "awaiting_captcha": "等待人机验证",
           "succeeded": "已完成",
           "failed": "失败",
           "cancelled": "已取消",

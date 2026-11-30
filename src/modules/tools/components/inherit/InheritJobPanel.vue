@@ -66,6 +66,7 @@ const { t } = useI18n()
 const STATUS_VARIANT = {
   running: "sky",
   awaiting_confirm: "amber",
+  awaiting_captcha: "amber",
   succeeded: "emerald",
   failed: "destructive",
   cancelled: "muted",

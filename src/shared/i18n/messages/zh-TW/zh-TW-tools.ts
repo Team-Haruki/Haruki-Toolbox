@@ -542,8 +542,12 @@ export default {
         "jpPausedTitle": "日服引繼暫時關閉",
         "captcha": {
           "title": "人機驗證",
-          "description": "遊戲需要完成人機驗證。請在下方完成，隨後引繼會繼續。",
-          "storeFailed": "驗證通過，但未能儲存，請重新完成驗證。",
+          "description": "遊戲需要你完成一次人機驗證。在下方視窗裡完成後，引繼會繼續。",
+          "noticeTitle": "日服引繼可能需要驗證碼",
+          "notice": "由於日服引繼新增驗證碼，使用引繼上傳的時候可能出現驗證碼需要你完成",
+          "connecting": "正在連線驗證碼…",
+          "busy": "有其他人正在驗證，請稍後再試。",
+          "error": "驗證碼載入失敗，請關閉後重試。",
           "close": "關閉"
         },
         "title": "引繼碼上傳資料",
@@ -648,6 +652,7 @@ export default {
         "status": {
           "running": "進行中",
           "awaiting_confirm": "等待確認",
+          "awaiting_captcha": "等待人機驗證",
           "succeeded": "已完成",
           "failed": "失敗",
           "cancelled": "已取消",

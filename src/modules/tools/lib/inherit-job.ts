@@ -25,7 +25,7 @@ export const INHERIT_JOB_STEPS = [
 ] as const
 
 export type InheritJobStepName = (typeof INHERIT_JOB_STEPS)[number]
-export type InheritJobStatus = "running" | "awaiting_confirm" | "succeeded" | "failed" | "cancelled"
+export type InheritJobStatus = "running" | "awaiting_confirm" | "awaiting_captcha" | "succeeded" | "failed" | "cancelled"
 export type InheritStepStatus = "pending" | "running" | "done" | "failed" | "skipped"
 export type InheritSubstepStatus = "running" | "done" | "warning" | "failed"
 export type InheritNewPasswordMode = "reuse" | "random"
@@ -100,7 +100,7 @@ export interface InheritJob {
   finishedAt: string | null
 }
 
-const JOB_STATUSES: readonly InheritJobStatus[] = ["running", "awaiting_confirm", "succeeded", "failed", "cancelled"]
+const JOB_STATUSES: readonly InheritJobStatus[] = ["running", "awaiting_confirm", "awaiting_captcha", "succeeded", "failed", "cancelled"]
 const STEP_STATUSES: readonly InheritStepStatus[] = ["pending", "running", "done", "failed", "skipped"]
 const SUBSTEP_STATUSES: readonly InheritSubstepStatus[] = ["running", "done", "warning", "failed"]
 

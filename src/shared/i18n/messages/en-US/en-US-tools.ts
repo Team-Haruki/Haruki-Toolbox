@@ -542,8 +542,12 @@ export default {
         "jpPausedTitle": "JP transfers temporarily unavailable",
         "captcha": {
           "title": "Human verification",
-          "description": "The game requires a CAPTCHA. Complete it below and your transfer will continue.",
-          "storeFailed": "Verified, but it could not be saved; please complete the verification again.",
+          "description": "The game needs you to pass a CAPTCHA. Complete it in the window below and your transfer continues; the puzzle is solved live on our side.",
+          "noticeTitle": "JP transfers may ask for a CAPTCHA",
+          "notice": "The JP server added a CAPTCHA to transfer-code upload, so one may appear for you to complete during the upload.",
+          "connecting": "Connecting to the challenge…",
+          "busy": "Someone else is solving one right now; please try again shortly.",
+          "error": "The challenge could not load; close this and try again.",
           "close": "Close"
         },
         "title": "Transfer-code data upload",
@@ -648,6 +652,7 @@ export default {
         "status": {
           "running": "Running",
           "awaiting_confirm": "Waiting for you",
+          "awaiting_captcha": "Verify to continue",
           "succeeded": "Done",
           "failed": "Failed",
           "cancelled": "Cancelled",
