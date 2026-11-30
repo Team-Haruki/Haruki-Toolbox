@@ -1,112 +1,155 @@
-import { onScopeDispose, ref, shallowRef } from "vue"
+import { onScopeDispose, ref, shallowRef, watch } from "vue"
 import { useSettingsStore } from "@/shared/stores/settings"
 import {
+  INHERIT_CAPTCHA_BUSY_RETRY_MS,
+  INHERIT_CAPTCHA_SOLVED_RETRY_MS,
+  inheritCaptchaErrorReason,
   parseInheritCaptchaMessage,
   resolveInheritCaptchaWsUrl,
+  type InheritCaptchaErrorReason,
+  type InheritCaptchaFrame,
   type InheritCaptchaStatus,
 } from "@/modules/tools/lib/inherit-captcha"
 
-/** How a captcha attempt ended. */
-export type InheritCaptchaOutcome = "solved" | "already_valid" | "error" | "closed"
-
 /**
- * Drives the captcha screencast dialog: open() connects the WebSocket to the
- * backend captcha proxy, exposes the latest JPEG frame and status, forwards
- * clicks, and resolves when the challenge is solved (or the owner closes it).
+ * Drives the captcha dialog from the job: while `needed()` holds (the job
+ * waits in `awaiting_captcha`) the dialog is open on a session of the captcha
+ * socket, showing its newest frame and forwarding clicks. It asks again by
+ * itself while someone else is solving, and closes once the job goes on.
+ * Dismissing the dialog leaves the job waiting; `reopen()` brings it back.
  */
-export function useInheritCaptcha() {
+export function useInheritCaptcha(needed: () => boolean) {
   const settings = useSettingsStore()
 
   const visible = ref(false)
   const status = ref<InheritCaptchaStatus>("connecting")
-  const frame = shallowRef<string>("")
+  const errorReason = ref<InheritCaptchaErrorReason | null>(null)
+  const frame = shallowRef<InheritCaptchaFrame | null>(null)
 
-  let ws: WebSocket | null = null
-  let resolver: ((outcome: InheritCaptchaOutcome) => void) | null = null
+  let socket: WebSocket | null = null
+  let retryTimer: ReturnType<typeof setTimeout> | null = null
 
-  function cleanup() {
-    if (ws) {
-      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null
-      try {
-        ws.close()
-      } catch {
-        // ignore
-      }
-      ws = null
+  function clearRetry() {
+    if (retryTimer !== null) {
+      clearTimeout(retryTimer)
+      retryTimer = null
     }
   }
 
-  function settle(outcome: InheritCaptchaOutcome) {
-    const resolve = resolver
-    resolver = null
-    cleanup()
-    visible.value = false
-    if (resolve) resolve(outcome)
+  function disconnect() {
+    const current = socket
+    socket = null
+    if (!current) return
+    current.onopen = current.onmessage = current.onerror = current.onclose = null
+    try {
+      current.close()
+    } catch {
+      // Closing a socket that never opened can throw; there is nothing to undo.
+    }
   }
 
-  function open(): Promise<InheritCaptchaOutcome> {
-    settle("closed")
-    visible.value = true
+  function fail(reason: InheritCaptchaErrorReason) {
+    disconnect()
+    status.value = "error"
+    errorReason.value = reason
+  }
+
+  function retryIn(ms: number) {
+    clearRetry()
+    retryTimer = setTimeout(() => {
+      retryTimer = null
+      if (visible.value && needed()) connect()
+    }, ms)
+  }
+
+  function connect() {
+    clearRetry()
+    disconnect()
     status.value = "connecting"
-    frame.value = ""
-    let url: string
+    errorReason.value = null
+    frame.value = null
+    let current: WebSocket
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : undefined
-      url = resolveInheritCaptchaWsUrl(settings.currentEndpoint, origin)
-      ws = new WebSocket(url)
+      current = new WebSocket(resolveInheritCaptchaWsUrl(settings.currentEndpoint, origin))
     } catch {
-      settle("error")
-      return Promise.resolve("error")
+      fail("unavailable")
+      return
     }
-    ws.onopen = () => {
-      if (status.value === "connecting") status.value = "solving"
-    }
-    ws.onmessage = (event) => {
+    socket = current
+    current.onmessage = (event) => {
       const message = parseInheritCaptchaMessage(event.data)
       if (!message) return
       switch (message.type) {
         case "frame":
+          if (!message.data) return
           status.value = "solving"
-          if (message.data) frame.value = message.data
+          frame.value = {
+            data: message.data,
+            width: message.width ?? frame.value?.width ?? 0,
+            height: message.height ?? frame.value?.height ?? 0,
+          }
           break
         case "solved":
-          status.value = "solved"
-          settle("solved")
-          break
         case "already_valid":
-          status.value = "already_valid"
-          settle("already_valid")
+          // The job takes the token within a moment and leaves
+          // awaiting_captcha, which closes the dialog. If it is still waiting
+          // after a while the token ran out first: start over.
+          disconnect()
+          status.value = "solved"
+          retryIn(INHERIT_CAPTCHA_SOLVED_RETRY_MS)
           break
         case "busy":
+          disconnect()
           status.value = "busy"
+          retryIn(INHERIT_CAPTCHA_BUSY_RETRY_MS)
           break
         case "error":
-          status.value = "error"
+          fail(inheritCaptchaErrorReason(message.status))
           break
       }
     }
-    ws.onerror = () => {
-      if (status.value !== "solved") status.value = "error"
+    // A refused handshake and a dropped session both end here.
+    current.onclose = () => {
+      if (socket === current) fail("unavailable")
     }
-    ws.onclose = () => {
-      if (resolver) settle(status.value === "solved" ? "solved" : "error")
-    }
-    return new Promise<InheritCaptchaOutcome>((resolve) => {
-      resolver = resolve
-    })
+  }
+
+  function stop() {
+    clearRetry()
+    disconnect()
+    visible.value = false
+    frame.value = null
+  }
+
+  function dismiss() {
+    clearRetry()
+    disconnect()
+    visible.value = false
+  }
+
+  function reopen() {
+    if (!needed()) return
+    visible.value = true
+    connect()
+  }
+
+  function retry() {
+    if (needed()) connect()
   }
 
   function sendClick(x: number, y: number) {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "click", x, y }))
+    if (status.value === "solving" && socket && socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: "click", x, y }))
     }
   }
 
-  function close() {
-    settle("closed")
-  }
+  watch(needed, (now) => {
+    if (now) reopen()
+    else stop()
+  }, { immediate: true })
 
-  onScopeDispose(() => settle("closed"))
+  onScopeDispose(stop)
 
-  return { visible, status, frame, open, sendClick, close }
+  return { visible, status, errorReason, frame, sendClick, dismiss, reopen, retry }
 }

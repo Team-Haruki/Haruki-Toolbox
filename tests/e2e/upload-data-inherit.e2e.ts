@@ -13,6 +13,9 @@ const STEPS = [
 ] as const
 type Step = (typeof STEPS)[number]
 
+// A 1 x 1 JPEG, standing in for a screencast frame of the challenge.
+const FRAME_JPEG = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
+
 const NEW_CODE = { inherit_id: "NEWCODE987654321", password: "Rnd0mPassw0rd", expires_at: new Date(Date.now() + 24 * 3_600_000).toISOString() }
 
 function job(status: string, stepStatus: Partial<Record<Step, string>>, extra: Record<string, unknown> = {}) {
@@ -169,24 +172,123 @@ async function selectGlobalServer(page: Page) {
 }
 
 test.describe("transfer-code upload", () => {
-  test("pauses JP transfer uploads while keeping the Global form available", async ({ page }) => {
+  test("says a CAPTCHA may appear for JP and keeps the JP form usable", async ({ page }) => {
     await signIn(page)
     const calls = await mockApi(page)
     await page.goto("/upload-data?tab=inherit")
-    const warning = page.getByTestId("inherit-jp-paused")
+    const notice = page.getByTestId("inherit-jp-captcha-notice")
     const submit = page.locator('button[form="upload-data-inherit-form"]')
-    await expect(warning).toContainText(/图形验证码|image CAPTCHA/)
-    await expect(page.locator("#inherit-id")).toBeDisabled()
-    await expect(page.locator("#inherit-password")).toBeDisabled()
-    await expect(page.locator("#inherit-text")).toBeDisabled()
-    await expect(submit).toBeDisabled()
-    await page.locator("#upload-data-inherit-form").dispatchEvent("submit")
+    await expect(notice).toContainText(/可能出现验证码|CAPTCHA/)
+    await expect(page.locator("#inherit-id")).toBeEnabled()
+    await expect(page.locator("#inherit-password")).toBeEnabled()
+    await expect(page.locator("#inherit-text")).toBeEnabled()
+    await expect(submit).toBeEnabled()
 
     await selectGlobalServer(page)
-    await expect(warning).toHaveCount(0)
+    await expect(notice).toHaveCount(0)
     await expect(page.locator("#inherit-id")).toBeEnabled()
     await expect(submit).toBeEnabled()
     expect(calls.some((call) => call.path === "/api/inherit/jobs")).toBe(false)
+  })
+
+  test("streams the CAPTCHA while the job waits for it and goes on once it is solved", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
+    const confirmed = () => ({ ...AWAITING(), server: "jp" })
+    let current = waiting
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: () => current() })
+    let jobSocket: WebSocketRoute | null = null
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
+      jobSocket = ws
+      ws.send(JSON.stringify({ type: "snapshot", job: current() }))
+    })
+    const clicks: { type: string; x: number; y: number }[] = []
+    let sessions = 0
+    await page.routeWebSocket(/\/api\/inherit\/captcha\/ws/, (ws) => {
+      sessions++
+      // The first session finds someone else solving; the page asks again by itself.
+      if (sessions === 1) {
+        ws.send(JSON.stringify({ type: "busy", status: "another solve is in progress" }))
+        return
+      }
+      ws.send(JSON.stringify({ type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
+      ws.onMessage((message) => {
+        clicks.push(JSON.parse(String(message)))
+        ws.send(JSON.stringify({ type: "solved", status: "ok" }))
+      })
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    const dialog = page.getByTestId("inherit-captcha-dialog")
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "awaiting_captcha")
+    await expect(dialog).toHaveAttribute("data-status", "busy")
+    await expect(dialog).toHaveAttribute("data-status", "solving", { timeout: 10_000 })
+    const canvas = page.getByTestId("inherit-captcha-canvas")
+    await expect(canvas).toHaveAttribute("data-frame-width", "400")
+    await expect(canvas).toHaveAttribute("data-frame-height", "534")
+
+    // A click lands at the same spot of the 400 x 534 frame, whatever size it is drawn at.
+    const box = (await canvas.boundingBox())!
+    await canvas.click({ position: { x: box.width / 2, y: box.height / 4 } })
+    await expect(dialog).toHaveAttribute("data-status", "solved")
+    expect(clicks).toHaveLength(1)
+    expect(clicks[0].type).toBe("click")
+    expect(Math.abs(clicks[0].x - 200)).toBeLessThanOrEqual(2)
+    expect(Math.abs(clicks[0].y - 133.5)).toBeLessThanOrEqual(2)
+
+    // The backend took the token: the job goes on and the dialog leaves with it.
+    current = confirmed
+    jobSocket!.send(JSON.stringify({ type: "snapshot", job: current() }))
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId("inherit-confirm")).toBeVisible()
+  })
+
+  test("lets the owner put the CAPTCHA off, come back to it, or cancel the job", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", {
+      bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "running",
+    }, { server: "jp", preview: PREVIEW })
+    const cancelled = () => job("cancelled", { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "skipped" }, {
+      server: "jp", preview: PREVIEW, error: { code: "cancelled", message: "已取消" }, finished_at: new Date().toISOString(),
+    })
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: waiting })
+    const commands: string[] = []
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws: WebSocketRoute) => {
+      ws.send(JSON.stringify({ type: "snapshot", job: waiting() }))
+      ws.onMessage((raw) => {
+        const frame = JSON.parse(String(raw)) as Record<string, unknown>
+        commands.push(String(frame.type))
+        if (frame.type === "cancel") ws.send(JSON.stringify({ type: "ack", action: "cancel", job: cancelled() }))
+      })
+    })
+    let sessions = 0
+    await page.routeWebSocket(/\/api\/inherit\/captcha\/ws/, (ws) => {
+      sessions++
+      ws.send(JSON.stringify(sessions === 1
+        ? { type: "error", status: "idle_timeout" }
+        : { type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    const dialog = page.getByTestId("inherit-captcha-dialog")
+    await expect(dialog).toHaveAttribute("data-status", "error")
+    await page.getByTestId("inherit-captcha-retry").click()
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+
+    // Put off: the job keeps waiting and says how to come back.
+    await page.getByRole("dialog").getByRole("button", { name: /稍后再验证|Verify later/ }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId("inherit-captcha-pending")).toBeVisible()
+    await page.getByTestId("inherit-captcha-open").click()
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+    await page.getByRole("dialog").getByRole("button", { name: /稍后再验证|Verify later/ }).click()
+
+    // Confirmed already, but the executing call was not sent: still cancellable.
+    await page.getByTestId("inherit-job").getByRole("button", { name: /取消|Cancel/ }).click()
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "cancelled")
+    await expect(page.getByTestId("inherit-captcha-pending")).toHaveCount(0)
+    expect(commands).toContain("cancel")
   })
 
   for (const { name, text } of [
@@ -326,7 +428,7 @@ test.describe("transfer-code upload", () => {
   test("asks to sign in first", async ({ page }) => {
     await page.route("**/*", (route) => new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort())
     await page.goto("/upload-data?tab=inherit")
-    await expect(page.getByTestId("inherit-jp-paused")).toBeVisible()
+    await expect(page.getByTestId("inherit-jp-captcha-notice")).toBeVisible()
     await expect(page.getByTestId("inherit-login-required")).toBeVisible()
     await expect(page.locator("#inherit-id")).toHaveCount(0)
   })

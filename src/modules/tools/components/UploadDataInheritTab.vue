@@ -64,8 +64,8 @@ const form = useInheritUploadForm(toRef(props, "canShowMySekaiDataType"))
 const jpCaptchaNotice = computed(() => form.server.value === "jp")
 const inheritJob = useInheritJob(currentUserId)
 const vault = useInheritVault(currentUserId)
-const { visible: captchaVisible, status: captchaStatus, frame: captchaFrame, open: openCaptcha, sendClick: sendCaptchaClick, close: closeCaptcha } = useInheritCaptcha()
-let captchaRetrying = false
+// The job waits for its owner to pass the game's CAPTCHA: the dialog follows it.
+const captcha = useInheritCaptcha(() => inheritJob.job.value?.status === "awaiting_captcha" && !inheritJob.expired.value)
 const vaultPanel = useTemplateRef<InstanceType<typeof InheritVaultPanel>>("vaultPanel")
 
 const notesOpen = ref(false)
@@ -108,13 +108,6 @@ async function submit() {
     if (started.resumed) toast.info(t("tools.uploadData.inheritJob.toast.resumedRunning"))
   } catch (error) {
     const problem = toInheritApiError(error)
-    if (problem.code === "captcha_required" && !captchaRetrying) {
-      captchaRetrying = true
-      const outcome = await openCaptcha()
-      if (outcome === "solved" || outcome === "already_valid") await submit()
-      captchaRetrying = false
-      return
-    }
     const message = describeInheritApiError(t, problem)
     const field = FIELD_ERROR_CODES[problem.code]
     if (field) {
@@ -171,13 +164,6 @@ function openVaultReset() {
 // The vault gains an entry once the credential is stored, and its code
 // changes when the new one is: keep its list in step with the job.
 watch(
-  () => inheritJob.job.value?.status,
-  async (status) => {
-    if (status === "awaiting_captcha" && !captchaVisible.value) await openCaptcha()
-  },
-)
-
-watch(
   () => [inheritJob.job.value?.vaultEntryId ?? "", inheritJob.job.value?.status ?? "", inheritJob.newCode.value?.inheritId ?? ""] as const,
   ([entryId, status, codeId], previous) => {
     if (!previous) return
@@ -189,10 +175,10 @@ watch(
 <template>
   <Alert
     v-if="jpCaptchaNotice"
-    class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100"
-    data-testid="inherit-jp-paused"
+    class="mb-2 border-sky-500/40 bg-sky-500/5 text-sky-900 dark:text-sky-100"
+    data-testid="inherit-jp-captcha-notice"
   >
-    <LucideAlertTriangle class="h-5 w-5" />
+    <ShieldCheck class="h-5 w-5" />
     <AlertTitle>{{ t("tools.uploadData.inheritTab.captcha.noticeTitle") }}</AlertTitle>
     <AlertDescription class="text-current">{{ t("tools.uploadData.inheritTab.captcha.notice") }}</AlertDescription>
   </Alert>
@@ -255,6 +241,7 @@ watch(
       @refresh="inheritJob.refresh"
       @go-vault="goToVault"
       @reset-vault="openVaultReset"
+      @open-captcha="captcha.reopen"
     />
 
     <template v-else>
@@ -506,5 +493,13 @@ watch(
       <InheritVaultPanel ref="vaultPanel" :vault="vault" />
     </div>
   </template>
-  <InheritCaptchaDialog :open="captchaVisible" :status="captchaStatus" :frame="captchaFrame" @update:open="(value) => { if (!value) closeCaptcha() }" @click="sendCaptchaClick" />
+  <InheritCaptchaDialog
+    :open="captcha.visible.value"
+    :status="captcha.status.value"
+    :error-reason="captcha.errorReason.value"
+    :frame="captcha.frame.value"
+    @update:open="(value) => { if (!value) captcha.dismiss() }"
+    @click="captcha.sendClick"
+    @retry="captcha.retry"
+  />
 </template>

@@ -539,16 +539,23 @@ export default {
         "submitting": "Submitting..."
       },
       "inheritTab": {
-        "jpPausedTitle": "JP transfers temporarily unavailable",
         "captcha": {
           "title": "Human verification",
-          "description": "The game needs you to pass a CAPTCHA. Complete it in the window below and your transfer continues; the puzzle is solved live on our side.",
+          "description": "The game asks for a CAPTCHA. Answer it right in the picture below; the transfer continues by itself once you pass.",
           "noticeTitle": "JP transfers may ask for a CAPTCHA",
           "notice": "The JP server added a CAPTCHA to transfer-code upload, so one may appear for you to complete during the upload.",
-          "connecting": "Connecting to the challenge…",
-          "busy": "Someone else is solving one right now; please try again shortly.",
-          "error": "The challenge could not load; close this and try again.",
-          "close": "Close"
+          "connecting": "Loading the CAPTCHA…",
+          "busy": "Another user is verifying. This continues by itself when they finish; please wait…",
+          "solved": "Verified. Continuing the transfer…",
+          "error": "The CAPTCHA could not load. Please try again.",
+          "timeout": "Nothing happened for a while, so this verification ended.",
+          "retry": "Try again",
+          "hint": "The picture comes from a browser on our server, so it takes a moment to react to a click.",
+          "canvasLabel": "CAPTCHA picture",
+          "close": "Verify later",
+          "pendingTitle": "Human verification needed",
+          "pendingDescription": "The transfer continues once you pass. If it is left unanswered the job ends by itself and your transfer code is not used.",
+          "open": "Open the CAPTCHA"
         },
         "title": "Transfer-code data upload",
         "steps": {

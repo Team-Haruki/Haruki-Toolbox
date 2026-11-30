@@ -1,58 +1,104 @@
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { computed, ref, useTemplateRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { Loader2 } from "lucide-vue-next"
+import { CircleCheck, Loader2, LucideAlertTriangle, RefreshCw } from "lucide-vue-next"
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import type { InheritCaptchaStatus } from "@/modules/tools/lib/inherit-captcha"
+import {
+  INHERIT_CAPTCHA_DEFAULT_SIZE,
+  inheritCaptchaClickPoint,
+  type InheritCaptchaErrorReason,
+  type InheritCaptchaFrame,
+  type InheritCaptchaStatus,
+} from "@/modules/tools/lib/inherit-captcha"
 
 const props = defineProps<{
   open: boolean
   status: InheritCaptchaStatus
-  /** base64 JPEG of the latest challenge frame. */
-  frame: string
+  errorReason: InheritCaptchaErrorReason | null
+  /** The newest frame of the challenge, null before the first one. */
+  frame: InheritCaptchaFrame | null
 }>()
 
 const emit = defineEmits<{
   (event: "update:open", value: boolean): void
   (event: "click", x: number, y: number): void
+  (event: "retry"): void
 }>()
 
 const { t } = useI18n()
-const canvas = ref<HTMLCanvasElement | null>(null)
-// The headless viewport the frames are captured at; updated from each frame.
-let frameW = 440
-let frameH = 820
+const canvas = useTemplateRef<HTMLCanvasElement>("canvas")
 
-watch(
-  () => props.frame,
-  (data) => {
-    if (!data) return
-    const img = new Image()
-    img.onload = () => {
-      const c = canvas.value
-      if (!c) return
-      frameW = img.naturalWidth || frameW
-      frameH = img.naturalHeight || frameH
-      if (c.width !== frameW || c.height !== frameH) {
-        c.width = frameW
-        c.height = frameH
-      }
-      // Drawing over the kept canvas avoids the flicker of swapping <img src>.
-      c.getContext("2d")?.drawImage(img, 0, 0)
+// The size the challenge is laid out at: the last frame's, so the box does
+// not jump back while a new session connects.
+const size = ref<{ width: number; height: number }>({ ...INHERIT_CAPTCHA_DEFAULT_SIZE })
+// Frames decode asynchronously; only the newest one may be drawn.
+let latest = 0
+
+function draw(frame: InheritCaptchaFrame) {
+  const turn = ++latest
+  const image = new Image()
+  image.onload = () => {
+    if (turn !== latest) return
+    const target = canvas.value
+    if (!target) return
+    const width = frame.width || image.naturalWidth
+    const height = frame.height || image.naturalHeight
+    if (!width || !height) return
+    if (size.value.width !== width || size.value.height !== height) size.value = { width, height }
+    if (target.width !== width || target.height !== height) {
+      target.width = width
+      target.height = height
     }
-    img.src = "data:image/jpeg;base64," + data
-  },
-)
+    // Painting over the kept canvas avoids the flicker of swapping an <img>.
+    target.getContext("2d")?.drawImage(image, 0, 0, width, height)
+  }
+  image.src = "data:image/jpeg;base64," + frame.data
+}
+
+watch(() => props.frame, (frame) => {
+  if (!frame) {
+    latest++
+    return
+  }
+  if (frame.width && frame.height && (size.value.width !== frame.width || size.value.height !== frame.height)) {
+    size.value = { width: frame.width, height: frame.height }
+  }
+  draw(frame)
+})
+// The canvas is mounted with the dialog, after the first frame may have come.
+watch(canvas, (target) => {
+  if (target && props.frame) draw(props.frame)
+})
+
+// As wide as the dialog allows, but never taller than most of the screen.
+const stageStyle = computed(() => ({
+  aspectRatio: `${size.value.width} / ${size.value.height}`,
+  width: `min(100%, calc(62dvh * ${size.value.width} / ${size.value.height}))`,
+}))
+
+const showChallenge = computed(() => props.status === "solving" && props.frame !== null)
+
+// The click travels to a browser on the server and the answer comes back as a
+// new frame; a mark where the pointer was says it was taken meanwhile.
+const marks = ref<{ id: number; left: string; top: string }[]>([])
+let nextMark = 0
 
 function onCanvasClick(event: MouseEvent) {
-  const c = canvas.value
-  if (!c) return
-  const rect = c.getBoundingClientRect()
-  if (rect.width === 0 || rect.height === 0) return
-  const x = Math.round(((event.clientX - rect.left) * frameW) / rect.width)
-  const y = Math.round(((event.clientY - rect.top) * frameH) / rect.height)
-  emit("click", x, y)
+  const target = canvas.value
+  if (!target || !showChallenge.value) return
+  const point = inheritCaptchaClickPoint(event.clientX, event.clientY, target.getBoundingClientRect(), size.value)
+  if (!point) return
+  emit("click", point.x, point.y)
+  const id = nextMark++
+  marks.value = [...marks.value, {
+    id,
+    left: `${(point.x / size.value.width) * 100}%`,
+    top: `${(point.y / size.value.height) * 100}%`,
+  }]
+  setTimeout(() => {
+    marks.value = marks.value.filter((mark) => mark.id !== id)
+  }, 500)
 }
 
 function onOpenChange(value: boolean) {
@@ -62,36 +108,60 @@ function onOpenChange(value: boolean) {
 
 <template>
   <Dialog :open="open" @update:open="onOpenChange">
-    <DialogContent data-testid="inherit-captcha-dialog" class="sm:max-w-md">
+    <!-- A stray click beside the challenge must not throw the session away. -->
+    <DialogContent size="sm" @interact-outside.prevent>
       <DialogHeader>
         <DialogTitle>{{ t("tools.uploadData.inheritTab.captcha.title") }}</DialogTitle>
         <DialogDescription>{{ t("tools.uploadData.inheritTab.captcha.description") }}</DialogDescription>
       </DialogHeader>
-      <DialogBody>
-        <div class="relative w-full overflow-hidden rounded-md border bg-muted/30" style="aspect-ratio: 440 / 820">
+      <DialogBody data-testid="inherit-captcha-dialog" :data-status="status">
+        <div class="relative mx-auto overflow-hidden rounded-md border bg-white" :style="stageStyle">
           <canvas
             ref="canvas"
+            role="img"
+            :aria-label="t('tools.uploadData.inheritTab.captcha.canvasLabel')"
             data-testid="inherit-captcha-canvas"
-            class="block h-full w-full cursor-crosshair touch-none select-none"
+            :data-frame-width="size.width"
+            :data-frame-height="size.height"
+            class="block size-full cursor-pointer touch-manipulation select-none"
             @click="onCanvasClick"
           />
+          <span
+            v-for="mark in marks"
+            :key="mark.id"
+            aria-hidden="true"
+            class="pointer-events-none absolute size-7 -translate-x-1/2 -translate-y-1/2 animate-ping rounded-full border-2 border-sky-500"
+            :style="{ left: mark.left, top: mark.top }"
+          />
           <div
-            v-if="status === 'connecting' || (status === 'solving' && !frame)"
-            class="absolute inset-0 grid place-items-center gap-2 text-sm text-muted-foreground"
+            v-if="!showChallenge"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-background/95 p-6 text-center text-sm text-muted-foreground"
+            role="status"
+            aria-live="polite"
+            data-testid="inherit-captcha-state"
           >
-            <Loader2 class="h-5 w-5 animate-spin" />
-            {{ t("tools.uploadData.inheritTab.captcha.connecting") }}
+            <template v-if="status === 'solved'">
+              <CircleCheck class="size-8 text-emerald-600 dark:text-emerald-400" />
+              <p>{{ t("tools.uploadData.inheritTab.captcha.solved") }}</p>
+            </template>
+            <template v-else-if="status === 'error'">
+              <LucideAlertTriangle class="size-8 text-amber-600 dark:text-amber-400" />
+              <p>{{ t(`tools.uploadData.inheritTab.captcha.${errorReason === "timeout" ? "timeout" : "error"}`) }}</p>
+              <Button type="button" size="sm" data-testid="inherit-captcha-retry" @click="emit('retry')">
+                <RefreshCw class="size-4" />
+                {{ t("tools.uploadData.inheritTab.captcha.retry") }}
+              </Button>
+            </template>
+            <template v-else>
+              <Loader2 class="size-6 animate-spin" />
+              <p>{{ t(`tools.uploadData.inheritTab.captcha.${status === "busy" ? "busy" : "connecting"}`) }}</p>
+            </template>
           </div>
         </div>
-        <p v-if="status === 'busy'" class="mt-2 text-sm text-destructive" data-testid="inherit-captcha-busy">
-          {{ t("tools.uploadData.inheritTab.captcha.busy") }}
-        </p>
-        <p v-else-if="status === 'error'" class="mt-2 text-sm text-destructive" data-testid="inherit-captcha-error">
-          {{ t("tools.uploadData.inheritTab.captcha.error") }}
-        </p>
+        <p class="mt-2 text-center text-xs text-muted-foreground">{{ t("tools.uploadData.inheritTab.captcha.hint") }}</p>
       </DialogBody>
       <DialogFooter>
-        <Button variant="outline" @click="onOpenChange(false)">{{ t("tools.uploadData.inheritTab.captcha.close") }}</Button>
+        <Button type="button" variant="outline" @click="onOpenChange(false)">{{ t("tools.uploadData.inheritTab.captcha.close") }}</Button>
       </DialogFooter>
     </DialogContent>
   </Dialog>
