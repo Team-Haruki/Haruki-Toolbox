@@ -44,7 +44,9 @@ import { revealElement } from "@/modules/tools/lib/reveal-element"
 import { INHERIT_FIELD_IDS, useInheritUploadForm } from "@/modules/tools/composables/useInheritUploadForm"
 import { useInheritJob } from "@/modules/tools/composables/useInheritJob"
 import { useInheritVault } from "@/modules/tools/composables/useInheritVault"
+import { useInheritCaptcha } from "@/modules/tools/composables/useInheritCaptcha"
 import InheritJobPanel from "@/modules/tools/components/inherit/InheritJobPanel.vue"
+import InheritCaptchaDialog from "@/modules/tools/components/inherit/InheritCaptchaDialog.vue"
 import InheritVaultPanel from "@/modules/tools/components/inherit/InheritVaultPanel.vue"
 
 const props = defineProps<{
@@ -59,9 +61,11 @@ const userStore = useUserStore()
 const currentUserId = () => (userStore.isLoggedIn ? userStore.userId : null)
 
 const form = useInheritUploadForm(toRef(props, "canShowMySekaiDataType"))
-const jpInheritPaused = computed(() => form.server.value === "jp")
+const jpCaptchaNotice = computed(() => form.server.value === "jp")
 const inheritJob = useInheritJob(currentUserId)
 const vault = useInheritVault(currentUserId)
+// The job waits for its owner to pass the game's CAPTCHA: the dialog follows it.
+const captcha = useInheritCaptcha(() => inheritJob.job.value?.status === "awaiting_captcha" && !inheritJob.expired.value)
 const vaultPanel = useTemplateRef<InstanceType<typeof InheritVaultPanel>>("vaultPanel")
 
 const notesOpen = ref(false)
@@ -97,7 +101,7 @@ const FIELD_ERROR_CODES: Record<string, "inheritId" | "inheritPassword"> = {
 }
 
 async function submit() {
-  if (jpInheritPaused.value || inheritJob.creating.value || !form.validate()) return
+  if (inheritJob.creating.value || !form.validate()) return
   try {
     const started = await inheritJob.create(form.toCreateInput())
     form.clearSecrets()
@@ -170,13 +174,13 @@ watch(
 
 <template>
   <Alert
-    v-if="jpInheritPaused"
-    class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100"
-    data-testid="inherit-jp-paused"
+    v-if="jpCaptchaNotice"
+    class="mb-2 border-sky-500/40 bg-sky-500/5 text-sky-900 dark:text-sky-100"
+    data-testid="inherit-jp-captcha-notice"
   >
-    <LucideAlertTriangle class="h-5 w-5" />
-    <AlertTitle>{{ t("tools.uploadData.inheritTab.jpPausedTitle") }}</AlertTitle>
-    <AlertDescription class="text-current">{{ t("tools.uploadData.inheritErrors.jp_inherit_paused") }}</AlertDescription>
+    <ShieldCheck class="h-5 w-5" />
+    <AlertTitle>{{ t("tools.uploadData.inheritTab.captcha.noticeTitle") }}</AlertTitle>
+    <AlertDescription class="text-current">{{ t("tools.uploadData.inheritTab.captcha.notice") }}</AlertDescription>
   </Alert>
 
   <template v-if="!userStore.isLoggedIn">
@@ -237,11 +241,12 @@ watch(
       @refresh="inheritJob.refresh"
       @go-vault="goToVault"
       @reset-vault="openVaultReset"
+      @open-captcha="captcha.reopen"
     />
 
     <template v-else>
       <!-- The one prominent notice of this step; everything else is a short note or under "learn more". -->
-      <Alert v-if="!jpInheritPaused" class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100" data-testid="inherit-form-warning">
+      <Alert class="mb-2 border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100" data-testid="inherit-form-warning">
         <Smartphone class="h-5 w-5" />
         <AlertTitle>{{ t("tools.uploadData.inheritTab.alerts.warning1.title") }}</AlertTitle>
         <AlertDescription class="text-current">{{ t("tools.uploadData.inheritTab.alerts.warning1.description") }}</AlertDescription>
@@ -335,7 +340,6 @@ watch(
                       <Input
                         :id="INHERIT_FIELD_IDS.inheritId"
                         v-model="form.inheritId.value"
-                        :disabled="jpInheritPaused"
                         class="pl-10"
                         autocomplete="off"
                         autocapitalize="off"
@@ -357,7 +361,6 @@ watch(
                       <InputWithToggle
                         :id="INHERIT_FIELD_IDS.inheritPassword"
                         v-model="form.inheritPassword.value"
-                        :disabled="jpInheritPaused"
                         type="password"
                         class="w-full pl-10"
                         autocomplete="off"
@@ -386,7 +389,6 @@ watch(
                   <textarea
                     :id="INHERIT_FIELD_IDS.inheritText"
                     v-model="form.inheritText.value"
-                    :disabled="jpInheritPaused"
                     rows="4"
                     autocomplete="off"
                     autocapitalize="off"
@@ -408,7 +410,7 @@ watch(
             <Separator />
 
             <UploadStep :step="4" :title="t('tools.uploadData.inheritTab.steps.newPassword.title')">
-                <fieldset :disabled="jpInheritPaused" class="min-w-0 space-y-2" data-testid="inherit-new-password-mode">
+                <fieldset class="min-w-0 space-y-2" data-testid="inherit-new-password-mode">
                   <legend class="sr-only">{{ t("tools.uploadData.inheritTab.newPassword.label") }}</legend>
                   <div class="grid gap-2 @min-[30rem]:grid-cols-2">
                     <label
@@ -447,7 +449,7 @@ watch(
         </CardContent>
         <CardFooter class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <p class="min-w-0 flex-1 basis-56 text-xs text-muted-foreground">{{ t("tools.uploadData.inheritTab.submitHint") }}</p>
-          <Button type="submit" form="upload-data-inherit-form" :disabled="jpInheritPaused || inheritJob.creating.value">
+          <Button type="submit" form="upload-data-inherit-form" :disabled="inheritJob.creating.value">
             <Loader2 v-if="inheritJob.creating.value" class="mr-2 h-4 w-4 animate-spin" />
             <ScanSearch v-else class="mr-2 h-4 w-4" />
             {{ inheritJob.creating.value ? t("tools.uploadData.inheritTab.submitting") : t("tools.uploadData.inheritTab.submit") }}
@@ -491,4 +493,13 @@ watch(
       <InheritVaultPanel ref="vaultPanel" :vault="vault" />
     </div>
   </template>
+  <InheritCaptchaDialog
+    :open="captcha.visible.value"
+    :status="captcha.status.value"
+    :error-reason="captcha.errorReason.value"
+    :frame="captcha.frame.value"
+    @update:open="(value) => { if (!value) captcha.dismiss() }"
+    @click="captcha.sendClick"
+    @retry="captcha.retry"
+  />
 </template>

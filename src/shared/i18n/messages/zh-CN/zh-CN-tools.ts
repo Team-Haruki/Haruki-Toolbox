@@ -539,7 +539,24 @@ export default {
         "submitting": "提交中..."
       },
       "inheritTab": {
-        "jpPausedTitle": "日服引继暂时关闭",
+        "captcha": {
+          "title": "人机验证",
+          "description": "游戏要求完成一次人机验证。请直接在下方画面里作答，通过后引继会自动继续。",
+          "noticeTitle": "日服引继可能需要验证码",
+          "notice": "由于日服引继新增验证码，使用引继上传的时候可能出现验证码需要你完成",
+          "connecting": "正在加载验证码…",
+          "busy": "其他用户正在验证，完成后会自动继续，请稍候…",
+          "solved": "验证通过，正在继续引继…",
+          "error": "验证码加载失败，请重试。",
+          "timeout": "长时间没有操作，这次验证已结束。",
+          "retry": "重试",
+          "hint": "画面来自服务器上的浏览器，点击后稍等片刻才会更新。",
+          "canvasLabel": "验证码画面",
+          "close": "稍后再验证",
+          "pendingTitle": "需要完成人机验证",
+          "pendingDescription": "完成验证后引继才会继续。长时间未完成任务会自动结束，引继码不会被使用。",
+          "open": "打开验证码"
+        },
         "title": "引继码上传数据",
         "steps": {
           "prep": {
@@ -642,6 +659,7 @@ export default {
         "status": {
           "running": "进行中",
           "awaiting_confirm": "等待确认",
+          "awaiting_captcha": "等待人机验证",
           "succeeded": "已完成",
           "failed": "失败",
           "cancelled": "已取消",
@@ -902,6 +920,7 @@ export default {
         "server_busy": "现在使用的人太多，请稍后再试",
         "game_degraded": "游戏服务器暂时不稳定，请稍后再试",
         "jp_inherit_paused": "由于日服引入图形验证码，引继功能暂时无法使用",
+        "captcha_required": "游戏要求完成人机验证，请完成后重试",
         "vault_unavailable": "引继码上传暂时不可用，请稍后再试",
         "identity_unavailable": "暂时无法核对你的账号信息，请稍后再试",
         "store_unavailable": "服务暂时不可用，请稍后再试",
