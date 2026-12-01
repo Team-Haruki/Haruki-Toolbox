@@ -2,7 +2,7 @@ import { onScopeDispose, ref, shallowRef, watch } from "vue"
 import { useSettingsStore } from "@/shared/stores/settings"
 import {
   INHERIT_CAPTCHA_BUSY_RETRY_MS,
-  INHERIT_CAPTCHA_SOLVED_RETRY_MS,
+  INHERIT_CAPTCHA_RESULT_GRACE_MS,
   inheritCaptchaErrorReason,
   parseInheritCaptchaMessage,
   resolveInheritCaptchaWsUrl,
@@ -27,12 +27,12 @@ export function useInheritCaptcha(needed: () => boolean) {
   const frame = shallowRef<InheritCaptchaFrame | null>(null)
 
   let socket: WebSocket | null = null
-  let retryTimer: ReturnType<typeof setTimeout> | null = null
+  let timer: ReturnType<typeof setTimeout> | null = null
 
-  function clearRetry() {
-    if (retryTimer !== null) {
-      clearTimeout(retryTimer)
-      retryTimer = null
+  function clearTimer() {
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
     }
   }
 
@@ -54,16 +54,16 @@ export function useInheritCaptcha(needed: () => boolean) {
     errorReason.value = reason
   }
 
-  function retryIn(ms: number) {
-    clearRetry()
-    retryTimer = setTimeout(() => {
-      retryTimer = null
-      if (visible.value && needed()) connect()
+  function whileWaiting(ms: number, action: () => void) {
+    clearTimer()
+    timer = setTimeout(() => {
+      timer = null
+      if (visible.value && needed()) action()
     }, ms)
   }
 
   function connect() {
-    clearRetry()
+    clearTimer()
     disconnect()
     status.value = "connecting"
     errorReason.value = null
@@ -93,16 +93,15 @@ export function useInheritCaptcha(needed: () => boolean) {
         case "solved":
         case "already_valid":
           // The job takes the token within a moment and leaves
-          // awaiting_captcha, which closes the dialog. If it is still waiting
-          // after a while the token ran out first: start over.
+          // awaiting_captcha, which closes the dialog.
           disconnect()
           status.value = "solved"
-          retryIn(INHERIT_CAPTCHA_SOLVED_RETRY_MS)
+          whileWaiting(INHERIT_CAPTCHA_RESULT_GRACE_MS, () => fail("verification_lost"))
           break
         case "busy":
           disconnect()
           status.value = "busy"
-          retryIn(INHERIT_CAPTCHA_BUSY_RETRY_MS)
+          whileWaiting(INHERIT_CAPTCHA_BUSY_RETRY_MS, connect)
           break
         case "error":
           fail(inheritCaptchaErrorReason(message.status))
@@ -111,19 +110,21 @@ export function useInheritCaptcha(needed: () => boolean) {
     }
     // A refused handshake and a dropped session both end here.
     current.onclose = () => {
-      if (socket === current) fail("unavailable")
+      if (socket === current && needed()) {
+        fail(frame.value ? "verification_lost" : "unavailable")
+      }
     }
   }
 
   function stop() {
-    clearRetry()
+    clearTimer()
     disconnect()
     visible.value = false
     frame.value = null
   }
 
   function dismiss() {
-    clearRetry()
+    clearTimer()
     disconnect()
     visible.value = false
   }

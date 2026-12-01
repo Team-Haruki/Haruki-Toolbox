@@ -43,6 +43,8 @@ describe("inheritCaptchaErrorReason", () => {
   it("tells a timeout from a session that could not run", () => {
     expect(inheritCaptchaErrorReason("idle_timeout")).toBe("timeout")
     expect(inheritCaptchaErrorReason("timeout")).toBe("timeout")
+    expect(inheritCaptchaErrorReason("verification_lost")).toBe("verification_lost")
+    expect(inheritCaptchaErrorReason("token_store_failed")).toBe("verification_lost")
     expect(inheritCaptchaErrorReason("challenge_load_failed")).toBe("unavailable")
     expect(inheritCaptchaErrorReason("captcha_service_unreachable")).toBe("unavailable")
     expect(inheritCaptchaErrorReason(undefined)).toBe("unavailable")
