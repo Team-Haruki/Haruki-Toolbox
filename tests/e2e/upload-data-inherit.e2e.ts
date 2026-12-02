@@ -191,6 +191,40 @@ test.describe("transfer-code upload", () => {
     expect(calls.some((call) => call.path === "/api/inherit/jobs")).toBe(false)
   })
 
+  test("shows automatic CAPTCHA attempts as the live job step", async ({ page }) => {
+    const snapshot = () => {
+      const value = job("solving_captcha", { bootstrap: "done" }, { server: "jp", current_step: "preview_captcha" })
+      return { ...value, steps: [
+        ...value.steps.slice(0, 1),
+        {
+          name: "preview_captcha", status: "running", started_at: new Date().toISOString(),
+          substeps: [
+            { name: "auto_1", status: "failed", at: new Date().toISOString() },
+            { name: "auto_2", status: "running", at: new Date().toISOString() },
+          ],
+        },
+        ...value.steps.slice(1),
+      ] }
+    }
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
+      ws.send(JSON.stringify({ type: "snapshot", job: snapshot() }))
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "solving_captcha")
+    await expect(page.getByTestId("inherit-job-status")).toContainText("正在自动验证")
+    const step = page.locator('[data-testid="inherit-job-steps"] [data-step="preview_captcha"]')
+    await expect(step).toHaveAttribute("data-status", "running")
+    await expect(step).toContainText("验证账号查询请求")
+    await expect(step.locator('[data-substep="auto_1"]')).toContainText("自动验证（第 1 次）")
+    await expect(step.locator('[data-substep="auto_1"]')).toHaveAttribute("data-status", "failed")
+    await expect(step.locator('[data-substep="auto_2"]')).toHaveAttribute("data-status", "running")
+    await expect(page.getByTestId("inherit-job-phases").locator('[data-phase="read"]')).toHaveAttribute("data-status", "running")
+    await expect(page.getByTestId("inherit-captcha-dialog")).toHaveCount(0)
+  })
+
   test("streams the CAPTCHA while the job waits for it and goes on once it is solved", async ({ page }) => {
     const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
     const confirmed = () => ({ ...AWAITING(), server: "jp" })

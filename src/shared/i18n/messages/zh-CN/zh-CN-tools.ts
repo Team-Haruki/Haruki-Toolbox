@@ -659,6 +659,7 @@ export default {
         "status": {
           "running": "进行中",
           "awaiting_confirm": "等待确认",
+          "solving_captcha": "正在自动验证",
           "awaiting_captcha": "等待人机验证",
           "succeeded": "已完成",
           "failed": "失败",
@@ -674,8 +675,10 @@ export default {
         },
         "steps": {
           "bootstrap": "连接游戏服务器",
+          "preview_captcha": "验证账号查询请求",
           "preview": "读取账号信息",
           "awaiting_confirm": "等待你确认",
+          "execute_captcha": "验证引继请求",
           "execute": "执行引继",
           "vault_store_credential": "把登录信息存入保险库",
           "login": "登录游戏",
@@ -687,6 +690,9 @@ export default {
           "done": "完成"
         },
         "substeps": {
+          "auto_1": "自动验证（第 1 次）",
+          "auto_2": "自动验证（第 2 次）",
+          "auto_3": "自动验证（第 3 次）",
           "cookies": "准备连接",
           "version": "获取游戏版本",
           "inherit_check": "查询账号（不使用引继码）",

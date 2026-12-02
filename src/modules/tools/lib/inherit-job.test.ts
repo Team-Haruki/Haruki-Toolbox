@@ -40,7 +40,14 @@ function job(overrides: Record<string, unknown> = {}): InheritJob {
 }
 
 function withSteps(statuses: Partial<Record<(typeof INHERIT_JOB_STEPS)[number], string>>) {
-  return INHERIT_JOB_STEPS.map((name) => ({ name, status: statuses[name] ?? "pending" }))
+  return INHERIT_JOB_STEPS.map((name) => ({
+    name,
+    status: statuses[name] ?? (
+      (name === "preview_captcha" && statuses.preview && statuses.preview !== "pending") ||
+      (name === "execute_captcha" && statuses.execute && statuses.execute !== "pending")
+        ? "skipped" : "pending"
+    ),
+  }))
 }
 
 describe("normalizeInheritJob", () => {
@@ -90,6 +97,36 @@ describe("normalizeInheritJob", () => {
   it("keeps steps a newer backend adds", () => {
     const parsed = job({ steps: [...withSteps({}), { name: "future_step", status: "done" }] })
     expect(parsed.steps.at(-1)?.name).toBe("future_step")
+  })
+
+  it("keeps automatic verification status and ordered attempts from the socket snapshot", () => {
+    const parsed = job({
+      status: "solving_captcha",
+      current_step: "preview_captcha",
+      steps: withSteps({ bootstrap: "done", preview_captcha: "running" }).map((step) => step.name === "preview_captcha"
+        ? { ...step, substeps: [
+          { name: "auto_1", status: "failed" },
+          { name: "auto_2", status: "running" },
+        ] }
+        : step),
+    })
+    expect(parsed.status).toBe("solving_captcha")
+    expect(parsed.steps.slice(0, 3).map((step) => step.name)).toEqual(["bootstrap", "preview_captcha", "preview"])
+    expect(parsed.steps[1].substeps.map(({ name, status }) => [name, status])).toEqual([
+      ["auto_1", "failed"], ["auto_2", "running"],
+    ])
+    expect(summarizeJobPhases(parsed)[0]).toEqual({ key: "read", status: "running" })
+    expect(canCancelJob(parsed)).toBe(true)
+  })
+
+  it("keeps completed phases correct for snapshots from an older backend", () => {
+    const oldSteps = withSteps({ bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "done" })
+      .filter((step) => step.name !== "preview_captcha" && step.name !== "execute_captcha")
+    const parsed = job({ steps: oldSteps })
+    expect(parsed.steps.find((step) => step.name === "preview_captcha")?.status).toBe("skipped")
+    expect(parsed.steps.find((step) => step.name === "execute_captcha")?.status).toBe("skipped")
+    expect(summarizeJobPhases(parsed)[0]).toEqual({ key: "read", status: "done" })
+    expect(summarizeJobPhases(parsed)[2]).toEqual({ key: "transfer", status: "running" })
   })
 })
 
@@ -225,6 +262,15 @@ describe("summarizeJobPhases", () => {
     expect(statuses(between).transfer).toBe("running")
   })
 
+  it("shows automatic verification before the transfer in the transfer phase", () => {
+    const solving = job({
+      status: "solving_captcha",
+      steps: withSteps({ bootstrap: "done", preview_captcha: "done", preview: "done", awaiting_confirm: "done", execute_captcha: "running" }),
+    })
+    expect(statuses(solving)).toEqual({ read: "done", confirm: "done", transfer: "running", data: "pending" })
+    expect(hasJobStartedExecuting(solving)).toBe(false)
+  })
+
   it("counts skipped steps as finished and marks the failed phase", () => {
     const done = job({ status: "succeeded", steps: INHERIT_JOB_STEPS.map((name) => ({ name, status: name === "fetch_mysekai" ? "skipped" : "done" })) })
     expect(statuses(done)).toEqual({ read: "done", confirm: "done", transfer: "done", data: "done" })
@@ -248,8 +294,8 @@ describe("splitUnreachedSteps", () => {
   it("folds the untouched tail of a stopped job", () => {
     const stopped = job({ status: "failed", steps: withSteps({ bootstrap: "done", preview: "failed" }) })
     const { shown, hidden } = splitUnreachedSteps(stopped)
-    expect(shown.map((step) => step.name)).toEqual(["bootstrap", "preview"])
-    expect(hidden).toHaveLength(INHERIT_JOB_STEPS.length - 2)
+    expect(shown.map((step) => step.name)).toEqual(["bootstrap", "preview_captcha", "preview"])
+    expect(hidden).toHaveLength(INHERIT_JOB_STEPS.length - 3)
   })
 
   it("hides nothing while the job runs or when every step ran", () => {
