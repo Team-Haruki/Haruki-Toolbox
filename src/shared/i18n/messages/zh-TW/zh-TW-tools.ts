@@ -539,6 +539,24 @@ export default {
         "submitting": "提交中..."
       },
       "inheritTab": {
+        "captcha": {
+          "title": "人機驗證",
+          "description": "遊戲要求完成一次人機驗證。請直接在下方畫面裡作答，通過後引繼會自動繼續。",
+          "noticeTitle": "日服引繼可能需要驗證碼",
+          "notice": "由於日服引繼新增驗證碼，使用引繼上傳的時候可能出現驗證碼需要你完成",
+          "connecting": "正在載入驗證碼…",
+          "busy": "其他使用者正在驗證，完成後會自動繼續，請稍候…",
+          "solved": "驗證通過，正在繼續引繼…",
+          "error": "驗證碼載入失敗，請重試。",
+          "timeout": "長時間沒有操作，這次驗證已結束。",
+          "retry": "重試",
+          "hint": "畫面來自伺服器上的瀏覽器，點擊後稍等片刻才會更新。",
+          "canvasLabel": "驗證碼畫面",
+          "close": "稍後再驗證",
+          "pendingTitle": "需要完成人機驗證",
+          "pendingDescription": "完成驗證後引繼才會繼續。長時間未完成任務會自動結束，引繼碼不會被使用。",
+          "open": "開啟驗證碼"
+        },
         "title": "引繼碼上傳資料",
         "steps": {
           "prep": {
@@ -641,6 +659,8 @@ export default {
         "status": {
           "running": "進行中",
           "awaiting_confirm": "等待確認",
+          "solving_captcha": "正在自動驗證",
+          "awaiting_captcha": "等待人機驗證",
           "succeeded": "已完成",
           "failed": "失敗",
           "cancelled": "已取消",
@@ -655,8 +675,10 @@ export default {
         },
         "steps": {
           "bootstrap": "連線遊戲伺服器",
+          "preview_captcha": "驗證帳號查詢請求",
           "preview": "讀取帳號資訊",
           "awaiting_confirm": "等待你確認",
+          "execute_captcha": "驗證引繼請求",
           "execute": "執行引繼",
           "vault_store_credential": "把登入資訊存入保險庫",
           "login": "登入遊戲",
@@ -668,6 +690,9 @@ export default {
           "done": "完成"
         },
         "substeps": {
+          "auto_1": "自動驗證（第 1 次）",
+          "auto_2": "自動驗證（第 2 次）",
+          "auto_3": "自動驗證（第 3 次）",
           "cookies": "準備連線",
           "version": "獲取遊戲版本",
           "inherit_check": "查詢帳號（不使用引繼碼）",
@@ -900,6 +925,8 @@ export default {
         "rate_limited": "提交太頻繁了（每小時最多 10 次），請稍後再試",
         "server_busy": "現在使用的人太多，請稍後再試",
         "game_degraded": "遊戲伺服器暫時不穩定，請稍後再試",
+        "jp_inherit_paused": "由於日服引入圖形驗證碼，引繼功能暫時無法使用",
+        "captcha_required": "遊戲要求完成人機驗證，請完成後重試",
         "vault_unavailable": "引繼碼上傳暫時不可用，請稍後再試",
         "identity_unavailable": "暫時無法核對你的帳號資訊，請稍後再試",
         "store_unavailable": "服務暫時不可用，請稍後再試",

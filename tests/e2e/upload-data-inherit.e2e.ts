@@ -13,13 +13,16 @@ const STEPS = [
 ] as const
 type Step = (typeof STEPS)[number]
 
+// A 1 x 1 JPEG, standing in for a screencast frame of the challenge.
+const FRAME_JPEG = "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
+
 const NEW_CODE = { inherit_id: "NEWCODE987654321", password: "Rnd0mPassw0rd", expires_at: new Date(Date.now() + 24 * 3_600_000).toISOString() }
 
 function job(status: string, stepStatus: Partial<Record<Step, string>>, extra: Record<string, unknown> = {}) {
   const now = new Date().toISOString()
   return {
     id: JOB_ID,
-    server: "jp",
+    server: "en",
     upload_type: "suite",
     new_password_mode: "random",
     status,
@@ -163,7 +166,165 @@ async function fillForm(page: Page, password: string) {
   await page.locator("#inherit-password").fill(password)
 }
 
+async function selectGlobalServer(page: Page) {
+  await page.locator("#upload-data-inherit-form").getByRole("combobox").first().click()
+  await page.getByRole("option", { name: /国际服|Global|EN/ }).click()
+}
+
 test.describe("transfer-code upload", () => {
+  test("says a CAPTCHA may appear for JP and keeps the JP form usable", async ({ page }) => {
+    await signIn(page)
+    const calls = await mockApi(page)
+    await page.goto("/upload-data?tab=inherit")
+    const notice = page.getByTestId("inherit-jp-captcha-notice")
+    const submit = page.locator('button[form="upload-data-inherit-form"]')
+    await expect(notice).toContainText(/可能出现验证码|CAPTCHA/)
+    await expect(page.locator("#inherit-id")).toBeEnabled()
+    await expect(page.locator("#inherit-password")).toBeEnabled()
+    await expect(page.locator("#inherit-text")).toBeEnabled()
+    await expect(submit).toBeEnabled()
+
+    await selectGlobalServer(page)
+    await expect(notice).toHaveCount(0)
+    await expect(page.locator("#inherit-id")).toBeEnabled()
+    await expect(submit).toBeEnabled()
+    expect(calls.some((call) => call.path === "/api/inherit/jobs")).toBe(false)
+  })
+
+  test("shows automatic CAPTCHA attempts as the live job step", async ({ page }) => {
+    const snapshot = () => {
+      const value = job("solving_captcha", { bootstrap: "done" }, { server: "jp", current_step: "preview_captcha" })
+      return { ...value, steps: [
+        ...value.steps.slice(0, 1),
+        {
+          name: "preview_captcha", status: "running", started_at: new Date().toISOString(),
+          substeps: [
+            { name: "auto_1", status: "failed", at: new Date().toISOString() },
+            { name: "auto_2", status: "running", at: new Date().toISOString() },
+          ],
+        },
+        ...value.steps.slice(1),
+      ] }
+    }
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
+      ws.send(JSON.stringify({ type: "snapshot", job: snapshot() }))
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "solving_captcha")
+    await expect(page.getByTestId("inherit-job-status")).toContainText("正在自动验证")
+    const step = page.locator('[data-testid="inherit-job-steps"] [data-step="preview_captcha"]')
+    await expect(step).toHaveAttribute("data-status", "running")
+    await expect(step).toContainText("验证账号查询请求")
+    await expect(step.locator('[data-substep="auto_1"]')).toContainText("自动验证（第 1 次）")
+    await expect(step.locator('[data-substep="auto_1"]')).toHaveAttribute("data-status", "failed")
+    await expect(step.locator('[data-substep="auto_2"]')).toHaveAttribute("data-status", "running")
+    await expect(page.getByTestId("inherit-job-phases").locator('[data-phase="read"]')).toHaveAttribute("data-status", "running")
+    await expect(page.getByTestId("inherit-captcha-dialog")).toHaveCount(0)
+  })
+
+  test("streams the CAPTCHA while the job waits for it and goes on once it is solved", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
+    const confirmed = () => ({ ...AWAITING(), server: "jp" })
+    let current = waiting
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: () => current() })
+    let jobSocket: WebSocketRoute | null = null
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
+      jobSocket = ws
+      ws.send(JSON.stringify({ type: "snapshot", job: current() }))
+    })
+    const clicks: { type: string; x: number; y: number }[] = []
+    let sessions = 0
+    await page.routeWebSocket(/\/api\/inherit\/captcha\/ws/, (ws) => {
+      sessions++
+      // The first session finds someone else solving; the page asks again by itself.
+      if (sessions === 1) {
+        ws.send(JSON.stringify({ type: "busy", status: "another solve is in progress" }))
+        return
+      }
+      ws.send(JSON.stringify({ type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
+      ws.onMessage((message) => {
+        clicks.push(JSON.parse(String(message)))
+        ws.send(JSON.stringify({ type: "solved", status: "ok" }))
+      })
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    const dialog = page.getByTestId("inherit-captcha-dialog")
+    await expect(dialog).toBeVisible()
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "awaiting_captcha")
+    await expect(dialog).toHaveAttribute("data-status", "busy")
+    await expect(dialog).toHaveAttribute("data-status", "solving", { timeout: 10_000 })
+    const canvas = page.getByTestId("inherit-captcha-canvas")
+    await expect(canvas).toHaveAttribute("data-frame-width", "400")
+    await expect(canvas).toHaveAttribute("data-frame-height", "534")
+
+    // A click lands at the same spot of the 400 x 534 frame, whatever size it is drawn at.
+    const box = (await canvas.boundingBox())!
+    await canvas.click({ position: { x: box.width / 2, y: box.height / 4 } })
+    await expect(dialog).toHaveAttribute("data-status", "solved")
+    expect(clicks).toHaveLength(1)
+    expect(clicks[0].type).toBe("click")
+    expect(Math.abs(clicks[0].x - 200)).toBeLessThanOrEqual(2)
+    expect(Math.abs(clicks[0].y - 133.5)).toBeLessThanOrEqual(2)
+
+    // The backend took the token: the job goes on and the dialog leaves with it.
+    current = confirmed
+    jobSocket!.send(JSON.stringify({ type: "snapshot", job: current() }))
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId("inherit-confirm")).toBeVisible()
+  })
+
+  test("lets the owner put the CAPTCHA off, come back to it, or cancel the job", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", {
+      bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "running",
+    }, { server: "jp", preview: PREVIEW })
+    const cancelled = () => job("cancelled", { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "skipped" }, {
+      server: "jp", preview: PREVIEW, error: { code: "cancelled", message: "已取消" }, finished_at: new Date().toISOString(),
+    })
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: waiting })
+    const commands: string[] = []
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws: WebSocketRoute) => {
+      ws.send(JSON.stringify({ type: "snapshot", job: waiting() }))
+      ws.onMessage((raw) => {
+        const frame = JSON.parse(String(raw)) as Record<string, unknown>
+        commands.push(String(frame.type))
+        if (frame.type === "cancel") ws.send(JSON.stringify({ type: "ack", action: "cancel", job: cancelled() }))
+      })
+    })
+    let sessions = 0
+    await page.routeWebSocket(/\/api\/inherit\/captcha\/ws/, (ws) => {
+      sessions++
+      ws.send(JSON.stringify(sessions === 1
+        ? { type: "error", status: "idle_timeout" }
+        : { type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    const dialog = page.getByTestId("inherit-captcha-dialog")
+    await expect(dialog).toHaveAttribute("data-status", "error")
+    await page.getByTestId("inherit-captcha-retry").click()
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+
+    // Put off: the job keeps waiting and says how to come back.
+    await page.getByRole("dialog").getByRole("button", { name: /稍后再验证|Verify later/ }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId("inherit-captcha-pending")).toBeVisible()
+    await page.getByTestId("inherit-captcha-open").click()
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+    await page.getByRole("dialog").getByRole("button", { name: /稍后再验证|Verify later/ }).click()
+
+    // Confirmed already, but the executing call was not sent: still cancellable.
+    await page.getByTestId("inherit-job").getByRole("button", { name: /取消|Cancel/ }).click()
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "cancelled")
+    await expect(page.getByTestId("inherit-captcha-pending")).toHaveCount(0)
+    expect(commands).toContain("cancel")
+  })
+
   for (const { name, text } of [
     { name: "JP", text: "引き継ぎID：AbCdEFGH12345678\nパスワード：aBcD1234" },
     { name: "EN", text: "Transfer ID: AbCdEFGH12345678\nPassword: aBcD1234" },
@@ -181,20 +342,19 @@ test.describe("transfer-code upload", () => {
         ws.send(JSON.stringify({ type: "snapshot", job: AWAITING() }))
       })
       await page.goto("/upload-data?tab=inherit")
+      await selectGlobalServer(page)
       const information = page.locator("#inherit-text")
       await expect(information).toHaveAttribute("placeholder", /粘贴|Paste/)
       await expect(information).toHaveAttribute("rows", "4")
       await information.fill(text)
       await expect(page.locator("#inherit-id")).toHaveValue("")
       await expect(page.locator("#inherit-password")).toHaveValue("")
-      await page.locator("#upload-data-inherit-form").getByRole("combobox").first().click()
-      await page.getByRole("option", { name: name === "JP" ? /日服|JP/ : /国际服|EN/ }).click()
       // Editing the text alone must not create a job.
       expect(calls.some((call) => call.path === "/api/inherit/jobs")).toBe(false)
       await page.locator('button[form="upload-data-inherit-form"]').click()
       await expect(page.getByTestId("inherit-confirm")).toBeVisible()
       expect(calls.find((call) => call.path === "/api/inherit/jobs")?.body).toEqual({
-        server: name === "JP" ? "jp" : "en",
+        server: "en",
         upload_type: "suite",
         inherit_id: "AbCdEFGH12345678",
         inherit_password: "aBcD1234",
@@ -219,6 +379,7 @@ test.describe("transfer-code upload", () => {
       ws.send(JSON.stringify({ type: "snapshot", job: AWAITING() }))
     })
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await fillForm(page, "manualPass123")
     await page.locator("#inherit-text").fill("Transfer ID: AbCdEFGH12345678")
     await page.locator('button[form="upload-data-inherit-form"]').click()
@@ -252,6 +413,7 @@ test.describe("transfer-code upload", () => {
         ws.send(JSON.stringify({ type: "snapshot", job: AWAITING() }))
       })
       await page.goto("/upload-data?tab=inherit")
+      await selectGlobalServer(page)
       // The paste must take priority over these valid but different credentials.
       await fillForm(page, "manualPass123")
       await page.locator(`input[name="inherit-new-password-mode"][value="${mode}"]`).check()
@@ -288,6 +450,7 @@ test.describe("transfer-code upload", () => {
       },
     })
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await page.locator("#inherit-text").fill("Transfer ID: AbCdEFGH12345678\nPassword: testPass123")
     await page.locator('button[form="upload-data-inherit-form"]').click()
     await expect(page.locator("#inherit-text-error")).toBeVisible()
@@ -299,6 +462,7 @@ test.describe("transfer-code upload", () => {
   test("asks to sign in first", async ({ page }) => {
     await page.route("**/*", (route) => new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort())
     await page.goto("/upload-data?tab=inherit")
+    await expect(page.getByTestId("inherit-jp-captcha-notice")).toBeVisible()
     await expect(page.getByTestId("inherit-login-required")).toBeVisible()
     await expect(page.locator("#inherit-id")).toHaveCount(0)
   })
@@ -316,6 +480,7 @@ test.describe("transfer-code upload", () => {
       ws.send(JSON.stringify({ type: "snapshot", job: job("running", { bootstrap: "running" }) }))
     })
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await expect(page.locator("#inherit-id")).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem("haruki_inherit"))).toBeNull()
 
@@ -329,7 +494,7 @@ test.describe("transfer-code upload", () => {
     await learnMore.getByRole("button").click()
     await expect(learnMore.getByText(/风险说明|^Risk$/)).toBeVisible()
 
-    // No "remember" option and no JP-disabled notice any more.
+    // The old credential storage option is gone.
     await expect(page.getByText(/记住引继信息|remember transfer info/i)).toHaveCount(0)
     await expect(page.locator("#inherit-id")).toBeEnabled()
 
@@ -361,7 +526,7 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-job")).toBeVisible()
     const create = calls.find((call) => call.path === "/api/inherit/jobs")
     expect(create?.body).toEqual({
-      server: "jp",
+      server: "en",
       upload_type: "suite",
       inherit_id: "ABCDEFGH12345678",
       inherit_password: "abcd1234",
@@ -480,6 +645,7 @@ test.describe("transfer-code upload", () => {
       })
 
       await page.goto("/upload-data?tab=inherit")
+      await selectGlobalServer(page)
       await fillForm(page, "Passw0rd12")
       await page.locator('button[form="upload-data-inherit-form"]').click()
 
@@ -507,6 +673,7 @@ test.describe("transfer-code upload", () => {
     })
 
     await page.goto("/upload-data?tab=inherit")
+    await selectGlobalServer(page)
     await fillForm(page, "Passw0rd12")
     await page.locator('button[form="upload-data-inherit-form"]').click()
 
