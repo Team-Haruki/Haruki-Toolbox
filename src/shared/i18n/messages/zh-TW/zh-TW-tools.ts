@@ -659,6 +659,7 @@ export default {
         "status": {
           "running": "進行中",
           "awaiting_confirm": "等待確認",
+          "solving_captcha": "正在自動驗證",
           "awaiting_captcha": "等待人機驗證",
           "succeeded": "已完成",
           "failed": "失敗",
@@ -674,8 +675,10 @@ export default {
         },
         "steps": {
           "bootstrap": "連線遊戲伺服器",
+          "preview_captcha": "驗證帳號查詢請求",
           "preview": "讀取帳號資訊",
           "awaiting_confirm": "等待你確認",
+          "execute_captcha": "驗證引繼請求",
           "execute": "執行引繼",
           "vault_store_credential": "把登入資訊存入保險庫",
           "login": "登入遊戲",
@@ -687,6 +690,9 @@ export default {
           "done": "完成"
         },
         "substeps": {
+          "auto_1": "自動驗證（第 1 次）",
+          "auto_2": "自動驗證（第 2 次）",
+          "auto_3": "自動驗證（第 3 次）",
           "cookies": "準備連線",
           "version": "獲取遊戲版本",
           "inherit_check": "查詢帳號（不使用引繼碼）",

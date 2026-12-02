@@ -68,6 +68,7 @@ const { t } = useI18n()
 const STATUS_VARIANT = {
   running: "sky",
   awaiting_confirm: "amber",
+  solving_captcha: "sky",
   awaiting_captcha: "amber",
   succeeded: "emerald",
   failed: "destructive",
@@ -81,7 +82,7 @@ const statusKey = computed<keyof typeof STATUS_VARIANT>(() => props.expired && !
 const awaitingCaptcha = computed(() => props.job.status === "awaiting_captcha" && !props.expired)
 // A job waiting for the CAPTCHA has not sent the call it waits for, so it can
 // still be stopped, even after the confirmation.
-const showCancel = computed(() => awaitingCaptcha.value || (props.job.status === "running" && canCancelJob(props.job)))
+const showCancel = computed(() => awaitingCaptcha.value || ((props.job.status === "running" || props.job.status === "solving_captcha") && canCancelJob(props.job)))
 const codeUnsaved = computed(() => isNewCodeUnsaved(props.job))
 const codeInVault = computed(() => findJobStep(props.job, "vault_store_code")?.status === "done")
 const issueFailed = computed(() => hasJobWarning(props.job, "issue_code_failed"))
