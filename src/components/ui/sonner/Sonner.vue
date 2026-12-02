@@ -67,6 +67,17 @@ const toasterStyle = computed(() => ({
   white-space: pre-line;
 }
 
+/*
+ * Sonner gives every button an auto start margin, so a toast with both a
+ * cancel and an action splits the free space and strands the first button
+ * mid-toast. Only the first keeps the auto margin; the next one sits beside
+ * it at the toast's own gap.
+ */
+.toaster [data-sonner-toast][data-styled='true'] [data-button] + [data-button] {
+  margin-left: 0;
+  margin-right: 0;
+}
+
 .toaster [data-sonner-toast][data-styled='true'] [data-button][data-action] {
   border: 1px solid color-mix(in oklab, var(--primary) 82%, var(--background) 18%);
   background: var(--primary);
