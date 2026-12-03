@@ -660,6 +660,7 @@ export default {
         "status": {
           "running": "Running",
           "awaiting_confirm": "Waiting for you",
+          "solving_captcha": "Verifying automatically",
           "awaiting_captcha": "Verify to continue",
           "succeeded": "Done",
           "failed": "Failed",
@@ -675,8 +676,10 @@ export default {
         },
         "steps": {
           "bootstrap": "Connect to the game server",
+          "preview_captcha": "Verify the account lookup request",
           "preview": "Read account info",
           "awaiting_confirm": "Wait for your confirmation",
+          "execute_captcha": "Verify the transfer request",
           "execute": "Execute transfer",
           "vault_store_credential": "Store the sign-in info in the vault",
           "login": "Sign in to the game",
@@ -688,6 +691,9 @@ export default {
           "done": "Done"
         },
         "substeps": {
+          "auto_1": "Automatic verification (attempt 1)",
+          "auto_2": "Automatic verification (attempt 2)",
+          "auto_3": "Automatic verification (attempt 3)",
           "cookies": "Preparing the connection",
           "version": "Get game version",
           "inherit_check": "Look up the account (code not used)",
