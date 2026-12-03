@@ -539,6 +539,24 @@ export default {
         "submitting": "Submitting..."
       },
       "inheritTab": {
+        "captcha": {
+          "title": "Human verification",
+          "description": "The game asks for a CAPTCHA. Answer it right in the picture below; the transfer continues by itself once you pass.",
+          "noticeTitle": "JP transfers may ask for a CAPTCHA",
+          "notice": "The JP server added a CAPTCHA to transfer-code upload, so one may appear for you to complete during the upload.",
+          "connecting": "Loading the CAPTCHA…",
+          "busy": "Another user is verifying. This continues by itself when they finish; please wait…",
+          "solved": "Verified. Continuing the transfer…",
+          "error": "The CAPTCHA could not load. Please try again.",
+          "timeout": "Nothing happened for a while, so this verification ended.",
+          "retry": "Try again",
+          "hint": "The picture comes from a browser on our server, so it takes a moment to react to a click.",
+          "canvasLabel": "CAPTCHA picture",
+          "close": "Verify later",
+          "pendingTitle": "Human verification needed",
+          "pendingDescription": "The transfer continues once you pass. If it is left unanswered the job ends by itself and your transfer code is not used.",
+          "open": "Open the CAPTCHA"
+        },
         "title": "Transfer-code data upload",
         "steps": {
           "prep": {
@@ -641,6 +659,8 @@ export default {
         "status": {
           "running": "Running",
           "awaiting_confirm": "Waiting for you",
+          "solving_captcha": "Verifying automatically",
+          "awaiting_captcha": "Verify to continue",
           "succeeded": "Done",
           "failed": "Failed",
           "cancelled": "Cancelled",
@@ -655,8 +675,10 @@ export default {
         },
         "steps": {
           "bootstrap": "Connect to the game server",
+          "preview_captcha": "Verify the account lookup request",
           "preview": "Read account info",
           "awaiting_confirm": "Wait for your confirmation",
+          "execute_captcha": "Verify the transfer request",
           "execute": "Execute transfer",
           "vault_store_credential": "Store the sign-in info in the vault",
           "login": "Sign in to the game",
@@ -668,6 +690,9 @@ export default {
           "done": "Done"
         },
         "substeps": {
+          "auto_1": "Automatic verification (attempt 1)",
+          "auto_2": "Automatic verification (attempt 2)",
+          "auto_3": "Automatic verification (attempt 3)",
           "cookies": "Preparing the connection",
           "version": "Get game version",
           "inherit_check": "Look up the account (code not used)",
@@ -900,6 +925,8 @@ export default {
         "rate_limited": "Too many submissions (at most 10 per hour); please try again later",
         "server_busy": "Too many people are using this right now; please try again later",
         "game_degraded": "The game server is unstable at the moment; please try again later",
+        "jp_inherit_paused": "The JP server has introduced an image CAPTCHA, so transfer-code uploads are temporarily unavailable",
+        "captcha_required": "The game is asking for a CAPTCHA; please complete it and try again",
         "vault_unavailable": "Transfer-code uploads are unavailable right now; please try again later",
         "identity_unavailable": "Your account details cannot be checked right now; please try again later",
         "store_unavailable": "The service is unavailable right now; please try again later",
