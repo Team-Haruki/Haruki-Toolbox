@@ -10,13 +10,12 @@ export const INHERIT_CAPTCHA_WS_PATH = "/api/inherit/captcha/ws"
 
 /** How long to wait before asking again while someone else is solving. */
 export const INHERIT_CAPTCHA_BUSY_RETRY_MS = 3_000
-/** How long a solved challenge may leave the job waiting before we ask again. */
-export const INHERIT_CAPTCHA_SOLVED_RETRY_MS = 8_000
+/** How long to wait for the job to resume after the backend confirms the result. */
+export const INHERIT_CAPTCHA_RESULT_GRACE_MS = 8_000
 
 export type InheritCaptchaStatus = "connecting" | "solving" | "busy" | "solved" | "error"
 
-/** Why a session ended without a solve: nobody acted in time, or it could not run. */
-export type InheritCaptchaErrorReason = "timeout" | "unavailable"
+export type InheritCaptchaErrorReason = "timeout" | "unavailable" | "verification_lost"
 
 export interface InheritCaptchaServerMessage {
   type: "frame" | "solved" | "already_valid" | "busy" | "error"
@@ -67,6 +66,7 @@ export function parseInheritCaptchaMessage(raw: unknown): InheritCaptchaServerMe
 
 /** inheritCaptchaErrorReason sorts an `error` message's status into what the owner is told. */
 export function inheritCaptchaErrorReason(status: string | undefined): InheritCaptchaErrorReason {
+  if (status === "verification_lost" || status === "token_store_failed") return "verification_lost"
   return status === "idle_timeout" || status === "timeout" ? "timeout" : "unavailable"
 }
 

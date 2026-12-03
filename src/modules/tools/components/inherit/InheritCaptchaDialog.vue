@@ -78,6 +78,14 @@ const stageStyle = computed(() => ({
 }))
 
 const showChallenge = computed(() => props.status === "solving" && props.frame !== null)
+const errorMessage = computed(() => {
+  const key = {
+    unavailable: "error",
+    timeout: "timeout",
+    verification_lost: "verificationLost",
+  }[props.errorReason ?? "unavailable"]
+  return t(`tools.uploadData.inheritTab.captcha.${key}`)
+})
 
 // The click travels to a browser on the server and the answer comes back as a
 // new frame; a mark where the pointer was says it was taken meanwhile.
@@ -146,7 +154,7 @@ function onOpenChange(value: boolean) {
             </template>
             <template v-else-if="status === 'error'">
               <LucideAlertTriangle class="size-8 text-amber-600 dark:text-amber-400" />
-              <p>{{ t(`tools.uploadData.inheritTab.captcha.${errorReason === "timeout" ? "timeout" : "error"}`) }}</p>
+              <p>{{ errorMessage }}</p>
               <Button type="button" size="sm" data-testid="inherit-captcha-retry" @click="emit('retry')">
                 <RefreshCw class="size-4" />
                 {{ t("tools.uploadData.inheritTab.captcha.retry") }}

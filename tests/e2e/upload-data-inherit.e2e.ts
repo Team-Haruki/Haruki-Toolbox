@@ -278,6 +278,50 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-confirm")).toBeVisible()
   })
 
+  test("asks to verify again on the same job when a CAPTCHA result is lost", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
+    await page.clock.install()
+    await signIn(page, { activeJob: true })
+    const calls = await mockApi(page, { snapshot: waiting })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
+      ws.send(JSON.stringify({ type: "snapshot", job: waiting() }))
+    })
+    let sessions = 0
+    await page.routeWebSocket(/\/api\/inherit\/captcha\/ws/, (ws) => {
+      const session = ++sessions
+      ws.send(JSON.stringify({ type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
+      ws.onMessage(() => {
+        if (session === 1) {
+          ws.close({ code: 1011 })
+        } else {
+          ws.send(JSON.stringify({ type: "solved", status: "ok" }))
+        }
+      })
+    })
+    await page.goto("/upload-data?tab=inherit")
+
+    const dialog = page.getByTestId("inherit-captcha-dialog")
+    const canvas = page.getByTestId("inherit-captcha-canvas")
+    const retry = page.getByTestId("inherit-captcha-retry")
+    const state = page.getByTestId("inherit-captcha-state")
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+    await canvas.click()
+    await expect(state).toContainText(/验证结果未能确认|Verification could not be confirmed/)
+    await expect(retry).toHaveText(/重新验证|Verify again/)
+    await retry.click()
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+    await canvas.click()
+    await expect(dialog).toHaveAttribute("data-status", "solved")
+    // A confirmation without job progress must eventually offer a retry.
+    await page.clock.fastForward(8_001)
+    await expect(state).toContainText(/验证结果未能确认|Verification could not be confirmed/)
+    expect(sessions).toBe(2)
+    await retry.click()
+    await expect(dialog).toHaveAttribute("data-status", "solving")
+    await expect(page.getByTestId("inherit-job-status")).toHaveAttribute("data-status", "awaiting_captcha")
+    expect(calls.filter(({ path, method }) => path === "/api/inherit/jobs" && method === "POST")).toHaveLength(0)
+  })
+
   test("lets the owner put the CAPTCHA off, come back to it, or cancel the job", async ({ page }) => {
     const waiting = () => job("awaiting_captcha", {
       bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "running",
