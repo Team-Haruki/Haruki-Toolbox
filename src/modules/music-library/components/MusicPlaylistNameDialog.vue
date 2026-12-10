@@ -4,7 +4,7 @@ import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { LoaderCircle } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogBody, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import FieldError from "@/shared/components/FieldError.vue"
 import { describeError, shouldReportError } from "@/lib/error-utils"
@@ -66,6 +66,7 @@ async function handleSubmit() {
     <DialogContent size="sm">
       <DialogHeader>
         <DialogTitle>{{ title }}</DialogTitle>
+        <DialogDescription class="sr-only">{{ t("musicPlaylists.name.placeholder") }}</DialogDescription>
       </DialogHeader>
       <DialogBody class="gap-1.5" data-testid="music-playlist-name-dialog">
         <Input
