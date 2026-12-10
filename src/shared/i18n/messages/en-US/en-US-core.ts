@@ -88,10 +88,11 @@ export default {
     "otpIncorrect": "The one-time password is incorrect. Check it and enter it again.",
     "playlistLimitReached": "You have reached the playlist limit. Delete a playlist you no longer use and try again.",
     "playlistItemLimitReached": "This playlist is full. No more songs can be added.",
-    "playlistRevisionConflict": "The playlist was changed elsewhere and has been reloaded.",
+    "playlistRevisionConflict": "The playlist was changed elsewhere. Try again.",
     "playlistNotFound": "This playlist does not exist. It may have been deleted.",
     "playlistNameInvalid": "The playlist name is not valid. Use 1 to 40 characters.",
-    "playlistRateLimited": "Too many changes at once. Try again in a moment."
+    "playlistRateLimited": "Too many changes at once. Try again in a moment.",
+    "playlistResponseIncomplete": "The playlist data was incomplete. Try again later."
   },
   "turnstile": {
     "loading": "Loading CAPTCHA widget...",
@@ -1789,6 +1790,7 @@ export default {
     "add": {
       "title": "Add to playlist",
       "added": "Added {count} songs to “{name}”",
+      "addedPartial": "Added {count} songs to “{name}”. {left} did not fit.",
       "done": "Done"
     },
     "detail": {

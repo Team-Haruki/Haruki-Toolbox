@@ -43,7 +43,15 @@ const addRequest = shallowRef<PlaylistAddRequest | null>(null)
 let owner: string | null = null
 let listRequest: Promise<void> | null = null
 let favoritesRequest: Promise<void> | null = null
+// Why the favorites could not be read, for the heart that then cannot be toggled.
+let favoritesFailure: unknown = null
+// Counts the changes to favorites that have completed. A read that started
+// before one of them is older than what the hearts already show.
+let favoritesVersion = 0
 let watching = false
+
+/** A read of favorites that a change overtook is asked again, this many times at most. */
+const FAVORITES_READ_ATTEMPTS = 3
 
 function reset(userId: string | null) {
   owner = userId
@@ -55,6 +63,8 @@ function reset(userId: string | null) {
   addRequest.value = null
   listRequest = null
   favoritesRequest = null
+  favoritesFailure = null
+  favoritesVersion += 1
 }
 
 function requireOwner(): string {
@@ -112,21 +122,34 @@ async function load(force = false): Promise<void> {
   return listRequest
 }
 
+async function readFavorites(userId: string): Promise<void> {
+  for (let attempt = 0; attempt < FAVORITES_READ_ATTEMPTS; attempt += 1) {
+    const version = favoritesVersion
+    let detail: PlaylistDetail
+    try {
+      detail = await api.getPlaylist(userId, FAVORITES_PLAYLIST_ID)
+    } catch (error) {
+      // Asked again by the next heart that mounts.
+      if (owner === userId) favoritesFailure = error
+      return
+    }
+    if (owner !== userId || favoriteIds.value) return
+    if (version === favoritesVersion) {
+      favoritesFailure = null
+      favoriteIds.value = new Set(detail.items.map((item) => item.musicId))
+      return
+    }
+    // A change completed while this was on its way: what it read may predate it.
+  }
+}
+
 /** Reads which songs are in favorites, once; the hearts stay hollow if it fails. */
 function loadFavorites(): Promise<void> {
   const userId = owner
   if (!userId || favoriteIds.value) return Promise.resolve()
-  favoritesRequest ??= api.getPlaylist(userId, FAVORITES_PLAYLIST_ID)
-    .then((detail) => {
-      if (owner !== userId) return
-      favoriteIds.value = new Set(detail.items.map((item) => item.musicId))
-    })
-    .catch(() => {
-      // Asked again by the next heart that mounts.
-    })
-    .finally(() => {
-      favoritesRequest = null
-    })
+  favoritesRequest ??= readFavorites(userId).finally(() => {
+    favoritesRequest = null
+  })
   return favoritesRequest
 }
 
@@ -152,6 +175,7 @@ async function addItems(playlistId: string, items: readonly PlaylistItemInput[])
   if (result.playlist) {
     if (status.value === "ready") upsert(result.playlist)
     if (result.playlist.kind === "favorites") {
+      favoritesVersion += 1
       patchFavorites((ids) => result.added.forEach((id) => ids.add(id)))
     }
   }
@@ -162,6 +186,7 @@ async function removeItem(playlistId: string, musicId: number): Promise<Playlist
   const summary = await api.removePlaylistItem(requireOwner(), playlistId, musicId)
   if (status.value === "ready") upsert(summary)
   if (summary.kind === "favorites") {
+    favoritesVersion += 1
     patchFavorites((ids) => ids.delete(musicId))
   }
   return summary
@@ -170,7 +195,11 @@ async function removeItem(playlistId: string, musicId: number): Promise<Playlist
 /** Flips the heart at once and puts it back if the request fails. */
 async function toggleFavorite(item: PlaylistItemInput): Promise<void> {
   await loadFavorites()
-  const was = favoriteIds.value?.has(item.musicId) ?? false
+  if (!favoriteIds.value) {
+    // Whether the song is a favorite is not known: adding and removing cannot be told apart.
+    throw favoritesFailure ?? new Error(translate("common.actionFailed"))
+  }
+  const was = favoriteIds.value.has(item.musicId)
   patchFavorites((ids) => (was ? ids.delete(item.musicId) : ids.add(item.musicId)))
   try {
     if (was) await removeItem(FAVORITES_PLAYLIST_ID, item.musicId)
@@ -181,12 +210,22 @@ async function toggleFavorite(item: PlaylistItemInput): Promise<void> {
   }
 }
 
-/** A detail fetched or changed by a page, folded back into the shared list. */
-function noteDetail(detail: PlaylistSummary & { items?: PlaylistDetail["items"] }) {
+/**
+ * A detail a page fetched, folded back into the shared list. `readAt` is
+ * `favoritesReadMark()` from before the request: a favorites detail that a
+ * change has since overtaken says nothing about the hearts any more.
+ */
+function noteDetail(detail: PlaylistDetail, readAt: number) {
   if (status.value === "ready") upsert(detail)
-  if (detail.kind === "favorites" && detail.items) {
+  if (detail.kind === "favorites" && readAt === favoritesVersion) {
+    favoritesFailure = null
     favoriteIds.value = new Set(detail.items.map((item) => item.musicId))
   }
+}
+
+/** A summary returned by a write a page made itself. */
+function noteSummary(summary: PlaylistSummary) {
+  if (status.value === "ready") upsert(summary)
 }
 
 export type Playlists = {
@@ -209,6 +248,9 @@ export type Playlists = {
   removeItem: (playlistId: string, musicId: number) => Promise<PlaylistSummary>
   isFavorites: (playlistId: string) => boolean
   noteDetail: typeof noteDetail
+  noteSummary: typeof noteSummary
+  /** Taken before fetching a detail and handed to `noteDetail` with it. */
+  favoritesReadMark: () => number
   /** Opens the "add to playlist" dialog (mounted once, in the layout). */
   requestAdd: (items: readonly PlaylistItemInput[], title?: string | null) => void
   userId: () => string | null
@@ -248,6 +290,8 @@ export function usePlaylists(): Playlists {
     removeItem,
     isFavorites,
     noteDetail,
+    noteSummary,
+    favoritesReadMark: () => favoritesVersion,
     requestAdd: (items, title = null) => {
       if (items.length > 0) addRequest.value = { items: [...items], title }
     },

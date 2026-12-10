@@ -14,7 +14,7 @@ import { nextTick, ref, type Ref, type ShallowRef } from "vue"
 const EDGE_ZONE = 36
 const EDGE_STEP = 14
 
-export type RowDrag = { from: number; to: number; startY: number; startScroll: number; offset: number }
+export type RowDrag = { from: number; to: number; startY: number; startScroll: number; offset: number; key: string }
 
 /** The nearest ancestor that scrolls vertically; the page itself when there is none. */
 function findScroller(element: HTMLElement): HTMLElement {
@@ -54,12 +54,21 @@ export function useRowReorder(options: {
     event.preventDefault()
     ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
     scroller = findScroller(options.list.value)
-    drag.value = { from: index, to: index, startY: event.clientY, startScroll: scroller.scrollTop, offset: 0 }
+    drag.value = { from: index, to: index, startY: event.clientY, startScroll: scroller.scrollTop, offset: 0, key: options.keyOf(index) }
+  }
+
+  /** False once the list changed under the drag: the row that was picked up is no longer at `from`. */
+  function holds(state: RowDrag): boolean {
+    return state.from < options.count() && options.keyOf(state.from) === state.key
   }
 
   function handleGripMove(event: PointerEvent) {
     const state = drag.value
     if (!state || !scroller) return
+    if (!holds(state)) {
+      drag.value = null
+      return
+    }
     // The page's own scroller has no box of its own: its edges are the viewport's.
     const page = scroller === document.scrollingElement
     const bounds = page ? { top: 0, bottom: window.innerHeight } : scroller.getBoundingClientRect()
@@ -73,7 +82,7 @@ export function useRowReorder(options: {
   function handleGripUp() {
     const state = drag.value
     drag.value = null
-    if (state && state.to !== state.from) options.move(state.from, state.to)
+    if (state && state.to !== state.from && holds(state)) options.move(state.from, state.to)
   }
 
   function handleGripKey(event: KeyboardEvent, index: number) {

@@ -18,7 +18,7 @@ import { listPlaylists } from "@/modules/music-library/api/playlists"
 import MusicPlaylistCover from "@/modules/music-library/components/MusicPlaylistCover.vue"
 import MusicPlaylistNameDialog from "@/modules/music-library/components/MusicPlaylistNameDialog.vue"
 import { reportPlaylistError, usePlaylists } from "@/modules/music-library/composables/usePlaylists"
-import type { PlaylistSummary } from "@/modules/music-library/lib/playlists"
+import type { PlaylistItemInput, PlaylistSummary } from "@/modules/music-library/lib/playlists"
 
 const { t } = useI18n()
 const playlists = usePlaylists()
@@ -82,43 +82,56 @@ function setBusy(id: string, value: boolean) {
   busy.value = next
 }
 
+/** What one request can carry; the songs past it are named in the toast instead of dropped unsaid. */
+function fitting(items: readonly PlaylistItemInput[]): PlaylistItemInput[] {
+  return items.slice(0, Math.max(0, playlists.limits.value.maxItemsPerPlaylist))
+}
+
+function reportAdded(count: number, name: string, left: number) {
+  if (left > 0) toast.warning(t("musicPlaylists.add.addedPartial", { count, name, left }))
+  else toast.success(t("musicPlaylists.add.added", { count, name }))
+}
+
 async function choose(playlist: PlaylistSummary) {
   const asked = request.value
   if (!asked || busy.value.has(playlist.id)) return
+  // The dialog may be closed, or opened for other songs, before the write returns:
+  // what was saved stays saved, but only the request that made it is updated.
+  const stillAsked = () => request.value === asked
   setBusy(playlist.id, true)
   try {
     const song = single.value
     if (song) {
       const had = containing.value.has(playlist.id)
-      if (had) {
-        patchRow(await playlists.removeItem(playlist.id, song.musicId))
-      } else {
-        const result = await playlists.addItems(playlist.id, [song])
-        if (result.playlist) patchRow(result.playlist)
-      }
+      const summary = had
+        ? await playlists.removeItem(playlist.id, song.musicId)
+        : (await playlists.addItems(playlist.id, [song])).playlist
+      if (!stillAsked()) return
+      if (summary) patchRow(summary)
       const next = new Set(containing.value)
       if (had) next.delete(playlist.id)
       else next.add(playlist.id)
       containing.value = next
       return
     }
-    const room = Math.max(0, playlists.limits.value.maxItemsPerPlaylist)
-    const result = await playlists.addItems(playlist.id, asked.items.slice(0, room))
-    toast.success(t("musicPlaylists.add.added", { count: result.added.length, name: nameOf(playlist) }))
-    open.value = false
+    const sent = fitting(asked.items)
+    const result = await playlists.addItems(playlist.id, sent)
+    reportAdded(result.added.length, nameOf(playlist), asked.items.length - sent.length)
+    if (stillAsked()) open.value = false
   } catch (error) {
     reportPlaylistError(error)
   } finally {
-    setBusy(playlist.id, false)
+    if (stillAsked()) setBusy(playlist.id, false)
   }
 }
 
 async function createWith(name: string) {
   const asked = request.value
   if (!asked) return
-  const detail = await playlists.create(name, asked.items.slice(0, playlists.limits.value.maxItemsPerPlaylist))
-  toast.success(t("musicPlaylists.add.added", { count: detail.items.length, name: detail.name }))
-  open.value = false
+  const sent = fitting(asked.items)
+  const detail = await playlists.create(name, sent)
+  reportAdded(detail.items.length, detail.name, asked.items.length - sent.length)
+  if (request.value === asked) open.value = false
 }
 
 const full = computed(() => rows.value.length >= playlists.limits.value.maxPlaylists)

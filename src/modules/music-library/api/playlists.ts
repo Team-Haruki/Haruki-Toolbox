@@ -18,6 +18,7 @@ const base = (userId: string, ...segments: Array<string | number>) => buildUserA
 
 function required<T>(value: T | null): T {
   if (value == null) {
+    // Named in `backend-messages`, so the user reads it in their language.
     throw new Error("playlist response is incomplete")
   }
   return value

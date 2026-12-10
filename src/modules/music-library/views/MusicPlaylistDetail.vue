@@ -5,7 +5,7 @@
  * viewer's server when that server has it, else from the server it was
  * added on.
  */
-import { computed, ref, shallowRef, useTemplateRef, watch } from "vue"
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { RouterLink, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
@@ -55,19 +55,25 @@ async function load() {
   const userId = playlists.userId()
   if (!userId) return
   const current = ++token
+  const readAt = playlists.favoritesReadMark()
   if (!detail.value) status.value = "loading"
   try {
     const loaded = await getPlaylist(userId, props.playlistId)
-    if (current !== token) return
+    if (current !== token || playlists.userId() !== userId) return
     detail.value = loaded
     status.value = "ready"
-    playlists.noteDetail(loaded)
+    playlists.noteDetail(loaded, readAt)
   } catch (error) {
     if (current !== token) return
     failure.value = error
     status.value = isNotFoundError(error) ? "missing" : "error"
   }
 }
+
+// An answer that arrives after the page is gone is nobody's any more.
+onBeforeUnmount(() => {
+  token += 1
+})
 
 watch(() => [props.playlistId, playlists.signedIn.value], () => {
   detail.value = null
@@ -135,11 +141,19 @@ async function addToQueue() {
 let writes: Promise<void> = Promise.resolve()
 let orderDirty = false
 
-function write(run: (current: PlaylistDetail, userId: string) => Promise<void>) {
-  writes = writes.then(async () => {
+/** Runs after every write before it; settles with what `run` does. */
+function serialized(run: (current: PlaylistDetail, userId: string) => Promise<void>): Promise<void> {
+  const result = writes.then(async () => {
     const current = detail.value
     const userId = playlists.userId()
-    if (!current || !userId) return
+    if (current && userId) await run(current, userId)
+  })
+  writes = result.catch(() => undefined)
+  return result
+}
+
+function write(run: (current: PlaylistDetail, userId: string) => Promise<void>) {
+  void serialized(async (current, userId) => {
     try {
       await run(current, userId)
     } catch (error) {
@@ -166,18 +180,23 @@ function move(from: number, to: number) {
     const saved = await reorderPlaylist(userId, latest.id, latest.revision, latest.items.map((item) => item.musicId))
     const now = detail.value
     if (now) detail.value = { ...now, revision: saved.revision, updatedAt: saved.updatedAt }
-    playlists.noteDetail(saved)
+    playlists.noteSummary(saved)
   })
 }
 
 function removeSong(row: Row) {
   const current = detail.value
   if (!current) return
-  detail.value = { ...current, items: current.items.filter((item) => item.musicId !== row.item.musicId), itemCount: current.itemCount - 1 }
+  const without = (items: PlaylistItem[]) => items.filter((item) => item.musicId !== row.item.musicId)
+  const items = without(current.items)
+  detail.value = { ...current, items, itemCount: items.length }
   write(async (latest) => {
     const summary = await playlists.removeItem(latest.id, row.item.musicId)
     const now = detail.value
-    if (now) detail.value = { ...now, revision: summary.revision, coverItems: summary.coverItems, updatedAt: summary.updatedAt }
+    if (!now) return
+    // Taken out again here: an earlier write that failed reloads the list, this song included.
+    const left = without(now.items)
+    detail.value = { ...now, items: left, itemCount: left.length, revision: summary.revision, coverItems: summary.coverItems, updatedAt: summary.updatedAt }
   })
 }
 
@@ -195,12 +214,13 @@ const { drag, handleGripDown, handleGripMove, handleGripUp, handleGripCancel, ha
 const renaming = ref(false)
 const deleting = ref(false)
 
-async function rename(next: string) {
-  const current = detail.value
-  if (!current) return
-  const summary = await playlists.rename(current.id, next)
-  const now = detail.value
-  if (now) detail.value = { ...now, name: summary.name, revision: summary.revision, updatedAt: summary.updatedAt }
+/** In line with the other writes, so the revision it returns is not overtaken; the dialog waits on it. */
+function rename(next: string): Promise<void> {
+  return serialized(async (current) => {
+    const summary = await playlists.rename(current.id, next)
+    const now = detail.value
+    if (now) detail.value = { ...now, name: summary.name, revision: summary.revision, updatedAt: summary.updatedAt }
+  })
 }
 
 async function remove() {

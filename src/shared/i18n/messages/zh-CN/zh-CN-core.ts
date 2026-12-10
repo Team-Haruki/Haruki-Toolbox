@@ -88,10 +88,11 @@ export default {
     "otpIncorrect": "一次性密码不正确。请检查后重新输入。",
     "playlistLimitReached": "歌单数量已达上限。请删除不用的歌单后再试。",
     "playlistItemLimitReached": "这个歌单已满，无法再添加歌曲。",
-    "playlistRevisionConflict": "歌单已在别处修改，已重新加载。",
+    "playlistRevisionConflict": "歌单已在别处修改，请重试。",
     "playlistNotFound": "歌单不存在，可能已被删除。",
     "playlistNameInvalid": "歌单名称无效。请输入 1 到 40 个字的名称。",
-    "playlistRateLimited": "操作太频繁，请稍后再试。"
+    "playlistRateLimited": "操作太频繁，请稍后再试。",
+    "playlistResponseIncomplete": "歌单数据不完整，请稍后再试。"
   },
   "turnstile": {
     "loading": "正在加载验证码组件...",
@@ -1789,6 +1790,7 @@ export default {
     "add": {
       "title": "加入歌单",
       "added": "已添加 {count} 首到「{name}」",
+      "addedPartial": "已添加 {count} 首到「{name}」，{left} 首超出上限未添加",
       "done": "完成"
     },
     "detail": {

@@ -76,6 +76,8 @@ const EXACT_MESSAGES: Record<string, string> = {
   "playlist not found": "playlistNotFound",
   "invalid playlist name": "playlistNameInvalid",
   "too many playlist requests": "playlistRateLimited",
+  // Thrown by the playlist API client when a 200 lacks the playlist it should carry.
+  "playlist response is incomplete": "playlistResponseIncomplete",
 }
 
 const PATTERN_MESSAGES: BackendMessagePattern[] = [
