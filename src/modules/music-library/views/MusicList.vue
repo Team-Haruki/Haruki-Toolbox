@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
-import { LayoutGrid, List } from "lucide-vue-next"
+import { LayoutGrid, List, ListMusic, Play } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { useCatalogScrollMemory } from "@/composables/useCatalogScrollMemory"
 import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference"
@@ -90,7 +90,7 @@ const {
 } = useMusicCatalogList(region)
 
 // The jackets' play buttons start songs in the site-wide player.
-provideMusicListPlayer({
+const listPlayer = provideMusicListPlayer({
   region,
   preference: computed(() => settingsStore.currentAssetEndpoint),
   vocalsByMusic,
@@ -153,6 +153,9 @@ const visibleEntries = computed(() => {
   return sortMusicEntries(released, resolveMusicSortKey(state.sort), state.dir, state.diff)
 })
 
+// "Play all" queues the whole result, every page of it, in the order shown.
+const canPlayAll = computed(() => visibleEntries.value.some((entry) => listPlayer.canPlay(entry)))
+
 const { pageItems, totalPages } = usePagedSlice(visibleEntries, toRef(state, "page"), toRef(state, "size"))
 
 const rows = computed<MusicListRow[]>(() => pageItems.value.map((entry) => ({
@@ -204,6 +207,15 @@ function handleViewUpdate(value: string) {
 
 <template>
   <CatalogPageShell :title="t('musicLibrary.list.title')" :description="t('musicLibrary.list.description')" class="py-4">
+    <template #actions>
+      <Button as-child variant="outline" size="sm">
+        <RouterLink :to="{ name: 'musicLibrary.playlists' }" data-testid="music-playlists-link">
+          <ListMusic aria-hidden="true" />
+          {{ t("musicPlaylists.title") }}
+        </RouterLink>
+      </Button>
+    </template>
+
     <template #toolbar>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <CatalogSearchField
@@ -265,7 +277,20 @@ function handleViewUpdate(value: string) {
         sticky
         @update:sort="handleSortUpdate"
         @update:view="handleViewUpdate"
-      />
+      >
+        <template #extra>
+          <Button
+            v-if="canPlayAll"
+            variant="outline"
+            size="sm"
+            data-testid="music-play-all"
+            @click="listPlayer.playAll(visibleEntries)"
+          >
+            <Play aria-hidden="true" />
+            {{ t("musicPlayer.playAll") }}
+          </Button>
+        </template>
+      </CatalogResultsBar>
 
       <CatalogDownloadProgress v-if="showSkeleton" :region="region" />
 

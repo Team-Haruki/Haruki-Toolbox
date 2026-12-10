@@ -85,7 +85,14 @@ export default {
     "inheritFailedWithCode": "Transfer failed (game server replied: {code}). Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "suiteParseFailed": "The game data could not be parsed. Make sure you uploaded complete, unmodified capture data; if it keeps failing, open a support ticket.",
     "playerDataNotFound": "No data was found for this player. Upload game data first and try again.",
-    "otpIncorrect": "The one-time password is incorrect. Check it and enter it again."
+    "otpIncorrect": "The one-time password is incorrect. Check it and enter it again.",
+    "playlistLimitReached": "You have reached the playlist limit. Delete a playlist you no longer use and try again.",
+    "playlistItemLimitReached": "This playlist is full. No more songs can be added.",
+    "playlistRevisionConflict": "The playlist was changed elsewhere. Try again.",
+    "playlistNotFound": "This playlist does not exist. It may have been deleted.",
+    "playlistNameInvalid": "The playlist name is not valid. Use 1 to 40 characters.",
+    "playlistRateLimited": "Too many changes at once. Try again in a moment.",
+    "playlistResponseIncomplete": "The playlist data was incomplete. Try again later."
   },
   "turnstile": {
     "loading": "Loading CAPTCHA widget...",
@@ -1403,7 +1410,9 @@ export default {
     "musicLibrary": {
       "list": "Music library",
       "detail": "Music detail",
-      "progress": "Music progress"
+      "progress": "Music progress",
+      "playlists": "My playlists",
+      "playlistDetail": "Playlist"
     },
     "cards": {
       "list": "Card catalog",
@@ -1758,6 +1767,41 @@ export default {
       }
     }
   },
+  "musicPlaylists": {
+    "title": "My playlists",
+    "favorites": "Favorites",
+    "favorite": "Favorite",
+    "favorited": "Favorited",
+    "unfavorite": "Remove from favorites",
+    "loginRequired": "Sign in to use playlists",
+    "login": "Sign in",
+    "create": "New playlist",
+    "createSubmit": "Create",
+    "rename": "Rename",
+    "delete": "Delete playlist",
+    "deleteConfirm": "Delete “{name}”?",
+    "saveQueue": "Save as playlist",
+    "songCount": "{count} songs",
+    "name": {
+      "placeholder": "Playlist name",
+      "empty": "Enter a playlist name",
+      "tooLong": "Use at most {max} characters"
+    },
+    "add": {
+      "title": "Add to playlist",
+      "added": "Added {count} songs to “{name}”",
+      "addedPartial": "Added {count} songs to “{name}”. {left} did not fit.",
+      "done": "Done"
+    },
+    "detail": {
+      "shuffle": "Shuffle",
+      "more": "More actions",
+      "empty": "No songs in this playlist yet",
+      "notFound": "This playlist does not exist",
+      "remove": "Remove {title} from the playlist",
+      "removeShort": "Remove"
+    }
+  },
   "musicPlayer": {
     "label": "Music player",
     "play": "Play",
@@ -1773,7 +1817,38 @@ export default {
     "error": "The audio failed to load. Please try again later.",
     "singerSeparator": ", ",
     "playSong": "Play {title}",
-    "nowPlaying": "Now playing"
+    "nowPlaying": "Now playing",
+    "previous": "Previous",
+    "next": "Next",
+    "playAll": "Play all",
+    "queue": {
+      "title": "Queue",
+      "repeat": {
+        "off": "Repeat: off",
+        "all": "Repeat all",
+        "one": "Repeat one"
+      },
+      "shuffle": "Shuffle what comes next",
+      "move": "Move {title}",
+      "remove": "Remove {title} from the queue",
+      "removeShort": "Remove from the queue",
+      "unplayable": "Several songs in a row could not be played. Playback stopped.",
+      "count": "{count} songs",
+      "playNext": "Play next",
+      "add": "Add to queue",
+      "addedNext": "Playing next",
+      "added": "Added to the queue"
+    },
+    "lyrics": {
+      "title": "Lyrics",
+      "none": "No lyrics for this song",
+      "error": "The lyrics failed to load",
+      "retry": "Retry",
+      "translation": "Chinese translation",
+      "credit": {
+        "translation": "Translation: {name}"
+      }
+    }
   },
   "homeSettings": {
     "title": "Haruki Toolbox Settings",

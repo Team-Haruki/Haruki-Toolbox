@@ -199,3 +199,92 @@ export function clampVolume(value: unknown, fallback = 1): number {
   const parsed = typeof value === "number" ? value : Number.NaN
   return Number.isFinite(parsed) ? Math.min(1, Math.max(0, parsed)) : fallback
 }
+
+// --- Storage ---------------------------------------------------------------
+
+/** The song in the bar as it is kept across a reload: enough to show it again without master data. */
+export type StoredNowPlaying = {
+  track: PlayerTrack
+  vocalId: number
+  /** Media time (filler included). */
+  time: number
+  duration: number | null
+}
+
+const STORED_REGIONS: readonly string[] = ["jp", "en", "tw", "kr", "cn"]
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value)
+}
+
+function readStoredVocal(value: unknown): PlayerVocal | null {
+  if (!isRecord(value) || typeof value.id !== "number" || typeof value.url !== "string" || !value.url) {
+    return null
+  }
+  const singers: PlayerSinger[] = []
+  for (const singer of Array.isArray(value.singers) ? value.singers : []) {
+    if (isRecord(singer)) {
+      singers.push({
+        characterId: typeof singer.characterId === "number" ? singer.characterId : null,
+        name: typeof singer.name === "string" ? singer.name : "",
+      })
+    }
+  }
+  return {
+    id: value.id,
+    type: typeof value.type === "string" ? value.type : "",
+    unit: typeof value.unit === "string" ? value.unit : null,
+    typeLabel: typeof value.typeLabel === "string" ? value.typeLabel : "",
+    caption: typeof value.caption === "string" ? value.caption : "",
+    singers,
+    url: value.url,
+  }
+}
+
+/** Null unless `raw` is a snapshot with a playable track and the version it names. */
+export function parseStoredNowPlaying(raw: string | null | undefined): StoredNowPlaying | null {
+  if (!raw) {
+    return null
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return null
+  }
+  if (!isRecord(parsed) || !isRecord(parsed.track)) {
+    return null
+  }
+  const { track } = parsed
+  if (
+    typeof track.region !== "string"
+    || !STORED_REGIONS.includes(track.region)
+    || typeof track.musicId !== "number"
+    || typeof track.title !== "string"
+    || !Array.isArray(track.vocals)
+  ) {
+    return null
+  }
+  const vocals = track.vocals.map(readStoredVocal).filter((vocal): vocal is PlayerVocal => vocal != null)
+  const vocalId = typeof parsed.vocalId === "number" ? parsed.vocalId : null
+  if (vocalId == null || !vocals.some((vocal) => vocal.id === vocalId)) {
+    return null
+  }
+  const time = typeof parsed.time === "number" && Number.isFinite(parsed.time) ? Math.max(0, parsed.time) : 0
+  const duration = typeof parsed.duration === "number" && Number.isFinite(parsed.duration) && parsed.duration > 0
+    ? parsed.duration
+    : null
+  return {
+    track: {
+      region: track.region as SekaiRegion,
+      musicId: track.musicId,
+      title: track.title,
+      jacketUrl: typeof track.jacketUrl === "string" ? track.jacketUrl : null,
+      fillerSec: resolveFillerSeconds(typeof track.fillerSec === "number" ? track.fillerSec : null),
+      vocals,
+    },
+    vocalId,
+    time,
+    duration,
+  }
+}

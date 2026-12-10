@@ -71,10 +71,12 @@ const TERM_FIXES = [
 // 代码 -> 程式碼 is source code, right for the admin code editor and the
 // open-source notice; the OAuth device flow's 代码 is the code typed from a
 // device, which is 代碼.
+// 循环 -> 迴圈 is a programming loop; repeating a song or a list is 循環.
 const SCOPED_TERM_FIXES = {
   adminContent: [[/專案/g, "項目"]],
   core: [[/程式碼/g, "代碼"]],
   oauth: [[/程式碼/g, "代碼"]],
+  musicPlayer: [[/迴圈/g, "循環"]],
 }
 
 function applyTermFixes(value, fixes) {

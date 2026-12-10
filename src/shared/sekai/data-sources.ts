@@ -209,6 +209,25 @@ export function resolveSekaiAssetFallbackRootUrl(preference: SekaiAssetEndpointP
   return preference === "global" ? null : SEKAI_ASSET_ENDPOINT_ROOTS.global
 }
 
+/**
+ * Song lyrics: the `playback/` set of the sekai-lyrics project, mirrored
+ * under this prefix on both asset hosts (a manifest, `version.json`, and one
+ * content-hashed JSON per song). `VITE_SEKAI_LYRICS_BASE_URL` replaces both
+ * hosts, for development against another copy.
+ */
+const SEKAI_LYRICS_PREFIX = "sekai-lyrics"
+const SEKAI_LYRICS_BASE_OVERRIDE = (import.meta.env?.VITE_SEKAI_LYRICS_BASE_URL ?? "").trim().replace(/\/+$/, "")
+
+export function resolveSekaiLyricsRootUrl(preference: SekaiAssetEndpointPreference): string {
+  return SEKAI_LYRICS_BASE_OVERRIDE || `${resolveSekaiAssetRootUrl(preference)}/${SEKAI_LYRICS_PREFIX}`
+}
+
+/** The lyrics root on the fallback host (see resolveSekaiAssetFallbackRootUrl), or null. */
+export function resolveSekaiLyricsFallbackRootUrl(preference: SekaiAssetEndpointPreference): string | null {
+  const root = SEKAI_LYRICS_BASE_OVERRIDE ? null : resolveSekaiAssetFallbackRootUrl(preference)
+  return root ? `${root}/${SEKAI_LYRICS_PREFIX}` : null
+}
+
 export function resolveSekaiRegionAssetsUrl(
   region: SekaiRegion,
   preference: SekaiAssetEndpointPreference,
