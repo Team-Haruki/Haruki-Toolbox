@@ -51,8 +51,9 @@ function ensureManifest(): Promise<Manifest | null> {
   if (manifest.value && now - manifestAt < MANIFEST_MAX_AGE_MS) {
     return Promise.resolve(manifest.value)
   }
-  if (!manifest.value && now - manifestFailedAt < MANIFEST_RETRY_MS) {
-    return Promise.resolve(null)
+  if (now - manifestFailedAt < MANIFEST_RETRY_MS) {
+    // Not asked again yet; an older list, when there is one, still serves.
+    return Promise.resolve(manifest.value)
   }
   manifestRequest ??= loadFromLyricsHost("version.json", true)
     .then((raw) => {

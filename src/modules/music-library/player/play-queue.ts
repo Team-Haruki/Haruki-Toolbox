@@ -89,7 +89,14 @@ export function insertNextInQueue(queue: PlayQueue, items: readonly QueueItem[])
   const rest = queue.items.filter((item) => !incomingKeys.has(queueItemKey(item)))
   const at = rest.findIndex((item) => queueItemKey(item) === currentKey)
   const merged = [...rest.slice(0, at + 1), ...incoming, ...rest.slice(at + 1)]
-  return { items: merged.slice(0, Math.max(PLAY_QUEUE_LIMIT, at + 1)), index: at }
+  if (merged.length <= PLAY_QUEUE_LIMIT) {
+    return { items: merged, index: at }
+  }
+  // Over the limit the end of the queue goes first. When the current song sits too near the end for the
+  // new songs to fit after it, the oldest history goes instead: what was asked for is never the part dropped.
+  const kept = Math.min(incoming.length, PLAY_QUEUE_LIMIT - 1)
+  const from = Math.max(0, at + 1 + kept - PLAY_QUEUE_LIMIT)
+  return { items: merged.slice(from, from + PLAY_QUEUE_LIMIT), index: at - from }
 }
 
 /** Adds the songs that are not queued yet to the end. */

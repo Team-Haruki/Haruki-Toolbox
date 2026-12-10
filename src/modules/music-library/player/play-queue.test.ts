@@ -87,6 +87,40 @@ describe("insertNextInQueue", () => {
   it("starts a queue when there was none", () => {
     expect(insertNextInQueue(EMPTY_PLAY_QUEUE, [song(5), song(6)])).toEqual({ items: [song(5), song(6)], index: 0 })
   })
+
+  const numbered = (length: number) => Array.from({ length }, (_, index) => index + 1)
+
+  it("drops the end of a full queue to make room", () => {
+    const queue = insertNextInQueue(queueOf(numbered(PLAY_QUEUE_LIMIT), 5), [song(9001), song(9002)])
+    expect(queue.items).toHaveLength(PLAY_QUEUE_LIMIT)
+    expect(queue.index).toBe(5)
+    expect(ids(queue).slice(4, 9)).toEqual([5, 6, 9001, 9002, 7])
+    expect(queue.items.at(-1)?.musicId).toBe(PLAY_QUEUE_LIMIT - 2)
+  })
+
+  it("drops the oldest history when the current song is the last of a full queue", () => {
+    const queue = insertNextInQueue(queueOf(numbered(PLAY_QUEUE_LIMIT), PLAY_QUEUE_LIMIT - 1), [song(9001), song(9002)])
+    expect(queue.items).toHaveLength(PLAY_QUEUE_LIMIT)
+    expect(queue.items[queue.index].musicId).toBe(PLAY_QUEUE_LIMIT)
+    expect(ids(queue).slice(-3)).toEqual([PLAY_QUEUE_LIMIT, 9001, 9002])
+    expect(queue.items[0].musicId).toBe(3)
+  })
+
+  it("fits a queue one short of the limit without dropping anything", () => {
+    const queue = insertNextInQueue(queueOf(numbered(PLAY_QUEUE_LIMIT - 1), PLAY_QUEUE_LIMIT - 2), [song(9001)])
+    expect(queue.items).toHaveLength(PLAY_QUEUE_LIMIT)
+    expect(queue.index).toBe(PLAY_QUEUE_LIMIT - 2)
+    expect(ids(queue).slice(-2)).toEqual([PLAY_QUEUE_LIMIT - 1, 9001])
+    expect(queue.items[0].musicId).toBe(1)
+  })
+
+  it("keeps the current song and as many new ones as fit", () => {
+    const many = Array.from({ length: PLAY_QUEUE_LIMIT + 10 }, (_, index) => song(9001 + index))
+    const queue = insertNextInQueue(queueOf([1, 2, 3], 1), many)
+    expect(queue.items).toHaveLength(PLAY_QUEUE_LIMIT)
+    expect(queue.index).toBe(0)
+    expect(ids(queue).slice(0, 2)).toEqual([2, 9001])
+  })
 })
 
 describe("appendToQueue", () => {
@@ -117,6 +151,15 @@ describe("playNowInQueue", () => {
 
   it("starts a one-song queue from nothing", () => {
     expect(playNowInQueue(EMPTY_PLAY_QUEUE, song(4))).toEqual({ items: [song(4)], index: 0 })
+  })
+
+  it("plays a new song from the last place of a full queue", () => {
+    const full = Array.from({ length: PLAY_QUEUE_LIMIT }, (_, index) => index + 1)
+    const queue = playNowInQueue(queueOf(full, PLAY_QUEUE_LIMIT - 1), song(9001))
+    expect(queue.items).toHaveLength(PLAY_QUEUE_LIMIT)
+    expect(queue.index).toBe(PLAY_QUEUE_LIMIT - 1)
+    expect(queue.items[queue.index].musicId).toBe(9001)
+    expect(queue.items[queue.index - 1].musicId).toBe(PLAY_QUEUE_LIMIT)
   })
 })
 

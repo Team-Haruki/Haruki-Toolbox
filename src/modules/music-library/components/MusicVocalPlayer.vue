@@ -76,15 +76,14 @@ function toggle(vocal: MusicVocalEntry) {
     player.pause()
     return
   }
-  if (player.isCurrent(props.track)) {
+  const item = { region: props.track.region, musicId: props.track.musicId, vocalId: null }
+  if (player.isCurrent(props.track) && queue.isSettledOn(item)) {
     // Already loaded: resume, or change singers without stopping.
     player.play(props.track, vocal.id)
     return
   }
-  queue.playNow(
-    { region: props.track.region, musicId: props.track.musicId, vocalId: null },
-    { track: props.track, vocalId: vocal.id },
-  )
+  // Also when the queue is on its way to another song: this choice replaces that one.
+  queue.playNow(item, { track: props.track, vocalId: vocal.id })
 }
 
 function vocalTypeLabel(vocal: MusicVocalEntry): string {

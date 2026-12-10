@@ -58,7 +58,8 @@ export function provideMusicListPlayer(options: MusicListPlayerOptions): MusicLi
     isCurrent,
     isPlaying: (entry) => isCurrent(entry) && player.playing.value,
     toggle: (entry) => {
-      if (isCurrent(entry)) {
+      // Not while the queue is on its way to another song: `playNow` then replaces that start.
+      if (isCurrent(entry) && queue.isSettledOn(itemOf(entry))) {
         player.toggle()
         return
       }

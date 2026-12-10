@@ -101,11 +101,13 @@ function toggleSong() {
   if (!track) {
     return
   }
-  if (player.isCurrent(track)) {
+  const item = { region: track.region, musicId: track.musicId, vocalId: null }
+  if (player.isCurrent(track) && queue.isSettledOn(item)) {
     player.toggle()
     return
   }
-  queue.playNow({ region: track.region, musicId: track.musicId, vocalId: null }, { track })
+  // Also when the queue is on its way to another song: this choice replaces that one.
+  queue.playNow(item, { track })
 }
 
 const lightboxOpen = ref(false)

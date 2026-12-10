@@ -59,6 +59,11 @@ export type MusicQueue = {
   /** Stops playback, empties the queue and hides the bar. */
   close: () => void
   isCurrent: (item: Pick<QueueItem, "region" | "musicId">) => boolean
+  /**
+   * The song is the queue's current one and no other start is on its way. Only then may a page
+   * drive the player directly (pause, resume, change singers); otherwise it asks `playNow`.
+   */
+  isSettledOn: (item: Pick<QueueItem, "region" | "musicId">) => boolean
 }
 
 const QUEUE_STORAGE_KEY = "haruki-toolbox:music-player:queue"
@@ -253,6 +258,9 @@ function playNow(item: QueueItem, options: MusicQueueStartOptions = {}) {
     // Already in the bar: carry on with the version being heard.
     const { track, vocalId } = player.state
     if (track && vocalId != null) {
+      // A start still looking up another song stands down: this is the later choice.
+      startToken += 1
+      resolving.value = false
       player.play(options.track ?? track, vocalId)
       return
     }
@@ -289,7 +297,9 @@ function enqueue(items: readonly QueueItem[]) {
 }
 
 function jumpTo(index: number) {
-  if (index === queue.value.index && player.state.track) {
+  const item = queue.value.items[index]
+  // The bar can still hold another song (this one is being looked up, or had no audio): start it then.
+  if (index === queue.value.index && item && isLoaded(item) && !resolving.value) {
     player.toggle()
     return
   }
@@ -361,6 +371,10 @@ function close() {
 function isCurrent(item: Pick<QueueItem, "region" | "musicId">): boolean {
   const current = queue.value.items[queue.value.index]
   return current != null && queueItemKey(current) === queueItemKey(item)
+}
+
+function isSettledOn(item: Pick<QueueItem, "region" | "musicId">): boolean {
+  return isCurrent(item) && !resolving.value
 }
 
 const hasNext = computed(() => (
@@ -454,6 +468,7 @@ export function useMusicQueue(): MusicQueue {
     cycleRepeat,
     close,
     isCurrent,
+    isSettledOn,
   }
 }
 
