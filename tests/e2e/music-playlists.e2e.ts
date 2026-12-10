@@ -159,9 +159,16 @@ const rowOrder = (page: Page) => page
   .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-reorder-key")))
 
 test("a guest is sent to the login page and back", async ({ page }) => {
+  // The login page leaves for the identity service at once, so the visit is read from the navigations.
+  const visited: string[] = []
+  page.on("framenavigated", (frame) => {
+    if (frame === page.mainFrame()) visited.push(frame.url())
+  })
   await page.goto("/music/playlists")
 
-  await expect(page).toHaveURL(/\/user\/login\?redirect=\/music\/playlists/)
+  await expect
+    .poll(() => visited.some((url) => /\/user\/login\?redirect=\/music\/playlists/.test(url)))
+    .toBe(true)
 })
 
 test("playlists are listed favorites first and a new one opens empty", async ({ page }) => {
