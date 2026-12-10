@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n"
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, provide } from "vue"
 import { OPEN_GLOBAL_SEARCH_KEY } from "@/lib/global-search"
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
+import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
+import { usePlaylists } from "@/modules/music-library/composables/usePlaylists"
 import { useRoute, useRouter } from "vue-router"
 import SidebarUser from "@/modules/user/components/SidebarUser.vue";
 import { useWebLayout } from "@/modules/web/composables/useWebLayout"
@@ -95,6 +97,15 @@ function openGlobalSearch() {
 // The music player bar is loaded the first time something is played.
 const GlobalMusicPlayer = defineAsyncComponent(() => import("@/modules/music-library/components/GlobalMusicPlayer.vue"))
 const musicPlayer = useGlobalMusicPlayer()
+// Brings back the queue this tab had before a reload (the bar then shows it, paused).
+useMusicQueue()
+// "Add to playlist" can be asked for from any page; its dialog loads on the first request.
+const MusicPlaylistAddDialog = defineAsyncComponent(() => import("@/modules/music-library/components/MusicPlaylistAddDialog.vue"))
+const playlistAddRequest = usePlaylists().addRequest
+const playlistDialogRequested = ref(false)
+watch(playlistAddRequest, (request) => {
+  if (request) playlistDialogRequested.value = true
+})
 
 // Pages can offer their own search entry point (the home page does).
 provide(OPEN_GLOBAL_SEARCH_KEY, openGlobalSearch)
@@ -286,6 +297,7 @@ watch(
             <LucideSearch class="size-4.5" />
           </button>
           <GlobalSearchDialog v-if="searchRequested" ref="globalSearchDialog" />
+          <MusicPlaylistAddDialog v-if="playlistDialogRequested" />
           <HomeSettingsDialog v-model:open="homeSettingsDialogOpen" v-model:tab="homeSettingsDialogTab" />
         </div>
       </header>

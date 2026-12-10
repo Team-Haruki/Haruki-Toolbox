@@ -10,6 +10,7 @@ import {
   type CatalogCharacter,
   type SekaiUnit,
 } from "@/shared/sekai/catalog"
+import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
@@ -80,4 +81,15 @@ export function buildCharactersIndex(files: Record<string, unknown>): Characters
 
 export function useCharactersIndex(region: Ref<SekaiRegion>): CatalogResource<CharactersIndex> {
   return useCatalogResource(region, CHARACTERS_INDEX_KEY, CHARACTERS_INDEX_FILES, buildCharactersIndex)
+}
+
+/** The same resource for code that runs outside a component. */
+export async function loadCharactersIndex(region: SekaiRegion): Promise<CharactersIndex> {
+  const result = await useSekaiCatalogStore().getResource(region, CHARACTERS_INDEX_KEY, CHARACTERS_INDEX_FILES, buildCharactersIndex)
+  return result.value
+}
+
+/** The index when it is already in memory for the region's current master version. */
+export function peekCharactersIndex(region: SekaiRegion): CharactersIndex | null {
+  return useSekaiCatalogStore().peek<CharactersIndex>(region, CHARACTERS_INDEX_KEY)
 }

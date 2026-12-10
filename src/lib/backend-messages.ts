@@ -70,6 +70,12 @@ const EXACT_MESSAGES: Record<string, string> = {
   "player data not found.": "playerDataNotFound",
   "player data not found": "playerDataNotFound",
   "one time password incorrect": "otpIncorrect",
+  "playlist limit reached": "playlistLimitReached",
+  "playlist item limit reached": "playlistItemLimitReached",
+  "playlist revision conflict": "playlistRevisionConflict",
+  "playlist not found": "playlistNotFound",
+  "invalid playlist name": "playlistNameInvalid",
+  "too many playlist requests": "playlistRateLimited",
 }
 
 const PATTERN_MESSAGES: BackendMessagePattern[] = [

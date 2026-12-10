@@ -13,6 +13,8 @@ import MusicChartSection from "@/modules/music-library/components/MusicChartSect
 import MusicAliasList from "@/modules/music-library/components/MusicAliasList.vue"
 import MusicDetailHero from "@/modules/music-library/components/MusicDetailHero.vue"
 import MusicEventLinks from "@/modules/music-library/components/MusicEventLinks.vue"
+import MusicLyricsSection from "@/modules/music-library/components/MusicLyricsSection.vue"
+import MusicSongActions from "@/modules/music-library/components/MusicSongActions.vue"
 import MusicVocalPlayer from "@/modules/music-library/components/MusicVocalPlayer.vue"
 import { useMusicAliases } from "@/modules/music-library/composables/useMusicAliases"
 import { useMusicBpm } from "@/modules/music-library/composables/useMusicBpm"
@@ -20,10 +22,10 @@ import { useMusicCatalogDetail } from "@/modules/music-library/composables/useMu
 import { useMusicDateFormatter } from "@/modules/music-library/composables/useMusicDateFormatter"
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
 import { useMusicPlayerTrack } from "@/modules/music-library/composables/useMusicPlayerTrack"
+import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
 import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
 import { isMusicEntryUnreleased } from "@/modules/music-library/lib/music-filter"
 import { formatMusicDate } from "@/modules/music-library/lib/music-view"
-import { pickPreferredVocal } from "@/modules/music-library/player/player-track"
 
 const props = defineProps<{
   musicId: string
@@ -81,6 +83,7 @@ const categoryBadges = computed(() => (entry.value?.categories ?? []).map((categ
 // The song as the site-wide player takes it; the jacket's play button and the
 // vocal list both start (or switch within) this one track.
 const player = useGlobalMusicPlayer()
+const queue = useMusicQueue()
 const playerTrack = useMusicPlayerTrack(() => (entry.value
   ? {
       region: region.value,
@@ -102,7 +105,7 @@ function toggleSong() {
     player.toggle()
     return
   }
-  player.play(track, pickPreferredVocal(track, settingsStore.preferredVocalType).id)
+  queue.playNow({ region: track.region, musicId: track.musicId, vocalId: null }, { track })
 }
 
 const lightboxOpen = ref(false)
@@ -157,6 +160,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
           :character-map="characterMap"
         />
         <MusicAliasList :music-id="entry.id" :aliases="aliases" />
+        <MusicSongActions :region="region" :music-id="entry.id" :title="entry.title" :playable="playerTrack != null" />
       </MusicDetailHero>
     </template>
 
@@ -169,6 +173,8 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
         :outside-character-names="outsideCharacterNames"
         :loading="vocalsLoading"
       />
+
+      <MusicLyricsSection :music-id="entry.id" />
 
       <!-- Last and full width: the score and its transport want the whole
            row, and it is the one section a reader scrolls to on purpose. It is

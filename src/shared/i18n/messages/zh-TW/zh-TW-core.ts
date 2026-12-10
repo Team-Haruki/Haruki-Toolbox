@@ -1,5 +1,5 @@
 // AUTO-GENERATED zh-TW locale bundle (OpenCC s2twp from zh-CN).
-// Namespaces: uploadedGameData, app, common, backendMessages, turnstile, auth, sidebar, sidebarUser, home, gameAccountSelect, cardBox, eventRecords, musicProgress, globalSearch, costumes, gachas, playerProfile, training, searchAlias, sekaiRegion, sekaiUnreleased, navigation, webLayout, route, musicLibrary, cards, events, musicPlayer, homeSettings, core, catalog
+// Namespaces: uploadedGameData, app, common, backendMessages, turnstile, auth, sidebar, sidebarUser, home, gameAccountSelect, cardBox, eventRecords, musicProgress, globalSearch, costumes, gachas, playerProfile, training, searchAlias, sekaiRegion, sekaiUnreleased, navigation, webLayout, route, musicLibrary, cards, events, musicPlaylists, musicPlayer, homeSettings, core, catalog
 export default {
   "uploadedGameData": {
     "missingTitle": "尚未上傳遊戲資料",
@@ -85,7 +85,13 @@ export default {
     "inheritFailedWithCode": "引繼失敗（遊戲伺服器返回：{code}）。請確認引繼碼和引繼密碼正確，並在遊戲內重新生成引繼碼後再試。",
     "suiteParseFailed": "遊戲資料解析失敗。請確認上傳的是完整、未修改的抓包資料；如果持續失敗，請提交工單反饋。",
     "playerDataNotFound": "沒有找到這個玩家的資料。請先上傳遊戲資料後再試。",
-    "otpIncorrect": "一次性密碼不正確。請檢查後重新輸入。"
+    "otpIncorrect": "一次性密碼不正確。請檢查後重新輸入。",
+    "playlistLimitReached": "歌單數量已達上限。請刪除不用的歌單後再試。",
+    "playlistItemLimitReached": "這個歌單已滿，無法再新增歌曲。",
+    "playlistRevisionConflict": "歌單已在別處修改，已重新載入。",
+    "playlistNotFound": "歌單不存在，可能已被刪除。",
+    "playlistNameInvalid": "歌單名稱無效。請輸入 1 到 40 個字的名稱。",
+    "playlistRateLimited": "操作太頻繁，請稍後再試。"
   },
   "turnstile": {
     "loading": "正在載入驗證碼元件...",
@@ -1403,7 +1409,9 @@ export default {
     "musicLibrary": {
       "list": "曲庫",
       "detail": "歌曲詳情",
-      "progress": "打歌進度"
+      "progress": "打歌進度",
+      "playlists": "我的歌單",
+      "playlistDetail": "歌單"
     },
     "cards": {
       "list": "卡牌一覽",
@@ -1758,6 +1766,40 @@ export default {
       }
     }
   },
+  "musicPlaylists": {
+    "title": "我的歌單",
+    "favorites": "我喜歡的",
+    "favorite": "收藏",
+    "favorited": "已收藏",
+    "unfavorite": "取消收藏",
+    "loginRequired": "登入後可使用歌單",
+    "login": "登入",
+    "create": "新建歌單",
+    "createSubmit": "建立",
+    "rename": "重新命名",
+    "delete": "刪除歌單",
+    "deleteConfirm": "刪除「{name}」？",
+    "saveQueue": "儲存為歌單",
+    "songCount": "{count} 首",
+    "name": {
+      "placeholder": "歌單名稱",
+      "empty": "請輸入歌單名稱",
+      "tooLong": "名稱最多 {max} 個字"
+    },
+    "add": {
+      "title": "加入歌單",
+      "added": "已新增 {count} 首到「{name}」",
+      "done": "完成"
+    },
+    "detail": {
+      "shuffle": "隨機播放",
+      "more": "更多操作",
+      "empty": "歌單裡還沒有歌曲",
+      "notFound": "歌單不存在",
+      "remove": "從歌單移除 {title}",
+      "removeShort": "移除"
+    }
+  },
   "musicPlayer": {
     "label": "音樂播放器",
     "play": "播放",
@@ -1773,7 +1815,38 @@ export default {
     "error": "音訊載入失敗，請稍後重試",
     "singerSeparator": "、",
     "playSong": "播放 {title}",
-    "nowPlaying": "正在播放"
+    "nowPlaying": "正在播放",
+    "previous": "上一首",
+    "next": "下一首",
+    "playAll": "播放全部",
+    "queue": {
+      "title": "播放佇列",
+      "repeat": {
+        "off": "循環：關",
+        "all": "列表循環",
+        "one": "單曲循環"
+      },
+      "shuffle": "打亂後續歌曲",
+      "move": "移動 {title}",
+      "remove": "將 {title} 移出佇列",
+      "removeShort": "移出佇列",
+      "unplayable": "連續多首歌曲無法播放，已停止",
+      "count": "{count} 首",
+      "playNext": "下一首播放",
+      "add": "加入佇列",
+      "addedNext": "已設為下一首播放",
+      "added": "已加入播放佇列"
+    },
+    "lyrics": {
+      "title": "歌詞",
+      "none": "暫無歌詞",
+      "error": "歌詞載入失敗",
+      "retry": "重試",
+      "translation": "中文翻譯",
+      "credit": {
+        "translation": "翻譯：{name}"
+      }
+    }
   },
   "homeSettings": {
     "title": "Haruki工具箱設定",
