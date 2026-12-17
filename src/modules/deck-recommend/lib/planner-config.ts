@@ -14,6 +14,7 @@ import {
   type DeckRecommendSkillReferenceStrategy,
   type DeckRecommendUnitType,
 } from "./recommend-options"
+import { DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY, isReadableDeckRecommendSavedConfigVersion } from "./saved-config"
 import { createDefaultCardTrainingConfig, type CardTrainingConfig } from "./training-config"
 
 /**
@@ -22,9 +23,6 @@ import { createDefaultCardTrainingConfig, type CardTrainingConfig } from "./trai
  * the same detailed settings the user tuned on the deck page instead of
  * duplicating that whole panel.
  */
-
-const SAVED_CONFIG_STORAGE_KEY = "haruki:deck-recommend:saved-config"
-const SAVED_CONFIG_VERSION = 1
 
 export type PlannerDeckConfig = {
   multiLiveTeammatePower: number | null
@@ -139,8 +137,8 @@ export function readPlannerDeckConfig(storage: Pick<Storage, "getItem"> | null =
 
   let config: Record<string, unknown>
   try {
-    const parsed: unknown = JSON.parse(storage.getItem(SAVED_CONFIG_STORAGE_KEY) ?? "")
-    if (!isRecord(parsed) || parsed.version !== SAVED_CONFIG_VERSION || !isRecord(parsed.config)) {
+    const parsed: unknown = JSON.parse(storage.getItem(DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY) ?? "")
+    if (!isRecord(parsed) || !isReadableDeckRecommendSavedConfigVersion(parsed.version) || !isRecord(parsed.config)) {
       return defaults
     }
 

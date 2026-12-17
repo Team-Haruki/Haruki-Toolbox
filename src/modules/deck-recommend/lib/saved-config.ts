@@ -21,8 +21,13 @@ const DECK_RECOMMEND_PREFERENCES_STORAGE_KEY = "haruki:deck-recommend:preference
 // algorithm selection stored before that was made without XBB on offer, so it
 // is dropped once and the user starts from the new default.
 const DECK_RECOMMEND_PREFERENCES_VERSION = 4
-const DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY = "haruki:deck-recommend:saved-config"
+export const DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY = "haruki:deck-recommend:saved-config"
 const DECK_RECOMMEND_SAVED_CONFIG_VERSION = 2
+
+/** The saved-config envelopes every reader takes: v1 and v2 differ only in the algorithm selection. */
+export function isReadableDeckRecommendSavedConfigVersion(version: unknown): boolean {
+  return version === 1 || version === DECK_RECOMMEND_SAVED_CONFIG_VERSION
+}
 
 export const DECK_RECOMMEND_ALGORITHMS: DeckRecommendAlgorithm[] = ["xbb", "dfs_ga", "dfs", "ga", "rl"]
 export const DECK_RECOMMEND_MODES: DeckRecommendMode[] = ["event", "challenge", "bonus", "mysekai", "max"]
@@ -242,7 +247,7 @@ export function resolveStoredDeckRecommendSavedConfig(parsed: unknown): DeckReco
   if (!isRecord(parsed) || !isRecord(parsed.config)) {
     return {}
   }
-  if (parsed.version !== 1 && parsed.version !== DECK_RECOMMEND_SAVED_CONFIG_VERSION) {
+  if (!isReadableDeckRecommendSavedConfigVersion(parsed.version)) {
     return {}
   }
 
