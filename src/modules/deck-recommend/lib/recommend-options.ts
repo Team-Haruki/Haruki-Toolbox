@@ -23,7 +23,31 @@ export type DeckRecommendTarget = RecommendTarget
 
 export type DeckRecommendLiveType = "solo" | "multi" | "auto"
 
-export type DeckRecommendAlgorithm = "dfs_ga" | "dfs" | "ga" | "rl"
+export type DeckRecommendAlgorithm = "xbb" | "dfs_ga" | "dfs" | "ga" | "rl"
+
+/**
+ * XBB is an exact search: it returns the true top decks, in milliseconds, for
+ * every target but a bonus list (which the engine only solves with DFS, see
+ * `resolveRecommendAlgorithm`). The other algorithms stay selectable for comparison.
+ */
+export const DEFAULT_DECK_RECOMMEND_ALGORITHMS: readonly DeckRecommendAlgorithm[] = ["xbb"]
+
+// Engine 0.6.0 checks option types and ranges and fails the whole request on a
+// miss: both teammate values are integers within these bounds, and a bonus
+// target is an integer up to the last one.
+export const MULTI_LIVE_TEAMMATE_POWER_MAX = 10_000_000
+export const MULTI_LIVE_TEAMMATE_SCORE_UP_MAX = 1_000
+export const DECK_BONUS_TARGET_MAX = 100_000
+export const DEFAULT_DECK_RECOMMEND_TIMEOUT_MS = 15_000
+
+/** A typed teammate value as the engine takes it: rounded, or null (follow the deck) when out of range. */
+export function normalizeMultiLiveTeammateValue(value: number | null | undefined, max: number): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return null
+  }
+  const rounded = Math.round(value)
+  return rounded >= 0 && rounded <= max ? rounded : null
+}
 
 export type DeckRecommendSkillReferenceStrategy = "average" | "max" | "min"
 
@@ -216,8 +240,8 @@ function applyMultiLiveOptions(
   if (!isWasmMultiLiveType(liveType)) {
     return
   }
-  const teammatePower = normalizeNumber(input.multiLiveTeammatePower)
-  const teammateScoreUp = normalizeNumber(input.multiLiveTeammateScoreUp)
+  const teammatePower = normalizeMultiLiveTeammateValue(input.multiLiveTeammatePower, MULTI_LIVE_TEAMMATE_POWER_MAX)
+  const teammateScoreUp = normalizeMultiLiveTeammateValue(input.multiLiveTeammateScoreUp, MULTI_LIVE_TEAMMATE_SCORE_UP_MAX)
   const lowerBound = normalizeNumber(input.multiLiveScoreUpLowerBound)
   if (teammatePower != null) options.multi_live_teammate_power = teammatePower
   if (teammateScoreUp != null) options.multi_live_teammate_score_up = teammateScoreUp
@@ -248,7 +272,7 @@ export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput)
     target,
     algorithm: resolveRecommendAlgorithm(input.mode, input.algorithm),
     limit: input.limit ?? 6,
-    timeout_ms: input.timeoutMs ?? 15_000,
+    timeout_ms: input.timeoutMs ?? DEFAULT_DECK_RECOMMEND_TIMEOUT_MS,
     member: 5,
     best_skill_as_leader: true,
     keep_after_training_state: input.keepAfterTrainingState ?? false,
@@ -309,7 +333,7 @@ export function parseDeckBonusTargetsInput(value: string): DeckBonusTargetsParse
       .replace(/[％%]$/g, "")
       .trim()
     const target = Number(normalized)
-    if (!Number.isInteger(target) || target <= 0) {
+    if (!Number.isInteger(target) || target <= 0 || target > DECK_BONUS_TARGET_MAX) {
       invalidTokens.push(token)
       continue
     }
@@ -636,7 +660,7 @@ function normalizeTargetBonuses(values: readonly number[] | undefined): number[]
   const seen = new Set<number>()
   const targets: number[] = []
   for (const value of values) {
-    if (!Number.isInteger(value) || value <= 0 || seen.has(value)) {
+    if (!Number.isInteger(value) || value <= 0 || value > DECK_BONUS_TARGET_MAX || seen.has(value)) {
       continue
     }
     seen.add(value)

@@ -17,13 +17,19 @@ import { createDefaultCardTrainingConfig, type CardTrainingConfig } from "./trai
 import type { DeckRecommendSingleCardOverride } from "./user-data-preparation"
 
 const DECK_RECOMMEND_PREFERENCES_STORAGE_KEY = "haruki:deck-recommend:preferences"
-const DECK_RECOMMEND_PREFERENCES_VERSION = 3
-const DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY = "haruki:deck-recommend:saved-config"
-const DECK_RECOMMEND_SAVED_CONFIG_VERSION = 1
+// v4 / saved-config v2: the XBB exact search became the only default. An
+// algorithm selection stored before that was made without XBB on offer, so it
+// is dropped once and the user starts from the new default.
+const DECK_RECOMMEND_PREFERENCES_VERSION = 4
+export const DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY = "haruki:deck-recommend:saved-config"
+const DECK_RECOMMEND_SAVED_CONFIG_VERSION = 2
 
-// v0.3.0 前的默认三算法组合；仅用于偏好迁移时识别“用户未定制”
-export const LEGACY_DEFAULT_ALGORITHMS: DeckRecommendAlgorithm[] = ["dfs_ga", "ga", "rl"]
-export const DECK_RECOMMEND_ALGORITHMS: DeckRecommendAlgorithm[] = ["dfs_ga", "dfs", "ga", "rl"]
+/** The saved-config envelopes every reader takes: v1 and v2 differ only in the algorithm selection. */
+export function isReadableDeckRecommendSavedConfigVersion(version: unknown): boolean {
+  return version === 1 || version === DECK_RECOMMEND_SAVED_CONFIG_VERSION
+}
+
+export const DECK_RECOMMEND_ALGORITHMS: DeckRecommendAlgorithm[] = ["xbb", "dfs_ga", "dfs", "ga", "rl"]
 export const DECK_RECOMMEND_MODES: DeckRecommendMode[] = ["event", "challenge", "bonus", "mysekai", "max"]
 export const DECK_RECOMMEND_LIVE_TYPES: DeckRecommendLiveType[] = ["solo", "multi", "auto"]
 export const DECK_RECOMMEND_EXECUTION_MODES: DeckRecommendExecutionMode[] = ["sequential", "parallel"]
@@ -153,11 +159,6 @@ export function isDeckRecommendSkillReferenceStrategy(value: string): value is D
 
 // --- Preferences (algorithms/execution mode) ---
 
-export function isLegacyDefaultAlgorithmSelection(algorithms: readonly DeckRecommendAlgorithm[]): boolean {
-  return algorithms.length === LEGACY_DEFAULT_ALGORITHMS.length
-    && LEGACY_DEFAULT_ALGORITHMS.every((algorithm) => algorithms.includes(algorithm))
-}
-
 export function resolveInitialAlgorithmSelectionIsManual(
   savedConfig: DeckRecommendSavedConfig,
   preferences: DeckRecommendPreferences,
@@ -166,12 +167,28 @@ export function resolveInitialAlgorithmSelectionIsManual(
     return savedConfig.algorithmSelectionMode === "manual"
   }
 
-  // 旧版保存配置没有选择模式标记：与旧默认组合一致视为未手动定制
-  if (savedConfig.selectedAlgorithms) {
-    return !isLegacyDefaultAlgorithmSelection(savedConfig.selectedAlgorithms)
+  return savedConfig.selectedAlgorithms != null || preferences.algorithms != null
+}
+
+/** Reads the stored preferences object; exported for its migration tests. */
+export function resolveStoredDeckRecommendPreferences(parsed: Record<string, unknown>): DeckRecommendPreferences {
+  const version = typeof parsed.version === "number" ? parsed.version : 1
+  const executionMode = typeof parsed.executionMode === "string" && isDeckRecommendExecutionMode(parsed.executionMode)
+    ? parsed.executionMode
+    : undefined
+
+  if (version < DECK_RECOMMEND_PREFERENCES_VERSION) {
+    // Before v3 the execution mode was only kept alongside a customized
+    // selection, and that selection is gone now.
+    return { executionMode: version >= 3 ? executionMode : undefined }
   }
 
-  return preferences.algorithms != null
+  const algorithms = parsed.algorithmsAuto === true ? undefined : normalizePersistedAlgorithms(parsed.algorithms)
+  return {
+    // An empty list cannot run; fall back to the default.
+    algorithms: algorithms && algorithms.length > 0 ? algorithms : undefined,
+    executionMode,
+  }
 }
 
 export function readDeckRecommendPreferences(): DeckRecommendPreferences {
@@ -185,29 +202,8 @@ export function readDeckRecommendPreferences(): DeckRecommendPreferences {
       return {}
     }
 
-    const parsed = JSON.parse(raw) as Record<string, unknown>
-    const persistedExecutionMode = typeof parsed.executionMode === "string" && isDeckRecommendExecutionMode(parsed.executionMode)
-      ? parsed.executionMode
-      : undefined
-    const preferencesVersion = typeof parsed.version === "number" ? parsed.version : 1
-    const persistedAlgorithms = normalizePersistedAlgorithms(parsed.algorithms)
-
-    if (preferencesVersion < 3) {
-      // v3迁移：等于旧默认三算法组合（或缺失）视为未定制，交给按场景默认；
-      // 用户自选的组合与执行方式原样保留
-      const isCustomized = persistedAlgorithms != null
-        && persistedAlgorithms.length > 0
-        && !isLegacyDefaultAlgorithmSelection(persistedAlgorithms)
-      return {
-        algorithms: isCustomized ? persistedAlgorithms : undefined,
-        executionMode: isCustomized ? persistedExecutionMode : undefined,
-      }
-    }
-
-    return {
-      algorithms: parsed.algorithmsAuto === true ? undefined : persistedAlgorithms,
-      executionMode: persistedExecutionMode,
-    }
+    const parsed: unknown = JSON.parse(raw)
+    return isRecord(parsed) ? resolveStoredDeckRecommendPreferences(parsed) : {}
   } catch {
     return {}
   }
@@ -240,15 +236,27 @@ export function readDeckRecommendSavedConfig(): DeckRecommendSavedConfig {
       return {}
     }
 
-    const parsed = JSON.parse(raw)
-    if (!isRecord(parsed) || parsed.version !== DECK_RECOMMEND_SAVED_CONFIG_VERSION || !isRecord(parsed.config)) {
-      return {}
-    }
-
-    return normalizeDeckRecommendSavedConfig(parsed.config)
+    return resolveStoredDeckRecommendSavedConfig(JSON.parse(raw))
   } catch {
     return {}
   }
+}
+
+/** Reads the stored `{ version, config }` envelope; exported for its migration tests. */
+export function resolveStoredDeckRecommendSavedConfig(parsed: unknown): DeckRecommendSavedConfig {
+  if (!isRecord(parsed) || !isRecord(parsed.config)) {
+    return {}
+  }
+  if (!isReadableDeckRecommendSavedConfigVersion(parsed.version)) {
+    return {}
+  }
+
+  const config = normalizeDeckRecommendSavedConfig(parsed.config)
+  if (parsed.version === 1) {
+    delete config.selectedAlgorithms
+    delete config.algorithmSelectionMode
+  }
+  return config
 }
 
 export function writeDeckRecommendSavedConfig(config: DeckRecommendSavedConfig) {

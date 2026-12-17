@@ -323,6 +323,8 @@ export function buildDeckCompareRows(
 
 export function algorithmLabel(t: ComposerTranslation, algorithm: DeckRecommendAlgorithm): string {
   switch (algorithm) {
+    case "xbb":
+      return t("deckRecommend.algorithms.xbb")
     case "dfs_ga":
       return t("deckRecommend.algorithms.dfsGa")
     case "dfs":
@@ -336,6 +338,8 @@ export function algorithmLabel(t: ComposerTranslation, algorithm: DeckRecommendA
 
 export function algorithmTagClass(algorithm: DeckRecommendAlgorithm): string {
   switch (algorithm) {
+    case "xbb":
+      return "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200"
     case "dfs_ga":
       return "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-200"
     case "dfs":
@@ -367,6 +371,10 @@ export function recommendElapsedTimingLabel(
 /** Engine timings in seconds with one decimal (sub-100ms steps keep two), e.g. 1234 → "1.2". */
 export function formatElapsedSeconds(ms: number): string {
   const seconds = ms / 1000
+  // An exact search can finish in a few milliseconds; "0.00" would read as nothing ran.
+  if (seconds < 0.01) {
+    return seconds.toFixed(3)
+  }
   if (seconds < 0.1) {
     return seconds.toFixed(2)
   }

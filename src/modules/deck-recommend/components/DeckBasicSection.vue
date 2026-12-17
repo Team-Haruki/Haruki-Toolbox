@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { LucideInfo, LucideSettings2 } from "lucide-vue-next"
+import { LucideSettings2 } from "lucide-vue-next"
 import { useI18n } from "vue-i18n"
 import { RouterLink } from "vue-router"
-import type { AcceptableValue } from "reka-ui"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,13 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import CharacterSelect from "./CharacterSelect.vue"
@@ -52,15 +44,6 @@ const {
   isLiveTypeLocked,
   updateLiveType,
   liveTypeOptions,
-  algorithmOptions,
-  isAlgorithmSelected,
-  isAlgorithmDisabled,
-  toggleAlgorithm,
-  activeAlgorithms,
-  executionMode,
-  updateExecutionMode,
-  executionModeOptions,
-  executionModeLimitedHint,
   selectedMusicId,
   selectedDifficulty,
   showEventConditionSection,
@@ -101,20 +84,6 @@ const {
 const selectedAccountOption = computed(() =>
   accountOptions.value.find((account) => account.key === selectedAccountKey.value) ?? null,
 )
-
-const selectedAlgorithmValues = computed(() =>
-  algorithmOptions.value.filter((option) => isAlgorithmSelected(option.value)).map((option) => option.value))
-
-/** Chips report the whole selection; forward the changed entries to the existing toggle. */
-function setAlgorithms(value: AcceptableValue | AcceptableValue[] | undefined) {
-  const next = new Set(Array.isArray(value) ? value.map(String) : value == null ? [] : [String(value)])
-  for (const option of algorithmOptions.value) {
-    const selected = next.has(option.value)
-    if (selected !== isAlgorithmSelected(option.value)) {
-      toggleAlgorithm(option.value, selected)
-    }
-  }
-}
 </script>
 
 <template>
@@ -225,83 +194,14 @@ function setAlgorithms(value: AcceptableValue | AcceptableValue[] | undefined) {
 
     <div class="grid min-w-0 grid-cols-1 gap-3 border-t border-border/60 pt-4">
       <h2 class="text-sm font-semibold">
-        {{ t("deckRecommend.groups.musicAlgorithm") }}
+        {{ t("deckRecommend.form.music") }}
       </h2>
-      <div class="grid min-w-0 grid-cols-1 gap-3 @3xl:grid-cols-2">
-        <div class="grid min-w-0 grid-cols-1 content-start gap-2">
-          <p class="text-sm leading-tight font-normal text-muted-foreground">{{ t("deckRecommend.form.music") }}</p>
-          <MusicSelect
-            v-model="selectedMusicId"
-            v-model:difficulty-value="selectedDifficulty"
-            :region="dataRegion"
-            :disabled="!dataReady"
-          />
-        </div>
-
-        <div class="grid min-w-0 grid-cols-1 content-start gap-3">
-          <div class="grid min-w-0 grid-cols-1 gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <p class="text-sm leading-tight font-normal text-muted-foreground">{{ t("deckRecommend.form.algorithm") }}</p>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger as-child>
-                    <button
-                      type="button"
-                      class="inline-flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:-my-2 pointer-coarse:size-10"
-                      :aria-label="t('deckRecommend.form.algorithmHint')"
-                    >
-                      <LucideInfo class="size-3.5" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent class="w-max max-w-[calc(100vw-2rem)] !border-slate-200 !bg-white !text-slate-950 text-left leading-5 shadow-lg dark:!border-slate-700 dark:!bg-slate-950 dark:!text-slate-50 sm:max-w-md">
-                    <span class="block whitespace-normal">
-                      {{ t("deckRecommend.form.algorithmHint") }}
-                    </span>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <div class="ml-auto flex items-center gap-1.5">
-                <Label id="deck-execution-mode-label" for="deck-execution-mode" class="text-xs text-muted-foreground">
-                  {{ t("deckRecommend.form.executionMode") }}
-                </Label>
-                <Select
-                  id="deck-execution-mode"
-                  :model-value="executionMode"
-                  :disabled="running || activeAlgorithms.length <= 1"
-                  @update:model-value="updateExecutionMode"
-                >
-                  <SelectTrigger size="sm" class="h-7 gap-1 px-2 text-xs" aria-labelledby="deck-execution-mode-label">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem v-for="option in executionModeOptions" :key="option.value" :value="option.value">
-                      {{ option.label }}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <ToggleGroup
-              type="multiple"
-              variant="chip"
-              size="sm"
-              :model-value="selectedAlgorithmValues"
-              :disabled="isAlgorithmDisabled()"
-              :aria-label="t('deckRecommend.form.algorithm')"
-              class="min-h-9"
-              @update:model-value="setAlgorithms"
-            >
-              <ToggleGroupItem v-for="option in algorithmOptions" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </ToggleGroupItem>
-            </ToggleGroup>
-            <p v-if="executionModeLimitedHint" class="text-xs text-muted-foreground">
-              {{ executionModeLimitedHint }}
-            </p>
-          </div>
-
-        </div>
-      </div>
+      <MusicSelect
+        v-model="selectedMusicId"
+        v-model:difficulty-value="selectedDifficulty"
+        :region="dataRegion"
+        :disabled="!dataReady"
+      />
     </div>
 
     <div v-if="showEventConditionSection" class="grid min-w-0 grid-cols-1 gap-3 border-t border-border/60 pt-4">

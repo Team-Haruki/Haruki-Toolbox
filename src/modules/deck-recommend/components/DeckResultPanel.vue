@@ -193,6 +193,7 @@ function algorithmLabel(algorithm: DeckRecommendAlgorithm) {
 }
 
 const ALGORITHM_SHORT_KEYS: Record<DeckRecommendAlgorithm, string> = {
+  xbb: "xbb",
   dfs_ga: "dfsGa",
   dfs: "dfs",
   ga: "ga",
@@ -453,9 +454,10 @@ function formatPercentValue(value: number) {
             </div>
 
             <!-- Which algorithms arrived at this deck, in short form; the
-                 timing line above spells the names out. -->
+                 timing line above spells the names out. A run of one
+                 algorithm would tag every deck alike, so it has none. -->
             <div
-              v-if="deckSourceAlgorithms(deckView.deck).length > 0"
+              v-if="runner.algorithmTimings.value.length > 1 && deckSourceAlgorithms(deckView.deck).length > 0"
               class="pointer-events-none relative col-start-2 row-start-1 flex min-w-0 flex-wrap gap-1 @[30rem]/result:row-start-2"
             >
               <span

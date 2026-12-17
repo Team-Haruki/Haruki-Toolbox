@@ -63,7 +63,7 @@ import {
   type PlannerBrush,
 } from "../lib/planner-calendar"
 import { resolveSekaiLiveBoostMultiplier } from "@/shared/sekai/live-boost"
-import type { DeckRecommendAlgorithm } from "../lib/recommend-options"
+import { DEFAULT_DECK_RECOMMEND_ALGORITHMS, type DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
 import { useEventOptions } from "../composables/useEventOptions"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
@@ -160,9 +160,7 @@ const characterSelectAllowedIds = computed<readonly number[] | null>(() =>
   worldBloomCharacters.characterIds.value.length > 0 ? worldBloomCharacters.characterIds.value : null,
 )
 
-const plannerAlgorithms = computed<DeckRecommendAlgorithm[]>(() =>
-  selectedEventType.value === "world_bloom" ? ["dfs_ga"] : ["dfs"],
-)
+const plannerAlgorithms: DeckRecommendAlgorithm[] = [...DEFAULT_DECK_RECOMMEND_ALGORITHMS]
 
 // --- Points and summary -----------------------------------------------------
 

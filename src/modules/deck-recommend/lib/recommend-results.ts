@@ -231,3 +231,20 @@ function mysekaiInternalPoint(deck: RecommendDeck): number {
 function almostEqual(left: number, right: number): boolean {
   return Math.abs(left - right) < 1e-6
 }
+
+/**
+ * Whether the decks on screen come from a search that was cut off. The engine
+ * has no flag for it: a search that hits `timeout_ms` returns what it has, and
+ * only its reported time shows it. XBB is exact when it finishes, so its own
+ * time decides whenever it ran; another algorithm running out next to it does
+ * not make the merged result any less complete.
+ */
+export function didDeckRecommendSearchTimeOut(
+  timings: readonly { algorithm: DeckRecommendAlgorithm; elapsedMs: number }[],
+  timeoutMs: number,
+): boolean {
+  const exact = timings.find((timing) => timing.algorithm === "xbb")
+  return exact
+    ? exact.elapsedMs >= timeoutMs
+    : timings.some((timing) => timing.elapsedMs >= timeoutMs)
+}

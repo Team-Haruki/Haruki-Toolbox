@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { RecommendDeck } from "haruki-sekai-deck-recommend-cpp"
-import { applyDeckRecommendLiveBoost, mergeDeckRecommendResults } from "./recommend-results"
+import { applyDeckRecommendLiveBoost, didDeckRecommendSearchTimeOut, mergeDeckRecommendResults } from "./recommend-results"
 
 describe("deck recommend result helpers", () => {
   it("deduplicates decks by card set and keeps results sorted by score", () => {
@@ -194,3 +194,21 @@ function createDeck(cardIds: number[], score: number, patch: Partial<RecommendDe
     })),
   }
 }
+
+describe("didDeckRecommendSearchTimeOut", () => {
+  it("reports a search that ran into its time limit", () => {
+    expect(didDeckRecommendSearchTimeOut([{ algorithm: "xbb", elapsedMs: 4 }], 15_000)).toBe(false)
+    expect(didDeckRecommendSearchTimeOut([{ algorithm: "xbb", elapsedMs: 15_012 }], 15_000)).toBe(true)
+    expect(didDeckRecommendSearchTimeOut([{ algorithm: "dfs", elapsedMs: 1_003 }], 1_000)).toBe(true)
+    expect(didDeckRecommendSearchTimeOut([], 15_000)).toBe(false)
+  })
+
+  it("trusts a finished exact search over a slower algorithm beside it", () => {
+    expect(didDeckRecommendSearchTimeOut(
+      [{ algorithm: "xbb", elapsedMs: 4 }, { algorithm: "dfs", elapsedMs: 15_020 }], 15_000,
+    )).toBe(false)
+    expect(didDeckRecommendSearchTimeOut(
+      [{ algorithm: "xbb", elapsedMs: 15_001 }, { algorithm: "rl", elapsedMs: 30 }], 15_000,
+    )).toBe(true)
+  })
+})
