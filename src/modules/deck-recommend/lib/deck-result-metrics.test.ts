@@ -12,6 +12,7 @@ import {
   formatCompareDiff,
   formatDeckInteger,
   formatDeckSignedNumber,
+  formatElapsedSeconds,
   orderDeckMetricsByTarget,
   type DeckResultMetricsContext,
 } from "./deck-result-metrics"
@@ -127,5 +128,13 @@ describe("formatters", () => {
     expect(formatDeckInteger("en-US", undefined)).toBe("0")
     expect(formatDeckSignedNumber("en-US", 12)).toBe("+12")
     expect(formatDeckSignedNumber("en-US", -12)).toBe("-12")
+  })
+})
+
+describe("formatElapsedSeconds", () => {
+  it("keeps millisecond-scale runs from reading as zero", () => {
+    expect(formatElapsedSeconds(3)).toBe("0.003")
+    expect(formatElapsedSeconds(42)).toBe("0.04")
+    expect(formatElapsedSeconds(1540)).toBe("1.5")
   })
 })

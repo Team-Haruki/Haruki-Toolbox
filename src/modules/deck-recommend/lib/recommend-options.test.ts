@@ -498,6 +498,26 @@ describe("deck recommend wasm option helpers", () => {
     expect(parseDeckBonusTargetsInput("100 nope").invalidTokens).toEqual(["nope"])
   })
 
+  it("refuses a bonus target above the engine's limit", () => {
+    expect(parseDeckBonusTargetsInput("100000 100001")).toEqual({ targets: [100000], invalidTokens: ["100001"] })
+  })
+
+  it("sends teammate values as integers in the engine's range, or not at all", () => {
+    const build = (multiLiveTeammatePower: number, multiLiveTeammateScoreUp: number) => buildDeckRecommendOptions({
+      region: "jp", mode: "event", liveType: "multi", algorithm: "xbb", musicId: "74", musicDifficulty: "expert",
+      eventId: "205", characterId: null, multiLiveTeammatePower, multiLiveTeammateScoreUp,
+      multiLiveScoreUpLowerBound: 200.5, trainingConfig: createDefaultCardTrainingConfig(), userData: { userCards: [] },
+    })
+    const rounded = build(250000.4, 212.5)
+    expect(rounded.algorithm).toBe("xbb")
+    expect(rounded.multi_live_teammate_power).toBe(250000)
+    expect(rounded.multi_live_teammate_score_up).toBe(213)
+    expect(rounded.multi_live_score_up_lower_bound).toBe(200.5)
+    const outOfRange = build(10_000_001, -1)
+    expect(outOfRange.multi_live_teammate_power).toBeUndefined()
+    expect(outOfRange.multi_live_teammate_score_up).toBeUndefined()
+  })
+
   it("parses integer list input with dedupe and invalid token tracking", () => {
     expect(parseDeckIntegerListInput("101 102,103，101、104").values).toEqual([101, 102, 103, 104])
     expect(parseDeckIntegerListInput("101 nope 102.5").invalidTokens).toEqual(["nope", "102.5"])

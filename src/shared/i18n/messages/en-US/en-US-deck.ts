@@ -29,7 +29,7 @@ export default {
       "target": "Recommendation target",
       "liveType": "Live type",
       "algorithm": "Search algorithms",
-      "algorithmHint": "The default follows the scenario: exact DFS (provably optimal) for score targets, DFS-GA for World Link and other complex cases, reinforcement learning for MySekai. Selecting several cross-checks results but takes longer.",
+      "algorithmHint": "XBB is an exact search and returns the optimal decks; bonus targets always use DFS",
       "executionMode": "Execution mode",
       "executionModeLimitedHint": "Limited device memory: algorithms run one after another and take longer",
       "event": "Event",
@@ -77,12 +77,11 @@ export default {
       },
       "expert": {
         "title": "Expert Settings",
-        "description": "Skill strategy, support assumptions, data overrides, engine parameters and single-card training"
+        "description": "Search algorithms, skill strategy, support assumptions, data overrides, engine parameters and single-card training"
       }
     },
     "groups": {
-      "accountTarget": "Account & Target",
-      "musicAlgorithm": "Music & Algorithms"
+      "accountTarget": "Account & Target"
     },
     "modes": {
       "event": "Event",
@@ -107,12 +106,14 @@ export default {
       "mysekai": "MySekai Live"
     },
     "algorithms": {
+      "xbb": "XBB Branch and Bound",
       "dfsGa": "DFS-GA Hybrid Search",
       "dfs": "DFS Exact Search",
       "ga": "Genetic Algorithm",
       "rl": "Reinforcement Learning"
     },
     "algorithmsShort": {
+      "xbb": "XBB",
       "dfsGa": "DFS-GA",
       "dfs": "DFS",
       "ga": "GA",
@@ -432,6 +433,7 @@ export default {
       "deckTitle": "Deck #{index}",
       "score": "score {score}",
       "totalPower": "Power {value}",
+      "searchTimeoutWarning": "The search stopped at its time limit, so the results may be incomplete. Raise the timeout in Expert Settings.",
       "totalPowerLimitWarning": "This event caps total power at {value}",
       "eventCardBonusLimitWarning": "This event counts current-event card bonus for only {count} members",
       "eventSkillScoreUpLimitWarning": "This event caps card skill score bonus at {value}%",
@@ -511,7 +513,7 @@ export default {
       "algorithmRequired": "Select at least one search algorithm",
       "accountRequired": "Sign in and select a game account first",
       "masterNotReady": "Game data is not ready yet. Wait for the download to finish and try again.",
-      "timeout": "The calculation timed out. Enable fewer algorithms or raise the engine timeout in advanced settings, then try again.",
+      "timeout": "The calculation timed out. Enable fewer algorithms or raise the engine timeout in Expert Settings, then try again.",
       "engineFailed": "The deck engine hit an error. Reload the page and try again; if it keeps failing, open a ticket."
     },
     "toast": {

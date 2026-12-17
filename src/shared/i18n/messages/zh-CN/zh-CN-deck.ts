@@ -29,7 +29,7 @@ export default {
       "target": "组卡目标",
       "liveType": "Live 类型",
       "algorithm": "搜索算法",
-      "algorithmHint": "默认按场景选择：分数目标用 DFS（精确最优），连接世界等复杂场景用 DFS-GA，烤森用强化学习。多选可交叉验证结果，但更耗时。",
+      "algorithmHint": "XBB 为精确搜索，结果即最优解；加成组卡固定使用 DFS",
       "executionMode": "执行方式",
       "executionModeLimitedHint": "设备内存有限，多个算法将逐个运行，耗时更长",
       "event": "活动",
@@ -77,12 +77,11 @@ export default {
       },
       "expert": {
         "title": "专家配置",
-        "description": "技能策略、支援假设、数据覆盖、引擎参数与单卡养成"
+        "description": "搜索算法、技能策略、支援假设、数据覆盖、引擎参数与单卡养成"
       }
     },
     "groups": {
-      "accountTarget": "账号与目标",
-      "musicAlgorithm": "歌曲与算法"
+      "accountTarget": "账号与目标"
     },
     "modes": {
       "event": "活动组卡",
@@ -107,12 +106,14 @@ export default {
       "mysekai": "烤森Live"
     },
     "algorithms": {
+      "xbb": "XBB 分支定界算法",
       "dfsGa": "DFS-GA 混合搜索算法",
       "dfs": "DFS 精确搜索算法",
       "ga": "遗传算法",
       "rl": "强化学习"
     },
     "algorithmsShort": {
+      "xbb": "XBB",
       "dfsGa": "DFS-GA",
       "dfs": "DFS",
       "ga": "遗传",
@@ -432,6 +433,7 @@ export default {
       "deckTitle": "卡组 #{index}",
       "score": "Live分数 {score}",
       "totalPower": "综合力 {value}",
+      "searchTimeoutWarning": "搜索在超时前未完成，结果可能不完整，可在专家配置里延长超时时间",
       "totalPowerLimitWarning": "该活动的综合力上限限制到了 {value}",
       "eventCardBonusLimitWarning": "该活动的当期活动加成仅计算 {count} 名成员",
       "eventSkillScoreUpLimitWarning": "该活动的卡牌技能分数加成最高限制为 {value}%",
@@ -511,7 +513,7 @@ export default {
       "algorithmRequired": "请至少勾选一个搜索算法",
       "accountRequired": "请先登录并选择一个游戏账号",
       "masterNotReady": "游戏数据还没有准备好，请等待数据下载完成后重试",
-      "timeout": "计算超时，请减少启用的算法或在高级设置里延长引擎超时后重试",
+      "timeout": "计算超时，请在专家配置里减少搜索算法或延长引擎超时后重试",
       "engineFailed": "组卡引擎运行出错，请刷新页面后重试；如果持续失败，请提交工单反馈"
     },
     "toast": {

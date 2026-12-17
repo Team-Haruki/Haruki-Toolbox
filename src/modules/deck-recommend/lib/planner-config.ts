@@ -5,11 +5,14 @@ import type {
   DeckRecommendMysekaiGateLevelOverride,
   DeckRecommendSingleCardOverride,
 } from "./user-data-preparation"
-import type {
-  DeckRecommendEventAttr,
-  DeckRecommendSkillOrderStrategy,
-  DeckRecommendSkillReferenceStrategy,
-  DeckRecommendUnitType,
+import {
+  MULTI_LIVE_TEAMMATE_POWER_MAX,
+  MULTI_LIVE_TEAMMATE_SCORE_UP_MAX,
+  normalizeMultiLiveTeammateValue,
+  type DeckRecommendEventAttr,
+  type DeckRecommendSkillOrderStrategy,
+  type DeckRecommendSkillReferenceStrategy,
+  type DeckRecommendUnitType,
 } from "./recommend-options"
 import { createDefaultCardTrainingConfig, type CardTrainingConfig } from "./training-config"
 
@@ -147,8 +150,10 @@ export function readPlannerDeckConfig(storage: Pick<Storage, "getItem"> | null =
   }
 
   return {
-    multiLiveTeammatePower: parseOptionalInt(config.multiLiveTeammatePowerInput),
-    multiLiveTeammateScoreUp: parseOptionalInt(config.multiLiveTeammateScoreUpInput),
+    multiLiveTeammatePower: normalizeMultiLiveTeammateValue(
+      parseOptionalInt(config.multiLiveTeammatePowerInput), MULTI_LIVE_TEAMMATE_POWER_MAX),
+    multiLiveTeammateScoreUp: normalizeMultiLiveTeammateValue(
+      parseOptionalInt(config.multiLiveTeammateScoreUpInput), MULTI_LIVE_TEAMMATE_SCORE_UP_MAX),
     multiLiveScoreUpLowerBound: parseOptionalInt(config.multiLiveScoreUpLowerBoundInput),
     areaItemLevel: parseOptionalInt(config.areaItemLevelInput),
     areaItemLevelOverrides: overrideEntries(config.areaItemLevelOverrideInputs)
