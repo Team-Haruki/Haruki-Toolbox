@@ -1,7 +1,7 @@
 {
   "name": "haruki-toolbox",
   "private": true,
-  "version": "9.48.0",
+  "version": "9.48.1",
   "type": "module",
   "harukiToolbox": {
     "minSupportedVersion": "9.29.0"
@@ -30,7 +30,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "fast-uri": "^4.2.4",
-    "haruki-sekai-deck-recommend-cpp": "0.6.0",
+    "haruki-sekai-deck-recommend-cpp": "0.6.2",
     "image-edit-kit": "https://github.com/seiunx-dev/image-edit-kit/releases/download/v0.1.0/image-edit-kit-0.1.0.tgz",
     "lucide-vue-next": "^1.0.0",
     "nanoid": "^6.0.2",

@@ -14,7 +14,7 @@
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
         "fast-uri": "^4.2.4",
-        "haruki-sekai-deck-recommend-cpp": "0.6.0",
+        "haruki-sekai-deck-recommend-cpp": "0.6.2",
         "image-edit-kit": "https://github.com/seiunx-dev/image-edit-kit/releases/download/v0.1.0/image-edit-kit-0.1.0.tgz",
         "lucide-vue-next": "^1.0.0",
         "nanoid": "^6.0.2",
@@ -1035,7 +1035,7 @@
 
     "graceful-fs": ["graceful-fs@4.2.11", "", {}, "sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ=="],
 
-    "haruki-sekai-deck-recommend-cpp": ["haruki-sekai-deck-recommend-cpp@0.6.0", "", {}, "sha512-Vo7mwuzwQ9MunPVqy1Ld0oJZNCGl3rgr/QrVDbApECvTBHWZC79ZAkoOu2TKxpsEWgSVWxNOMDAeVGvlGzmFhQ=="],
+    "haruki-sekai-deck-recommend-cpp": ["haruki-sekai-deck-recommend-cpp@0.6.2", "", {}, "sha512-BZSVpdYwWE5Pdy/gDFm6ZfPZH26Xspn+xh1YwCGlNd+RE9A0Y0MG46cFlRPmzmrRrd5Px5fETIW8mca+JtFKew=="],
 
     "has-bigints": ["has-bigints@1.1.0", "", {}, "sha512-R3pbpkcIqv2Pm3dUwgjclDRVmWpTJW2DcMzcIhEXEx1oh/CEMObMm3KLmRJOdvhM7o4uQBnwr8pzRK2sJWIqfg=="],
 
