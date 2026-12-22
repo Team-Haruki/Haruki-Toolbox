@@ -805,6 +805,8 @@ export default {
       "trendSummary": "范围内共 {buckets} 个时间段，新增授权 {authorizations} 个，签发令牌 {tokens} 个",
       "trendPeak": "最活跃的时间段：{time}，共 {count} 次",
       "trendView": "趋势的展示方式",
+      "trendViewChart": "图表",
+      "trendViewTable": "数据表",
       "trendBucket": "时间段",
       "trendTableNote": "只列出有数据的 {shown} 个时间段（共 {total} 个）",
       "audit": {
@@ -1493,6 +1495,11 @@ export default {
         "actorType": "操作者类型",
         "allActorTypes": "全部操作者",
         "range": "时间范围"
+      },
+      "range": {
+        "last24h": "最近 24 小时",
+        "last7d": "最近 7 天",
+        "last30d": "最近 30 天"
       },
       "searchActionPlaceholder": "按操作名搜索…",
       "resetSearch": "清除搜索",

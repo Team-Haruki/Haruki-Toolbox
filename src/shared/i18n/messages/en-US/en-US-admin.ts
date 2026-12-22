@@ -805,6 +805,8 @@ export default {
       "trendSummary": "{buckets} time buckets in the range, {authorizations} new authorizations and {tokens} tokens issued",
       "trendPeak": "Busiest bucket: {time}, {count} in total",
       "trendView": "How the trend is shown",
+      "trendViewChart": "Chart",
+      "trendViewTable": "Data table",
       "trendBucket": "Time bucket",
       "trendTableNote": "Only the {shown} buckets with data are listed (of {total})",
       "audit": {
@@ -1493,6 +1495,11 @@ export default {
         "actorType": "Actor type",
         "allActorTypes": "All actors",
         "range": "Time range"
+      },
+      "range": {
+        "last24h": "Last 24 hours",
+        "last7d": "Last 7 days",
+        "last30d": "Last 30 days"
       },
       "searchActionPlaceholder": "Search by action name…",
       "resetSearch": "Clear search",

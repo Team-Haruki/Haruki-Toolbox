@@ -28,7 +28,8 @@ test("the app asks for every message", async () => {
   const source = readSource()
   // "a.b.c", the prefix "a.b." of a key put together, or "a.b" handed to a helper.
   const names = new Set([...source.matchAll(/["'`]([A-Za-z][\w-]*(?:\.[\w-]+)*)\.?["'`]/g)].map((match) => match[1]!))
-  const patterns = [...new Set([...source.matchAll(/`([\w.-]+\.\$\{[\w.-]*[^`\n]*)`/g)].map((match) => match[1]!))].map(toKeyPattern)
+  const templates = new Set([...source.matchAll(/`((?:[\w.-]|\$\{[^{}`]*\})+)`/g)].map((match) => match[1]!))
+  const patterns = [...templates].filter((template) => template.replace(/\$\{[^}]*\}/g, "").includes(".")).map(toKeyPattern)
 
   const unused: string[] = []
   for (const file of readdirSync(messages)) {
