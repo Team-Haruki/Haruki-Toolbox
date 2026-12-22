@@ -15,6 +15,8 @@ import {
   type TextScript,
 } from "pjsk-scenario-player";
 
+import { utils } from "pixi.js";
+import { CostumeWindow, costumeStageOf } from "./costume-window";
 import { ScriptLog, type ScriptLogLabels } from "./scriptlog";
 import { StoryBrowser, type BrowserLabels } from "./browser";
 import { createStoryResolver, storyUrls, type StoryEpisodeContext } from "./urls";
@@ -34,6 +36,7 @@ import {
   type LayoutMode,
 } from "./layout";
 import type { StoryCatalog } from "../lib/story-catalog";
+import { getDeviceProfile } from "@/lib/device-profile";
 import { html, setHtml, type Html } from "@/lib/html";
 import { AssetHttpError, loadWithAssetFallback } from "@/shared/sekai/asset-fallback";
 
@@ -189,6 +192,19 @@ const PLAYER_FONTS: Record<string, string> = {
 interface Session {
   sid: string;
   log: ScriptLog;
+  costumes?: CostumeWindow;
+}
+
+// A costume takes over 20 MB of texture memory, the 1280x720 stage's buffers
+// about 50 MB at 1.5x and 90 MB at 2x.
+const LIMITS = getDeviceProfile().memoryConstrained
+  ? { costumes: 8, resolution: 1.5 }
+  : { costumes: 16, resolution: 2 };
+
+/** The library leaves an episode's backgrounds (about 10 MB each) in Pixi's cache for good. */
+function dropBackgrounds() {
+  for (const [url, texture] of Object.entries(utils.TextureCache))
+    if (texture?.valid && url.includes("/scenario/background/")) texture.destroy(true); // one still loading goes with the next episode
 }
 
 /** Keys that should reach the player as a tap (a focused control keeps them). */
@@ -221,8 +237,8 @@ export class StoryRuntime {
   private destroyed = false;
   private mode: LayoutMode = "wide";
   private modes: PlayerModes = { auto: true, fast: false, uiHidden: false, muted: false, voice: true, fullscreen: false };
-  // where to continue from once the episode plays (see load)
-  private pendingJump?: { sid: string; index: number };
+  // the scenario being loaded and where to continue from once it plays (see load)
+  private pending?: { scn: ScenarioSceneData; startAt: number };
   private playing = false; // from the first line until the episode is torn down (its BGM outlives the last line)
   private sounding = false;
   private readonly onViewport = () => this.fit();
@@ -276,6 +292,7 @@ export class StoryRuntime {
       menu: DEFAULT_MENU,
       auto: opts.auto,
       muted: opts.muted,
+      resolution: Math.min(devicePixelRatio || 1, LIMITS.resolution),
       fonts: false, // registered above (Source Han Sans JP, Han Sans slices)
       // the player loads it itself, from the fallback host when this one fails
       cubismCoreUrl: storyUrls.lib("live2dcubismcore.min.js"),
@@ -313,19 +330,29 @@ export class StoryRuntime {
       s.log.setProgress(e.index);
       this.syncLine();
       // on its way to the line it continues from: that one is still where the reader is
-      if (!this.pendingJump) this.opts.onProgress?.(s.sid, e.index);
+      if (this.pending) return;
+      s.costumes?.advance(e.index);
+      this.opts.onProgress?.(s.sid, e.index);
+    });
+    this.player.on("load", () => {
+      const stage = costumeStageOf(this.player);
+      if (this.session && this.pending && stage)
+        this.session.costumes = new CostumeWindow(stage, this.pending.scn, LIMITS.costumes, this.pending.startAt);
     });
     this.player.on("play", () => {
       this.playing = true;
       this.syncSound();
-      const jump = this.pendingJump;
+      const pending = this.pending;
+      if (!pending?.startAt) {
+        this.pending = undefined;
+        return;
+      }
       // the timeline is set up right after this event; jump once it is
-      if (jump)
-        setTimeout(() => {
-          if (this.pendingJump !== jump) return;
-          this.pendingJump = undefined;
-          void this.player.jumpTo(jump.index);
-        }, 0);
+      setTimeout(() => {
+        if (this.pending !== pending) return;
+        this.pending = undefined;
+        this.jumpTo(pending.startAt);
+      }, 0);
     });
     this.player.on("mode", (m) => {
       this.modes = m;
@@ -670,11 +697,25 @@ export class StoryRuntime {
     this.player.showMessage(this.mode === "stack" ? this.labels.pickBelow : this.labels.pickBeside);
   }
 
-  private teardown() {
-    this.pendingJump = undefined;
+  private jumpTo(index: number) {
+    if (!this.playing) return;
+    const jump = () => void this.player.jumpTo(index);
+    const costumes = this.session?.costumes;
+    if (costumes) costumes.jump(index, jump);
+    else jump();
+  }
+
+  private endSession() {
+    this.pending = undefined;
+    this.session?.costumes?.stop();
     this.session?.log.destroy();
     this.session = undefined;
+  }
+
+  private teardown() {
+    this.endSession();
     this.player.stop();
+    dropBackgrounds();
     this.playing = false;
     this.syncSound();
     this.syncPanelTabs();
@@ -714,9 +755,9 @@ export class StoryRuntime {
     const [icons] = await Promise.all([this.icons, addFonts()]);
     if (seq !== this.loadSeq || this.destroyed) return;
 
-    const log = new ScriptLog(this.row, scn, icons, (i) => void this.player.jumpTo(i), this.labels.log);
+    const log = new ScriptLog(this.row, scn, icons, (i) => this.jumpTo(i), this.labels.log);
     this.session = { sid, log };
-    this.pendingJump = startAt > 0 ? { sid, index: startAt } : undefined;
+    this.pending = { scn, startAt: startAt < scn.Snippets.length ? startAt : 0 };
     // outside the wide layout: follow the lines once an episode is picked
     if (this.mode !== "wide") this.root.dataset.panel = "log";
     this.syncPanelTabs();
@@ -735,14 +776,13 @@ export class StoryRuntime {
     if (this.destroyed) return;
     this.destroyed = true;
     this.loadSeq++;
-    this.pendingJump = undefined;
     this.resizeObserver.disconnect();
     removeEventListener("resize", this.onViewport);
     document.removeEventListener("keydown", this.onDocKey);
-    this.session?.log.destroy();
-    this.session = undefined;
+    this.endSession();
     this.browser.destroy();
     this.player.destroy();
+    dropBackgrounds();
     this.playing = false;
     this.syncSound();
     this.root.remove();
