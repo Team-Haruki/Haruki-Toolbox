@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { formatLocalizedDateTime } from "@/lib/date-time"
 import { focusInvalidField } from "@/lib/form-focus"
+import { normalizeSekaiRegion } from "@/lib/sekai-region"
 import { toastErrorWithExtractedMessage } from "@/lib/toast-utils"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { buildWebhookUpdate, type WebhookFormValues } from "@/modules/admin-webhooks/lib/webhook-form"
@@ -464,11 +465,8 @@ export function useAdminWebhookManagement() {
   }
 
   function serverLabel(value: string) {
-    const normalized = value.trim().toLowerCase()
-    const key = ["jp", "en", "tw", "kr", "cn"].includes(normalized)
-      ? `userSettings.gameBinding.region.${normalized}`
-      : ""
-    return key ? t(key) : value || t("adminWebhooks.common.fallback")
+    const region = normalizeSekaiRegion(value.trim())
+    return region ? t(`userSettings.gameBinding.region.${region}`) : value || t("adminWebhooks.common.fallback")
   }
 
   function dataTypeLabel(value: string) {

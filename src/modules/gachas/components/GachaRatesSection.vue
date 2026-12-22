@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucidePercent } from "lucide-vue-next"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import {
   resolveGachaLotteryTypeLabel,
   resolveGachaRarityLabel,
@@ -24,7 +25,7 @@ const props = defineProps<{
   segments: readonly GachaRateSegment[]
   guaranteeRarity: GachaGuaranteeRarity | null
   wishSelectCount: number
-  loading: boolean
+  state: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -47,7 +48,7 @@ function lotteryLabel(lotteryType: string): string {
   <CatalogDetailSection
     :title="t('gachas.detail.rates')"
     :icon="LucidePercent"
-    :loading="loading"
+    :state="state"
     :empty="empty"
     :empty-message="t('gachaCatalog.rates.empty')"
     content-class="flex flex-col gap-4"

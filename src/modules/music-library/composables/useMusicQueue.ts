@@ -72,6 +72,8 @@ const NOW_STORAGE_KEY = "haruki-toolbox:music-player:now"
 const PREVIOUS_RESTART_SECONDS = 3
 /** Songs skipped in a row for want of audio before the queue gives up. */
 const MAX_CONSECUTIVE_FAILURES = 3
+/** How long the retry for a song whose data did not load stays on screen. */
+const RETRY_TOAST_MS = 10_000
 /** Built tracks kept ready: the current song and its neighbours. */
 const TRACK_CACHE_LIMIT = 6
 /** How often the position is written while a song plays, in seconds of music. */
@@ -195,7 +197,7 @@ function startAt(index: number, options: StartOptions = {}): boolean {
 
   resolving.value = true
   player.pause()
-  void resolveQueueTrack(item).catch(() => null).then((track) => {
+  void resolveQueueTrack(item).then((track) => {
     if (token !== startToken) return
     resolving.value = false
     if (!track) {
@@ -204,8 +206,26 @@ function startAt(index: number, options: StartOptions = {}): boolean {
     }
     remember(track)
     begin(item, track, options)
+  }, () => {
+    if (token !== startToken) return
+    resolving.value = false
+    offerRetry(token, options)
   })
   return false
+}
+
+/** The song's data did not download. The next songs would fail the same way, so the queue stays here. */
+function offerRetry(token: number, options: StartOptions) {
+  toast.error(translate("musicPlayer.queue.loadFailed"), {
+    duration: RETRY_TOAST_MS,
+    action: {
+      label: translate("core.loadError.retry"),
+      onClick: () => {
+        // Another song may have been started, or the queue closed, since.
+        if (token === startToken) startAt(queue.value.index, options)
+      },
+    },
+  })
 }
 
 function giveUp() {

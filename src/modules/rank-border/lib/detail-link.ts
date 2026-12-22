@@ -1,4 +1,5 @@
 import type { LocationQueryRaw, LocationQuery } from "vue-router"
+import { isSekaiRegion } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types"
 import type { RankBorderMode } from "./rank-border"
 
@@ -24,8 +25,6 @@ export type RankBorderDetailScopeInput = {
 export type RankBorderDetailParams = RankBorderDetailScopeInput & {
   target: RankBorderDetailTargetInput
 }
-
-const SEKAI_REGIONS = new Set(["jp", "en", "tw", "cn", "kr"])
 
 /**
  * Detail target for the quick-facts "full details" button. A T100 seat pins
@@ -68,7 +67,7 @@ export function buildRankBorderDetailQuery(
 export function parseRankBorderDetailQuery(query: LocationQuery): RankBorderDetailParams | null {
   const region = firstQueryValue(query.region)
   const eventId = parsePositiveInt(firstQueryValue(query.event))
-  if (!region || !SEKAI_REGIONS.has(region) || !eventId) {
+  if (!isSekaiRegion(region) || !eventId) {
     return null
   }
 

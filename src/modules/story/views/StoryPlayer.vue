@@ -23,6 +23,7 @@ import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference
 import { resolveSekaiAssetFallbackRootUrl, resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
+import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useStoryCatalog } from "@/modules/story/composables/useStoryCatalog"
 import { useStoryPlayback } from "@/modules/story/composables/useStoryPlayback"
@@ -54,7 +55,6 @@ const LANG_KEYS: Record<StoryTextLang, string> = {
   "zh-Hans-ai": "zhHansAi",
 }
 const langLabel = (lang: StoryTextLang) => t(`storyPlayer.lang.${LANG_KEYS[lang]}`)
-const UNIT_KEYS = ["light_sound", "idol", "street", "theme_park", "school_refusal", "piapro"] as const
 
 /** "auto" follows the Toolbox language. */
 const pickedLang = useCatalogViewPreference<string>("story", "textLang", () => "auto", ["auto", ...STORY_TEXT_LANGS])
@@ -187,7 +187,7 @@ function runtimeLabels(): RuntimeLabels {
         area: t("storyPlayer.browser.tabs.area"),
       },
       all: t("storyPlayer.browser.all"),
-      units: Object.fromEntries(UNIT_KEYS.map((key) => [key, t(`cards.unit.${key}`)])),
+      units: Object.fromEntries(SEKAI_UNITS.map((key) => [key, t(`cards.unit.${key}`)])),
       rail: t("storyPlayer.browser.rail"),
       toggle: t("storyPlayer.browser.toggle"),
       search: {

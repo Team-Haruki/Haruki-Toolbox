@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import type { SekaiUnit } from "@/shared/sekai/catalog"
 import { resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
 import CostumeViewer, { type CostumeViewerRecipe } from "@/modules/costumes/components/CostumeViewer.vue"
 import { useCostumeRoleData } from "@/modules/costumes/composables/useCostumeRoleData"
@@ -26,7 +25,7 @@ const props = defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   cardId: number | null
   characterId: number | null
-  unit: SekaiUnit | null
+  unit: string | null
 }>()
 
 const { t } = useI18n()
@@ -37,7 +36,7 @@ const cardId = computed(() => props.cardId)
 const characterId = computed(() => props.characterId)
 const roleUnit = computed<string | null>(() => props.unit)
 
-const { groups, loading } = useCardCostumes(region, cardId)
+const { groups, state } = useCardCostumes(region, cardId)
 // Stock head/hair come from the 3D runtime role catalog — masterdata default
 // ids are not guaranteed to exist in the runtime.
 const { data: roleData } = useCostumeRoleData(region, assetEndpoint, characterId, roleUnit)
@@ -135,10 +134,10 @@ function togglePreview(costume3dId: number) {
 
 <template>
   <CatalogDetailSection
-    v-if="loading || groups.length > 0"
+    v-if="state.loading.value || state.error.value != null || groups.length > 0"
     :title="t('cards.detail.costumes')"
     :icon="LucideShirt"
-    :loading="loading && groups.length === 0"
+    :state="state"
     content-class="flex flex-col gap-4"
   >
     <template #action>

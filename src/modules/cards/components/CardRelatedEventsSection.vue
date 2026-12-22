@@ -5,7 +5,9 @@ import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { Badge } from "@/components/ui/badge"
 import { formatLocalizedDateRange } from "@/lib/date-time"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { resolveSekaiEventTypeLabel } from "@/shared/sekai/labels"
 import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
 import type { CardRelatedEvent } from "@/modules/cards/lib/card-detail"
@@ -20,6 +22,7 @@ const props = defineProps<{
   events: readonly CardRelatedEvent[]
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
+  state: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -41,12 +44,13 @@ function period(row: CardRelatedEvent): string {
 </script>
 
 <template>
-  <div v-if="events.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-events">
+  <div v-if="state.error.value != null || events.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-events">
     <p class="flex items-center gap-1.5 text-sm text-muted-foreground">
       <LucideCalendarRange class="size-4 shrink-0" aria-hidden="true" />
       {{ t("cardCatalog.detail.relatedEvents.title") }}
     </p>
-    <ul class="flex flex-col gap-1.5">
+    <CatalogSectionError :state="state" />
+    <ul v-if="events.length > 0" class="flex flex-col gap-1.5">
       <li v-for="row in events" :key="row.event.id">
         <RouterLink
           :to="{ name: 'events.detail', params: { eventId: row.event.id } }"

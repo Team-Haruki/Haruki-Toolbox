@@ -4,7 +4,8 @@ import { useI18n } from "vue-i18n"
 import LazyOverrideCombobox, { type LazyOverrideComboboxOption } from "./LazyOverrideCombobox.vue"
 import { resolveUnitIconUrl } from "../lib/area-item-options"
 import type { MysekaiGateOption } from "../lib/master-options"
-import type { DeckRecommendUnitType } from "../lib/recommend-options"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
+import { isSekaiUnit } from "@/shared/sekai/rules/units"
 
 const props = defineProps<{
   modelValue: Record<string, string>
@@ -68,11 +69,7 @@ function createLevelOptions(maxLevel: number): LazyOverrideComboboxOption[] {
 }
 
 function gateIconUrl(gate: MysekaiGateOption) {
-  return gate.unit && isDeckRecommendUnit(gate.unit) ? resolveUnitIconUrl(gate.unit) : null
-}
-
-function isDeckRecommendUnit(value: string): value is DeckRecommendUnitType {
-  return ["light_sound", "idol", "street", "theme_park", "school_refusal", "piapro"].includes(value)
+  return isSekaiUnit(gate.unit) ? resolveUnitIconUrl(gate.unit) : null
 }
 </script>
 
@@ -87,13 +84,12 @@ function isDeckRecommendUnit(value: string): value is DeckRecommendUnitType {
       :key="gate.id"
       class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_100px] items-center gap-2 rounded-md bg-muted/40 p-2 text-sm"
     >
-      <img
+      <SekaiImage
         v-if="gateIconUrl(gate)"
         :src="gateIconUrl(gate) ?? ''"
         :alt="gate.unit ? t(`deckRecommend.eventUnits.${gate.unit}`) : gate.label"
         class="size-8 rounded object-contain"
-        loading="lazy"
-      >
+      />
       <span v-else class="size-8 rounded bg-muted" />
       <span class="min-w-0">
         <span class="block truncate font-medium">{{ gate.label }}</span>

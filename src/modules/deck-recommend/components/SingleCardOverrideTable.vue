@@ -25,6 +25,7 @@ import type { DeckRecommendSingleCardOverride } from "../lib/user-data-preparati
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
 import { createDeckRecommendCardTags } from "../lib/card-tags"
 import CardBrowseDialog from "./CardBrowseDialog.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: DeckRecommendSingleCardOverride[]
@@ -215,13 +216,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
         >
           <div class="flex min-w-0 items-start justify-between gap-2">
             <div class="flex min-w-0 items-center gap-2">
-                <img
+                <SekaiImage
                   v-if="cardOption(item.cardId)?.thumbnailUrl"
                   :src="cardOption(item.cardId)?.thumbnailUrl ?? ''"
-                  alt=""
                   class="size-11 shrink-0 rounded-md object-cover"
-                  loading="lazy"
-                >
+                />
                 <div class="min-w-0">
                   <div class="truncate text-sm font-medium">
                     {{ cardOption(item.cardId)?.label ?? `#${item.cardId}` }}
@@ -368,13 +367,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
             <TableRow v-for="item in props.modelValue" :key="item.cardId">
               <TableCell class="min-w-64 whitespace-normal">
                 <div class="flex min-w-0 items-center gap-2">
-                  <img
+                  <SekaiImage
                     v-if="cardOption(item.cardId)?.thumbnailUrl"
                     :src="cardOption(item.cardId)?.thumbnailUrl ?? ''"
-                    alt=""
                     class="size-10 shrink-0 rounded-md object-cover"
-                    loading="lazy"
-                  >
+                  />
                   <div class="min-w-0">
                     <div class="truncate text-sm font-medium">
                       {{ cardOption(item.cardId)?.label ?? `#${item.cardId}` }}

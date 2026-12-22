@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { appendImageRetryParam, IMAGE_RETRY_DELAYS_MS, resolveImageRetryDelayMs } from "./image-recovery"
+import { appendImageRetryParam, handleSekaiImageError, IMAGE_RETRY_DELAYS_MS, resolveImageRetryDelayMs } from "./image-recovery"
 
 describe("appendImageRetryParam", () => {
   it("appends the retry marker with the right separator", () => {
@@ -23,5 +23,20 @@ describe("resolveImageRetryDelayMs", () => {
     for (let index = 1; index < IMAGE_RETRY_DELAYS_MS.length; index += 1) {
       expect(IMAGE_RETRY_DELAYS_MS[index]).toBeGreaterThan(IMAGE_RETRY_DELAYS_MS[index - 1])
     }
+  })
+})
+
+describe("handleSekaiImageError", () => {
+  it("asks each host in the mode it allows", () => {
+    const assetUrl = "https://sekai-assets-haruki.seiunx.net/jp-assets/a.png"
+    const hostedUrl = "https://images.haruki.seiunx.com/sekai-toolbox/a.png"
+    const image = { src: hostedUrl, crossOrigin: null as string | null, dataset: {} as DOMStringMap }
+    const failed = (sourceUrl: string, fallbackUrl: string) =>
+      handleSekaiImageError({ target: image } as unknown as Event, sourceUrl, fallbackUrl)
+
+    expect(failed(hostedUrl, assetUrl)).toBe(true)
+    expect(image).toMatchObject({ src: assetUrl, crossOrigin: "anonymous" })
+    expect(failed(assetUrl, hostedUrl)).toBe(true)
+    expect(image).toMatchObject({ src: hostedUrl, crossOrigin: null })
   })
 })

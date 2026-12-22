@@ -24,11 +24,9 @@ import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
 import {
-  SEKAI_CARD_ATTR_COLORS,
   buildCatalogCardThumbnail,
   resolveSekaiCharacterColor,
   type CatalogMasterCard,
-  type SekaiUnit,
 } from "@/shared/sekai/catalog"
 import {
   resolveCardAttrRoundIconUrl,
@@ -37,7 +35,9 @@ import {
 } from "@/shared/sekai/data-sources"
 import { resolveSekaiAttrLabel, resolveSekaiRarityLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 import type { SekaiRegion } from "@/types"
-import type { CardRarityType } from "@/modules/cards/lib/card-filter"
+import { resolveCardAttrColor } from "@/shared/sekai/rules/attributes"
+import { isCardRarityType, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { resolveUnitColor } from "@/shared/sekai/rules/units"
 import {
   CARD_BOX_GROUP_MODES,
   CARD_BOX_SORTS,
@@ -90,7 +90,6 @@ const {
   assetEndpoint,
   cards,
   characterMap,
-  unitColorMap,
   refresh: refreshCatalog,
 } = useCardBoxCatalog(accountRegion)
 
@@ -115,7 +114,7 @@ const ownedMap = computed(() => buildOwnedCardMap(userCards.value))
 const releasedCards = computed(() => filterReleasedCards(cards.value, now))
 const characters = computed(() => [...characterMap.value.values()])
 
-function unitOf(characterId: number): SekaiUnit | null {
+function unitOf(characterId: number): string | null {
   return characterMap.value.get(characterId)?.unit ?? null
 }
 
@@ -161,9 +160,7 @@ const rosterRows = computed<CardBoxCharacterNavRow[]>(() =>
         characterId: row.characterId,
         name: character?.name ?? t("cardBox.unknownCharacter"),
         iconUrl: character?.iconUrl ?? null,
-        color: resolveSekaiCharacterColor(row.characterId)
-          ?? (character?.unit != null ? unitColorMap.value.get(character.unit) : undefined)
-          ?? "#94a3b8",
+        color: resolveSekaiCharacterColor(row.characterId) ?? resolveUnitColor(character?.unit) ?? "#94a3b8",
         owned: row.owned,
         total: row.total,
         percent: row.percent,
@@ -205,13 +202,12 @@ const characterSections = computed(() => {
   return groupCardsByCharacter(visibleCards.value, ownedMap.value).map((group) => {
     const character = characterMap.value.get(group.key) ?? null
     const progress = progressByCharacter.get(group.key) ?? null
-    const unitColor = character?.unit != null ? unitColorMap.value.get(character.unit) ?? null : null
     return {
       key: sectionKey("character", group.key),
       characterId: group.key,
       name: character?.name ?? t("cardBox.unknownCharacter"),
       iconUrl: character?.iconUrl ?? null,
-      color: resolveSekaiCharacterColor(group.key) ?? unitColor,
+      color: resolveSekaiCharacterColor(group.key) ?? resolveUnitColor(character?.unit),
       owned: progress?.owned ?? group.owned,
       total: progress?.total ?? group.total,
       percent: progress?.percent ?? 0,
@@ -228,7 +224,7 @@ const attrSections = computed(() => {
       key: sectionKey("attr", group.key),
       name: resolveSekaiAttrLabel(labels, group.key),
       iconUrl: resolveCardAttrRoundIconUrl(group.key),
-      color: SEKAI_CARD_ATTR_COLORS[group.key] ?? null,
+      color: resolveCardAttrColor(group.key),
       owned: progress?.owned ?? group.owned,
       total: progress?.total ?? group.total,
       percent: progress?.percent ?? 0,
@@ -259,7 +255,7 @@ const overviewGroups = computed<CardBoxOverviewGroup[]>(() => [
       label: resolveSekaiRarityLabel(labels, row.rarity),
       rarity: row.rarity,
       iconUrls: [],
-      color: RARITY_COLORS[row.rarity],
+      color: isCardRarityType(row.rarity) ? RARITY_COLORS[row.rarity] : null,
       owned: row.owned,
       total: row.total,
       percent: row.percent,
@@ -272,7 +268,7 @@ const overviewGroups = computed<CardBoxOverviewGroup[]>(() => [
       key: row.attr,
       label: resolveSekaiAttrLabel(labels, row.attr),
       iconUrls: [resolveCardAttrRoundIconUrl(row.attr)],
-      color: SEKAI_CARD_ATTR_COLORS[row.attr] ?? null,
+      color: resolveCardAttrColor(row.attr),
       owned: row.owned,
       total: row.total,
       percent: row.percent,
@@ -286,7 +282,7 @@ const overviewGroups = computed<CardBoxOverviewGroup[]>(() => [
       key: row.unit,
       label: resolveSekaiUnitLabel(labels, row.unit),
       iconUrls: [resolveUnitLogoUrl(row.unit)],
-      color: unitColorMap.value.get(row.unit) ?? null,
+      color: resolveUnitColor(row.unit),
       owned: row.owned,
       total: row.total,
       percent: row.percent,
@@ -574,7 +570,7 @@ const paginationAnchor = ref<HTMLElement | null>(null)
         @reset="resetFilters"
         @remove-chip="removeChip"
       >
-        <CardBoxFilterFields :state="filters" :characters="characters" :unit-color-map="unitColorMap" @patch="patchFilters" />
+        <CardBoxFilterFields :state="filters" :characters="characters" @patch="patchFilters" />
       </CatalogFilterPanel>
 
       <CardBoxOverview :summary="overall" :groups="overviewGroups" />

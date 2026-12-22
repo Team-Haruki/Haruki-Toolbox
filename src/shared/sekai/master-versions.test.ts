@@ -1,0 +1,244 @@
+import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb"
+import type { SekaiDataWorkerEvent, SekaiDataWorkerRequest } from "./worker-protocol"
+
+// The update worker on a real (in-memory) IndexedDB: which master versions
+// are stored after an update, and what had to be downloaded for it.
+
+type Held = { name: string; mode: LockMode }
+let held: Held[] = []
+
+/** Web Locks as far as they are used here: shared, and exclusive only when free. */
+const locks = {
+  request: async (name: string, options: LockOptions, callback: (lock: Lock | null) => Promise<unknown>) => {
+    const mode = options.mode ?? "exclusive"
+    if (held.some((lock) => lock.name === name && (mode === "exclusive" || lock.mode === "exclusive"))) {
+      return callback(null)
+    }
+    const lock = { name, mode }
+    held.push(lock)
+    try {
+      return await callback(lock)
+    } finally {
+      held = held.filter((other) => other !== lock)
+    }
+  },
+}
+
+let manifest: { contentHash?: string; dataVersion: string; files: { name: string; sha256: string }[] }
+let blobs: Record<string, unknown>
+let downloads: string[]
+const waiting = new Map<string, (event: SekaiDataWorkerEvent) => void>()
+
+const before = {
+  indexedDB: globalThis.indexedDB,
+  IDBKeyRange: globalThis.IDBKeyRange,
+  fetch: globalThis.fetch,
+  postMessage: globalThis.postMessage,
+  onmessage: globalThis.onmessage,
+  locks: Object.getOwnPropertyDescriptor(navigator, "locks"),
+}
+Object.defineProperty(navigator, "locks", { value: locks, configurable: true })
+Object.assign(globalThis, {
+  indexedDB: new IDBFactory(),
+  IDBKeyRange,
+  postMessage: (event: SekaiDataWorkerEvent) => {
+    if (event.type === "done" || event.type === "error") {
+      waiting.get(event.requestId)?.(event)
+    }
+  },
+  fetch: async (url: string) => {
+    if (url.includes("/current")) {
+      return Response.json(manifest)
+    }
+    const hash = url.slice(url.lastIndexOf("/") + 1)
+    downloads.push(manifest.files.find((file) => file.sha256 === hash)?.name.replace(".json", "") ?? url)
+    return hash in blobs ? Response.json(blobs[hash]) : new Response(null, { status: 404 })
+  },
+})
+await import("./update-worker")
+const cache = await import("./cache")
+const { holdMasterVersion } = await import("./master-version-lock")
+const handleRequest = globalThis.onmessage as unknown as (event: { data: SekaiDataWorkerRequest }) => void
+
+afterAll(() => {
+  if (before.locks) {
+    Object.defineProperty(navigator, "locks", before.locks)
+  } else {
+    Reflect.deleteProperty(navigator, "locks")
+  }
+  Object.assign(globalThis, {
+    indexedDB: before.indexedDB,
+    IDBKeyRange: before.IDBKeyRange,
+    fetch: before.fetch,
+    postMessage: before.postMessage,
+    onmessage: before.onmessage,
+  })
+})
+
+const hashOf = (letter: string) => letter.repeat(64)
+
+/** Publishes a version; `files` maps a file to the letter that stands for its content. */
+function publish(version: string, files: Record<string, string>) {
+  manifest = {
+    dataVersion: version,
+    contentHash: version,
+    files: Object.entries(files).map(([name, letter]) => ({ name: `${name}.json`, sha256: hashOf(letter) })),
+  }
+  for (const [name, letter] of Object.entries(files)) {
+    blobs[hashOf(letter)] = [{ id: 1, name, content: letter }]
+  }
+}
+
+let requests = 0
+
+async function ensure(files: string[], options: { force?: boolean } = {}) {
+  requests += 1
+  const requestId = `request-${requests}`
+  const answer = await new Promise<SekaiDataWorkerEvent>((resolve) => {
+    waiting.set(requestId, resolve)
+    handleRequest({ data: { type: "ensure-region", requestId, region: "jp", files, musicMetas: false, ...options } })
+  })
+  // Housekeeping follows the answer.
+  await Bun.sleep(20)
+  return answer
+}
+
+async function storedVersions(): Promise<Record<string, string[]>> {
+  const versions: Record<string, string[]> = {}
+  for (const version of ["v0", "v1", "v2", "v3"]) {
+    const names = await cache.readStoredMasterFileNames("jp", version)
+    if (names.length > 0) {
+      versions[version] = names.sort((a, b) => a.localeCompare(b))
+    }
+  }
+  return versions
+}
+
+beforeEach(async () => {
+  await cache.clearSekaiRegionCache("jp")
+  held = []
+  blobs = {}
+  downloads = []
+  publish("v1", { cards: "a", events: "b", gachas: "c" })
+  await ensure(["cards", "events", "gachas"])
+  downloads = []
+})
+
+describe("a new master version", () => {
+  test("downloads only what changed and takes the rest over", async () => {
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    const answer = await ensure(["cards", "events"])
+
+    expect(answer).toMatchObject({ type: "done", cacheHit: false, fetchVersion: "v2" })
+    expect(downloads).toEqual(["events"])
+    expect(await cache.readSekaiMasterFiles("jp", ["cards", "events", "gachas"])).toEqual({
+      cards: [{ id: 1, name: "cards", content: "a" }],
+      events: [{ id: 1, name: "events", content: "d" }],
+      gachas: [{ id: 1, name: "gachas", content: "c" }],
+    })
+    // Gachas were not asked for, but another page of the former version uses them.
+    expect(await ensure(["gachas"])).toMatchObject({ cacheHit: true })
+    expect(downloads).toEqual(["events"])
+  })
+
+  test("replaces the former one, which is deleted once nobody reads it", async () => {
+    const release = await holdMasterVersion("jp", "v1")
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    await ensure(["cards", "events", "gachas"])
+    await cache.deleteSupersededMasterVersions()
+    expect(Object.keys(await storedVersions())).toEqual(["v1", "v2"])
+    expect(await cache.readSekaiMasterFile<unknown[]>("jp", "events", "v1")).toHaveLength(1)
+
+    release()
+    await Bun.sleep(0)
+    await cache.deleteSupersededMasterVersions()
+    expect(await storedVersions()).toEqual({ v2: ["cards", "events", "gachas"] })
+  })
+
+  test("that cannot be downloaded leaves the former one in place", async () => {
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    delete blobs[hashOf("d")]
+    expect(await ensure(["cards", "events"])).toMatchObject({ type: "error", stage: "master" })
+    await cache.deleteSupersededMasterVersions()
+    expect((await cache.readSekaiRegionCacheMeta("jp"))?.master?.fetchVersion).toBe("v1")
+    expect((await storedVersions()).v1).toEqual(["cards", "events", "gachas"])
+  })
+
+  test("in a shape that is not a list leaves the former one in place", async () => {
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    blobs[hashOf("d")] = { data: [{ id: 1 }] }
+    const answer = await ensure(["cards", "events"])
+    expect(answer).toMatchObject({ type: "error", stage: "master" })
+    expect(answer).toHaveProperty("message", expect.stringContaining("events is not a list"))
+    expect((await cache.readSekaiRegionCacheMeta("jp"))?.master?.fetchVersion).toBe("v1")
+    expect(await cache.readSekaiMasterFile<unknown[]>("jp", "events", "v1")).toHaveLength(1)
+  })
+
+  test("is not mistaken for a leftover while another tab writes it", async () => {
+    const release = await holdMasterVersion("jp", "v2")
+    await cache.writeSekaiMasterFiles("jp", "v2", { events: [{ id: 2 }] })
+    await cache.deleteSupersededMasterVersions()
+    expect(Object.keys(await storedVersions())).toEqual(["v1", "v2"])
+    release()
+  })
+})
+
+describe("deleteSupersededMasterVersions", () => {
+  test("clears the versions that piled up before it existed", async () => {
+    await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }], cards__lite: [{ id: 1 }] })
+    await cache.writeSekaiMasterFiles("jp", "v3", { cards: [{ id: 1 }] })
+    await cache.deleteSupersededMasterVersions()
+    expect(await storedVersions()).toEqual({ v1: ["cards", "events", "gachas"] })
+  })
+
+  test("keeps the only copy: no metadata, or nothing stored of the version it names", async () => {
+    await cache.writeSekaiMasterFiles("en", "v0", { cards: [{ id: 1 }] })
+    await cache.updateSekaiRegionCacheMeta("jp", (stored) => ({
+      ...stored!,
+      master: { ...stored!.master!, fetchVersion: "v2" },
+    }))
+    await cache.deleteSupersededMasterVersions()
+    expect(await storedVersions()).toEqual({ v1: ["cards", "events", "gachas"] })
+    expect(await cache.readStoredMasterFileNames("en", "v0")).toEqual(["cards"])
+    await cache.clearSekaiRegionCache("en")
+  })
+
+  test("deletes nothing in a browser that cannot say who reads a version", async () => {
+    Object.defineProperty(navigator, "locks", { value: undefined, configurable: true })
+    try {
+      await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }] })
+      await cache.deleteSupersededMasterVersions()
+      expect(Object.keys(await storedVersions())).toEqual(["v0", "v1"])
+    } finally {
+      Object.defineProperty(navigator, "locks", { value: locks, configurable: true })
+    }
+  })
+})
+
+test("a full storage makes room from old versions and tries once more", async () => {
+  await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }] })
+  publish("v2", { cards: "a", events: "d", gachas: "c" })
+  const put = IDBObjectStore.prototype.put
+  let refusals = 0
+  IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: { version?: string; name?: string }, key?: IDBValidKey) {
+    if (value.version === "v2" && value.name === "events" && refusals === 0) {
+      refusals += 1
+      throw new DOMException("full", "QuotaExceededError")
+    }
+    return put.call(this, value, key)
+  }
+  try {
+    expect(await ensure(["cards", "events"])).toMatchObject({ type: "done", fetchVersion: "v2" })
+  } finally {
+    IDBObjectStore.prototype.put = put
+  }
+  expect(refusals).toBe(1)
+  expect((await storedVersions()).v0).toBeUndefined()
+})
+
+test("two updates at once list the files of both", async () => {
+  publish("v2", { cards: "e", events: "d", gachas: "c" })
+  await Promise.all([ensure(["cards"]), ensure(["events"])])
+  expect((await cache.readSekaiRegionCacheMeta("jp"))?.master?.files.sort()).toEqual(["cards", "events", "gachas"])
+})

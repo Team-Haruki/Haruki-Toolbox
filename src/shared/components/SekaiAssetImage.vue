@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, type Component } from "vue"
 import { LucideImageOff } from "lucide-vue-next"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { cn } from "@/lib/utils"
 import { appendImageRetryParam, purgeCachedSekaiImage } from "@/shared/sekai/image-recovery"
 import { isAssetHostDown, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback"
@@ -9,9 +10,9 @@ import { isAssetHostDown, resolveAssetHostTwinUrl, resolveAssetImageFallback } f
  * One `<img>` over an ordered list of candidate URLs (regional mirror,
  * fallback asset kind, jp mirror…). When a candidate's host fails (network,
  * timeout, 5xx; never a 404), its copy on the fallback host is tried first.
- * Every failure purges the Service-Worker cache entry (opaque cross-origin
- * responses pin CDN/WAF errors) and retries the same candidate once with a
- * cache-busting param before advancing.
+ * Every failure purges the Service-Worker cache entry (what an unreadable
+ * answer pinned there may be an error) and retries the same candidate once
+ * with a cache-busting param before advancing.
  *
  * Fills its parent: wrappers must be `relative` and sized (aspect-ratio or
  * fixed height). Use `eager` for above-the-fold hero art.
@@ -128,10 +129,11 @@ function handleLoad() {
   />
   <img
     v-if="currentUrl"
-    :src="currentUrl"
-    :alt="alt"
+    :crossorigin="imageCrossOrigin(currentUrl)"
     :loading="eager ? 'eager' : 'lazy'"
     :fetchpriority="eager ? 'high' : undefined"
+    :src="currentUrl"
+    :alt="alt"
     decoding="async"
     :class="cn(
       'absolute inset-0 h-full w-full transition-opacity duration-200',

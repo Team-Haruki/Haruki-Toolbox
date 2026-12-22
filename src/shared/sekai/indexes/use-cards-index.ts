@@ -8,6 +8,9 @@ import {
   pushCatalogGroup,
   type CatalogMasterCard,
 } from "@/shared/sekai/catalog"
+import { reportUncoveredFields, reportUnknownMembers, requireReadableRows } from "@/shared/sekai/master-shape"
+import { isSekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { isCardRarityType } from "@/shared/sekai/rules/rarity"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
@@ -82,6 +85,19 @@ function powerColumnOf(parameterType: string): PowerColumn | null {
 /** `cardParameters` rows → per-parameter power by level index (level 1 at index 0). */
 function collectPowerColumns(raw: unknown): Record<PowerColumn, number[]> {
   const columns: Record<PowerColumn, number[]> = { p1: [], p2: [], p3: [] }
+  if (raw != null && typeof raw === "object" && !Array.isArray(raw)) {
+    // tw/kr/cn ship one list per parameter, already in level order.
+    for (const [parameterType, powers] of Object.entries(raw)) {
+      const column = powerColumnOf(parameterType)
+      if (column && Array.isArray(powers)) {
+        powers.forEach((value, index) => {
+          const power = normalizeCatalogNumber(value)
+          if (power != null) columns[column][index] = power
+        })
+      }
+    }
+    return columns
+  }
   for (const row of normalizeCatalogRecords(raw)) {
     const level = normalizeCatalogNumber(row.cardLevel)
     const power = normalizeCatalogNumber(row.power)
@@ -169,6 +185,17 @@ export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {
       powerTables.set(card.id, table)
     }
   }
+
+  requireReadableRows("cards", files.cards, list.length)
+  reportUncoveredFields("cards", list, {
+    characterId: (card) => card.characterId != null,
+    cardRarityType: (card) => card.cardRarityType !== "",
+    attr: (card) => card.attr !== "",
+    skillId: (card) => card.skillId != null,
+    cardParameters: (card) => powerTables.has(card.id),
+  })
+  reportUnknownMembers("cards.attr", list.flatMap((card) => card.attr || []), isSekaiCardAttr)
+  reportUnknownMembers("cards.cardRarityType", list.flatMap((card) => card.cardRarityType || []), isCardRarityType)
 
   list.sort((a, b) => a.id - b.id)
   for (const group of byCharacter.values()) {

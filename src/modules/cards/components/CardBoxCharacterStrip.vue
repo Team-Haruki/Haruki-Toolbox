@@ -2,6 +2,7 @@
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { useScrollEdges } from "@/composables/useScrollEdges"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 export type CardBoxCharacterNavRow = {
   characterId: number
@@ -58,14 +59,11 @@ const { edgeClass } = useScrollEdges(strip)
           :class="row.characterId === activeId ? 'scale-110 ring-2 ring-foreground/50 ring-offset-2 ring-offset-background' : 'opacity-75 hover:scale-105 hover:opacity-100'"
           :style="{ background: `conic-gradient(${row.color} ${row.percent * 3.6}deg, ${RING_TRACK} 0deg)` }"
         >
-          <img
+          <SekaiImage
             v-if="row.iconUrl"
             :src="row.iconUrl"
-            alt=""
             class="size-[30px] rounded-full border border-background bg-background object-cover"
-            loading="lazy"
-            decoding="async"
-          >
+          />
           <span v-else class="size-[30px] rounded-full bg-background" />
         </span>
       </button>

@@ -5,11 +5,12 @@ import { LucideTicket } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import { Badge } from "@/components/ui/badge"
 import { formatLocalizedDateRange } from "@/lib/date-time"
-import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
 import { resolveCatalogStatus } from "@/shared/components/catalog/types"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import { resolveSekaiGachaTypeLabel } from "@/shared/sekai/labels"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
@@ -29,16 +30,11 @@ const props = withDefaults(defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   bannerAliasMap?: ReadonlyMap<number, number> | null
   nowMs: number
-  /** Gachas index failure; renders an error state with retry. */
-  error?: string | null
-  retrying?: boolean
+  /** Gachas index state. */
+  state: CatalogSectionState
 }>(), {
   bannerAliasMap: null,
-  error: null,
-  retrying: false,
 })
-
-const emit = defineEmits<{ retry: [] }>()
 
 const { t, te } = useI18n()
 
@@ -54,6 +50,8 @@ const rows = computed(() => props.result.gachas.map((gacha) => {
     period: formatLocalizedDateRange(gacha.startAt, gacha.endAt, "date", fallback),
   }
 }))
+
+const failed = computed(() => props.state.error.value != null)
 
 const expanded = ref(false)
 watch(() => props.result, () => {
@@ -78,20 +76,14 @@ const description = computed(() => {
 </script>
 
 <template>
-  <div v-if="error || result.gachas.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="event-related-gachas">
+  <div v-if="failed || result.gachas.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="event-related-gachas">
     <!-- How the list was matched is a tooltip: only the curious need it. -->
-    <p class="flex items-center gap-1.5 text-sm text-muted-foreground" :title="description && !error ? description : undefined">
+    <p class="flex items-center gap-1.5 text-sm text-muted-foreground" :title="description && !failed ? description : undefined">
       <LucideTicket class="size-4 shrink-0 self-center" aria-hidden="true" />
       {{ t("eventCatalog.gachas.title") }}
-      <span v-if="!error" class="tabular-nums">{{ result.gachas.length }}</span>
+      <span v-if="!failed" class="tabular-nums">{{ result.gachas.length }}</span>
     </p>
-    <CatalogErrorState
-      v-if="error"
-      :message="t('catalog.detail.loadError')"
-      :detail="error"
-      :retrying="retrying"
-      @retry="emit('retry')"
-    />
+    <CatalogSectionError v-if="failed" :state="state" />
     <!-- Two to a line only when each link keeps room for its status tag
          ("ongoing · 4 d 13 h left" must never spill out of its tile). -->
     <ul v-else class="grid gap-1.5 @min-[44rem]:grid-cols-2">

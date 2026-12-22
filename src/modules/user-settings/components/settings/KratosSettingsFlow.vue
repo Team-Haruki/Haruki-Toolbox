@@ -14,6 +14,7 @@ import KratosFieldInput from "@/modules/auth/components/KratosFieldInput.vue"
 import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue"
 import KratosSettingsActions from "@/modules/user-settings/components/settings/KratosSettingsActions.vue"
 import { getKratosPublicUrl } from "@/core/session/kratos-client"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { formatKratosProviderName } from "@/modules/auth/lib/kratos-messages"
 import { createAllowedReturnToOrigins, resolveBrowserOrigin } from "@/modules/auth/lib/return-to"
 import { SECOND_FACTOR_REDIRECT_QUERY, resolveSecondFactorRedirect } from "@/core/session/assurance"
@@ -837,6 +838,7 @@ const secondFactorNotice = computed(() => {
               <!-- A QR code needs a light ground to scan in the dark theme. -->
               <div v-if="field.kind === 'image'" class="shrink-0 rounded-lg dark:bg-white dark:p-2">
                 <img
+                  :crossorigin="imageCrossOrigin(field.src)"
                   :src="field.src"
                   :alt="field.label || t('auth.kratos.labels.imageAlt')"
                   class="block size-40"

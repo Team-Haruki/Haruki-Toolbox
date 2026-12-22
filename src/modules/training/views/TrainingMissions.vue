@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import MissingGameDataNotice from "@/shared/components/MissingGameDataNotice.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { useUserDataPageState } from "@/shared/sekai/user-snapshot/use-user-data-page-state"
 
 import { computed, ref } from "vue"
@@ -11,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import TrainingCharacterStrip, { type TrainingCharacterStripRow } from "@/modules/training/components/TrainingCharacterStrip.vue"
 import { useTrainingRefresh } from "@/modules/training/composables/training-context"
 import { resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
+import { listRosterIds } from "@/shared/sekai/rules/roster"
 import { useTrainingMissions } from "@/modules/training/composables/useTrainingMissions"
 import {
   buildCharacterMissionSummary,
@@ -33,8 +35,6 @@ const {
   characterMap,
   reloadMaster,
 } = useTrainingMissions()
-
-const CHARACTER_IDS = Array.from({ length: 26 }, (_, index) => index + 1)
 
 const selectedCharacterId = ref(1)
 
@@ -69,7 +69,7 @@ const selectedCharacter = computed(() => characterMap.value.get(selectedCharacte
 const selectedColor = computed(() => resolveSekaiCharacterColor(selectedCharacterId.value))
 
 const rosterRows = computed<TrainingCharacterStripRow[]>(() =>
-  CHARACTER_IDS.map((characterId) => ({
+  listRosterIds(characterMap.value.keys()).map((characterId) => ({
     characterId,
     name: characterName(characterId),
     iconUrl: characterMap.value.get(characterId)?.iconUrl ?? null,
@@ -167,13 +167,11 @@ function retry() {
         data-testid="missions-summary"
       >
         <div class="flex min-w-0 items-center gap-3">
-          <img
+          <SekaiImage
             v-if="selectedCharacter?.iconUrl"
             :src="selectedCharacter.iconUrl"
-            alt=""
             class="size-10 shrink-0 rounded-full"
-            loading="lazy"
-          >
+          />
           <p class="min-w-0 truncate text-base font-medium" :title="characterName(selectedCharacterId)">
             {{ characterName(selectedCharacterId) }}
           </p>

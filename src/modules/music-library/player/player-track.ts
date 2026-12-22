@@ -3,6 +3,7 @@
  * with its ready-made URL and labels, so the player bar needs no master data
  * of its own and keeps working after the page that started it is gone.
  */
+import { isSekaiRegion } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types"
 import type { MusicVocalCharacter, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import { resolveFillerSeconds } from "@/modules/music-library/lib/music-player"
@@ -211,8 +212,6 @@ export type StoredNowPlaying = {
   duration: number | null
 }
 
-const STORED_REGIONS: readonly string[] = ["jp", "en", "tw", "kr", "cn"]
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value)
 }
@@ -257,8 +256,7 @@ export function parseStoredNowPlaying(raw: string | null | undefined): StoredNow
   }
   const { track } = parsed
   if (
-    typeof track.region !== "string"
-    || !STORED_REGIONS.includes(track.region)
+    !isSekaiRegion(track.region)
     || typeof track.musicId !== "number"
     || typeof track.title !== "string"
     || !Array.isArray(track.vocals)
@@ -276,7 +274,7 @@ export function parseStoredNowPlaying(raw: string | null | undefined): StoredNow
     : null
   return {
     track: {
-      region: track.region as SekaiRegion,
+      region: track.region,
       musicId: track.musicId,
       title: track.title,
       jacketUrl: typeof track.jacketUrl === "string" ? track.jacketUrl : null,

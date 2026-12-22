@@ -1102,6 +1102,7 @@ export default {
       "sharedAreaTitle": "全角色区域道具",
       "allCharacterBonus": "全角色基础加成",
       "multiUnitBonus": "多团体条件加成",
+      "unresolvedBonus": "未识别的加成目标：{target}",
       "sharedAreaHint": "全角色加成已计入下方各角色；多团体加成是否生效看实际编成",
       "charactersTitle": "角色综合力加成",
       "unitsTitle": "组合加成",
@@ -1114,22 +1115,7 @@ export default {
       "characterColumn": "角色",
       "unitColumn": "团体",
       "attrColumn": "属性",
-      "gateHint": "虚拟歌手按已有门的最高等级计算；带支援团体的卡用该团体的门",
-      "units": {
-        "light_sound": "Leo/need",
-        "idol": "MORE MORE JUMP!",
-        "street": "Vivid BAD SQUAD",
-        "theme_park": "Wonderlands×Showtime",
-        "school_refusal": "25时,在Nightcord。",
-        "piapro": "VIRTUAL SINGER"
-      },
-      "attrs": {
-        "cute": "可爱",
-        "cool": "帅气",
-        "pure": "纯洁",
-        "happy": "快乐",
-        "mysterious": "神秘"
-      }
+      "gateHint": "虚拟歌手按已有门的最高等级计算；带支援团体的卡用该团体的门"
     },
     "bonds": {
       "title": "牵绊",
@@ -1443,6 +1429,7 @@ export default {
   "musicLibrary": {
     "select": {
       "loading": "正在准备数据...",
+      "loadError": "歌曲数据加载失败",
       "placeholder": "请选择歌曲",
       "difficultyPlaceholder": "请选择难度",
       "dialogTitle": "选择歌曲"
@@ -1684,6 +1671,7 @@ export default {
   "events": {
     "select": {
       "loading": "正在准备数据...",
+      "loadError": "活动数据加载失败",
       "placeholder": "请选择活动",
       "dialogTitle": "选择活动"
     },
@@ -1817,6 +1805,7 @@ export default {
       "move": "移动 {title}",
       "remove": "将 {title} 移出队列",
       "removeShort": "移出队列",
+      "loadFailed": "歌曲数据加载失败",
       "unplayable": "连续多首歌曲无法播放，已停止",
       "count": "{count} 首",
       "playNext": "下一首播放",
@@ -2107,6 +2096,7 @@ export default {
       "clearAll": "清除全部",
       "done": "完成",
       "sheetDescription": "调整筛选条件，结果会立即更新",
+      "loadError": "部分筛选数据加载失败",
     },
     "results": {
       "count": "共 {count} 项",

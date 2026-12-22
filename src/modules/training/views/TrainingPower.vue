@@ -9,19 +9,23 @@ import { useTrainingRefresh } from "@/modules/training/composables/training-cont
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import TrainingBonusTable, { type TrainingBonusRow } from "@/modules/training/components/TrainingBonusTable.vue"
-import { SEKAI_CARD_ATTR_COLORS, resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
+import { resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
+import { resolveSekaiAttrLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
+import { collectUserAreaItemLevels } from "@/shared/sekai/rules/area-items"
+import { resolveCardAttrColor } from "@/shared/sekai/rules/attributes"
+import { resolveUnitColor } from "@/shared/sekai/rules/units"
 import { useTrainingPower } from "@/modules/training/composables/useTrainingPower"
 import {
   buildPowerBonuses,
-  collectUserAreaItemLevels,
   formatPowerBonusPercent,
   normalizeUserCharacterRanks,
   normalizeUserMysekaiFixtureBonuses,
   normalizeUserMysekaiGates,
 } from "@/modules/training/lib/power-bonus"
 
-const { t } = useI18n()
+const { t, te } = useI18n()
+const labels = { t, te }
 
 const {
   selectedAccount,
@@ -32,9 +36,9 @@ const {
   masterLoading,
   masterError,
   characterMap,
-  unitColorMap,
   areaItemLevels,
   characterRanks,
+  mysekaiGateUnits,
   mysekaiGateLevels,
   reloadMaster,
 } = useTrainingPower()
@@ -50,10 +54,12 @@ const { isLoading, hasError, isReady, suiteDataMissing, errorMessage, errorDetai
 
 
 const bonuses = computed(() => buildPowerBonuses({
+  characters: characterMap.value.values(),
   userAreaItemLevels: collectUserAreaItemLevels(suiteData.value?.userAreas),
   areaItemLevels: areaItemLevels.value,
   userCharacters: normalizeUserCharacterRanks(suiteData.value?.userCharacters),
   characterRanks: characterRanks.value,
+  mysekaiGateUnits: mysekaiGateUnits.value,
   mysekaiGateLevels: mysekaiGateLevels.value,
   userMysekaiGates: normalizeUserMysekaiGates(suiteData.value?.userMysekaiGates),
   userMysekaiFixtureBonuses: normalizeUserMysekaiFixtureBonuses(
@@ -63,27 +69,26 @@ const bonuses = computed(() => buildPowerBonuses({
 
 const characterRows = computed(() => bonuses.value.characters.map((bonus) => {
   const character = characterMap.value.get(bonus.characterId) ?? null
-  const unitColor = character?.unit != null ? unitColorMap.value.get(character.unit) ?? null : null
   return {
     ...bonus,
     name: character?.name ?? t("training.power.unknownCharacter"),
     iconUrl: character?.iconUrl ?? null,
-    color: resolveSekaiCharacterColor(bonus.characterId) ?? unitColor,
+    color: resolveSekaiCharacterColor(bonus.characterId) ?? resolveUnitColor(character?.unit),
   }
 }))
 
 const unitRows = computed(() => bonuses.value.units.map((bonus) => ({
   ...bonus,
-  label: t(`training.power.units.${bonus.unit}`),
-  color: unitColorMap.value.get(bonus.unit) ?? null,
+  label: resolveSekaiUnitLabel(labels, bonus.unit),
+  color: resolveUnitColor(bonus.unit),
   logoUrl: resolveUnitLogoUrl(bonus.unit),
 })))
 
 const attrRows = computed(() => bonuses.value.attrs.map((bonus) => ({
   ...bonus,
-  label: t(`training.power.attrs.${bonus.attr}`),
+  label: resolveSekaiAttrLabel(labels, bonus.attr),
   iconUrl: resolveCardAttrRoundIconUrl(bonus.attr),
-  color: SEKAI_CARD_ATTR_COLORS[bonus.attr] ?? null,
+  color: resolveCardAttrColor(bonus.attr),
 })))
 
 function formatPercent(value: number): string {
@@ -102,7 +107,7 @@ const characterColumns = computed(() => [
   t("training.power.fixtureBonus"),
 ])
 
-/** Characters 1–12 are the first three units; the other half takes the rest. */
+/** Characters 1–12 are the first three units; the other table takes the rest. */
 const FIRST_TABLE_LAST_CHARACTER_ID = 12
 
 const characterTables = computed<TrainingBonusRow[][]>(() => {
@@ -199,7 +204,7 @@ function retry() {
     <template v-else-if="isReady">
       <!-- Two shared bonuses and what they mean: a strip, not a card. -->
       <div
-        v-if="bonuses.allCharacterAreaItem > 0 || bonuses.multiUnitAreaItem > 0"
+        v-if="bonuses.allCharacterAreaItem > 0 || bonuses.multiUnitAreaItem > 0 || bonuses.unresolved.length > 0"
         class="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border bg-muted/20 px-4 py-2.5"
         data-testid="power-shared"
       >
@@ -212,8 +217,12 @@ function retry() {
             <dt class="text-[11px] text-muted-foreground">{{ t("training.power.multiUnitBonus") }}</dt>
             <dd class="text-base font-semibold leading-tight tabular-nums">{{ formatPercent(bonuses.multiUnitAreaItem) }}</dd>
           </div>
+          <div v-for="bonus in bonuses.unresolved" :key="bonus.target" class="flex flex-col gap-0.5">
+            <dt class="text-[11px] text-muted-foreground">{{ t("training.power.unresolvedBonus", { target: bonus.target }) }}</dt>
+            <dd class="text-base font-semibold leading-tight tabular-nums">{{ formatPercent(bonus.rate) }}</dd>
+          </div>
         </dl>
-        <p class="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">{{ t("training.power.sharedAreaHint") }}</p>
+        <p v-if="bonuses.allCharacterAreaItem > 0 || bonuses.multiUnitAreaItem > 0" class="min-w-0 flex-1 basis-64 text-xs text-muted-foreground">{{ t("training.power.sharedAreaHint") }}</p>
       </div>
 
       <!-- Characters: two tables side by side on a wide page, split at the

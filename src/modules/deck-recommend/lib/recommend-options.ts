@@ -8,6 +8,8 @@ import type {
   SingleCardConfig,
   UnitType,
 } from "haruki-sekai-deck-recommend-cpp"
+import { isKnownCharacterId, KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
+import { SEKAI_UNITS, VIRTUAL_SINGER_UNIT } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
 import type { CardTrainingConfig } from "./training-config"
 import type { DeckRecommendSingleCardOverride } from "./user-data-preparation"
@@ -61,13 +63,8 @@ export type DeckRecommendUnitType = UnitType
 
 export type DeckRecommendSupportUnitType = Exclude<UnitType, "piapro">
 
-export const DECK_RECOMMEND_SUPPORT_UNITS: DeckRecommendSupportUnitType[] = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-]
+export const DECK_RECOMMEND_SUPPORT_UNITS: readonly DeckRecommendSupportUnitType[] =
+  SEKAI_UNITS.filter((unit) => unit !== VIRTUAL_SINGER_UNIT)
 
 export type DeckRecommendEventSimulationInput = {
   enabled: boolean
@@ -381,7 +378,7 @@ export function parseDeckCustomBonusCharacterIdsInput(value: string): DeckIntege
   const seen = new Set<number>()
   for (const token of tokens) {
     const characterId = Number(token)
-    if (!Number.isInteger(characterId) || characterId < 1 || characterId > 26) {
+    if (!isKnownCharacterId(characterId)) {
       invalidTokens.push(token)
       continue
     }
@@ -408,9 +405,7 @@ export function parseDeckCustomBonusSupportUnitsInput(value: string): DeckCustom
     const supportUnit = match?.[2]?.toLowerCase()
     if (
       !characterId
-      || !Number.isInteger(characterId)
-      || characterId < 21
-      || characterId > 26
+      || !KNOWN_VIRTUAL_SINGER_IDS.has(characterId)
       || !supportUnit
       || !isDeckRecommendSupportUnit(supportUnit)
     ) {
@@ -677,7 +672,7 @@ function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined)
   const seen = new Set<number>()
   const normalized: number[] = []
   for (const value of values) {
-    if (!Number.isInteger(value) || value < 1 || value > 26 || seen.has(value)) {
+    if (!isKnownCharacterId(value) || seen.has(value)) {
       continue
     }
     seen.add(value)
@@ -699,9 +694,7 @@ function normalizeCustomBonusSupportUnits(
   for (const [rawCharacterId, unit] of Object.entries(values)) {
     const characterId = Number(rawCharacterId)
     if (
-      !Number.isInteger(characterId)
-      || characterId < 21
-      || characterId > 26
+      !KNOWN_VIRTUAL_SINGER_IDS.has(characterId)
       || !customBonusCharacterIdSet.has(characterId)
       || !isDeckRecommendSupportUnit(unit)
     ) {

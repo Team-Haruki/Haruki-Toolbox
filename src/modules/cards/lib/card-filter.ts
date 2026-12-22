@@ -1,21 +1,13 @@
-import type { CatalogCharacter, CatalogMasterCard, SekaiCardAttr, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
   normalizeCatalogNumber,
   normalizeCatalogRecords,
   normalizeCatalogString,
-  resolveCardRareCount,
 } from "@/shared/sekai/catalog"
+import type { SekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { isCardRarityType, resolveCardRareCount, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import type { SekaiUnit } from "@/shared/sekai/rules/units"
 import { matchesCommandSearch } from "@/lib/search-match"
-
-export const CARD_RARITY_TYPES = [
-  "rarity_1",
-  "rarity_2",
-  "rarity_3",
-  "rarity_4",
-  "rarity_birthday",
-] as const
-
-export type CardRarityType = (typeof CARD_RARITY_TYPES)[number]
 
 /** Display order of rarities (`cardRarities.seq`): birthday sits between 3★ and 4★. */
 const CARD_RARITY_RANK: Record<CardRarityType, number> = {
@@ -80,10 +72,6 @@ export function createDefaultCardFilters(): CardListFilters {
     skillTypes: [],
     year: null,
   }
-}
-
-export function isCardRarityType(value: string): value is CardRarityType {
-  return (CARD_RARITY_TYPES as readonly string[]).includes(value)
 }
 
 export function isCardSupplyType(value: string): value is CardSupplyType {
@@ -169,7 +157,7 @@ export function resolveCardSupplyType(
 export function resolveCardUnit(
   card: CatalogMasterCard,
   characterMap: Map<number, CatalogCharacter>,
-): SekaiUnit | null {
+): string | null {
   if (card.characterId == null) {
     return null
   }

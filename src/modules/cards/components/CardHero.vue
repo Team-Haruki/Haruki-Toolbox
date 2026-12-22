@@ -15,12 +15,11 @@ import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
 import {
-  cardRarityHasTrainedArt,
   cardShowsOnlyTrainedArt,
   type CatalogCharacter,
   type CatalogMasterCard,
-  type SekaiUnit,
 } from "@/shared/sekai/catalog"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import { resolveSekaiSupplyLabel } from "@/shared/sekai/labels"
 import type { CardIndexExtras } from "@/shared/sekai/indexes/use-cards-index"
 import { CARD_FULL_ART_ASPECT_CLASS, resolveCardFullArtUrls } from "@/modules/cards/lib/card-assets"
@@ -39,10 +38,9 @@ const props = defineProps<{
   blur: boolean
   unreleased: boolean
   character: CatalogCharacter | null
-  unit: SekaiUnit | null
-  supportUnit: SekaiUnit | null
+  unit: string | null
+  supportUnit: string | null
   supplyType: string | null
-  unitColorMap: ReadonlyMap<SekaiUnit, string>
   extras: CardIndexExtras | null
 }>()
 
@@ -204,12 +202,12 @@ function selectArt(value: unknown) {
 
           <template v-if="unit">
             <dt class="text-muted-foreground">{{ t("cardCatalog.detail.info.unit") }}</dt>
-            <dd class="min-w-0"><SekaiUnitLogo :unit="unit" size="md" show-label :color="unitColorMap.get(unit) ?? null" /></dd>
+            <dd class="min-w-0"><SekaiUnitLogo :unit="unit" size="md" show-label /></dd>
           </template>
 
           <template v-if="supportUnit">
             <dt class="text-muted-foreground">{{ t("cardCatalog.detail.info.supportUnit") }}</dt>
-            <dd class="min-w-0"><SekaiUnitLogo :unit="supportUnit" size="md" show-label :color="unitColorMap.get(supportUnit) ?? null" /></dd>
+            <dd class="min-w-0"><SekaiUnitLogo :unit="supportUnit" size="md" show-label /></dd>
           </template>
 
           <!-- Local time with the server time one hover (or one line) away:

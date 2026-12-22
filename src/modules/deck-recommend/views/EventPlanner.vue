@@ -26,6 +26,7 @@ import {
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import { formatGameAccountLabel } from "@/lib/game-account-display"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
@@ -675,6 +676,7 @@ function formatInteger(value: number) {
               :allow-none-option="worldBloomCharacterSelectAllowNone"
               @update:model-value="selectedCharacterId = $event"
             />
+            <CatalogInlineError :state="worldBloomCharacters.state" :message="t('deckRecommend.select.chaptersLoadError')" />
           </div>
           <!-- The two totals stay side by side, on a phone too. -->
           <div class="grid min-w-0 grid-cols-2 items-start gap-3 @min-[40rem]:col-span-2">

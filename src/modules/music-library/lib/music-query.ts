@@ -17,6 +17,7 @@ import {
   CATALOG_SORT_DIRECTIONS,
   type CatalogSortDirection,
 } from "@/shared/components/catalog/types"
+import { isEventMusicTag } from "@/shared/sekai/indexes/music-data"
 import type { MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 import { MUSIC_DIFFICULTIES } from "@/shared/sekai/indexes/music-difficulties"
 import { formatMusicLevel, parseMusicLevel } from "@/shared/sekai/indexes/music-level"
@@ -249,10 +250,18 @@ export const musicQueryCodec: QueryCodec<MusicQueryState> = {
 }
 
 /** Query state → the filter object shared with the deck-recommend song picker. */
+/** Filters that need more than the songs themselves: the singers, and the tags derived from events. */
+export type MusicDataFilter = "singers" | "eventTags"
+
+/** A filter whose data failed to load is left out: applied, it would say that no song matches. */
 export function toMusicLibraryFilter(
   state: MusicQueryState,
-  options: { hasCategories: boolean },
+  options: { hasCategories: boolean; failed?: ReadonlySet<MusicDataFilter> },
 ): MusicLibraryFilter {
+  const singersFailed = options.failed?.has("singers") ?? false
+  const eventsFailed = options.failed?.has("eventTags") ?? false
+  const characterIds = singersFailed || (eventsFailed && state.scope === "box") ? [] : state.chars
+  const tags = eventsFailed ? state.tags.filter((tag) => !isEventMusicTag(tag)) : [...state.tags]
   return {
     ...createDefaultMusicLibraryFilter(),
     search: state.q,
@@ -263,11 +272,11 @@ export function toMusicLibraryFilter(
     noteCountExact: state.notes.mode === "exact" ? state.notes.exact : null,
     noteCountMin: state.notes.mode === "range" ? state.notes.min : null,
     noteCountMax: state.notes.mode === "range" ? state.notes.max : null,
-    tags: [...state.tags],
+    tags,
     categories: options.hasCategories ? [...state.mv] : [],
     year: state.year,
-    characterIds: state.chars,
-    characterScope: state.chars.length > 0 ? state.scope : "any",
+    characterIds,
+    characterScope: characterIds.length > 0 ? state.scope : "any",
     hasAppend: state.append,
   }
 }

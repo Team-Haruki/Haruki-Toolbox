@@ -98,7 +98,7 @@ describe("deck recommend area item options", () => {
     })
   })
 
-  it("supports a multi-unit-only item without accepting unknown units as all-character effects", () => {
+  it("supports a multi-unit-only item and lists an unknown target last under its raw name", () => {
     const options = buildDeckRecommendAreaItemOptions({
       areaItems: [{ id: 56, areaId: 27 }, { id: 57, areaId: 27 }],
       areaItemLevels: [
@@ -107,7 +107,16 @@ describe("deck recommend area item options", () => {
       ],
     })
 
-    expect(options).toHaveLength(1)
+    expect(options).toHaveLength(2)
     expect(options[0]).toMatchObject({ kind: "all", targetsAllCharacters: false, targetsMultiUnit: true })
+    expect(options[1]).toMatchObject({
+      id: 57,
+      kind: "unknown",
+      maxLevel: 20,
+      targetLabel: "future_unit",
+      targetsAllCharacters: false,
+      targetsMultiUnit: false,
+      iconUrl: null,
+    })
   })
 })

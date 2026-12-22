@@ -124,6 +124,18 @@ describe("buildChallengeGrid", () => {
     expect(cells[25]?.characterId).toBe(26)
   })
 
+  it("renders the server's characters once its master data is loaded", () => {
+    const cells = buildChallengeGrid({
+      characterIds: [27, 1],
+      results: [{ characterId: 27, highScore: 5 }],
+      stages: [],
+      rewardMasters: [],
+      boxRewards,
+      claimedRewardIds: new Set(),
+    })
+    expect(cells.map((cell) => [cell.characterId, cell.highScore])).toEqual([[1, 0], [27, 5]])
+  })
+
   it("maps scores, keeps the max stage rank, and sums unclaimed rewards", () => {
     const cells = buildChallengeGrid({
       results: [{ characterId: 1, highScore: 1_016_569 }],
@@ -178,6 +190,7 @@ describe("estimateChallengeMaxScore", () => {
       { id: 2, characterId: 30, highScore: 9_000_000, resourceBoxId: 2 },
     ])
     expect(estimateChallengeMaxScore(highRewards, "jp")).toBe(4_000_000)
+    expect(estimateChallengeMaxScore(highRewards, "jp", [1, 30])).toBe(9_000_000)
   })
 })
 

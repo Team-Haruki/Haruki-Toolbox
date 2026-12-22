@@ -60,7 +60,6 @@ const {
   reload,
   characters,
   characterMap,
-  unitColorMap,
   cardNames,
   charactersReady,
   cardsReady,
@@ -144,7 +143,6 @@ function showUnreleased() {
         :status-options="statusOptions"
         :year-options="yearOptions"
         :characters="characters"
-        :unit-color-map="unitColorMap"
         :active-count="activeFilterCount"
         :active-chips="activeChips"
         :count-label="countLabel"

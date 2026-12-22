@@ -3,9 +3,16 @@ import {
   resolveCharacterIconUrl,
   resolveUnitLogoUrl,
 } from "@/shared/sekai/data-sources"
+import { classifyAreaItemTarget, parseAreaItemLevels, type AreaItemTarget } from "@/shared/sekai/rules/area-items"
+import { readSekaiUnit, SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
+import { DECK_RECOMMEND_EVENT_ATTRS } from "./saved-config"
 
-export type DeckRecommendAreaItemKind = "character" | "unit" | "attr" | "all"
+/** `unknown`: an item for something the game added after this build. Its level can still be set. */
+export type DeckRecommendAreaItemKind = "character" | "unit" | "attr" | "all" | "unknown"
+
+/** The order of the sections in the override list. */
+export const DECK_RECOMMEND_AREA_ITEM_KINDS: readonly DeckRecommendAreaItemKind[] = ["character", "unit", "attr", "all", "unknown"]
 
 export type DeckRecommendAreaItemOption = {
   id: number
@@ -37,14 +44,6 @@ type RawAreaItem = {
   name?: string
 }
 
-type RawAreaItemLevel = {
-  areaItemId?: number
-  level?: number
-  targetUnit?: string
-  targetCardAttr?: string
-  targetGameCharacterId?: number | null
-}
-
 type RawGameCharacter = {
   id?: number
   firstName?: string
@@ -65,6 +64,8 @@ type AreaItemTargetInfo = {
   targetCharacterId: number | null
   targetUnit: DeckRecommendUnitType | null
   targetAttr: DeckRecommendEventAttr | null
+  /** What the master data calls a target this build does not know. */
+  unknownTarget: string | null
   targetsAllCharacters: boolean
   targetsMultiUnit: boolean
 }
@@ -73,24 +74,6 @@ type AreaInfo = {
   name: string | null
   subName: string | null
 }
-
-const AREA_ITEM_KIND_ORDER: Record<DeckRecommendAreaItemKind, number> = {
-  character: 0,
-  unit: 1,
-  attr: 2,
-  all: 3,
-}
-
-const UNIT_ORDER: DeckRecommendUnitType[] = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-  "piapro",
-]
-
-const ATTR_ORDER: DeckRecommendEventAttr[] = ["happy", "cute", "cool", "pure", "mysterious"]
 
 export function buildDeckRecommendAreaItemOptions(masterData: Record<string, unknown> | null): DeckRecommendAreaItemOption[] {
   const areaItems = Array.isArray(masterData?.areaItems) ? masterData.areaItems as RawAreaItem[] : []
@@ -147,93 +130,37 @@ export function resolveAreaItemAttrIconUrl(attr: DeckRecommendEventAttr): string
   return resolveCardAttrRoundIconUrl(attr)
 }
 
-function buildAreaItemTargetInfoMap(areaItemLevels: unknown): Map<number, AreaItemTargetInfo> {
+function buildAreaItemTargetInfoMap(rawAreaItemLevels: unknown): Map<number, AreaItemTargetInfo> {
   const map = new Map<number, AreaItemTargetInfo>()
-  if (!Array.isArray(areaItemLevels)) {
-    return map
-  }
-
-  for (const item of areaItemLevels as RawAreaItemLevel[]) {
-    const areaItemId = normalizePositiveInteger(item.areaItemId)
-    const level = normalizePositiveInteger(item.level)
-    if (!areaItemId || !level) {
-      continue
-    }
-
-    const existing = map.get(areaItemId)
-    const rowTargetInfo = createAreaItemTargetInfo(item)
-    const targetInfo = existing ?? rowTargetInfo
-    if (!targetInfo) {
-      continue
-    }
-
-    map.set(areaItemId, {
+  for (const row of parseAreaItemLevels(rawAreaItemLevels)) {
+    const target = classifyAreaItemTarget(row)
+    const existing = map.get(row.areaItemId)
+    // The first row this build understands says what the item is.
+    const targetInfo = existing != null && existing.kind !== "unknown" ? existing : createAreaItemTargetInfo(target)
+    map.set(row.areaItemId, {
       ...targetInfo,
-      maxLevel: Math.max(existing?.maxLevel ?? 0, level),
-      targetsAllCharacters: targetInfo.targetsAllCharacters || rowTargetInfo?.targetsAllCharacters === true,
-      targetsMultiUnit: targetInfo.targetsMultiUnit || rowTargetInfo?.targetsMultiUnit === true,
+      maxLevel: Math.max(existing?.maxLevel ?? 0, row.level),
+      // jp 7.0 has an item with two effects at each level: one for all
+      // characters, another for mixed-unit decks.
+      targetsAllCharacters: existing?.targetsAllCharacters === true || target.type === "all",
+      targetsMultiUnit: existing?.targetsMultiUnit === true || target.type === "multi_unit",
     })
   }
 
   return map
 }
 
-function createAreaItemTargetInfo(item: RawAreaItemLevel): AreaItemTargetInfo | null {
-  const targetCharacterId = normalizePositiveInteger(item.targetGameCharacterId)
-  const targetUnit = normalizeUnit(item.targetUnit)
-  const targetAttr = normalizeAttr(item.targetCardAttr)
-
-  if (targetCharacterId) {
-    return {
-      kind: "character",
-      maxLevel: 0,
-      targetCharacterId,
-      targetUnit: null,
-      targetAttr: null,
-      targetsAllCharacters: false,
-      targetsMultiUnit: false,
-    }
+function createAreaItemTargetInfo(target: AreaItemTarget): AreaItemTargetInfo {
+  return {
+    kind: target.type === "multi_unit" ? "all" : target.type,
+    maxLevel: 0,
+    targetCharacterId: target.type === "character" ? target.characterId : null,
+    targetUnit: target.type === "unit" ? target.unit : null,
+    targetAttr: target.type === "attr" ? target.attr : null,
+    unknownTarget: target.type === "unknown" ? target.value || null : null,
+    targetsAllCharacters: false,
+    targetsMultiUnit: false,
   }
-
-  if (targetUnit) {
-    return {
-      kind: "unit",
-      maxLevel: 0,
-      targetCharacterId: null,
-      targetUnit,
-      targetAttr: null,
-      targetsAllCharacters: false,
-      targetsMultiUnit: false,
-    }
-  }
-
-  if (targetAttr) {
-    return {
-      kind: "attr",
-      maxLevel: 0,
-      targetCharacterId: null,
-      targetUnit: null,
-      targetAttr,
-      targetsAllCharacters: false,
-      targetsMultiUnit: false,
-    }
-  }
-
-  // JP 7.0 adds two effects at each level of the same item: one for all
-  // characters, another for mixed-unit decks. Neither is a playable unit.
-  if (item.targetCardAttr === "any" && (item.targetUnit === "any" || item.targetUnit === "multi_unit")) {
-    return {
-      kind: "all",
-      maxLevel: 0,
-      targetCharacterId: null,
-      targetUnit: null,
-      targetAttr: null,
-      targetsAllCharacters: item.targetUnit === "any",
-      targetsMultiUnit: item.targetUnit === "multi_unit",
-    }
-  }
-
-  return null
 }
 
 function buildAreaInfoMap(areas: unknown): Map<number, AreaInfo> {
@@ -278,7 +205,7 @@ function buildUnitNameMap(unitProfiles: unknown): Map<DeckRecommendUnitType, str
   }
 
   for (const item of unitProfiles as RawUnitProfile[]) {
-    const unit = normalizeUnit(item.unit)
+    const unit = readSekaiUnit(item.unit)
     const name = normalizeText(item.unitProfileName) ?? normalizeText(item.unitName)
     if (unit && name) {
       map.set(unit, name)
@@ -301,7 +228,7 @@ function resolveTargetLabel(
     return unitNameMap.get(targetInfo.targetUnit) ?? targetInfo.targetUnit
   }
 
-  return targetInfo.targetAttr
+  return targetInfo.targetAttr ?? targetInfo.unknownTarget
 }
 
 function resolveAreaItemIconUrl(targetInfo: AreaItemTargetInfo): string | null {
@@ -321,7 +248,7 @@ function resolveAreaItemIconUrl(targetInfo: AreaItemTargetInfo): string | null {
 }
 
 function compareAreaItemOptions(left: DeckRecommendAreaItemOption, right: DeckRecommendAreaItemOption): number {
-  return AREA_ITEM_KIND_ORDER[left.kind] - AREA_ITEM_KIND_ORDER[right.kind]
+  return DECK_RECOMMEND_AREA_ITEM_KINDS.indexOf(left.kind) - DECK_RECOMMEND_AREA_ITEM_KINDS.indexOf(right.kind)
     || left.areaId - right.areaId
     || compareTargetOrder(left, right)
     || left.id - right.id
@@ -333,11 +260,11 @@ function compareTargetOrder(left: DeckRecommendAreaItemOption, right: DeckRecomm
   }
 
   if (left.kind === "unit" && right.kind === "unit") {
-    return UNIT_ORDER.indexOf(left.targetUnit ?? "light_sound") - UNIT_ORDER.indexOf(right.targetUnit ?? "light_sound")
+    return SEKAI_UNITS.indexOf(left.targetUnit ?? "light_sound") - SEKAI_UNITS.indexOf(right.targetUnit ?? "light_sound")
   }
 
   if (left.kind === "attr" && right.kind === "attr") {
-    return ATTR_ORDER.indexOf(left.targetAttr ?? "happy") - ATTR_ORDER.indexOf(right.targetAttr ?? "happy")
+    return DECK_RECOMMEND_EVENT_ATTRS.indexOf(left.targetAttr ?? "happy") - DECK_RECOMMEND_EVENT_ATTRS.indexOf(right.targetAttr ?? "happy")
   }
 
   return 0
@@ -353,33 +280,6 @@ function resolveCharacterName(character: RawGameCharacter, id: number): string {
     .filter((part): part is string => Boolean(part))
     .join(" ")
   return english || `#${id}`
-}
-
-function normalizeUnit(value: unknown): DeckRecommendUnitType | null {
-  switch (value) {
-    case "light_sound":
-    case "idol":
-    case "street":
-    case "theme_park":
-    case "school_refusal":
-    case "piapro":
-      return value
-    default:
-      return null
-  }
-}
-
-function normalizeAttr(value: unknown): DeckRecommendEventAttr | null {
-  switch (value) {
-    case "happy":
-    case "cute":
-    case "cool":
-    case "pure":
-    case "mysterious":
-      return value
-    default:
-      return null
-  }
 }
 
 function normalizePositiveInteger(value: unknown): number | null {

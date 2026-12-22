@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import type { LazyOverrideComboboxOption } from "../components/LazyOverrideCombobox.vue"
 import {
   buildDeckRecommendAreaItemOptions,
+  DECK_RECOMMEND_AREA_ITEM_KINDS,
   type DeckRecommendAreaItemKind,
   type DeckRecommendAreaItemOption,
 } from "../lib/area-item-options"
@@ -152,7 +153,7 @@ export function useDeckRecommendDataOverrides(input: {
       ),
   )
   const areaItemOverrideSections = computed<AreaItemOverrideSection[]>(() =>
-    (["character", "unit", "attr", "all"] as const)
+    DECK_RECOMMEND_AREA_ITEM_KINDS
       .map((kind) => ({
         kind,
         label: t(`deckRecommend.options.areaItemOverride.kinds.${kind}`),

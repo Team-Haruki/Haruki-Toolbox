@@ -35,7 +35,8 @@ const {
   assetEndpoint,
   summary,
   gacha,
-  sectionsLoading,
+  recordSection,
+  cardsSection,
   loading,
   error,
   notFound,
@@ -51,7 +52,6 @@ const {
   logoSources,
   cardsById,
   characterMap,
-  unitColorMap,
   simulatorModel,
   rateTable,
   rateSegments,
@@ -61,21 +61,21 @@ const {
   poolCharacters,
   ceilItem,
   ceilItemSources,
-  ceilItemsLoading,
+  ceilItemsSection,
   ceilExchangeSummary,
   ceilExchangeRows,
   ceilBoxesAvailable,
-  ceilExchangeLoading,
-  ceilExchangeError,
+  ceilExchangeSection,
   openCeilExchange,
   relatedEvents,
+  eventsSection,
   summaryText,
   descriptionText,
 } = useGachaDetail(gachaId)
 
 const wishSelectCount = computed(() => gacha.value?.wishSelectCount ?? summary.value?.wishSelectCount ?? 0)
 const behaviors = computed(() => gacha.value?.behaviors ?? summary.value?.behaviors ?? [])
-const showCeil = computed(() => ceilItem.value != null || summary.value?.gachaType === "ceil")
+const showCeil = computed(() => ceilItem.value != null || summary.value?.gachaType === "ceil" || summary.value?.gachaCeilItemId != null)
 const showInformation = computed(() => gacha.value == null || summaryText.value !== "" || descriptionText.value !== "")
 
 const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
@@ -130,7 +130,7 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
         :region="region"
         :blur="blurArt"
       >
-        <template v-if="pickupCards.length > 0 || relatedEvents.length > 0" #footer>
+        <template v-if="pickupCards.length > 0 || relatedEvents.length > 0 || eventsSection.error.value != null" #footer>
           <GachaPickupsSection
             :cards="pickupCards"
             :region="region"
@@ -143,6 +143,7 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             :region="region"
             :asset-endpoint="assetEndpoint"
             :now-ms="nowMs"
+            :state="eventsSection"
           />
         </template>
       </GachaHero>
@@ -159,7 +160,7 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             :segments="rateSegments"
             :guarantee-rarity="simulatorModel?.ten?.guaranteeRarity ?? null"
             :wish-select-count="wishSelectCount"
-            :loading="sectionsLoading"
+            :state="cardsSection"
           />
 
           <GachaBehaviorsSection :behaviors="behaviors" :loading="false" />
@@ -168,24 +169,22 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             v-if="showCeil"
             :ceil-item="ceilItem"
             :ceil-item-sources="ceilItemSources"
-            :items-loading="ceilItemsLoading"
+            :items-state="ceilItemsSection"
             :exchange-summary="ceilExchangeSummary"
             :rows="ceilExchangeRows"
             :boxes-available="ceilBoxesAvailable"
-            :exchange-loading="ceilExchangeLoading"
-            :exchange-error="ceilExchangeError"
+            :exchange-state="ceilExchangeSection"
             :cards-by-id="cardsById"
             :region="region"
             :asset-endpoint="assetEndpoint"
             @open="openCeilExchange"
-            @retry="reload"
           />
 
           <GachaInformationSection
             v-if="showInformation"
             :summary="summaryText"
             :description="descriptionText"
-            :loading="sectionsLoading"
+            :state="recordSection"
           />
         </div>
 
@@ -198,17 +197,16 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             :asset-endpoint="assetEndpoint"
             :blur-unreleased="blurUnreleased"
             :now-ms="nowMs"
-            :loading="sectionsLoading"
+            :state="cardsSection"
           />
 
           <GachaPoolSection
             :cards="poolCards"
             :characters="poolCharacters"
-            :unit-color-map="unitColorMap"
             :region="region"
             :asset-endpoint="assetEndpoint"
             :blur-unreleased="blurUnreleased"
-            :loading="sectionsLoading"
+            :state="cardsSection"
             :wish-select-count="wishSelectCount"
           />
         </div>

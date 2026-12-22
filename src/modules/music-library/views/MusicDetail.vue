@@ -57,7 +57,8 @@ const {
   refreshing,
   error,
   notFound,
-  vocalsLoading,
+  vocalsSection,
+  eventsSection,
   reload,
 } = useMusicCatalogDetail(region, musicId)
 const { bpmLabel } = useMusicBpm(entry, region, preference)
@@ -160,6 +161,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
           :region="region"
           :preference="preference"
           :character-map="characterMap"
+          :state="eventsSection"
         />
         <MusicAliasList :music-id="entry.id" :aliases="aliases" />
         <MusicSongActions :region="region" :music-id="entry.id" :title="entry.title" :playable="playerTrack != null" />
@@ -173,7 +175,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
         :vocals="vocals"
         :character-map="characterMap"
         :outside-character-names="outsideCharacterNames"
-        :loading="vocalsLoading"
+        :load-state="vocalsSection"
       />
 
       <MusicLyricsSection :music-id="entry.id" />

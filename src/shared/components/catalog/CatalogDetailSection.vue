@@ -5,10 +5,14 @@ import { ChevronDown } from "lucide-vue-next"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
+import CatalogSectionError from "./CatalogSectionError.vue"
 
 /**
  * One titled block on a detail page. `empty` swaps the body for a short
  * muted message; `loading` shows the skeleton slot (or a default bar).
+ * `state` carries the load of the section's own resources: skeleton while it
+ * runs, error with retry when it failed, so a failure never reads as "empty".
  * `collapsible` sections render only their header until opened and emit
  * `open` the first time — heavy/lazy content (ranking rewards, gacha pool,
  * exchange tables) loads on that event, never on mount.
@@ -18,6 +22,7 @@ const props = withDefaults(defineProps<{
   icon?: Component
   description?: string | null
   loading?: boolean
+  state?: CatalogSectionState | null
   empty?: boolean
   emptyMessage?: string | null
   collapsible?: boolean
@@ -28,6 +33,7 @@ const props = withDefaults(defineProps<{
   icon: undefined,
   description: null,
   loading: false,
+  state: null,
   empty: false,
   emptyMessage: null,
   collapsible: false,
@@ -99,7 +105,7 @@ defineExpose({ open: () => { open.value = true } })
       <p v-if="description && bodyVisible" class="text-xs text-muted-foreground">{{ description }}</p>
     </CardHeader>
     <CardContent v-if="bodyVisible" :class="contentClass">
-      <template v-if="loading">
+      <template v-if="loading || state?.loading.value">
         <slot name="skeleton">
           <div class="flex flex-col gap-2">
             <Skeleton class="h-4 w-2/3" />
@@ -108,6 +114,7 @@ defineExpose({ open: () => { open.value = true } })
           </div>
         </slot>
       </template>
+      <CatalogSectionError v-else-if="state?.error.value != null" :state="state" />
       <p v-else-if="empty" class="text-sm text-muted-foreground">{{ emptyMessage }}</p>
       <slot v-else />
     </CardContent>

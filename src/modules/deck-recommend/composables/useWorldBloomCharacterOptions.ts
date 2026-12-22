@@ -1,5 +1,7 @@
 import { computed, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
+import { combineSectionState } from "@/shared/sekai/catalog-section-state"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
@@ -12,7 +14,7 @@ const WORLD_BLOOMS_KEY = "deck-recommend/world-blooms"
 const WORLD_BLOOMS_FILES = ["worldBlooms"] as const
 
 function pickWorldBlooms(files: Record<string, unknown>): SekaiWorldBloom[] {
-  return Array.isArray(files.worldBlooms) ? files.worldBlooms : []
+  return normalizeCatalogRecords(files.worldBlooms)
 }
 
 export function useWorldBloomCharacterOptions(
@@ -32,7 +34,7 @@ export function useWorldBloomCharacterOptions(
     defaultCharacterId: computed(() =>
       resolveWorldBloomDefaultGameCharacterId(selectedEventId.value, eventList.value, chapters.value)),
     hasCharacters: computed(() => characterIds.value.length > 0),
-    loading: computed(() =>
-      selectedEventId.value != null && (events.loading.value || worldBlooms.loading.value)),
+    /** Loading, a failed download and its retry: without the chapters every event looks chapterless. */
+    state: combineSectionState([events, worldBlooms], () => selectedEventId.value != null),
   }
 }

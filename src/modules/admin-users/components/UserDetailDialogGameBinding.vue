@@ -28,7 +28,7 @@ import {
   SUITE_PERMISSION_TITLE_KEYS,
   SUITE_PERMISSION_OPTIONS,
 } from "@/lib/game-binding-permission-meta"
-import { isSekaiRegion } from "@/lib/sekai-region"
+import { isSekaiRegion, SEKAI_REGIONS } from "@/lib/sekai-region"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import { resolveServerLabel } from "@/modules/admin-users/constants"
 
@@ -89,7 +89,7 @@ function permissionId(group: "suite" | "mysekai", key: string): string {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem
-                  v-for="region in ['jp', 'en', 'tw', 'kr', 'cn']"
+                  v-for="region in SEKAI_REGIONS"
                   :key="region"
                   :value="region"
                 >

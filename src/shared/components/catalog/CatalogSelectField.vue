@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import type { CatalogFieldOption } from "./types"
 
 const ALL_OPTION = "__all__"
@@ -63,13 +64,11 @@ function handleUpdate(value: AcceptableValue) {
         </SelectItem>
         <SelectItem v-for="option in options" :key="option.value" :value="option.value">
           <span class="flex items-center gap-2">
-            <img
+            <SekaiImage
               v-if="option.iconUrl"
               :src="option.iconUrl"
-              alt=""
               class="size-4 shrink-0 rounded-full"
-              loading="lazy"
-            >
+            />
             <span
               v-else-if="option.color"
               class="size-2.5 shrink-0 rounded-full"

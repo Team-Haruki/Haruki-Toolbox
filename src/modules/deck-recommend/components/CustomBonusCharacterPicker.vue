@@ -11,13 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
 import type { SekaiRegion } from "@/types"
 import {
   DECK_RECOMMEND_SUPPORT_UNITS,
   type DeckRecommendSupportUnitType,
 } from "../lib/recommend-options"
 import { useCharacterOptions } from "../composables/useCharacterOptions"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: readonly number[]
@@ -33,7 +35,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const regionRef = toRef(props, "region")
-const { options, loading } = useCharacterOptions(regionRef)
+const { options, state } = useCharacterOptions(regionRef)
+const { loading } = state
 
 const selectedIds = computed(() => props.modelValue ?? [])
 const selectedIdSet = computed(() => new Set(selectedIds.value))
@@ -44,7 +47,7 @@ const supportUnitOptions = computed(() =>
   })),
 )
 const supportCharacterOptions = computed(() =>
-  options.value.filter((option) => selectedIdSet.value.has(option.id) && isVirtualSingerCharacterId(option.id)),
+  options.value.filter((option) => selectedIdSet.value.has(option.id) && KNOWN_VIRTUAL_SINGER_IDS.has(option.id)),
 )
 
 function isSelected(characterId: number) {
@@ -86,15 +89,11 @@ function filterSupportUnits(
   const result: Record<string, DeckRecommendSupportUnitType> = {}
   for (const [characterId, unit] of Object.entries(value)) {
     const id = Number(characterId)
-    if (allowedIds.has(id) && isVirtualSingerCharacterId(id) && isSupportUnit(unit)) {
+    if (allowedIds.has(id) && KNOWN_VIRTUAL_SINGER_IDS.has(id) && isSupportUnit(unit)) {
       result[String(id)] = unit
     }
   }
   return result
-}
-
-function isVirtualSingerCharacterId(characterId: number) {
-  return characterId >= 21 && characterId <= 26
 }
 
 function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {
@@ -117,11 +116,12 @@ function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {
           :disabled="props.disabled || loading"
           @update:model-value="checked => toggleCharacter(option.id, checked === true)"
         />
-        <img :src="option.iconUrl" alt="" aria-hidden="true" class="size-6 rounded-sm object-cover" loading="lazy" @error="handleSekaiImageError($event, option.iconUrl)">
+        <SekaiImage :src="option.iconUrl" aria-hidden="true" class="size-6 rounded-sm object-cover" />
         <span class="min-w-0 truncate">{{ option.label }}</span>
       </label>
     </div>
-    <p class="text-xs text-muted-foreground">
+    <CatalogInlineError :state="state" :message="t('deckRecommend.select.loadError')" />
+    <p v-if="state.error.value == null" class="text-xs text-muted-foreground">
       <template v-if="loading">
         {{ t("deckRecommend.select.loading") }}
       </template>
@@ -139,7 +139,7 @@ function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {
           class="grid gap-2 rounded-md bg-muted/40 p-2"
         >
           <div class="flex min-w-0 items-center gap-2 text-sm">
-            <img :src="option.iconUrl" alt="" aria-hidden="true" class="size-6 rounded-sm object-cover" loading="lazy" @error="handleSekaiImageError($event, option.iconUrl)">
+            <SekaiImage :src="option.iconUrl" aria-hidden="true" class="size-6 rounded-sm object-cover" />
             <span class="min-w-0 truncate">{{ option.label }}</span>
           </div>
           <Label

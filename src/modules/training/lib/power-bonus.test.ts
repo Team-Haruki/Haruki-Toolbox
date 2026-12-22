@@ -1,66 +1,27 @@
 import { describe, expect, it } from "bun:test"
 import {
   buildPowerBonuses,
-  collectUserAreaItemLevels,
   formatPowerBonusPercent,
-  normalizeAreaItemLevels,
-  normalizeAttrName,
   normalizeCharacterRankBonuses,
   normalizeMysekaiGateLevels,
-  normalizeUnitName,
   normalizeUserCharacterRanks,
   normalizeUserMysekaiFixtureBonuses,
   normalizeUserMysekaiGates,
 } from "./power-bonus"
+import { parseAreaItemLevels } from "@/shared/sekai/rules/area-items"
 
-describe("normalizeUnitName", () => {
-  it("collapses masterdata unit aliases", () => {
-    expect(normalizeUnitName("light_sound_club")).toBe("light_sound")
-    expect(normalizeUnitName("more_more_jump")).toBe("idol")
-    expect(normalizeUnitName("vivid_bad_squad")).toBe("street")
-    expect(normalizeUnitName("wonderlands_x_showtime")).toBe("theme_park")
-    expect(normalizeUnitName("25_ji_night_cord_de")).toBe("school_refusal")
-  })
-
-  it("returns empty for any/empty and passes through other units", () => {
-    expect(normalizeUnitName("any")).toBe("")
-    expect(normalizeUnitName("")).toBe("")
-    expect(normalizeUnitName(undefined)).toBe("")
-    expect(normalizeUnitName(" Piapro ")).toBe("piapro")
-    expect(normalizeUnitName("light_sound")).toBe("light_sound")
-  })
-})
-
-describe("normalizeAttrName", () => {
-  it("normalizes case and drops any/empty", () => {
-    expect(normalizeAttrName(" Cool ")).toBe("cool")
-    expect(normalizeAttrName("any")).toBe("")
-    expect(normalizeAttrName("")).toBe("")
-    expect(normalizeAttrName(null)).toBe("")
-  })
-})
-
-describe("collectUserAreaItemLevels", () => {
-  it("keeps the max level per area item across areas", () => {
-    const levels = collectUserAreaItemLevels([
-      { areaId: 5, areaItems: [{ areaItemId: 1, level: 3 }, { areaItemId: 2, level: 6 }] },
-      { areaId: 6, areaItems: [{ areaItemId: 1, level: 5 }] },
-      { areaId: 7, areaItems: [] },
-    ])
-    expect(levels.get(1)).toBe(5)
-    expect(levels.get(2)).toBe(6)
-  })
-
-  it("skips invalid item ids", () => {
-    const levels = collectUserAreaItemLevels([
-      { areaItems: [{ areaItemId: 0, level: 4 }, { level: 2 }] },
-    ])
-    expect(levels.size).toBe(0)
-  })
-})
+const GATE_UNITS = new Map([
+  [1, "light_sound"],
+  [2, "idol"],
+  [3, "street"],
+  [4, "theme_park"],
+  [5, "school_refusal"],
+  // The shuffle gate boosts no single unit.
+  [6, ""],
+])
 
 describe("buildPowerBonuses", () => {
-  const areaItemLevels = normalizeAreaItemLevels([
+  const areaItemLevels = parseAreaItemLevels([
     // Character-targeted item at level 2 (level 1 row must be ignored).
     { areaItemId: 1, level: 1, targetUnit: "any", targetCardAttr: "any", targetGameCharacterId: 1, power1BonusRate: 2 },
     { areaItemId: 1, level: 2, targetUnit: "any", targetCardAttr: "any", targetGameCharacterId: 1, power1BonusRate: 4 },
@@ -100,7 +61,7 @@ describe("buildPowerBonuses", () => {
     characterRanks,
   })
 
-  it("always returns 26 characters, 6 units, and 5 attributes in fixed order", () => {
+  it("returns the 26 known characters, 6 units, and 5 attributes in fixed order without master data", () => {
     expect(result.characters).toHaveLength(26)
     expect(result.characters.map((entry) => entry.characterId)).toEqual(
       Array.from({ length: 26 }, (_, index) => index + 1),
@@ -159,6 +120,7 @@ describe("buildPowerBonuses", () => {
       areaItemLevels: [],
       userCharacters: [],
       characterRanks: [],
+      mysekaiGateUnits: GATE_UNITS,
       mysekaiGateLevels: normalizeMysekaiGateLevels([
         { mysekaiGateId: 1, level: 5, powerBonusRate: 3 },
         { mysekaiGateId: 2, level: 2, powerBonusRate: 1.5 },
@@ -192,7 +154,7 @@ describe("buildPowerBonuses", () => {
       characterRanks: [],
       userMysekaiFixtureBonuses: normalizeUserMysekaiFixtureBonuses([
         { gameCharacterId: 9, totalBonusRate: 30 },
-        // Out-of-roster characters must be ignored.
+        // Not in the roster: named apart, in nobody's total.
         { gameCharacterId: 30, totalBonusRate: 10 },
       ]),
     })
@@ -201,6 +163,7 @@ describe("buildPowerBonuses", () => {
     expect(kohane?.fixture).toBeCloseTo(3)
     expect(kohane?.total).toBeCloseTo(3)
     expect(withFixtures.characters[0]?.fixture).toBe(0)
+    expect(withFixtures.unresolved).toEqual([{ target: "#30", rate: 1 }])
   })
 
   it("attribute totals equal the area-item bonus", () => {
@@ -221,7 +184,7 @@ describe("buildPowerBonuses", () => {
   })
 
   it("preserves both effects at one level without assuming a multi-unit deck", () => {
-    const treeLevels = normalizeAreaItemLevels([
+    const treeLevels = parseAreaItemLevels([
       { areaItemId: 56, level: 19, targetUnit: "any", targetCardAttr: "any", power1BonusRate: 9.5 },
       { areaItemId: 56, level: 20, targetUnit: "any", targetCardAttr: "any", power1BonusRate: 10 },
       { areaItemId: 56, level: 20, targetUnit: "multi_unit", targetCardAttr: "any", power1BonusRate: 10 },
@@ -243,23 +206,59 @@ describe("buildPowerBonuses", () => {
     expect(buildPowerBonuses({ ...input, areaItemLevels: [...input.areaItemLevels].reverse() })).toEqual(actual)
   })
 
-  it("does not interpret missing targets or unknown units as an all-character effect", () => {
+  it("names the targets it cannot place and leaves them out of every total", () => {
     const actual = buildPowerBonuses({
       userAreaItemLevels: new Map([[56, 1], [57, 1]]),
-      areaItemLevels: normalizeAreaItemLevels([
+      areaItemLevels: parseAreaItemLevels([
         { areaItemId: 56, level: 1, power1BonusRate: 10 },
         { areaItemId: 57, level: 1, targetUnit: "unknown_unit", targetCardAttr: "any", power1BonusRate: 10 },
       ]),
-      userCharacters: [],
-      characterRanks: [],
+      userCharacters: normalizeUserCharacterRanks([{ characterId: 27, characterRank: 5 }]),
+      characterRanks: normalizeCharacterRankBonuses([{ characterId: 27, characterRank: 5, power1BonusRate: 0.5 }]),
+      mysekaiGateUnits: new Map([[7, "unknown_unit"]]),
+      mysekaiGateLevels: normalizeMysekaiGateLevels([
+        { mysekaiGateId: 7, level: 1, powerBonusRate: 2 },
+        { mysekaiGateId: 8, level: 1, powerBonusRate: 1 },
+      ]),
+      userMysekaiGates: normalizeUserMysekaiGates([
+        { mysekaiGateId: 7, mysekaiGateLevel: 1 },
+        { mysekaiGateId: 8, mysekaiGateLevel: 1 },
+      ]),
     })
     expect(actual.allCharacterAreaItem).toBe(0)
     expect(actual.characters.every((row) => row.total === 0)).toBe(true)
+    expect(actual.unresolved).toEqual([
+      { target: "areaItem 56", rate: 10 },
+      { target: "unknown_unit", rate: 12 },
+      { target: "#27", rate: 0.5 },
+      { target: "mysekaiGate 8", rate: 1 },
+    ])
+  })
+
+  it("gives a character and a unit of the server's master data their own rows", () => {
+    const actual = buildPowerBonuses({
+      characters: [{ id: 27, unit: "seventh_unit" }, { id: 1, unit: "light_sound" }],
+      userAreaItemLevels: new Map([[58, 1], [59, 1]]),
+      areaItemLevels: parseAreaItemLevels([
+        { areaItemId: 58, level: 1, targetUnit: "seventh_unit", targetCardAttr: "any", power1BonusRate: 10 },
+        { areaItemId: 59, level: 1, targetUnit: "any", targetCardAttr: "any", targetGameCharacterId: 27, power1BonusRate: 4 },
+      ]),
+      userCharacters: normalizeUserCharacterRanks([{ characterId: 27, characterRank: 5 }]),
+      characterRanks: normalizeCharacterRankBonuses([{ characterId: 27, characterRank: 5, power1BonusRate: 0.5 }]),
+      mysekaiGateUnits: new Map([[7, "seventh_unit"]]),
+      mysekaiGateLevels: normalizeMysekaiGateLevels([{ mysekaiGateId: 7, level: 1, powerBonusRate: 2 }]),
+      userMysekaiGates: normalizeUserMysekaiGates([{ mysekaiGateId: 7, mysekaiGateLevel: 1 }]),
+    })
+    expect(actual.characters.map((row) => [row.characterId, row.total])).toEqual([[1, 0], [27, 4.5]])
+    expect(actual.units.at(-1)).toEqual({ unit: "seventh_unit", areaItem: 10, gate: 2, total: 12 })
+    expect(actual.units).toHaveLength(7)
+    expect(actual.unresolved).toEqual([])
   })
 
   it("reads level 70 and chooses the highest gate level even if another rate is larger", () => {
     const actual = buildPowerBonuses({
       userAreaItemLevels: new Map(), areaItemLevels: [], userCharacters: [], characterRanks: [],
+      mysekaiGateUnits: GATE_UNITS,
       mysekaiGateLevels: normalizeMysekaiGateLevels([
         { mysekaiGateId: 1, level: 70, powerBonusRate: 7 },
         { mysekaiGateId: 2, level: 40, powerBonusRate: 8 },
@@ -278,6 +277,7 @@ describe("buildPowerBonuses", () => {
   it("uses zero when the highest owned gate has no level data", () => {
     const input = {
       userAreaItemLevels: new Map<number, number>(), areaItemLevels: [], userCharacters: [], characterRanks: [],
+      mysekaiGateUnits: GATE_UNITS,
       mysekaiGateLevels: normalizeMysekaiGateLevels([{ mysekaiGateId: 1, level: 1, powerBonusRate: 1 }]),
       userMysekaiGates: normalizeUserMysekaiGates([
         { mysekaiGateId: 6, mysekaiGateLevel: 2 },

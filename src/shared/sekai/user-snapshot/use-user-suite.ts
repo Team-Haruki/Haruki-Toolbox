@@ -1,5 +1,4 @@
 import { computed, reactive, shallowRef, ref, watch, type ComputedRef, type Ref } from "vue"
-import { isAxiosError } from "axios"
 import { storeToRefs } from "pinia"
 import { useUserStore } from "@/shared/stores/user"
 import { useSettingsStore } from "@/shared/stores/settings"
@@ -7,11 +6,11 @@ import {
   ensureAccessibleGameAccountsLoaded,
   getAccessibleGameAccountsRef,
   getAccessibleGameAccountsSettledRef,
-  invalidateAccessibleGameAccounts,
   type GameAccountCapabilityName,
 } from "./accessible-accounts"
 import { buildSelectableGameAccounts, type SelectableGameAccount } from "./selectable-accounts"
 import { fetchUserSuiteWithCache, resolveSuiteReloadChanged, type UserSuiteFetchStrategy } from "./fetch"
+import { isLapsedGrantError } from "./missing-data"
 
 export { buildSelectableGameAccounts, makeGameAccountKey, makeGrantedGameAccountKey, type SelectableGameAccount } from "./selectable-accounts"
 
@@ -51,10 +50,6 @@ export type UseUserSuiteResult = {
   reload: (strategy?: UserSuiteFetchStrategy) => Promise<UserSuiteReloadResult>
 }
 
-
-// Granted accounts whose reads already came back 403 this session; each
-// triggers at most one aggregate refresh.
-const lapsedGrantKeys = new Set<string>()
 
 // Last known snapshot upload time per account, fed by every useUserSuite
 // fetch so layout-level UI (e.g. under the account selector) can show the
@@ -210,23 +205,19 @@ export function useUserSuite(
       error.value = null
       return snapshot(resolveSuiteReloadChanged(previousUploadTime, result.remoteUploadTime, result.cacheHit))
     } catch (loadError) {
-      if (currentGeneration !== generation || silent) {
+      if (currentGeneration !== generation) {
         return snapshot()
       }
 
-      // A 403 on a granted account means the grant lapsed after it was
-      // listed: refresh the aggregate once so the entry drops out and the
-      // selection falls back to an own account automatically. One attempt
-      // per account per session — if the backend keeps listing it, don't
-      // loop.
-      if (
-        target.ownership === "granted"
-        && isAxiosError(loadError)
-        && loadError.response?.status === 403
-        && !lapsedGrantKeys.has(target.key)
-      ) {
-        lapsedGrantKeys.add(target.key)
-        invalidateAccessibleGameAccounts()
+      // A lapsed grant takes the data off the screen, silent or not; the
+      // selection falls back to an own account once the refreshed list
+      // (lapsed-grants.ts) no longer has the entry.
+      if (isLapsedGrantError(loadError, target.ownership)) {
+        data.value = null
+        uploadTime.value = null
+        uploadTimeByAccount.delete(target.key)
+      } else if (silent) {
+        return snapshot()
       }
 
       error.value = loadError

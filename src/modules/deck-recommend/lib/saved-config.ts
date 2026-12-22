@@ -1,5 +1,6 @@
 import { SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import { DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY } from "@/lib/storage-keys"
+import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
 import type { DeckRecommendExecutionMode } from "./worker-pool-policy"
 import {
@@ -34,14 +35,8 @@ export const DECK_RECOMMEND_MODES: DeckRecommendMode[] = ["event", "challenge", 
 export const DECK_RECOMMEND_LIVE_TYPES: DeckRecommendLiveType[] = ["solo", "multi", "auto"]
 export const DECK_RECOMMEND_EXECUTION_MODES: DeckRecommendExecutionMode[] = ["sequential", "parallel"]
 export const DECK_RECOMMEND_EVENT_ATTRS: DeckRecommendEventAttr[] = ["happy", "cute", "cool", "pure", "mysterious"]
-export const DECK_RECOMMEND_UNITS: DeckRecommendUnitType[] = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-  "piapro",
-]
+/** The type is the engine's: a unit added to the site's list has to be in its enum too. */
+export const DECK_RECOMMEND_UNITS: readonly DeckRecommendUnitType[] = SEKAI_UNITS
 export const DECK_RECOMMEND_CUSTOM_SIMULATED_UNIT = "custom_bonus_characters" as const
 const DECK_RECOMMEND_EVENT_SIMULATION_MODES = ["marathon", "cheerful_carnival", "world_bloom", "memory_event"] as const
 const DECK_RECOMMEND_SKILL_REFERENCE_STRATEGIES: DeckRecommendSkillReferenceStrategy[] = ["average", "max", "min"]

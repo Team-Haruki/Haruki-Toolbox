@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import DateTimePicker24h from "@/components/ui/datetime-picker/DateTimePicker24h.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
-import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/catalog"
+import { isSekaiUnit, resolveUnitColor, SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units"
 import { resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 import { SEKAI_EVENT_TYPES, isSekaiEventType, type SekaiEventType } from "@/shared/sekai/indexes/event-filter"
@@ -21,9 +21,8 @@ export type EventRecordsFilterState = {
 }
 
 /** The filter-panel body of the event records page; emits patches the page applies. */
-const props = defineProps<{
+defineProps<{
   state: EventRecordsFilterState
-  unitColorMap: ReadonlyMap<SekaiUnit, string> | null
 }>()
 
 const emit = defineEmits<{
@@ -43,7 +42,7 @@ const unitOptions = computed<CatalogFieldOption[]>(() => SEKAI_UNITS.map((unit) 
   value: unit,
   label: resolveSekaiUnitLabel(labels, unit),
   iconUrl: resolveUnitLogoUrl(unit),
-  color: props.unitColorMap?.get(unit) ?? null,
+  color: resolveUnitColor(unit),
 })))
 
 function setTime(value: AcceptableValue | AcceptableValue[] | undefined) {
@@ -57,7 +56,7 @@ function setTypes(values: string[]) {
 }
 
 function setUnits(values: string[]) {
-  emit("patch", { units: values.filter((value): value is SekaiUnit => (SEKAI_UNITS as readonly string[]).includes(value)) })
+  emit("patch", { units: values.filter(isSekaiUnit) })
 }
 </script>
 

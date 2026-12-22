@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { LucideFileText } from "lucide-vue-next"
 import { formatLocalizedDateRange } from "@/lib/date-time"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveCardAttrRoundIconUrl } from "@/shared/sekai/data-sources"
 import {
   resolveSekaiAttrLabel,
@@ -133,7 +134,7 @@ const viaAlias = computed(() => "viaAlias" in props.entry && props.entry.viaAlia
           {{ item.level }}
         </span>
       </span>
-      <img v-if="attr" :src="attr.url" :alt="attr.label" :title="attr.label" class="size-4" loading="lazy">
+      <SekaiImage v-if="attr" :src="attr.url" :alt="attr.label" :title="attr.label" class="size-4" />
       <span v-if="eventType" class="hidden @min-[30rem]:inline">{{ eventType }}</span>
       <span v-if="unreleased" class="rounded-full bg-muted px-1.5 py-0.5 text-[11px]">
         {{ t("sekaiUnreleased.badge") }}

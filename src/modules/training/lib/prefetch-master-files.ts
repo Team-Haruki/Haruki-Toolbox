@@ -29,5 +29,6 @@ export const TRAINING_PREFETCH_MASTER_FILES = [
   "challengeLiveHighScoreRewards",
   "challengeLiveStages",
   "characterRanks",
+  "mysekaiGates",
   "mysekaiGateLevels",
 ] as const

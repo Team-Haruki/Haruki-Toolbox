@@ -1,3 +1,4 @@
+import { normalizeSekaiRegion } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types"
 import {
   formatRankBorderPathSegment,
@@ -1296,12 +1297,6 @@ function normalizeOptionalPositiveInteger(value: unknown): number | null {
 export function normalizeTrackerVersion(value: unknown): number | null {
   const parsed = typeof value === "string" && /^\d+$/.test(value.trim()) ? Number(value.trim()) : value
   return typeof parsed === "number" && Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
-}
-
-function normalizeSekaiRegion(value: unknown): SekaiRegion | null {
-  return typeof value === "string" && ["jp", "en", "tw", "cn", "kr"].includes(value)
-    ? value as SekaiRegion
-    : null
 }
 
 function normalizeRealtimeOnline(value: unknown): RankBorderRealtimeOnline | null {

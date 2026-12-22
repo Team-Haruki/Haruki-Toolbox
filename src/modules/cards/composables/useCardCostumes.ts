@@ -1,5 +1,6 @@
-import { ref, shallowRef, watch, type Ref } from "vue"
+import { computed, ref, shallowRef, watch, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { combineSectionState } from "@/shared/sekai/catalog-section-state"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { resolveCardCostumeGroups, type CardCostumeGroup } from "@/modules/cards/lib/card-detail"
@@ -14,7 +15,8 @@ const CARD_COSTUME_MASTER_FILES = ["cardCostume3ds", "costume3ds"] as const
 export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | null>) {
   const catalogStore = useSekaiCatalogStore()
   const sekaiDataStore = useSekaiDataStore()
-  const groups = shallowRef<CardCostumeGroup[]>([])
+  /** Null until the files are read, and when they could not be. */
+  const groups = shallowRef<CardCostumeGroup[] | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
@@ -31,12 +33,13 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
   async function load() {
     const targetCardId = cardId.value
     const targetRegion = region.value
+    const token = ++loadToken
+    groups.value = null
     if (targetCardId == null) {
-      groups.value = []
+      loading.value = false
       return
     }
 
-    const token = ++loadToken
     loading.value = true
     error.value = null
     try {
@@ -48,7 +51,6 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
       groups.value = resolveCardCostumeGroups(files.cardCostume3ds, files.costume3ds, targetCardId)
     } catch (loadError) {
       if (token === loadToken) {
-        groups.value = []
         error.value = loadError instanceof Error ? loadError.message : String(loadError)
       }
     } finally {
@@ -59,9 +61,7 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
   }
 
   return {
-    groups,
-    loading,
-    error,
-    reload: load,
+    groups: computed(() => groups.value ?? []),
+    state: combineSectionState([{ data: groups, loading, refreshing: loading, error, reload: load }]),
   }
 }

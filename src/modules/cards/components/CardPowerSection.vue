@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { resolveSekaiEnumLabel } from "@/shared/sekai/labels"
 import { buildStoryPlayerLink } from "@/modules/story/lib/story-link"
 import type { CardIndexExtras, CardPowerBonus, CardPowerTable } from "@/shared/sekai/indexes/use-cards-index"
@@ -42,7 +43,8 @@ const props = defineProps<{
   materialNames: ReadonlyMap<number, string>
   /** The card is released, so its side stories can open in the story player. */
   playable: boolean
-  loading: boolean
+  /** The rarity caps, side stories and bonuses; without them the total would be too low. */
+  state: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -140,8 +142,8 @@ function episodeLabel(episode: CardEpisodeRow): string {
   <CatalogDetailSection
     :title="t('cardCatalog.detail.power.title')"
     :icon="LucideGauge"
-    :loading="loading && !table"
-    :empty="!loading && !table"
+    :state="state"
+    :empty="!table"
     :empty-message="t('cardCatalog.detail.power.noData')"
     content-class="flex flex-col gap-4"
   >

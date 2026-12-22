@@ -24,6 +24,7 @@ import {
   type ImageEditOp,
   type ImageRect,
 } from "image-edit-kit"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { initialMaskRect, resolveHistoryShortcut, type ImageLightboxMode } from "@/lib/image-lightbox"
 import { useImageEditCanvas } from "./image-lightbox/composables/useImageEditCanvas"
 import { useImageStageView } from "./image-lightbox/composables/useImageStageView"
@@ -455,6 +456,7 @@ const stageCursor = computed(() => {
           :style="{ transform: stageView.viewTransform.value }"
         >
           <img
+            :crossorigin="imageCrossOrigin(candidates[0])"
             :src="candidates[0]"
             :alt="pictureLabel"
             class="max-w-full object-contain"

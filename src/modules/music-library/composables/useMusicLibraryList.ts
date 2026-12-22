@@ -2,12 +2,7 @@ import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useMusicCatalogList } from "./useMusicCatalogList"
 
-/**
- * Public adapter kept for the deck-recommend song picker: the same return
- * shape as before (`entries`, `characterMap`, `musicEventBoxes`,
- * `musicVocalCharacters`, `tagOptions`, `yearOptions`, `loading`, `error`,
- * `regionState`, `reload`), now served by the canonical catalog indexes.
- */
+/** The part of the `/music` list that the song picker (`MusicSelect`) needs. */
 export function useMusicLibraryList(region: Ref<SekaiRegion>) {
   const list = useMusicCatalogList(region)
 
@@ -19,8 +14,8 @@ export function useMusicLibraryList(region: Ref<SekaiRegion>) {
     tagOptions: list.tagOptions,
     yearOptions: list.yearOptions,
     loading: list.loading,
-    error: list.error,
-    regionState: list.regionState,
-    reload: list.reload,
+    songsData: list.songsData,
+    filterData: list.filterData,
+    failedFilters: list.failedFilters,
   }
 }

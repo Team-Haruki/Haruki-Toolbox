@@ -3,14 +3,13 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
+import { listRosterIds } from "@/shared/sekai/rules/roster"
 import type { CharacterMissionParameterGroupRow } from "./character-missions"
 
 /**
  * Leader play-count statistics, ported from Haruki-Cloud
  * internal/pjsk/render/education/snapshot_leader.go.
  */
-
-export const LEADER_CHARACTER_COUNT = 26
 
 /** Parameter group id holding the play_live_ex requirement steps. */
 export const LEADER_EX_PARAMETER_GROUP_ID = 101
@@ -154,13 +153,14 @@ function applyLeaderMissionStatuses(
 }
 
 function buildLeaderEntries(
+  characterIds: readonly number[],
   playCountByCharacter: ReadonlyMap<number, number>,
   exCountByCharacter: ReadonlyMap<number, number>,
   exLevelByCharacter: ReadonlyMap<number, number>,
   hasPlayLiveExByCharacter: ReadonlySet<number>,
 ): LeaderCountEntry[] {
   const leaders: LeaderCountEntry[] = []
-  for (let characterId = 1; characterId <= LEADER_CHARACTER_COUNT; characterId += 1) {
+  for (const characterId of characterIds) {
     const level = exLevelByCharacter.get(characterId) ?? 0
     leaders.push({
       characterId,
@@ -189,6 +189,8 @@ function sumMaxLeaderExCount(requirements: readonly LeaderMissionRequirement[]):
 
 /** Go: BuildLeaderCountRequestFromSnapshot core math. */
 export function buildLeaderCounts(input: {
+  /** The server's characters; the known ones while its master data is not loaded. */
+  characterIds?: Iterable<number>
   userCharacterMissionV2s: unknown
   userCharacterLiveUsageCounts: unknown
   userCharacterMissionV2Statuses: unknown
@@ -205,6 +207,7 @@ export function buildLeaderCounts(input: {
     progress.exCountByCharacter,
   )
   const leaders = buildLeaderEntries(
+    listRosterIds(input.characterIds ?? []),
     progress.playCountByCharacter,
     progress.exCountByCharacter,
     exLevelByCharacter,

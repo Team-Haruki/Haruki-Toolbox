@@ -12,11 +12,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import { formatLocalizedDate } from "@/lib/date-time"
-import { SEKAI_CARD_ATTRS } from "@/shared/sekai/catalog"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
 import { resolveCardAttrRoundIconUrl } from "@/shared/sekai/data-sources"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
@@ -50,7 +51,8 @@ const { t } = useI18n()
 const settingsStore = useSettingsStore()
 const regionRef = toRef(props, "region")
 const { blurUnreleased } = useUnreleasedContentDisplay()
-const { events, bonusAttrMap, loading } = useEventCatalog(regionRef)
+const { events, bonusAttrMap, state } = useEventCatalog(regionRef)
+const { loading } = state
 const assetEndpoint = computed(() => settingsStore.currentAssetEndpoint)
 
 const open = ref(false)
@@ -190,6 +192,8 @@ function formatEventDate(value: number | null) {
       </span>
       <ChevronsUpDown class="size-4 shrink-0 text-muted-foreground" />
     </Button>
+
+    <CatalogInlineError class="mt-1.5" :state="state" :message="t('events.select.loadError')" />
 
     <Dialog v-model:open="open">
       <DialogContent size="xl" tall :description="t('events.list.searchPlaceholder')">

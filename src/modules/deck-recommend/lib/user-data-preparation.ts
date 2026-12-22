@@ -1,4 +1,5 @@
 import type { SingleCardConfig } from "haruki-sekai-deck-recommend-cpp"
+import { readSekaiUnit } from "@/shared/sekai/rules/units"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
 import type { CardTrainingConfig } from "./training-config"
 
@@ -1152,7 +1153,7 @@ function buildCharacterUnitMap(rawCharacters: unknown): Map<number, DeckRecommen
       continue
     }
     const id = normalizePositiveInteger(rawCharacter.id)
-    const unit = normalizeUnit(rawCharacter.unit)
+    const unit = readSekaiUnit(rawCharacter.unit)
     if (id && unit) {
       map.set(id, unit)
     }
@@ -1212,7 +1213,7 @@ function resolveCardUnit(
   masterCard: MasterCardRecord,
   characterUnitMap: ReadonlyMap<number, DeckRecommendUnitType>,
 ): DeckRecommendUnitType | null {
-  const supportUnit = normalizeUnit(masterCard.supportUnit)
+  const supportUnit = readSekaiUnit(masterCard.supportUnit)
   if (supportUnit && supportUnit !== "piapro") {
     return supportUnit
   }
@@ -1267,20 +1268,6 @@ function normalizePositiveInteger(value: unknown): number | null {
 
 function normalizeText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null
-}
-
-function normalizeUnit(value: unknown): DeckRecommendUnitType | null {
-  switch (value) {
-    case "light_sound":
-    case "idol":
-    case "street":
-    case "theme_park":
-    case "school_refusal":
-    case "piapro":
-      return value
-    default:
-      return null
-  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

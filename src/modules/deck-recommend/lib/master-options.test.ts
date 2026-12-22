@@ -41,6 +41,13 @@ describe("deck recommend master option helpers", () => {
     ])
   })
 
+  it("leaves out null rows instead of failing on them", () => {
+    expect(buildCharacterRankOptions({
+      gameCharacters: [null, { id: 1, firstName: "A" }],
+      characterRanks: [null, { characterId: 1, rank: 80 }],
+    }).map((option) => option.id)).toEqual([1])
+  })
+
   it("builds mysekai gate options with max levels", () => {
     expect(buildMysekaiGateOptions({
       mysekaiGates: [

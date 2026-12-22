@@ -1,9 +1,6 @@
-export type DeckRecommendRarity =
-  | "rarity_1"
-  | "rarity_2"
-  | "rarity_3"
-  | "rarity_4"
-  | "rarity_birthday"
+import { CARD_RARITY_TYPES, type CardRarityType } from "@/shared/sekai/rules/rarity"
+
+export type DeckRecommendRarity = CardRarityType
 
 export type CardTrainingConfig = {
   rarity: DeckRecommendRarity
@@ -15,13 +12,7 @@ export type CardTrainingConfig = {
   mySekaiCanvas: boolean
 }
 
-export const DECK_RECOMMEND_RARITIES: readonly DeckRecommendRarity[] = [
-  "rarity_1",
-  "rarity_2",
-  "rarity_3",
-  "rarity_4",
-  "rarity_birthday",
-]
+export const DECK_RECOMMEND_RARITIES: readonly DeckRecommendRarity[] = CARD_RARITY_TYPES
 
 const DEFAULT_MAXED_RARITIES = new Set<DeckRecommendRarity>(["rarity_1", "rarity_2", "rarity_3"])
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 export type TrainingCharacterStripRow = {
   characterId: number
   name: string
@@ -42,7 +43,7 @@ const emit = defineEmits<{
         :class="row.characterId === activeId ? 'scale-110 ring-offset-2 ring-offset-background' : 'opacity-70 ring-transparent hover:scale-105 hover:opacity-100'"
         :style="row.characterId === activeId ? { '--tw-ring-color': row.color ?? 'var(--foreground)' } : undefined"
       >
-        <img v-if="row.iconUrl" :src="row.iconUrl" alt="" class="size-8 rounded-full bg-background object-cover" loading="lazy" decoding="async">
+        <SekaiImage v-if="row.iconUrl" :src="row.iconUrl" class="size-8 rounded-full bg-background object-cover" />
         <span v-else class="size-8 rounded-full bg-muted" />
       </span>
       <span v-if="row.badge" class="text-[10px] leading-none tabular-nums" :class="row.characterId === activeId ? 'font-semibold' : 'text-muted-foreground'">

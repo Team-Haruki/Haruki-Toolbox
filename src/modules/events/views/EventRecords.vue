@@ -361,7 +361,7 @@ const { refreshing, refresh: reloadAll } = useSuiteRefresh([
         @reset="resetFilters"
         @remove-chip="removeChip"
       >
-        <EventRecordsFilterFields :state="fieldState" :unit-color-map="null" @patch="patchFilters" />
+        <EventRecordsFilterFields :state="fieldState" @patch="patchFilters" />
       </CatalogFilterPanel>
 
       <!-- The figures and the trend describe the same filtered rows: one card. -->

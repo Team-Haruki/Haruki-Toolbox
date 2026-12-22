@@ -2,13 +2,14 @@
  * Recovery helpers for sekai asset `<img>` loads.
  *
  * The asset hosts sit behind a WAF that answers part of burst loads (a
- * picker opening ~26 character icons at once) with transient 403s, and the
- * app's Service Worker caches those cross-origin responses as opaque
- * entries it cannot tell apart from real images — so a transient error can
- * be served from cache indefinitely. These helpers purge the cached entry
- * and retry with a cache-busting param so broken images heal in place.
+ * picker opening ~26 character icons at once) with transient 403s. From the
+ * image host the app's Service Worker gets opaque answers it cannot tell
+ * apart from real images, so a transient error can be served from cache
+ * indefinitely. These helpers purge the cached entry and retry with a
+ * cache-busting param so broken images heal in place.
  */
 
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { preferAssetHost, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "./asset-image-fallback"
 
 const SEKAI_IMAGE_CACHE_NAMES = ["sekai-image-assets-v2", "sekai-image-assets"]
@@ -90,7 +91,7 @@ export function handleSekaiImageError(
         return
       }
       if (twin) {
-        image.src = twin
+        setImageSource(image, twin)
       } else {
         recoverOnHost(image, sourceUrl, fallbackUrl) // first failure: always schedules a step
       }
@@ -101,13 +102,22 @@ export function handleSekaiImageError(
   return recoverOnHost(image, sourceUrl, fallbackUrl)
 }
 
+/** Another host can take another `crossorigin`; it has to be there before the address. */
+function setImageSource(image: HTMLImageElement, url: string) {
+  const crossOrigin = imageCrossOrigin(url) ?? null
+  if (image.crossOrigin !== crossOrigin) {
+    image.crossOrigin = crossOrigin
+  }
+  image.src = url
+}
+
 /** The fallback URL, then cache-busted retries with backoff (on the twin host while this one is down). */
 function recoverOnHost(image: HTMLImageElement, sourceUrl: string, fallbackUrl?: string | null): boolean {
   if (fallbackUrl && !image.dataset.usedFallback) {
     image.dataset.usedFallback = "1"
     const target = preferAssetHost(fallbackUrl)
     if (image.src !== target) {
-      image.src = target
+      setImageSource(image, target)
       return true
     }
   }
@@ -126,7 +136,7 @@ function recoverOnHost(image: HTMLImageElement, sourceUrl: string, fallbackUrl?:
     // Skip when the element left the DOM or was rebound to another URL
     // while the backoff was pending.
     if (image.isConnected && image.src === failedSrc && image.dataset.recoveryFor === sourceUrl) {
-      image.src = retryUrl
+      setImageSource(image, retryUrl)
     }
   }, delay)
   return true

@@ -2,12 +2,13 @@
 import { useI18n } from "vue-i18n"
 import { LucideScrollText } from "lucide-vue-next"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 
 /** Summary + description text from `gachaInformation` (markup already stripped). */
 defineProps<{
   summary: string
   description: string
-  loading: boolean
+  state: CatalogSectionState
 }>()
 
 const { t } = useI18n()
@@ -19,7 +20,7 @@ const { t } = useI18n()
     :icon="LucideScrollText"
     collapsible
     :default-open="false"
-    :loading="loading"
+    :state="state"
     :empty="!summary && !description"
     :empty-message="t('gachaCatalog.information.empty')"
     content-class="flex flex-col gap-4"
