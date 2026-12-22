@@ -1,4 +1,4 @@
-import type { SekaiEventItem } from "@/modules/events"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { normalizeCatalogNumber, normalizeCatalogRecords } from "@/shared/sekai/catalog"
 
 /**

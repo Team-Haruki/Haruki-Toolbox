@@ -29,7 +29,7 @@ import { useSettingsStore } from "@/shared/stores/settings"
 import EventCatalogTile from "@/modules/events/components/EventCatalogTile.vue"
 import EventListFilters from "@/modules/events/components/EventListFilters.vue"
 import { useEventList } from "@/modules/events/composables/useEventList"
-import { isEventUnreleased, type SekaiEventItem } from "@/modules/events/lib/event-filter"
+import { isEventUnreleased, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { buildEventsActiveChips, EVENT_SORT_KEYS, eventsQueryCodec, type EventSortKey } from "@/modules/events/lib/event-query"
 
 const NO_CHARACTERS: readonly CatalogCharacter[] = []

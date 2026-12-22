@@ -65,7 +65,7 @@ import {
   summarizeCollection,
 } from "@/modules/cards/lib/card-box"
 import { CARD_RARITY_TYPES, type CardRarityType } from "@/modules/cards/lib/card-filter"
-import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import { MUSIC_PROGRESS_STATUS_COLORS, buildMusicProgress } from "@/modules/music-library/lib/music-progress"
 import { useMusicProgressMasterData } from "@/modules/music-library/composables/useMusicProgressMasterData"
 

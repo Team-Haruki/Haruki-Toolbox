@@ -30,29 +30,31 @@ import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
-import { resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import MusicJacket from "@/modules/music-library/components/MusicJacket.vue"
 import {
   MUSIC_CHARACTER_FILTER_SCOPES,
-  MUSIC_DIFFICULTIES,
-  MUSIC_DIFFICULTY_COLORS,
   MUSIC_SORT_KEYS,
-  MusicJacket,
   createDefaultMusicLibraryFilter,
   excludeUnreleasedMusicEntries,
   filterMusicEntries,
-  isMusicDifficulty,
   isMusicEntryUnreleased,
-  resolveMusicJacketUrl,
-  resolveMusicTagLabelKey,
   sortMusicEntries,
-  useMusicLibraryList,
   type MusicCharacterFilterScope,
-  type MusicDifficulty,
-  type MusicLibraryEntry,
   type MusicLibraryFilter,
   type MusicSortDirection,
   type MusicSortKey,
-} from "@/modules/music-library"
+} from "@/modules/music-library/lib/music-filter"
+import {
+  MUSIC_DIFFICULTIES,
+  MUSIC_DIFFICULTY_COLORS,
+  isMusicDifficulty,
+  resolveMusicDifficultyChipClass,
+  type MusicDifficulty,
+} from "@/shared/sekai/indexes/music-difficulties"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { resolveMusicTagLabelKey } from "@/modules/music-library/lib/music-labels"
+import { useMusicLibraryList } from "@/modules/music-library/composables/useMusicLibraryList"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 
 const props = defineProps<{
   modelValue: string | null

@@ -11,7 +11,7 @@ import {
   type CatalogGachaBehavior,
   type CatalogGachaPickup,
   type CatalogGachaRarityRate,
-} from "@/modules/gachas/lib/gacha-catalog"
+} from "@/shared/sekai/indexes/gacha-catalog"
 
 /**
  * The only resource that reads `gachas.json` for listing purposes. It keeps

@@ -3,7 +3,7 @@ import type { SekaiRegion } from "@/types"
 import { readSekaiMasterFiles } from "@/shared/sekai/cache"
 import { buildCatalogCharacterMap, type CatalogCharacter } from "@/shared/sekai/catalog"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
-import { normalizeEventItems, type SekaiEventItem } from "../lib/event-filter"
+import { normalizeEventItems, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import {
   buildEventsById,
   buildHonorRankIndex,

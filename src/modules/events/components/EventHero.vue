@@ -10,8 +10,8 @@ import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
-import { resolveEventBackgroundUrl, resolveEventBannerUrl, resolveEventLogoUrl } from "@/modules/events/lib/event-assets"
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
+import { resolveEventBackgroundUrl, resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 
 /**
  * The event page's header: the key visual with the logo on it (opening the

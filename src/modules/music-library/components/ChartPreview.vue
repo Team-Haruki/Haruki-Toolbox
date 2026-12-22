@@ -7,11 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass, type MusicDifficulty } from "../lib/music-difficulties"
+import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass, type MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 import { resolveMusicScoreUrl } from "../lib/music-bpm"
 import { renderChartSvg } from "../lib/chart-preview"
 import { parseDynamicChart, type DynamicChart } from "../lib/chart-dynamic"
-import type { MusicLibraryEntry } from "../lib/music-data"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 import DynamicChartPreview from "./DynamicChartPreview.vue"
 
 const props = defineProps<{

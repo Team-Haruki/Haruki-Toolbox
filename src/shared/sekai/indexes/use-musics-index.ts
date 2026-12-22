@@ -2,7 +2,7 @@ import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
-import { buildMusicLibraryEntries, type MusicLibraryEntry } from "@/modules/music-library/lib/music-data"
+import { buildMusicLibraryEntries, type MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 
 /**
  * The only resource that reads `musics.json`, `musicDifficulties.json`,

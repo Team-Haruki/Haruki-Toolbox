@@ -7,7 +7,7 @@ import {
   MUSIC_DIFFICULTIES,
   normalizeMusicDifficulty,
   type MusicDifficulty,
-} from "./music-difficulties"
+} from "@/shared/sekai/indexes/music-difficulties"
 
 /** Per-(music, difficulty) flags merged across all play types / result rows. */
 export type MusicProgressFlags = {

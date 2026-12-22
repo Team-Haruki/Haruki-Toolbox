@@ -24,14 +24,14 @@ import MusicProgressLevelRow, { type MusicProgressSongView } from "../components
 import MusicProgressOverview, { type MusicProgressOverviewRow } from "../components/MusicProgressOverview.vue"
 import MusicProgressScoreRankCard, { type MusicProgressScoreRankRow } from "../components/MusicProgressScoreRankCard.vue"
 import { useMusicProgressMasterData } from "../composables/useMusicProgressMasterData"
-import { resolveMusicJacketUrl } from "../lib/music-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import {
   MUSIC_DIFFICULTIES,
   MUSIC_DIFFICULTY_COLORS,
   isMusicDifficulty,
   resolveMusicDifficultyChipClass,
   type MusicDifficulty,
-} from "../lib/music-difficulties"
+} from "@/shared/sekai/indexes/music-difficulties"
 import {
   MUSIC_PROGRESS_SONG_FILTERS,
   MUSIC_PROGRESS_STATUS_COLORS,

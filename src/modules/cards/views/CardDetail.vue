@@ -16,7 +16,7 @@ import CardRelatedGachasSection from "@/modules/cards/components/CardRelatedGach
 import CardSameCharacterSection from "@/modules/cards/components/CardSameCharacterSection.vue"
 import CardSkillSection from "@/modules/cards/components/CardSkillSection.vue"
 import { useCardDetail } from "@/modules/cards/composables/useCardDetail"
-import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story"
+import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story/lib/story-link"
 
 const props = defineProps<{
   cardId: string

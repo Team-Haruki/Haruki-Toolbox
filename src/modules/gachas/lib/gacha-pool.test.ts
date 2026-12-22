@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
-import type { CatalogGacha } from "./gacha-catalog"
+import type { CatalogGacha } from "@/shared/sekai/indexes/gacha-catalog"
 import {
   buildGachaPickupCards,
   buildGachaPoolCards,

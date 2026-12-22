@@ -8,7 +8,7 @@ import {
   normalizeGachaCeilItems,
   normalizeGachaTimestamp,
   type CatalogGachaCeilItem,
-} from "@/modules/gachas/lib/gacha-catalog"
+} from "@/shared/sekai/indexes/gacha-catalog"
 
 /** Purpose tag of the resource boxes the sticker exchange hands out. */
 export const GACHA_CEIL_EXCHANGE_BOX_PURPOSE = "gacha_ceil_exchange"

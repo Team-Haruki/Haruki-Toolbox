@@ -3,7 +3,7 @@ export {
   resolveEventBackgroundUrl,
   resolveEventBannerUrl,
   resolveEventLogoUrl,
-} from "./lib/event-assets"
+} from "@/shared/sekai/indexes/event-assets"
 export { default as EventStatusBadge } from "./components/EventStatusBadge.vue"
 export { default as EventTypeBadge } from "./components/EventTypeBadge.vue"
 export { useEventCatalog } from "./composables/useEventCatalog"
@@ -22,7 +22,7 @@ export {
   type SekaiEventItem,
   type SekaiEventStatus,
   type SekaiEventType,
-} from "./lib/event-filter"
+} from "@/shared/sekai/indexes/event-filter"
 
 export {
   EVENTS_INDEX_FILES,
@@ -31,4 +31,4 @@ export {
   useEventsIndex,
   type EventCardLink,
   type EventsIndex,
-} from "./composables/useEventsIndex"
+} from "@/shared/sekai/indexes/use-events-index"

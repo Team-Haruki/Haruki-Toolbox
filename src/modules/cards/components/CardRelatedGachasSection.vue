@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { formatLocalizedDateRange } from "@/lib/date-time"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import { resolveSekaiGachaTypeLabel } from "@/shared/sekai/labels"
-import type { CatalogGachaSummary } from "@/modules/gachas"
-import { buildGachaImageCandidates } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
+import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
 
 /**
  * Gachas that pick up the card, original run first. Banner candidates follow

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test"
-import type { EventCardLink, SekaiEventItem } from "@/modules/events"
-import type { CatalogGachaSummary } from "@/modules/gachas"
+import type { EventCardLink } from "@/shared/sekai/indexes/use-events-index"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import type { CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
   resolveCardCostumeGroups,

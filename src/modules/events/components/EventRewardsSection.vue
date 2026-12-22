@@ -14,7 +14,8 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { useEventRewards } from "@/modules/events/composables/useEventRewards"
 import HonorBadge from "@/modules/rank-border/components/HonorBadge.vue"
 import { buildHonorView } from "@/modules/rank-border/lib/honor-visuals"
-import type { EventRankingReward, EventRankingRewardRange } from "@/modules/events/lib/event-rewards"
+import type { EventRankingReward } from "@/modules/events/lib/event-rewards"
+import type { EventRankingRewardRange } from "@/shared/sekai/indexes/use-events-index"
 import type { RankBorderHonorView } from "@/modules/rank-border/lib/rank-border-types"
 
 /**

@@ -8,10 +8,10 @@ import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { useCardsIndex } from "@/modules/cards"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { isUpcomingHiddenByFilter } from "@/modules/events/lib/event-list"
-import { useGachasIndex, type CatalogGachaSummary } from "@/modules/gachas/composables/useGachasIndex"
-import { buildGachaImageCandidates } from "@/modules/gachas/lib/gacha-catalog"
+import { useGachasIndex, type CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
+import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
 import {
   buildGachaPickupCharacterMap,
   buildGachaSearchParts,

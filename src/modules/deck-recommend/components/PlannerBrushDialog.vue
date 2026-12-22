@@ -32,7 +32,7 @@ import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
 import CardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
-import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import { buildDeckResultViews, type DeckResultDeckView } from "../lib/card-thumbnail"
 import {
   buildPlannerMusicDurations,

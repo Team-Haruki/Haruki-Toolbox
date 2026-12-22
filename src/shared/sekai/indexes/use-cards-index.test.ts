@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildCardsIndex } from "./useCardsIndex"
+import { buildCardsIndex } from "./use-cards-index"
 
 function makeCardRecord(id: number, overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {

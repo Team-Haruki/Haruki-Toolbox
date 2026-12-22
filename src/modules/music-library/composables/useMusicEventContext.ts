@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import { useCardsIndex, type CardsIndex } from "@/modules/cards"
-import { useEventsIndex, type EventsIndex } from "@/modules/events"
+import { useCardsIndex, type CardsIndex } from "@/shared/sekai/indexes/use-cards-index"
+import { useEventsIndex, type EventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCharactersIndex, type CharactersIndex } from "@/shared/sekai/catalog-resources"
 import type { CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
@@ -15,7 +15,7 @@ import {
   MUSIC_TAG_WORLD_LINK,
   applyMusicTagByIds,
   type MusicLibraryEntry,
-} from "@/modules/music-library/lib/music-data"
+} from "@/shared/sekai/indexes/music-data"
 import { useEventMusicsResource } from "./useEventMusicsResource"
 
 export type MusicEventContext = {

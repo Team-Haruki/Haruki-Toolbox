@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { SekaiEventItem } from "@/modules/events"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { GACHA_RELATED_EVENT_TOLERANCE_MS, resolveGachaRelatedEvents } from "./gacha-related"
 
 const DAY = 24 * 60 * 60 * 1000

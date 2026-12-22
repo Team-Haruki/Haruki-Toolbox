@@ -22,7 +22,7 @@ import {
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
 import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
 import type { SekaiRegion } from "@/types"
-import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import {
   buildPlannerMusicDurations,
   buildPlannerSongRanking,

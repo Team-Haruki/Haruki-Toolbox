@@ -2,9 +2,8 @@ import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords, pushCatalogGroup } from "@/shared/sekai/catalog"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
-import { buildEventBonusAttrMap, normalizeEventDeckBonus, type EventDeckBonusRow } from "@/modules/events/lib/event-bonus"
-import { normalizeEventItems, sortEventsByStartAtDesc, type SekaiEventItem } from "@/modules/events/lib/event-filter"
-import { normalizeEventRankingRewardRanges, type EventRankingRewardRange } from "@/modules/events/lib/event-rewards"
+import { buildEventBonusAttrMap, normalizeEventDeckBonus, type EventDeckBonusRow } from "@/shared/sekai/indexes/event-bonus"
+import { normalizeEventItems, sortEventsByStartAtDesc, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 
 /**
  * The only resource that reads `events.json`, `eventCards.json` and
@@ -23,6 +22,19 @@ export type EventCardLink = {
   isDisplayCardStory: boolean
 }
 
+/**
+ * One `events[].eventRankingRewardRanges` row. Nuverse dumps (tw/kr/cn) omit
+ * `id`, `eventId` and `isToRankBorder`; only the rank span and the reward
+ * box ids are guaranteed.
+ */
+export type EventRankingRewardRange = {
+  fromRank: number
+  toRank: number
+  isToRankBorder: boolean
+  /** `resourceBoxes` ids (purpose `event_ranking_reward`) in reward order. */
+  resourceBoxIds: number[]
+}
+
 export type EventsIndex = {
   /** Every event, newest `startAt` first. */
   list: SekaiEventItem[]
@@ -37,6 +49,31 @@ export type EventsIndex = {
   deckBonusesByEvent: Map<number, EventDeckBonusRow[]>
   /** eventId → ranking reward ranges, ascending by `fromRank` (detail rewards section). */
   rankingRewardRangesByEvent: Map<number, EventRankingRewardRange[]>
+}
+
+export function normalizeEventRankingRewardRanges(value: unknown): EventRankingRewardRange[] {
+  const ranges: EventRankingRewardRange[] = []
+  for (const record of normalizeCatalogRecords(value)) {
+    const fromRank = normalizeCatalogNumber(record.fromRank)
+    const toRank = normalizeCatalogNumber(record.toRank)
+    if (fromRank == null || toRank == null || fromRank <= 0 || toRank < fromRank) {
+      continue
+    }
+    const resourceBoxIds: number[] = []
+    for (const reward of normalizeCatalogRecords(record.eventRankingRewards)) {
+      const boxId = normalizeCatalogNumber(reward.resourceBoxId)
+      if (boxId != null && boxId > 0 && !resourceBoxIds.includes(boxId)) {
+        resourceBoxIds.push(boxId)
+      }
+    }
+    ranges.push({
+      fromRank,
+      toRank,
+      isToRankBorder: record.isToRankBorder === true,
+      resourceBoxIds,
+    })
+  }
+  return ranges.sort((a, b) => a.fromRank - b.fromRank || a.toRank - b.toRank)
 }
 
 function buildRankingRewardRangesByEvent(

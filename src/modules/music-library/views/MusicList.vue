@@ -32,8 +32,8 @@ import MusicResults from "@/modules/music-library/components/MusicResults.vue"
 import { useMusicCatalogList } from "@/modules/music-library/composables/useMusicCatalogList"
 import { useMusicDateFormatter } from "@/modules/music-library/composables/useMusicDateFormatter"
 import { provideMusicListPlayer } from "@/modules/music-library/composables/useMusicListPlayer"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
-import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS } from "@/modules/music-library/lib/music-difficulties"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS } from "@/shared/sekai/indexes/music-difficulties"
 import {
   excludeUnreleasedMusicEntries,
   filterMusicEntries,

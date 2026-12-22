@@ -7,7 +7,8 @@ import { formatLocalizedDate } from "@/lib/date-time"
 import { resolveCatalogStatus } from "@/shared/components/catalog/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
-import { EventBannerImage, EventTypeBadge } from "@/modules/events"
+import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
+import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
 import type { GachaRelatedEvent } from "@/modules/gachas/lib/gacha-related"
 
 defineProps<{

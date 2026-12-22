@@ -13,7 +13,7 @@ import { buildCatalogCardThumbnail, type CatalogCharacter } from "@/shared/sekai
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { isUnreleasedContent } from "@/shared/sekai/unreleased"
 import type { EventDetailCard } from "@/modules/events/composables/useEventDetail"
-import { formatBonusRate } from "@/modules/events/lib/event-bonus"
+import { formatBonusRate } from "@/shared/sekai/indexes/event-bonus"
 
 const props = withDefaults(defineProps<{
   cards: readonly EventDetailCard[]

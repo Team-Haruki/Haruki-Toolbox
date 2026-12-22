@@ -4,8 +4,8 @@ import type { SekaiRegion } from "@/types"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveSekaiVocalTypeLabel } from "@/shared/sekai/labels"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import { resolveMusicJacketUrl, resolveMusicLongAudioUrl } from "@/modules/music-library/lib/music-assets"
-import type { MusicLibraryEntry, MusicVocalCharacter, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import { resolveMusicJacketUrl, resolveMusicLongAudioUrl } from "@/shared/sekai/indexes/music-assets"
+import type { MusicLibraryEntry, MusicVocalCharacter, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import { buildPlayerTrack, type PlayerTrack } from "@/modules/music-library/player/player-track"
 
 export type MusicPlayerTrackSource = {

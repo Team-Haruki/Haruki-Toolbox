@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test"
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
   buildCardSearchParts,
-  buildCardSupplyTypeMap,
   buildWorldBloomCardIds,
   cardMatchesQuery,
   cardMatchesUnit,
@@ -21,6 +20,7 @@ import {
   sortCards,
   sortCardsBy,
 } from "./card-filter"
+import { buildCardSupplyTypeMap } from "@/shared/sekai/indexes/use-cards-index"
 
 function makeCard(overrides: Partial<CatalogMasterCard> = {}): CatalogMasterCard {
   return {

@@ -9,7 +9,6 @@ import {
   type CatalogMasterCard,
 } from "@/shared/sekai/catalog"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
-import { buildCardSupplyTypeMap } from "@/modules/cards/lib/card-filter"
 
 /**
  * The only resource that reads `cards.json` (≈35 MB raw on jp). Everything
@@ -131,6 +130,19 @@ function normalizeCardExtras(record: Record<string, unknown>): CardIndexExtras {
     },
     archivePublishedAt: normalizeCatalogNumber(record.archivePublishedAt),
   }
+}
+
+export function buildCardSupplyTypeMap(rawCardSupplies: unknown): Map<number, string> {
+  const map = new Map<number, string>()
+  for (const record of normalizeCatalogRecords(rawCardSupplies)) {
+    const id = normalizeCatalogNumber(record.id)
+    const supplyType = normalizeCatalogString(record.cardSupplyType)
+    if (id && supplyType) {
+      map.set(id, supplyType)
+    }
+  }
+
+  return map
 }
 
 export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {

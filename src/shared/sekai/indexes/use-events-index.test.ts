@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildEventsIndex } from "./useEventsIndex"
+import { buildEventsIndex } from "./use-events-index"
 
 const DAY = 24 * 60 * 60 * 1000
 const BASE = Date.UTC(2024, 0, 1)

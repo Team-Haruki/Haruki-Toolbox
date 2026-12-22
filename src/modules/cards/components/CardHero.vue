@@ -22,7 +22,7 @@ import {
   type SekaiUnit,
 } from "@/shared/sekai/catalog"
 import { resolveSekaiSupplyLabel } from "@/shared/sekai/labels"
-import type { CardIndexExtras } from "@/modules/cards/composables/useCardsIndex"
+import type { CardIndexExtras } from "@/shared/sekai/indexes/use-cards-index"
 import { CARD_FULL_ART_ASPECT_CLASS, resolveCardFullArtUrls } from "@/modules/cards/lib/card-assets"
 import { resolveCardSupplyBadgeVariant, type CardArtKind } from "@/modules/cards/lib/card-display"
 

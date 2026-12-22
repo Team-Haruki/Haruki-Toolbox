@@ -4,7 +4,7 @@
  * of its own and keeps working after the page that started it is gone.
  */
 import type { SekaiRegion } from "@/types"
-import type { MusicVocalCharacter, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicVocalCharacter, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import { resolveFillerSeconds } from "@/modules/music-library/lib/music-player"
 
 export type PlayerSinger = {

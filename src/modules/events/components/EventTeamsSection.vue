@@ -6,7 +6,7 @@ import type { SekaiRegion } from "@/types"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import { resolveEventTeamImageUrl } from "@/modules/events/lib/event-assets"
+import { resolveEventTeamImageUrl } from "@/shared/sekai/indexes/event-assets"
 import type { CheerfulCarnivalTeam } from "@/modules/events/lib/event-extras"
 
 /**

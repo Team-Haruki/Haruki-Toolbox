@@ -3,7 +3,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-import { buildOutsideCharacterNameMap } from "./music-data"
+import { buildOutsideCharacterNameMap } from "@/shared/sekai/indexes/music-data"
 
 /** One `releaseConditions` row (jp: `id, sentence, releaseConditionType[, …]`). */
 export type MusicReleaseCondition = {

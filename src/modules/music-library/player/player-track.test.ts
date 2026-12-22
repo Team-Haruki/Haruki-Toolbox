@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import {
   buildPlayerTrack,
   clampVolume,

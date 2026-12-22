@@ -9,7 +9,7 @@ import SekaiAttrIcon from "@/shared/components/SekaiAttrIcon.vue"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
 import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { resolveEventCatalogStatus, resolveEventStatusUntil } from "@/modules/events/lib/event-list"
 
 /**

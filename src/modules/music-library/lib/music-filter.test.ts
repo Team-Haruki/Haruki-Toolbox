@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { MusicLibraryEntry } from "./music-data"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 import {
   createDefaultMusicLibraryFilter,
   excludeUnreleasedMusicEntries,

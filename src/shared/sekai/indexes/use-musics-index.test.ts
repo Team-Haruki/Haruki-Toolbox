@@ -4,7 +4,7 @@ import {
   MUSICS_INDEX_KEY,
   MUSICS_INDEX_OPTIONAL,
   buildMusicsIndex,
-} from "./useMusicsIndex"
+} from "./use-musics-index"
 
 /** jp-shaped rows: no `categories` on any music. */
 const JP_MUSICS = [

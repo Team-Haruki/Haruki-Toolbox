@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { GACHAS_INDEX_FILES, GACHAS_INDEX_KEY, buildGachasIndex, normalizeCatalogGachaSummary } from "./useGachasIndex"
+import { GACHAS_INDEX_FILES, GACHAS_INDEX_KEY, buildGachasIndex, normalizeCatalogGachaSummary } from "./use-gachas-index"
 
 function record(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {

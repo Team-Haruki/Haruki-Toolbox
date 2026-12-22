@@ -9,7 +9,7 @@ import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/catalog"
 import { resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
-import { SEKAI_EVENT_TYPES, isSekaiEventType, type SekaiEventType } from "@/modules/events/lib/event-filter"
+import { SEKAI_EVENT_TYPES, isSekaiEventType, type SekaiEventType } from "@/shared/sekai/indexes/event-filter"
 import { EVENT_RECORD_TIME_MODES, isEventRecordTimeMode, type EventRecordTimeMode } from "@/modules/events/lib/event-records"
 
 export type EventRecordsFilterState = {

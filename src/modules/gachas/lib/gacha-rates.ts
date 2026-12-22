@@ -1,4 +1,4 @@
-import type { CatalogGachaDetail, CatalogGachaRarityRate } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGachaDetail, CatalogGachaRarityRate } from "@/shared/sekai/indexes/gacha-catalog"
 
 /** The lottery every gacha carries; other lottery types are wish/rate-choice extras. */
 export const GACHA_NORMAL_LOTTERY = "normal"

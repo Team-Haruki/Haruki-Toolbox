@@ -20,19 +20,19 @@ import { SEKAI_CARD_ATTRS } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl } from "@/shared/sekai/data-sources"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
+import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
+import EventStatusBadge from "@/modules/events/components/EventStatusBadge.vue"
+import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
 import {
-  EventBannerImage,
-  EventStatusBadge,
-  EventTypeBadge,
   SEKAI_EVENT_TYPES,
   collectEventYears,
   filterEvents,
   isEventUnreleased,
   isSekaiEventType,
   resolveEventStatus,
-  useEventCatalog,
   type SekaiEventItem,
-} from "@/modules/events"
+} from "@/shared/sekai/indexes/event-filter"
+import { useEventCatalog } from "@/modules/events/composables/useEventCatalog"
 
 const props = defineProps<{
   modelValue: string | null

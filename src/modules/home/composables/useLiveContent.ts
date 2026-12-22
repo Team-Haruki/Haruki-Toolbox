@@ -13,14 +13,14 @@ import {
   normalizeCatalogString,
   type SekaiCardThumbnailView,
 } from "@/shared/sekai/catalog"
+import { normalizeEventItems, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { resolveEventBackgroundUrl, resolveEventBannerUrl } from "@/shared/sekai/indexes/event-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import {
-  normalizeEventItems,
-  resolveEventBackgroundUrl,
-  resolveEventBannerUrl,
-  type SekaiEventItem,
-} from "@/modules/events"
-import { resolveMusicJacketUrl } from "@/modules/music-library"
-import { buildGachaBannerAliasMap, buildGachaImageCandidates, normalizeCatalogGachas } from "@/modules/gachas"
+  buildGachaBannerAliasMap,
+  buildGachaImageCandidates,
+  normalizeCatalogGachas,
+} from "@/shared/sekai/indexes/gacha-catalog"
 import {
   selectFeaturedEvent,
   selectLiveGachas,

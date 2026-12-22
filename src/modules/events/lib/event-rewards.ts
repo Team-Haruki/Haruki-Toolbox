@@ -5,6 +5,7 @@ import {
   normalizeCatalogString,
   pushCatalogGroup,
 } from "@/shared/sekai/catalog"
+import type { EventRankingRewardRange } from "@/shared/sekai/indexes/use-events-index"
 import type { RankBorderMasterHonor, RankBorderMasterHonorGroup } from "@/modules/rank-border/lib/master-data-types"
 
 /**
@@ -21,19 +22,6 @@ import type { RankBorderMasterHonor, RankBorderMasterHonorGroup } from "@/module
  */
 
 export const EVENT_RANKING_REWARD_PURPOSE = "event_ranking_reward"
-
-/**
- * One `events[].eventRankingRewardRanges` row. Nuverse dumps (tw/kr/cn) omit
- * `id`, `eventId` and `isToRankBorder`; only the rank span and the reward
- * box ids are guaranteed.
- */
-export type EventRankingRewardRange = {
-  fromRank: number
-  toRank: number
-  isToRankBorder: boolean
-  /** `resourceBoxes` ids (purpose `event_ranking_reward`) in reward order. */
-  resourceBoxIds: number[]
-}
 
 export type EventRewardHonor = {
   id: number
@@ -112,31 +100,6 @@ export type EventRankingReward =
 
 export type EventRankingRewardRow = EventRankingRewardRange & {
   rewards: EventRankingReward[]
-}
-
-export function normalizeEventRankingRewardRanges(value: unknown): EventRankingRewardRange[] {
-  const ranges: EventRankingRewardRange[] = []
-  for (const record of normalizeCatalogRecords(value)) {
-    const fromRank = normalizeCatalogNumber(record.fromRank)
-    const toRank = normalizeCatalogNumber(record.toRank)
-    if (fromRank == null || toRank == null || fromRank <= 0 || toRank < fromRank) {
-      continue
-    }
-    const resourceBoxIds: number[] = []
-    for (const reward of normalizeCatalogRecords(record.eventRankingRewards)) {
-      const boxId = normalizeCatalogNumber(reward.resourceBoxId)
-      if (boxId != null && boxId > 0 && !resourceBoxIds.includes(boxId)) {
-        resourceBoxIds.push(boxId)
-      }
-    }
-    ranges.push({
-      fromRank,
-      toRank,
-      isToRankBorder: record.isToRankBorder === true,
-      resourceBoxIds,
-    })
-  }
-  return ranges.sort((a, b) => a.fromRank - b.fromRank || a.toRank - b.toRank)
 }
 
 function normalizeRewardResource(record: Record<string, unknown>): EventRewardResource | null {

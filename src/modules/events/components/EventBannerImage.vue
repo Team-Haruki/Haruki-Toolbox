@@ -4,7 +4,7 @@ import type { SekaiRegion } from "@/types"
 import { cn } from "@/lib/utils"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/modules/events/lib/event-assets"
+import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
 
 /**
  * Event artwork over the shared candidate/retry image. Stays on the

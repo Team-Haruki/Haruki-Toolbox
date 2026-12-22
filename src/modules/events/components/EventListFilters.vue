@@ -21,7 +21,7 @@ import {
 } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiAttrLabel, resolveSekaiEventTypeLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
-import { isSekaiEventType, SEKAI_EVENT_TYPES } from "@/modules/events/lib/event-filter"
+import { isSekaiEventType, SEKAI_EVENT_TYPES } from "@/shared/sekai/indexes/event-filter"
 import type { EventsQueryState } from "@/modules/events/lib/event-query"
 
 /**

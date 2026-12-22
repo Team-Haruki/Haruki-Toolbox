@@ -26,15 +26,12 @@ import {
   type SekaiCardThumbnailView,
 } from "@/shared/sekai/catalog"
 import SekaiCardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
-import {
-  EventBannerImage,
-  EventTypeBadge,
-  normalizeEventItems,
-  resolveEventBackgroundUrl,
-  type SekaiEventItem,
-} from "@/modules/events"
-import { resolveMusicJacketUrl } from "@/modules/music-library"
-import { buildGachaLogoCandidates, normalizeCatalogGachas } from "@/modules/gachas"
+import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
+import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
+import { normalizeEventItems, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { resolveEventBackgroundUrl } from "@/shared/sekai/indexes/event-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { buildGachaLogoCandidates, normalizeCatalogGachas } from "@/shared/sekai/indexes/gacha-catalog"
 import FallbackImage from "./FallbackImage.vue"
 
 type SongEntry = { id: number; title: string; jacket: readonly string[] }

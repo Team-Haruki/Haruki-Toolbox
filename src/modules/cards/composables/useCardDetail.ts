@@ -14,14 +14,14 @@ import {
   type CatalogMasterCard,
   type SekaiUnit,
 } from "@/shared/sekai/catalog"
-import { useEventsIndex } from "@/modules/events"
-import { useGachasIndex, type CatalogGachaSummary } from "@/modules/gachas"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
+import { useGachasIndex, type CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import {
   useCardsIndex,
   type CardIndexExtras,
   type CardPowerBonus,
   type CardPowerTable,
-} from "@/modules/cards/composables/useCardsIndex"
+} from "@/shared/sekai/indexes/use-cards-index"
 import { useCardDetailExtras } from "@/modules/cards/composables/useCardDetailExtras"
 import { useCardSkills } from "@/modules/cards/composables/useCardSkills"
 import {

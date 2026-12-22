@@ -7,4 +7,4 @@ export {
   type CardPowerBonus,
   type CardPowerTable,
   type CardsIndex,
-} from "./composables/useCardsIndex"
+} from "@/shared/sekai/indexes/use-cards-index"

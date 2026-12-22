@@ -4,7 +4,7 @@ export {
   buildGachaLogoCandidates,
   normalizeCatalogGachas,
   type CatalogGacha,
-} from "./lib/gacha-catalog"
+} from "@/shared/sekai/indexes/gacha-catalog"
 
 export {
   GACHAS_INDEX_FILES,
@@ -14,4 +14,4 @@ export {
   useGachasIndex,
   type CatalogGachaSummary,
   type GachasIndex,
-} from "./composables/useGachasIndex"
+} from "@/shared/sekai/indexes/use-gachas-index"

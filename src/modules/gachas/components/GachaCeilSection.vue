@@ -11,7 +11,7 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import type { CatalogGachaCeilItem } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGachaCeilItem } from "@/shared/sekai/indexes/gacha-catalog"
 import type {
   GachaCeilExchangeCost,
   GachaCeilExchangeRow,

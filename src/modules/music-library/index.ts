@@ -1,15 +1,15 @@
 export { default as MusicJacket } from "./components/MusicJacket.vue"
 export { useMusicLibraryList } from "./composables/useMusicLibraryList"
-export { resolveMusicJacketUrl } from "./lib/music-assets"
+export { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 export {
   MUSIC_DIFFICULTIES,
   MUSIC_DIFFICULTY_COLORS,
   isMusicDifficulty,
   normalizeMusicDifficulty,
   type MusicDifficulty,
-} from "./lib/music-difficulties"
+} from "@/shared/sekai/indexes/music-difficulties"
 export { resolveMusicTagLabelKey } from "./lib/music-labels"
-export type { MusicLibraryEntry } from "./lib/music-data"
+export type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 export {
   MUSIC_CHARACTER_FILTER_SCOPES,
   MUSIC_SORT_KEYS,
@@ -32,4 +32,4 @@ export {
   buildMusicsIndex,
   useMusicsIndex,
   type MusicsIndex,
-} from "./composables/useMusicsIndex"
+} from "@/shared/sekai/indexes/use-musics-index"

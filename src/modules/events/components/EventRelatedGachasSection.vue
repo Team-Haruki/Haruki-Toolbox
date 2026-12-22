@@ -11,8 +11,8 @@ import { resolveCatalogStatus } from "@/shared/components/catalog/types"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import { resolveSekaiGachaTypeLabel } from "@/shared/sekai/labels"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import type { CatalogGachaSummary } from "@/modules/gachas"
-import { buildGachaImageCandidates } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
+import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
 import type { RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
 
 /** How many gachas show before "show more" (three rows of two on a wide screen). */
