@@ -54,7 +54,7 @@ describe("createIdbConnection", () => {
     const database = connect()
     await expect(database.write("items", { key: "a" })).rejects.toThrow("insecure")
     await database.write("items", { key: "a" })
-    expect(await database.read("items", "a")).toEqual({ key: "a" })
+    expect(await database.read<{ key: string }>("items", "a")).toEqual({ key: "a" })
   })
 
   test("a connection closed behind its back is replaced", async () => {
@@ -62,7 +62,7 @@ describe("createIdbConnection", () => {
     await database.write("items", { key: "a" })
     const first = await database.open()
     first.close()
-    expect(await database.read("items", "a")).toEqual({ key: "a" })
+    expect(await database.read<{ key: string }>("items", "a")).toEqual({ key: "a" })
     expect(await database.open()).not.toBe(first)
   })
 
@@ -77,7 +77,7 @@ describe("createIdbConnection", () => {
     const older = connect(1)
     await older.write("items", { key: "a" })
     const newer = connect(2)
-    expect(await newer.read("items", "a")).toEqual({ key: "a" })
+    expect(await newer.read<{ key: string }>("items", "a")).toEqual({ key: "a" })
     await expect(older.read("items", "a")).rejects.toThrow()
   })
 
@@ -94,7 +94,7 @@ describe("createIdbConnection", () => {
       }
       await Bun.sleep(5)
     }
-    expect(await database.read("items", "a")).toEqual({ key: "a" })
+    expect(await database.read<{ key: string }>("items", "a")).toEqual({ key: "a" })
   })
 
   test("work that throws leaves nothing behind", async () => {
