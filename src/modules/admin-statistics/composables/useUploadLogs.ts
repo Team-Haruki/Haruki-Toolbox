@@ -15,7 +15,7 @@ import {
   writeQueryList,
   writeQueryValue,
 } from "@/lib/query-codec"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 import {
   getUploadLogAnalytics,
   getUploadLogs,

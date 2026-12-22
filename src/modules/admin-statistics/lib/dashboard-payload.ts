@@ -1,5 +1,5 @@
 import { asRecord } from "@/lib/record-utils"
-import { UnexpectedPayloadError } from "@/modules/admin/lib/unexpected-payload"
+import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import type { DashboardData } from "@/types/admin"
 
 function hasNumbers(record: Record<string, unknown> | null, keys: readonly string[]): boolean {

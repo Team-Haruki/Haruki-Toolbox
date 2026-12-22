@@ -3,8 +3,8 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
-import AdminMeterList, { type AdminMeterItem } from "@/modules/admin/components/AdminMeterList.vue"
-import { sharePercent } from "@/modules/admin/lib/stat-visuals"
+import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
 import {
   AdminWebhookDeleteDialog,

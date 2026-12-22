@@ -5,7 +5,7 @@ import { usePagedList } from "@/composables/usePagedList"
 import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { writeQueryValue } from "@/lib/query-codec"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 import {
   getGameBindingStats,
   getGlobalGameBindings,

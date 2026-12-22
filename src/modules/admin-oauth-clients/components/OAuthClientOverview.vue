@@ -8,8 +8,8 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideCheckCircle2, LucideKeyRound, LucideLock, LucideMonitorSmartphone } from "lucide-vue-next"
-import AdminStatGrid from "@/modules/admin/components/AdminStatGrid.vue"
-import AdminStatTile from "@/modules/admin/components/AdminStatTile.vue"
+import AdminStatGrid from "@/shared/components/admin/AdminStatGrid.vue"
+import AdminStatTile from "@/shared/components/admin/AdminStatTile.vue"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
 import { type OAuthClientListSummary, ratePercent } from "@/modules/admin-oauth-clients/lib/client-stats"
 

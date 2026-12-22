@@ -23,7 +23,7 @@ import {
 } from "@/core/http/query"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { readQueryDate, readQueryEnum, readQueryString, writeQueryValue } from "@/lib/query-codec"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 
 interface BatchActionConfig {
   action: () => Promise<unknown>

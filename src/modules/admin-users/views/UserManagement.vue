@@ -3,8 +3,8 @@ import { computed, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
-import AdminPagination from "@/modules/admin/components/AdminPagination.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import {
   UserManagementBatchActions,
   UserManagementFilters,

@@ -1,5 +1,5 @@
 import { computed, ref, watch, type Ref } from "vue"
-import { ADMIN_DEFAULT_PAGE_SIZE } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE } from "@/shared/lib/admin/pagination"
 import {
   filterSponsors,
   pageCount,

@@ -21,7 +21,7 @@ import {
 } from "lucide-vue-next"
 import { useI18n } from "vue-i18n"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import AdminWebhookStatusBadge from "./AdminWebhookStatusBadge.vue"
 import { formatNumberCN } from "@/lib/number-format"
 import type { ErrorDescription } from "@/lib/error-utils"

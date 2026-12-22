@@ -23,7 +23,7 @@ import {
   LucideChevronsRight,
 } from "lucide-vue-next"
 import { formatNumberCN } from "@/lib/number-format"
-import { ADMIN_PAGE_SIZE_OPTIONS } from "@/modules/admin/lib/pagination"
+import { ADMIN_PAGE_SIZE_OPTIONS } from "@/shared/lib/admin/pagination"
 
 const props = withDefaults(
   defineProps<{

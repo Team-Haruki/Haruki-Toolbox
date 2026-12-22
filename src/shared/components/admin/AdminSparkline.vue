@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { buildSparkline } from "../lib/stat-visuals"
+import { buildSparkline } from "@/shared/lib/admin/stat-visuals"
 
 /**
  * A word-sized trend line for a stat tile or a table cell: no axes, no

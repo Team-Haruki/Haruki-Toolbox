@@ -11,7 +11,7 @@ import { formatDateKey, formatLocalizedDateTime } from "@/lib/date-time"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { writeQueryValue } from "@/lib/query-codec"
 import { toastErrorWithExtractedMessage } from "@/lib/toast-utils"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 import {
   exportSystemLogs,
   getSystemLogDetail,

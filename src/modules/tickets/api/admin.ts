@@ -2,7 +2,6 @@ import { readUpdatedItems, readUpdatedTotal, request, unwrapUpdatedData } from "
 import { encodePathSegment } from "@/core/http/url"
 import type { QueryParams } from "@/core/http/query"
 import { asRecord, readBoolean, readString, type UnknownRecord } from "@/lib/record-utils"
-import { userBase } from "@/modules/admin-users/api/shared"
 import { translate } from "@/shared/i18n"
 import type { AdminTicketNotificationRecipient } from "@/types/admin"
 import type { APIResponse } from "@/types/response"
@@ -134,7 +133,7 @@ export async function updateAdminUserTicketNotificationPreference(
   userId: string,
   enabled: boolean
 ): Promise<AdminTicketNotificationRecipient> {
-  const res = await request<APIResponse<UnknownRecord>>(`${userBase(userId)}/ticket-notifications`, {
+  const res = await request<APIResponse<UnknownRecord>>(`${ADMIN_USERS_BASE}/${encodePathSegment(userId)}/ticket-notifications`, {
     method: "PUT",
     data: {
       ticketEmailNotificationsEnabled: enabled,

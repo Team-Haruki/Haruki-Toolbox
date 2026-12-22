@@ -15,8 +15,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminMeterList, { type AdminMeterItem } from "@/modules/admin/components/AdminMeterList.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import {
   OAuthClientCreateDialog,
   OAuthClientEditDialog,

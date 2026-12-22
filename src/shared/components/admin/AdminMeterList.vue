@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
 import { Skeleton } from "@/components/ui/skeleton"
-import { sharePercent } from "../lib/stat-visuals"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 
 export type AdminMeterItem = {
   key: string

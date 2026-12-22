@@ -70,9 +70,10 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         tags: ['$initial'],
     },
     {
-        // Code several pages share, again split by who uses it.
+        // Code several pages share, again split by who uses it. Without the
+        // admin kit, or public pages would load the chunks it is merged into.
         name: 'app-common',
-        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/)/,
+        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|(?:components|lib)\/admin\/)/,
         minShareCount: 2,
         entriesAware: true,
         entriesAwareMergeThreshold: 8 * 1024,

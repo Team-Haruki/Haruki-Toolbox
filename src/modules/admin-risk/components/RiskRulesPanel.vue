@@ -17,7 +17,7 @@ import type { ErrorDescription } from "@/lib/error-utils"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import FieldError from "@/shared/components/FieldError.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import type { RiskRulesDiff } from "@/modules/admin-risk/lib/rules"
 
 /**

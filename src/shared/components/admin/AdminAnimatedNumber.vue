@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { tweenValue } from "../lib/stat-visuals"
+import { tweenValue } from "@/shared/lib/admin/stat-visuals"
 
 /**
  * A number that counts up to its value when it first appears and glides to
