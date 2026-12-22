@@ -1,0 +1,76 @@
+/**
+ * What the backend did not manage to finish in an account action, in words.
+ * These requests answer 200 with the leftovers in the body, so a success toast
+ * alone would hide them.
+ */
+import { extractErrorMessage, getApiErrorMessage } from "@/lib/error-utils"
+import { type AdminBatchOutcome, type AdminBatchReport, isBatchComplete } from "@/shared/lib/admin/batch-result"
+import type { AdminUserBatchItem } from "@/types/admin"
+import { isAxiosError } from "axios"
+
+type Translate = (key: string, params?: Record<string, unknown>) => string
+
+export type UserBatchAction = "ban" | "unban" | "forceLogout" | "role" | "allowCN"
+
+const OUTCOME = "adminUsers.outcome"
+
+/** The part of a ban's clean-up that failed, or null when nothing was left behind. */
+export function describeBanLeftovers(
+  result: { clearedSessions?: boolean; revokedOAuthTokens?: boolean },
+  t: Translate
+): string | null {
+  const sessionsLeft = result.clearedSessions === false
+  const tokensLeft = result.revokedOAuthTokens === false
+  if (!sessionsLeft && !tokensLeft) return null
+  if (sessionsLeft && tokensLeft) return t(`${OUTCOME}.banSessionsAndTokensLeft`)
+  return t(sessionsLeft ? `${OUTCOME}.banSessionsLeft` : `${OUTCOME}.banTokensLeft`)
+}
+
+function describeBatchItem(item: AdminUserBatchItem, action: UserBatchAction, t: Translate): string {
+  const message = item.message?.trim() ?? ""
+  if (item.success) {
+    // Batch ban reports its clean-up only through this message.
+    const leftovers = describeBanLeftovers({
+      clearedSessions: !/clear user sessions/i.test(message),
+      revokedOAuthTokens: !/revoke oauth tokens/i.test(message),
+    }, t)
+    return leftovers ?? message
+  }
+  if (item.code === "user_not_found") return t(`${OUTCOME}.userNotFound`)
+  if (item.code === "permission_denied") return t(`${OUTCOME}.permissionDenied`)
+  if (action === "forceLogout") return t(`${OUTCOME}.sessionsMaybeLeft`)
+  return message ? t(`${OUTCOME}.failedWithDetail`, { detail: message }) : t(`${OUTCOME}.failed`)
+}
+
+/** What to show after a batch, or null when it went through for every user. */
+export function buildUserBatchReport(
+  outcome: AdminBatchOutcome<AdminUserBatchItem>,
+  action: UserBatchAction,
+  nameOf: (userId: string) => string | undefined,
+  t: Translate
+): AdminBatchReport | null {
+  if (isBatchComplete(outcome)) return null
+  return {
+    title: t(`${OUTCOME}.batchTitle.${action}`),
+    succeeded: outcome.succeeded,
+    failed: outcome.failed.length,
+    incomplete: outcome.incomplete.length,
+    problems: [...outcome.failed, ...outcome.incomplete].map((item) => ({
+      key: item.userId,
+      id: item.userId,
+      name: nameOf(item.userId) || t("adminUsers.common.fallback"),
+      reason: describeBatchItem(item, action, t),
+    })),
+  }
+}
+
+/**
+ * A failed e-mail change can have changed the sign-in address already, with
+ * only the site's own copy left behind; repeating it then completes the change.
+ */
+export function describeEmailUpdateError(error: unknown, t: Translate): string {
+  const raw = isAxiosError(error) ? getApiErrorMessage(error.response?.data) ?? "" : ""
+  if (/updated in identity provider/i.test(raw)) return t(`${OUTCOME}.emailHalfUpdated`)
+  if (/email already in use/i.test(raw)) return t(`${OUTCOME}.emailTaken`)
+  return extractErrorMessage(error, t("adminUsers.detail.toast.updateEmailFailedTitle"))
+}

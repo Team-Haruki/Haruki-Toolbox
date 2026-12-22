@@ -79,6 +79,12 @@ export function createAdminUserDetailState() {
     emailDialogOpen: ref(false),
     editEmail: ref(""),
     editEmailError: ref(""),
+    emailConfirmOpen: ref(false),
+    // The change being confirmed; the reload after it must not rewrite the dialog.
+    emailChange: ref({ from: "", to: "" }),
+
+    // The generated password of a reset, held only while its dialog shows it.
+    temporaryPassword: ref(""),
 
     gameBindingDialogOpen: ref(false),
     editGameIsEditMode: ref(false),
@@ -162,7 +168,10 @@ export function createAdminUserDetailState() {
     refs.iosUploadCode.value = null
 
     refs.emailDialogOpen.value = false
+    refs.emailConfirmOpen.value = false
+    refs.emailChange.value = { from: "", to: "" }
     refs.editEmail.value = ""
+    refs.temporaryPassword.value = ""
 
     refs.gameBindingDialogOpen.value = false
     resetGameBindingEditor()

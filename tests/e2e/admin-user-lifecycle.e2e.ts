@@ -5,7 +5,17 @@ const targetId = "1234500001"
 // The detail page loads every section with the user, and the list reads the
 // site-wide counters from the dashboard statistics; both are mocked so the
 // pages under test look like they do against the backend.
-async function setup(page: Page, options: { failGameBindings?: boolean } = {}) {
+type ActionReply = { data?: unknown; status?: number; message?: string }
+
+interface SetupOptions {
+  failGameBindings?: boolean
+  /** Listed next to the target user. */
+  otherUsers?: { userId: string; name: string }[]
+  /** Answers a write; `null` lets the default handling (or the abort) have it. */
+  onAction?: (method: string, path: string, body: unknown) => ActionReply | null
+}
+
+async function setup(page: Page, options: SetupOptions = {}) {
   const writes: unknown[] = []
   const searches: string[] = []
   let deleted = false
@@ -20,6 +30,10 @@ async function setup(page: Page, options: { failGameBindings?: boolean } = {}) {
     const url = new URL(req.url())
     if (url.host === "127.0.0.1:4173") return route.continue()
     const reply = (data: unknown, status = 200, message = "success") => route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ status, message, updatedData: data }) })
+    if (req.method() !== "GET") {
+      const answer = options.onAction?.(req.method(), url.pathname.replace("/api/admin/users", ""), req.postDataJSON())
+      if (answer) return reply(answer.data ?? null, answer.status, answer.message)
+    }
     if (url.pathname === "/api/user/admin-1/get-settings") return reply({ userId: "admin-1", name: "Admin", role: "super_admin" })
     if (url.pathname === "/api/admin/tickets") return reply({ items: [], total: 0 })
     if (url.pathname === "/api/admin/statistics/dashboard") {
@@ -36,7 +50,7 @@ async function setup(page: Page, options: { failGameBindings?: boolean } = {}) {
     }
     if (url.pathname === "/api/admin/users") {
       searches.push(url.searchParams.get("q") ?? "")
-      const items = deleted ? [] : [{ userId: targetId, name: "社交绑定旧账号", email: "old@example.test", role: "user", banned: false, createdAt: "2026-01-01T00:00:00Z" }]
+      const items = deleted ? [] : [{ userId: targetId, name: "社交绑定旧账号", email: "old@example.test", role: "user", banned: false, createdAt: "2026-01-01T00:00:00Z" }, ...(options.otherUsers ?? []).map((user) => ({ ...user, email: "", role: "user", banned: false }))]
       return reply({ items, total: items.length, page: 1, pageSize: 20, totalPages: 1, hasMore: false })
     }
     if (url.pathname === `/api/admin/users/${targetId}/detail`) {
@@ -165,4 +179,123 @@ test.describe("admin user pages", () => {
       expect(await horizontalOverflow(page)).toBe(0)
     })
   }
+
+  test("names who a batch ban left out and keeps them selected", async ({ page }) => {
+    const bodies: unknown[] = []
+    await setup(page, {
+      otherUsers: [{ userId: "1234500002", name: "清理失败的用户" }, { userId: "1234500003", name: "已不存在的用户" }],
+      onAction: (method, path, body) => {
+        if (method !== "POST" || path !== "/batch-ban") return null
+        bodies.push(body)
+        // The backend counts the second user as a success: only its message says otherwise.
+        return { data: {
+          action: "ban", total: 3, success: 2, failed: 1,
+          results: [
+            { userId: targetId, success: true },
+            { userId: "1234500002", success: true, message: "user banned, but failed to clear user sessions" },
+            { userId: "1234500003", success: false, code: "user_not_found", message: "user not found" },
+          ],
+        } }
+      },
+    })
+    await page.goto("/admin/users")
+    await page.getByRole("checkbox", { name: "全选本页" }).click()
+    await page.getByTestId("admin-users-batch").getByRole("button", { name: "批量封禁" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认封禁" }).click()
+
+    const result = page.getByTestId("admin-batch-result")
+    await expect(result).toContainText("批量封禁没有全部完成")
+    await expect(result).toContainText("成功 1 · 失败 1 · 未全部完成 1")
+    await expect(result.locator("[data-problem='1234500003']")).toContainText("已不存在的用户")
+    await expect(result.locator("[data-problem='1234500003']")).toContainText("用户不存在，可能已被删除")
+    await expect(result.locator("[data-problem='1234500002']")).toContainText("登录会话没有注销")
+    await expect(result.locator(`[data-problem='${targetId}']`)).toHaveCount(0)
+    await expect(page.getByText(/已批量封禁/)).toHaveCount(0)
+    expect(bodies).toEqual([{ userIds: [targetId, "1234500002", "1234500003"] }])
+
+    // Only the failed user is still selected, ready for a retry.
+    await expect(page.getByTestId("admin-users-batch")).toContainText("已选 1 个用户")
+    await expect(page.getByRole("checkbox", { name: "选择 已不存在的用户" })).toBeChecked()
+    await result.getByRole("button", { name: "关闭" }).click()
+    await expect(result).toHaveCount(0)
+  })
+
+  test("warns when a forced logout could not clear the sessions", async ({ page }) => {
+    await setup(page, {
+      onAction: (_method, path) => path === `/${targetId}/force-logout` ? { data: { userId: targetId, clearedSessions: false } } : null,
+    })
+    await page.goto(`/admin/users/${targetId}`)
+    await page.getByRole("button", { name: "强制登出", exact: true }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认登出" }).click()
+    await expect(page.getByText("强制登出可能没有完成")).toBeVisible()
+    await expect(page.getByText("已强制登出")).toHaveCount(0)
+  })
+
+  test("shows the temporary password of a reset once", async ({ page }) => {
+    let withPassword = true
+    await setup(page, {
+      onAction: (_method, path) => path === `/${targetId}/reset-password`
+        ? { data: { userId: targetId, forceLogout: true, clearedSessions: true, ...(withPassword ? { temporaryPassword: "0f1e2d3c4b5a6978" } : {}) } }
+        : null,
+    })
+    await page.goto(`/admin/users/${targetId}`)
+    const reset = async () => {
+      await page.getByRole("button", { name: "重置密码", exact: true }).click()
+      await page.getByRole("alertdialog").getByRole("button", { name: "确认重置" }).click()
+    }
+    await reset()
+    const password = page.getByTestId("admin-user-temporary-password")
+    await expect(password).toHaveText("0f1e2d3c4b5a6978")
+    await page.keyboard.press("Escape")
+    await expect(password).toBeVisible()
+    await page.getByRole("button", { name: "我已保存" }).click()
+    await expect(password).toHaveCount(0)
+    await expect(page.locator("body")).not.toContainText("0f1e2d3c4b5a6978")
+
+    // A backend that keeps the password to itself: say how the user gets back in.
+    withPassword = false
+    await reset()
+    await expect(page.getByText("用户需要通过邮箱找回来设置新密码")).toBeVisible()
+    await expect(password).toHaveCount(0)
+  })
+
+  test("confirms an e-mail change with both addresses and re-authenticates", async ({ page }) => {
+    const writes: string[] = []
+    let reauthenticated = false
+    await setup(page, {
+      onAction: (method, path, body) => {
+        if (path !== `/${targetId}/email`) return null
+        writes.push(`${method} ${JSON.stringify(body)}`)
+        return reauthenticated
+          ? { data: { userId: targetId, email: "new@example.test", verified: false }, message: "user email updated" }
+          : { status: 403, message: "reauthentication required" }
+      },
+    })
+    await page.route("**/api/admin/me/reauth", (route) => {
+      reauthenticated = true
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 200, message: "ok", updatedData: { reauthenticatedAt: "2026-11-10T00:00:00Z" } }) })
+    })
+    await page.goto(`/admin/users/${targetId}`)
+    await page.getByRole("button", { name: "修改邮箱" }).click()
+    const form = page.getByRole("dialog")
+    await expect(form).toContainText("old@example.test")
+    await form.getByLabel("新邮箱地址").fill("OLD@example.test")
+    await form.getByRole("button", { name: "确认修改" }).click()
+    await expect(form).toContainText("新地址与当前邮箱相同")
+    await form.getByLabel("新邮箱地址").fill("new@example.test")
+    await form.getByRole("button", { name: "确认修改" }).click()
+
+    const change = page.getByTestId("admin-user-email-change")
+    await expect(change).toContainText("old@example.test")
+    await expect(change).toContainText("new@example.test")
+    expect(writes).toHaveLength(0)
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认修改" }).click()
+
+    await page.getByLabel("当前密码").fill("admin password")
+    await page.getByRole("button", { name: "验证并继续" }).click()
+    await expect(page.getByText("邮箱已更新")).toBeVisible()
+    await expect(change).toHaveCount(0)
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    expect(writes).toEqual(Array(2).fill('PUT {"email":"new@example.test"}'))
+  })
 })

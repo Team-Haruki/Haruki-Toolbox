@@ -3,11 +3,17 @@ import type { Ref } from "vue"
 import { extractErrorMessage, shouldReportError } from "@/lib/error-utils"
 import { createLogger } from "@/lib/logger"
 import { translate } from "@/shared/i18n"
+import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
 
 const logger = createLogger("admin-user-detail")
 
 export interface ActionOptions<T = void> {
   successMessage?: string
+  /**
+   * What the action left undone although it answered with success. Shown as a
+   * lasting warning in place of the success toast, whatever `afterSuccess` does.
+   */
+  warning?: (result: T) => { title: string; description: string } | null
   afterSuccess?: (result: T) => Promise<void> | void
   successAfterAfterSuccess?: boolean
   /**
@@ -79,9 +85,13 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     }
 
     if (!isActiveActionGeneration(generation)) return
+    const warning = options.warning?.(result) ?? null
+    if (warning) showPersistentWarning(warning.title, warning.description)
+    const successMessage = warning ? undefined : options.successMessage
+
     const successAfterAfterSuccess = options.successAfterAfterSuccess ?? true
-    if (!successAfterAfterSuccess && options.successMessage) {
-      toast.success(options.successMessage)
+    if (!successAfterAfterSuccess && successMessage) {
+      toast.success(successMessage)
     }
 
     let afterSuccessFailed = false
@@ -99,8 +109,8 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     }
 
     if (!isActiveActionGeneration(generation)) return
-    if (successAfterAfterSuccess && options.successMessage && !afterSuccessFailed) {
-      toast.success(options.successMessage)
+    if (successAfterAfterSuccess && successMessage && !afterSuccessFailed) {
+      toast.success(successMessage)
     }
   }
 

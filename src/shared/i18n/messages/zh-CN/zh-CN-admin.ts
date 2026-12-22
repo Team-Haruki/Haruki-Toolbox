@@ -15,6 +15,11 @@ export default {
       "search": "查询",
       "reset": "重置筛选"
     },
+    "batchResult": {
+      "succeeded": "成功 {count}",
+      "failed": "失败 {count}",
+      "incomplete": "未全部完成 {count}"
+    },
     "reauth": {
       "title": "验证管理员密码",
       "description": "敏感的管理操作需要再次确认你的账号密码。验证通过后会自动继续刚才的操作。",
@@ -1864,6 +1869,13 @@ export default {
       "description": "此操作将解除 {server} 游戏账号 {gameUserId} 的绑定关系",
       "confirm": "确认解绑"
     },
+    "batchReport": {
+      "title": "批量解绑没有全部完成",
+      "notFound": "该绑定已不存在",
+      "permissionDenied": "你没有管理所属用户的权限",
+      "failed": "解绑失败",
+      "failedWithDetail": "解绑失败：{detail}"
+    },
     "toast": {
       "loadFailedTitle": "加载游戏绑定失败",
       "loadFailedFallback": "加载失败",
@@ -1909,6 +1921,25 @@ export default {
       "copyId": "复制用户 ID",
       "idCopied": "用户 ID 已复制",
       "copyFailed": "复制失败"
+    },
+    "outcome": {
+      "batchTitle": {
+        "ban": "批量封禁没有全部完成",
+        "unban": "批量解封没有全部完成",
+        "forceLogout": "批量登出没有全部完成",
+        "role": "批量修改角色没有全部完成",
+        "allowCN": "批量修改国服权限没有全部完成"
+      },
+      "userNotFound": "用户不存在，可能已被删除",
+      "permissionDenied": "你没有管理该用户的权限",
+      "failed": "操作失败",
+      "failedWithDetail": "操作失败：{detail}",
+      "sessionsMaybeLeft": "没能确认登录会话已注销，请再试一次。用户本来就没有登录时也会出现此提示",
+      "banSessionsLeft": "已封禁，但登录会话没有注销。被封禁的用户仍然无法使用账号",
+      "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号",
+      "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号",
+      "emailTaken": "该邮箱已被其他账号使用",
+      "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改"
     },
     "management": {
       "title": "用户管理",
@@ -2088,7 +2119,7 @@ export default {
         "forceLogoutDialogDescription": "确定要强制登出用户 {name} 吗？该用户的所有活跃会话都将被注销，需要重新登录。",
         "forceLogoutDialogConfirm": "确认登出",
         "resetPasswordDialogTitle": "确认重置密码",
-        "resetPasswordDialogDescription": "确定要重置用户 {name} 的密码吗？当前密码将立即失效，该用户需要重新设置密码后才能登录。",
+        "resetPasswordDialogDescription": "确定要重置用户 {name} 的密码吗？当前密码立即失效，所有登录会话都会注销。通行密钥和已关联的第三方登录不受影响",
         "resetPasswordDialogConfirm": "确认重置",
         "roleDialogTitle": "确认修改角色",
         "roleDialogDescription": "确定要将用户 {name} 的角色修改为 {role} 吗？新的权限将立即生效。",
@@ -2187,10 +2218,23 @@ export default {
         "email": {
           "title": "修改邮箱",
           "description": "修改用户 {name} 的邮箱地址",
+          "currentEmail": "当前邮箱",
           "newEmail": "新邮箱地址",
           "placeholder": "请输入邮箱地址",
           "invalid": "请输入有效的邮箱地址，例如 name{'@'}example.com",
+          "unchanged": "新地址与当前邮箱相同",
+          "confirmTitle": "确认修改登录邮箱？",
+          "confirmDescription": "用户 {name} 会被登出，之后要用新地址登录",
+          "from": "原邮箱",
+          "to": "新邮箱",
           "confirm": "确认修改"
+        },
+        "temporaryPassword": {
+          "title": "密码已重置",
+          "description": "这是用户 {name} 的临时密码，只显示这一次。请用安全的方式交给对方，并提醒登录后立即修改",
+          "copy": "复制",
+          "copied": "临时密码已复制",
+          "confirm": "我已保存"
         },
         "gameBinding": {
           "title": "添加游戏绑定",
@@ -2232,20 +2276,25 @@ export default {
         "loadAuthSocialFailedTitle": "加载授权社交平台失败",
         "banFailedTitle": "封禁失败",
         "banSuccess": "已封禁用户",
+        "banIncompleteTitle": "已封禁，但清理没有完成",
         "unbanFailedTitle": "解封失败",
         "unbanSuccess": "已解封用户",
         "forceLogoutFailedTitle": "强制登出失败",
         "forceLogoutSuccess": "已强制登出",
+        "forceLogoutIncompleteTitle": "强制登出可能没有完成",
         "deleteFailedTitle": "删除失败",
         "deleteSuccess": "账号及其绑定已永久删除",
         "restoreFailedTitle": "恢复失败",
         "restoreSuccess": "已恢复用户",
         "resetPasswordFailedTitle": "重置密码失败",
         "resetPasswordSuccess": "已重置密码",
+        "resetPasswordNextStep": "用户需要通过邮箱找回来设置新密码",
+        "resetPasswordIncompleteTitle": "密码已重置，但用户可能仍处于登录状态",
         "updateRoleFailedTitle": "更新角色失败",
         "updateRoleSuccess": "已更新角色为 {role}",
         "updateEmailFailedTitle": "更新邮箱失败",
         "updateEmailSuccess": "邮箱已更新",
+        "updateEmailIncompleteTitle": "邮箱已更新，但用户可能仍处于登录状态",
         "revokeOAuthFailedTitle": "撤销失败",
         "revokeOAuthSuccess": "已撤销 OAuth 授权",
         "deleteGameBindingFailedTitle": "删除失败",

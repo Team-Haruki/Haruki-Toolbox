@@ -35,6 +35,7 @@ const {
   reassignTarget,
   reassignTargetUserId,
   actionLoading,
+  batchReport,
   deleteDialogOpen,
   deleteTarget,
   editDialogOpen,
@@ -123,6 +124,8 @@ function updateMysekaiPermission(payload: { key: MysekaiPermissionKey; value: bo
       :binding-key="bindingKey"
       :server-label="serverLabel"
       :batch-delete="handleBatchDelete"
+      :batch-report="batchReport"
+      @dismiss-batch-report="batchReport = null"
       @toggle-select="toggleSelect"
       @toggle-select-all="toggleSelectAll"
       @open-edit="openEditBinding"

@@ -8,6 +8,7 @@ import UserDetailDialogSocial from "@/modules/admin-users/components/UserDetailD
 
 interface Props {
   userName?: string
+  currentEmail?: string
   hasSocial: boolean
   actionLoading: boolean
   emailDialogOpen: boolean
@@ -60,6 +61,7 @@ const emit = defineEmits<{
   <UserDetailDialogEmail
     :open="props.emailDialogOpen"
     :user-name="props.userName"
+    :current-email="props.currentEmail"
     :email="props.editEmail"
     :email-error="props.editEmailError"
     :action-loading="props.actionLoading"

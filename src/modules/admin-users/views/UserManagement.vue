@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
+import AdminBatchResult from "@/shared/components/admin/AdminBatchResult.vue"
 import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
 import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import {
@@ -37,6 +38,7 @@ const {
   selectedIds,
   loadError,
   batchLoading,
+  batchReport,
   batchRoleTarget,
   batchAllowCNTarget,
   totalPages,
@@ -140,6 +142,7 @@ const batchActions: UserBatchActions = {
           v-model:batch-allow-cn-target="batchAllowCNTarget"
           :actions="batchActions"
         />
+        <AdminBatchResult v-if="batchReport" :report="batchReport" @dismiss="batchReport = null" />
         <UserManagementTable
           :loading="loading"
           :error="loadError"

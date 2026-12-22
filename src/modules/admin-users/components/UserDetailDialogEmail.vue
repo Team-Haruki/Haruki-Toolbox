@@ -18,6 +18,8 @@ import { ADMIN_USER_EMAIL_FIELD_ID } from "@/modules/admin-users/composables/use
 defineProps<{
     open: boolean
     userName?: string
+    /** The address on the account now; empty when it has none. */
+    currentEmail?: string
     email: string
     /** Inline validation message from the last save attempt; cleared on typing. */
     emailError?: string
@@ -44,6 +46,10 @@ const { t } = useI18n()
       </DialogHeader>
       <DialogBody>
         <form id="admin-user-email-form" class="grid gap-4" novalidate @submit.prevent="emit('save')">
+          <div v-if="currentEmail" class="grid gap-1.5 text-sm">
+            <span class="font-medium">{{ t("adminUsers.detail.dialog.email.currentEmail") }}</span>
+            <span class="text-muted-foreground [overflow-wrap:anywhere]">{{ currentEmail }}</span>
+          </div>
           <div class="grid gap-1.5">
             <Label :for="ADMIN_USER_EMAIL_FIELD_ID">{{ t("adminUsers.detail.dialog.email.newEmail") }}</Label>
             <Input

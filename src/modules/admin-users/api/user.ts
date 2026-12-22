@@ -1,10 +1,15 @@
 import { request, unwrapUpdatedData } from "@/core/http/call-api"
 import type { QueryParams } from "@/core/http/query"
-import { userBase } from "@/modules/admin-users/api/shared"
+import { BASE, userBase } from "@/modules/admin-users/api/shared"
 import { withSoftDeleteFlag } from "@/modules/admin-users/lib/soft-delete"
 import { translate } from "@/shared/i18n"
+import { readBatchOutcome } from "@/shared/lib/admin/batch-result"
 import type {
+  AdminBanResult,
+  AdminForceLogoutResult,
+  AdminResetPasswordResult,
   AdminUser,
+  AdminUserBatchItem,
   AdminUserDetail,
   BatchOperationRequest,
   PaginatedResponse,
@@ -36,19 +41,21 @@ export async function getUserActivity(userId: string, params?: QueryParams) {
   return unwrapUpdatedData(res, translate("adminUsers.detail.toast.loadActivityFailedTitle"))
 }
 
-export function banUser(userId: string, reason?: string) {
-  return request(`${userBase(userId)}/ban`, {
+export async function banUser(userId: string, reason?: string) {
+  const res = await request<APIResponse<AdminBanResult>>(`${userBase(userId)}/ban`, {
     method: "PUT",
     data: reason ? { reason } : undefined,
   })
+  return unwrapUpdatedData(res, translate("adminUsers.detail.toast.banFailedTitle"))
 }
 
 export function unbanUser(userId: string) {
   return request(`${userBase(userId)}/unban`, { method: "PUT" })
 }
 
-export function forceLogout(userId: string) {
-  return request(`${userBase(userId)}/force-logout`, { method: "POST" })
+export async function forceLogout(userId: string) {
+  const res = await request<APIResponse<AdminForceLogoutResult>>(`${userBase(userId)}/force-logout`, { method: "POST" })
+  return unwrapUpdatedData(res, translate("adminUsers.detail.toast.forceLogoutFailedTitle"))
 }
 
 export async function getUserRole(userId: string) {
@@ -77,36 +84,46 @@ export function restoreUser(userId: string) {
   return request(`${userBase(userId)}/restore`, { method: "POST" })
 }
 
-export function resetPassword(userId: string, data?: ResetPasswordRequest) {
-  return request(`${userBase(userId)}/reset-password`, {
+export async function resetPassword(userId: string, data?: ResetPasswordRequest) {
+  const res = await request<APIResponse<AdminResetPasswordResult>>(`${userBase(userId)}/reset-password`, {
     method: "POST",
     data,
   })
+  return unwrapUpdatedData(res, translate("adminUsers.detail.toast.resetPasswordFailedTitle"))
 }
 
-export function updateUserEmail(userId: string, email: string) {
-  return request(`${userBase(userId)}/email`, {
+/** The response says only in its message that the user's sessions were left behind. */
+export async function updateUserEmail(userId: string, email: string): Promise<{ clearedSessions: boolean }> {
+  const res = await request<APIResponse<{ userId: string; email: string; verified: boolean }>>(`${userBase(userId)}/email`, {
     method: "PUT",
     data: { email },
   })
+  return { clearedSessions: !/failed to clear user sessions/i.test(res.message ?? "") }
+}
+
+/** Batch routes answer 200 with one outcome per user, whatever happened to them. */
+async function requestBatch(action: string, data: object) {
+  const path = `${BASE}/${action}`
+  const res = await request<APIResponse<unknown>>(path, { method: "POST", data })
+  return readBatchOutcome<AdminUserBatchItem>(res.updatedData, path)
 }
 
 export function batchBan(data: BatchOperationRequest) {
-  return request("/api/admin/users/batch-ban", { method: "POST", data })
+  return requestBatch("batch-ban", data)
 }
 
 export function batchUnban(data: Pick<BatchOperationRequest, "userIds">) {
-  return request("/api/admin/users/batch-unban", { method: "POST", data })
+  return requestBatch("batch-unban", data)
 }
 
 export function batchForceLogout(data: Pick<BatchOperationRequest, "userIds">) {
-  return request("/api/admin/users/batch-force-logout", { method: "POST", data })
+  return requestBatch("batch-force-logout", data)
 }
 
 export function batchRole(data: { userIds: string[]; role: UserRole }) {
-  return request("/api/admin/users/batch-role", { method: "POST", data })
+  return requestBatch("batch-role", data)
 }
 
 export function batchAllowCNMysekai(data: { userIds: string[]; allowCNMysekai: boolean }) {
-  return request("/api/admin/users/batch-allow-cn-mysekai", { method: "POST", data })
+  return requestBatch("batch-allow-cn-mysekai", data)
 }

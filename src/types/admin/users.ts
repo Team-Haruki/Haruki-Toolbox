@@ -57,6 +57,37 @@ export interface AdminUserDetail {
   }
 }
 
+/** One user's outcome in a batch action; see `readBatchOutcome` for `success` with a `message`. */
+export interface AdminUserBatchItem {
+  userId: string
+  success: boolean
+  code?: string
+  message?: string
+}
+
+/** Body of a ban or unban. The two flags are only sent for a ban. */
+export interface AdminBanResult {
+  userId: string
+  role: UserRole
+  banned: boolean
+  banReason?: string
+  clearedSessions?: boolean
+  revokedOAuthTokens?: boolean
+}
+
+export interface AdminForceLogoutResult {
+  userId: string
+  clearedSessions: boolean
+}
+
+export interface AdminResetPasswordResult {
+  userId: string
+  /** The generated password, when the backend hands it to the admin. */
+  temporaryPassword?: string
+  forceLogout: boolean
+  clearedSessions?: boolean
+}
+
 export interface UserActivity {
   id: EntityId
   eventTime: string
