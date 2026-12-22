@@ -106,6 +106,18 @@ describe("admin user api", () => {
     expect((await banUser("1")).revokedOAuthTokens).toBe(false)
   })
 
+  it("says that all authorizations are to be revoked", async () => {
+    const { apiClient } = await import("@/core/http/call-api")
+    const { revokeUserOAuth } = await import("./oauth")
+    const sent: unknown[] = []
+    apiClient.defaults.adapter = async (config) => {
+      sent.push(`${config.method} ${config.url} ${String(config.data)}`)
+      return { data: { status: 200, message: "ok", updatedData: {} }, status: 200, statusText: "OK", headers: {}, config }
+    }
+    await revokeUserOAuth("1")
+    expect(sent).toEqual(['post /api/admin/users/1/revoke-oauth {"revokeAll":true}'])
+  })
+
   it("reads from the message that an e-mail change left the sessions alone", async () => {
     const { updateUserEmail } = await import("./user")
     const data = { userId: "1", email: "new@example.test", verified: false }

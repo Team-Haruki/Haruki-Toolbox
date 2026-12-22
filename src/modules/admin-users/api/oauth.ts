@@ -12,8 +12,9 @@ export async function getUserOAuthAuthorizations(userId: string): Promise<UserOA
   return readUpdatedItems<UserOAuthAuthorization>(data)
 }
 
+/** Revokes every authorization. The backend refuses a request that names neither a client nor `revokeAll`. */
 export function revokeUserOAuth(userId: string) {
-  return request(`${userBase(userId)}/revoke-oauth`, { method: "POST" })
+  return request(`${userBase(userId)}/revoke-oauth`, { method: "POST", data: { revokeAll: true } })
 }
 
 export type { UserOAuthAuthorization } from "@/modules/admin-users/api/shared"
