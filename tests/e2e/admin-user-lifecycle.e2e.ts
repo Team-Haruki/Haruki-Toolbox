@@ -232,6 +232,81 @@ test.describe("admin user pages", () => {
     await expect(page.getByText("已强制登出")).toHaveCount(0)
   })
 
+  // What was left undone is in the answer of a request that succeeded.
+  for (const { action, reply, confirm, title, detail, success } of [
+    {
+      action: "ban", reply: { clearedSessions: false, revokedOAuthTokens: true },
+      confirm: ["封禁", "确认"], title: "已封禁，但清理没有完成", detail: "登录会话没有注销", success: "已封禁用户",
+    },
+    {
+      action: "ban", reply: { clearedSessions: true, revokedOAuthTokens: false },
+      confirm: ["封禁", "确认"], title: "已封禁，但清理没有完成", detail: "第三方应用的授权没有撤销", success: "已封禁用户",
+    },
+    {
+      action: "reset-password", reply: { forceLogout: true, clearedSessions: false },
+      confirm: ["重置密码", "确认重置"], title: "密码已重置，但用户可能仍处于登录状态", detail: "没能确认登录会话已注销", success: null,
+    },
+  ] as const) {
+    test(`warns about what a ${action} left undone: ${JSON.stringify(reply)}`, async ({ page }) => {
+      await setup(page, { onAction: (_method, path) => path === `/${targetId}/${action}` ? { data: { userId: targetId, ...reply } } : null })
+      await page.goto(`/admin/users/${targetId}`)
+      await page.getByRole("button", { name: confirm[0], exact: true }).click()
+      await page.getByRole("alertdialog").getByRole("button", { name: confirm[1], exact: true }).click()
+      const warning = page.locator("[data-sonner-toast][data-type=warning]")
+      await expect(warning).toContainText(`社交绑定旧账号：${title}`)
+      await expect(warning).toContainText(detail)
+      if (success) await expect(page.getByText(success, { exact: true })).toHaveCount(0)
+    })
+  }
+
+  test("warns when an e-mail change could not clear the sessions", async ({ page }) => {
+    await setup(page, {
+      onAction: (_method, path) => path === `/${targetId}/email` ? { data: { userId: targetId, email: "new@example.test", verified: false }, message: "user email updated, but failed to clear user sessions" } : null,
+    })
+    await page.goto(`/admin/users/${targetId}`)
+    await page.getByRole("button", { name: "修改邮箱" }).click()
+    await page.getByRole("dialog").getByLabel("新邮箱地址").fill("new@example.test")
+    await page.getByRole("dialog").getByRole("button", { name: "确认修改" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认修改" }).click()
+    await expect(page.locator("[data-sonner-toast][data-type=warning]")).toContainText("邮箱已更新，但用户可能仍处于登录状态")
+    await expect(page.getByText("邮箱已更新", { exact: true })).toHaveCount(0)
+  })
+
+  test("says that a temporary password was lost when the admin leaves before or after it arrives", async ({ page }) => {
+    await setup(page)
+    let answer = () => undefined as unknown
+    await page.route(`**/api/admin/users/${targetId}/reset-password`, async (route) => {
+      await new Promise((resolve) => { answer = () => resolve(undefined) })
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 200, message: "ok", updatedData: { userId: targetId, forceLogout: true, clearedSessions: true, temporaryPassword: "0f1e2d3c4b5a6978" } }) })
+    })
+    const startReset = async () => {
+      await page.getByText("社交绑定旧账号", { exact: true }).click()
+      await page.getByRole("button", { name: "重置密码", exact: true }).click()
+      const request = page.waitForRequest(/\/reset-password$/)
+      await page.getByRole("alertdialog").getByRole("button", { name: "确认重置" }).click()
+      await request
+    }
+    const warning = page.locator("[data-sonner-toast][data-type=warning]")
+
+    await page.goto("/admin/users")
+    await startReset()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/admin\/users$/)
+    await expect(warning).toHaveCount(0)
+    answer()
+    await expect(warning).toContainText("社交绑定旧账号：密码已重置，但临时密码不再显示")
+    await warning.getByRole("button", { name: "关闭" }).click()
+    await expect(warning).toHaveCount(0)
+
+    // With the password on screen, the way back closes its dialog as well.
+    await startReset()
+    answer()
+    await expect(page.getByTestId("admin-user-temporary-password")).toBeVisible()
+    await page.goBack()
+    await expect(warning).toContainText("社交绑定旧账号：密码已重置，但临时密码不再显示")
+    await expect(page.locator("body")).not.toContainText("0f1e2d3c4b5a6978")
+  })
+
   test("shows the temporary password of a reset once", async ({ page }) => {
     let withPassword = true
     await setup(page, {

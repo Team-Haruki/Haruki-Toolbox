@@ -103,6 +103,15 @@ async function openBindings(page: Page, options: { failingStats?: boolean } = {}
         items,
       })
     }
+    if (call.path === `${LIST_PATH}/batch-delete`) {
+      const { items } = call.body as { items: { server: string; gameUserId: string }[] }
+      const results = items.map((item) => item.server === "cn"
+        ? { ...item, success: false, code: "permission_denied", message: "insufficient permissions" }
+        : { ...item, success: true })
+      const removed = results.filter((item) => item.success).map((item) => item.gameUserId)
+      bindings.splice(0, bindings.length, ...bindings.filter((binding) => !removed.includes(binding.gameUserId)))
+      return reply({ total: items.length, success: removed.length, failed: items.length - removed.length, results })
+    }
     if (call.method === "PUT" && /^\/api\/admin\/users\/[^/]+\/game-account-bindings\/[^/]+\/[^/]+$/.test(call.path)) {
       return reply({})
     }
@@ -196,6 +205,27 @@ test.describe("admin game bindings", () => {
         },
       },
     ])
+  })
+
+  test("names the binding a batch could not remove and keeps it selected", async ({ page }) => {
+    await openBindings(page)
+    await expect(bindingRow(page, "jp:7480000000000001")).toBeVisible({ timeout: 30_000 })
+    await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000001" }).click()
+    await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" }).click()
+    await page.getByRole("button", { name: "批量解绑" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认解绑" }).click()
+
+    const result = page.getByTestId("admin-batch-result")
+    await expect(result).toContainText("批量解绑没有全部完成")
+    await expect(result).toContainText("成功 1 · 失败 1")
+    await expect(result.locator("[data-problem]")).toHaveCount(1)
+    await expect(result.locator("[data-problem='cn:7480000000000002']")).toContainText("你没有管理所属用户的权限")
+    await expect(page.getByText(/已批量解绑/)).toHaveCount(0)
+
+    // Gone, and still there with its selection, ready for a retry.
+    await expect(bindingRow(page, "jp:7480000000000001")).toHaveCount(0)
+    await expect(page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" })).toBeChecked()
+    await expect(page.getByRole("checkbox", { name: "选择游戏账号 7480000000000003" })).not.toBeChecked()
   })
 
   test("keeps the list usable when the site-wide figures fail", async ({ page }) => {

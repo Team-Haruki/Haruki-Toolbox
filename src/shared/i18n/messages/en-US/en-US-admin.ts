@@ -1933,7 +1933,9 @@ export default {
       "banTokensLeft": "Banned, but the grants of third-party apps were not revoked. A banned user still cannot use the account.",
       "banSessionsAndTokensLeft": "Banned, but the sessions were not ended and the grants of third-party apps were not revoked. A banned user still cannot use the account.",
       "emailTaken": "Another account already uses this address",
-      "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change."
+      "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change.",
+      "temporaryPasswordGoneTitle": "Password reset, but the temporary password is no longer shown",
+      "temporaryPasswordGone": "If you did not note it down, reset the password again"
     },
     "management": {
       "title": "User management",
@@ -2261,6 +2263,7 @@ export default {
         }
       },
       "toast": {
+        "aboutUser": "{user}: {message}",
         "actionFailedFallback": "Operation failed",
         "loadUserFailedTitle": "Failed to load user detail",
         "loadActivityFailedTitle": "Failed to load activity logs",
@@ -2312,8 +2315,8 @@ export default {
         "saveAuthSocialFailedTitle": "Save failed",
         "saveAuthSocialSuccess": "Authorized social platform saved",
         "authSocialFull": "This user has the maximum of {max} authorized accounts, delete one that is no longer used first",
-        "authSocialReplacedTitle": "Saved, but an account added just now was replaced",
-        "authSocialReplaced": "Someone added another authorized account for this user at the same moment and this save overwrote it. Check the list and add it again."
+        "authSocialReplacedTitle": "Saved, but an existing authorization was replaced",
+        "authSocialReplaced": "It may have been added just now, or be an old one the list does not show. Delete this authorization and add it again, so that it does not keep the permissions of the old one."
       }
     }
   }

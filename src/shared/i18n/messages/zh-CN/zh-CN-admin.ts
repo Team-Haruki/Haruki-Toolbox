@@ -1933,7 +1933,9 @@ export default {
       "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号。",
       "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号。",
       "emailTaken": "该邮箱已被其他账号使用",
-      "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。"
+      "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。",
+      "temporaryPasswordGoneTitle": "密码已重置，但临时密码不再显示",
+      "temporaryPasswordGone": "如果没有记下，请再重置一次"
     },
     "management": {
       "title": "用户管理",
@@ -2261,6 +2263,7 @@ export default {
         }
       },
       "toast": {
+        "aboutUser": "{user}：{message}",
         "actionFailedFallback": "操作失败",
         "loadUserFailedTitle": "加载用户详情失败",
         "loadActivityFailedTitle": "加载活动记录失败",
@@ -2312,8 +2315,8 @@ export default {
         "saveAuthSocialFailedTitle": "保存失败",
         "saveAuthSocialSuccess": "授权社交平台已保存",
         "authSocialFull": "该用户的授权社交账号已达上限（{max} 个），请先删除不用的",
-        "authSocialReplacedTitle": "已保存，但替换了一条刚刚添加的授权",
-        "authSocialReplaced": "保存的同时有人为该用户添加了另一条授权，它已被这次保存覆盖。请核对列表后重新添加。"
+        "authSocialReplacedTitle": "已保存，但替换了一条已有的授权",
+        "authSocialReplaced": "被替换的可能是别人刚添加的，也可能是列表没有显示的旧授权。请删除这条授权再添加一次，以免它沿用旧授权的权限。"
       }
     }
   }

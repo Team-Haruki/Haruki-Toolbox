@@ -9,24 +9,14 @@ import { useI18n } from "vue-i18n"
 import { LucideTriangleAlert, LucideX } from "lucide-vue-next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { formatNumberCN } from "@/lib/number-format"
-import type { AdminBatchReport } from "@/shared/lib/admin/batch-result"
+import { describeBatchCounts, type AdminBatchReport } from "@/shared/lib/admin/batch-result"
 
 const props = defineProps<{ report: AdminBatchReport }>()
 const emit = defineEmits<{ (event: "dismiss"): void }>()
 
 const { t } = useI18n()
 
-const summary = computed(() => {
-  const parts = [t("admin.batchResult.succeeded", { count: formatNumberCN(props.report.succeeded) })]
-  if (props.report.failed > 0) {
-    parts.push(t("admin.batchResult.failed", { count: formatNumberCN(props.report.failed) }))
-  }
-  if (props.report.incomplete > 0) {
-    parts.push(t("admin.batchResult.incomplete", { count: formatNumberCN(props.report.incomplete) }))
-  }
-  return parts.join(" · ")
-})
+const summary = computed(() => describeBatchCounts(props.report, t))
 </script>
 
 <template>
