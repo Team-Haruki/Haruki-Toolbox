@@ -483,15 +483,13 @@ export const useSettingsStore = defineStore("settings", () => {
 
 async function measureEndpointLatency(rootUrl: string): Promise<EndpointLatencyResult> {
     const startedAt = performance.now()
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), ENDPOINT_TIMEOUT_MS)
     try {
         const response = await fetch(`${trimTrailingSlashes(rootUrl)}${SERVER_ENDPOINT_HEALTH_PATH}`, {
             method: 'GET',
             mode: 'no-cors',
             cache: 'no-store',
             credentials: 'omit',
-            signal: controller.signal,
+            signal: AbortSignal.timeout(ENDPOINT_TIMEOUT_MS),
         })
         if (response.type !== 'opaque' && !response.ok) {
             throw new Error(`Health check failed with HTTP ${response.status}`)
@@ -507,22 +505,18 @@ async function measureEndpointLatency(rootUrl: string): Promise<EndpointLatencyR
             elapsedMs: null,
             checkedAt: Date.now(),
         }
-    } finally {
-        clearTimeout(timeout)
     }
 }
 
 async function measureAssetEndpointLatency(rootUrl: string): Promise<AssetEndpointLatencyResult> {
     const startedAt = performance.now()
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), ASSET_ENDPOINT_TIMEOUT_MS)
     try {
         await fetch(buildAssetEndpointProbeUrl(rootUrl), {
             method: 'GET',
             mode: 'no-cors',
             cache: 'no-store',
             credentials: 'omit',
-            signal: controller.signal,
+            signal: AbortSignal.timeout(ASSET_ENDPOINT_TIMEOUT_MS),
         })
         return {
             status: 'ok',
@@ -535,8 +529,6 @@ async function measureAssetEndpointLatency(rootUrl: string): Promise<AssetEndpoi
             elapsedMs: null,
             checkedAt: Date.now(),
         }
-    } finally {
-        clearTimeout(timeout)
     }
 }
 

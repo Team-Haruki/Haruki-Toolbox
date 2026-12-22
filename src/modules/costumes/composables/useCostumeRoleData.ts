@@ -24,10 +24,13 @@ const BROTLI_WASM_URL = new URL(
   import.meta.url,
 ).href
 
+/** Headers and body; then the other asset host gets its turn. */
+const ROLE_DOCUMENT_TIMEOUT_MS = 20_000
+
 async function decodeRuntimeDocument(url: string): Promise<unknown> {
   const [{ decodeRuntimeMessagePackBrotliDirect }, response] = await Promise.all([
     import("../vendor/haruki-3d-engine/runtimeMessagePackDecodeCore-BptdOkvu.js"),
-    fetch(url),
+    fetch(url, { signal: AbortSignal.timeout(ROLE_DOCUMENT_TIMEOUT_MS) }),
   ])
   if (!response.ok) {
     throw new Error(`HTTP ${response.status} for ${url}`)

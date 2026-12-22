@@ -8,7 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass, type MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
-import { resolveMusicScoreUrl } from "../lib/music-bpm"
+import { MUSIC_SCORE_TIMEOUT_MS, resolveMusicScoreUrl } from "../lib/music-bpm"
 import { renderChartSvg } from "../lib/chart-preview"
 import { parseDynamicChart, type DynamicChart } from "../lib/chart-dynamic"
 import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
@@ -76,7 +76,7 @@ async function fetchSus(difficulty: MusicDifficulty): Promise<string> {
     throw new Error("no chart url")
   }
 
-  const response = await fetch(url)
+  const response = await fetch(url, { signal: AbortSignal.timeout(MUSIC_SCORE_TIMEOUT_MS) })
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`)
   }

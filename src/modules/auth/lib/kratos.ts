@@ -1,5 +1,5 @@
 import { asRecord, readBoolean, readOptionalString } from "@/lib/record-utils"
-import { buildKratosUrl, fetchKratosSessionState } from "@/core/session/kratos-client"
+import { buildKratosUrl, fetchKratosSessionState, KRATOS_TIMEOUT_MS } from "@/core/session/kratos-client"
 import { KratosRequestError } from "@/core/session/kratos-errors"
 
 export type KratosFlowType = "login" | "registration" | "recovery" | "verification" | "settings"
@@ -141,6 +141,7 @@ export async function fetchKratosBrowserFlow(flowType: KratosFlowType, flowId: s
       headers: {
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
     }
   )
 
@@ -159,6 +160,7 @@ export async function fetchKratosFlowError(errorId: string): Promise<KratosFlowE
       headers: {
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
     }
   )
 
@@ -256,6 +258,7 @@ export async function fetchKratosMySessions(): Promise<KratosSessionInfo[]> {
     headers: {
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
   })
 
   if (!response.ok) {
@@ -279,6 +282,7 @@ export async function disableKratosSession(sessionId: string): Promise<void> {
     headers: {
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
   })
 
   if (!response.ok) {
@@ -293,6 +297,7 @@ export async function disableKratosOtherSessions(): Promise<number | null> {
     headers: {
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
   })
 
   if (!response.ok) {
