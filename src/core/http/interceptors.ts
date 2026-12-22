@@ -2,7 +2,6 @@ import type { AxiosError } from "axios"
 import { toast } from "vue-sonner"
 import type { Router } from "vue-router"
 import { apiClient, isTransientRequestError } from "@/core/http/call-api"
-import { resolveRequestBaseURL } from "@/core/http/url"
 import { routeNeedsSession } from "@/core/router/navigation"
 import {
     decideSecondFactor,
@@ -173,7 +172,7 @@ async function handleResponseError(error: AxiosError, router: Router): Promise<v
 export function setupInterceptors(router: Router) {
     apiClient.interceptors.request.use((config) => {
         const settingsStore = useSettingsStore()
-        config.baseURL = resolveRequestBaseURL(config.baseURL, settingsStore.currentEndpoint)
+        config.baseURL = settingsStore.resolveApiBaseUrl(config.url ?? "")
         if (!isCrossOriginBrowserRequest(config.baseURL) && !config.headers.get("X-Request-ID")) {
             config.headers.set("X-Request-ID", createRequestId())
         }

@@ -1,7 +1,6 @@
 import { isAxiosError, type AxiosRequestConfig } from "axios"
 import { requestWithResponse } from "@/core/http/call-api"
 import { asRecord, readString, type UnknownRecord } from "@/lib/record-utils"
-import { useSettingsStore } from "@/shared/stores/settings"
 import type { APIResponse } from "@/types"
 
 // Browser endpoints of the OAuth2 device authorization grant (backend
@@ -218,32 +217,22 @@ export function readDeviceApiError(error: unknown): DeviceApiError {
 }
 
 /**
- * Request options shared by every device endpoint: the direct API host (design
- * Q6), no login redirect or toast on errors (the page maps every code itself),
- * no admin re-auth prompt and never an automatic retry — a retried approve
- * could act twice.
+ * Request options shared by every device endpoint: no login redirect or toast
+ * on errors (the page maps every code itself), no admin re-auth prompt and
+ * never an automatic retry — a retried approve could act twice.
  */
-export function deviceRequestConfig(baseURL: string): AxiosRequestConfig {
-  return {
-    method: "POST",
-    baseURL,
-    skipAuthRedirect: true,
-    skipErrorToast: true,
-    skipAdminReauth: true,
-    retry: 0,
-    timeout: DEVICE_REQUEST_TIMEOUT_MS,
-  }
-}
-
-/** Device endpoints always use the direct API host, never the CDN host. */
-function resolveDeviceApiBaseURL(): string {
-  const settingsStore = useSettingsStore()
-  return settingsStore.getEndpointUrl("direct") || settingsStore.currentEndpoint
+export const DEVICE_REQUEST_CONFIG: AxiosRequestConfig = {
+  method: "POST",
+  skipAuthRedirect: true,
+  skipErrorToast: true,
+  skipAdminReauth: true,
+  retry: 0,
+  timeout: DEVICE_REQUEST_TIMEOUT_MS,
 }
 
 async function postDevice<T>(path: string, data: Record<string, unknown>) {
   return await requestWithResponse<APIResponse<T>>(path, {
-    ...deviceRequestConfig(resolveDeviceApiBaseURL()),
+    ...DEVICE_REQUEST_CONFIG,
     data,
   })
 }

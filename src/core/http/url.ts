@@ -2,12 +2,10 @@ export function encodePathSegment(value: string | number): string {
     return encodeURIComponent(String(value))
 }
 
-/**
- * The base URL of one request: an explicit per-request `baseURL` wins (the
- * OAuth2 device endpoints always use the direct API host), otherwise the
- * endpoint the person selected in the settings.
- */
-export function resolveRequestBaseURL(override: string | undefined, selected: string): string {
-    const explicit = override?.trim() ?? ""
-    return explicit !== "" ? explicit : selected
+/** Sign-in challenges, admin passwords and transfer codes: nothing of these passes the CDN. */
+const DIRECT_ONLY_PREFIXES = ["/api/oauth2/", "/api/admin/", "/api/inherit/"]
+
+/** True when an API path must use the direct host, whichever endpoint the person selected. */
+export function isDirectOnlyPath(path: string): boolean {
+    return DIRECT_ONLY_PREFIXES.some((prefix) => path.startsWith(prefix))
 }

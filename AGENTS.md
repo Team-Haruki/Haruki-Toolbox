@@ -124,7 +124,7 @@ Imports between modules:
 
 - For business API requests, use `request()` from `src/core/http/call-api.ts`.
 - Do not create ad-hoc Axios instances or hardcode API base URLs in feature code.
-- API base URL is resolved centrally from `useSettingsStore().currentEndpoint`. A request may pass its own `baseURL` to override it; only the OAuth2 device endpoints do (`user-settings/api/oauth2.device.ts`, always the direct host, never the CDN).
+- API base URL is resolved centrally by `useSettingsStore().resolveApiBaseUrl(path)`: the endpoint the person selected, except for OAuth, admin and transfer-code paths (`isDirectOnlyPath` in `src/core/http/url.ts`), which always use the direct host, never the CDN. WebSocket URLs ask the same function.
 - Kratos browser flows belong in `src/modules/auth/lib/kratos.ts` and related auth composables; whoami and logout in `src/core/session/kratos-client.ts`.
 - Do not replace Kratos browser flow logic with generic `request()` calls unless the existing auth layer is being intentionally redesigned.
 - Kratos sends every UI text (flow and field messages, node labels, error-page reasons) in English with a stable numeric id. Render them only through `localizeKratosMessage` / `describeKratosFlowError` (`src/modules/auth/lib/kratos-messages.ts`), which translate by id into the core bundle's `auth.kratos.text.<id>` and keep the English as the fallback; never show `meta.label.text` or `messages[].text` directly, and tell buttons apart by label id or node name, not by label wording. The id inventory is `kratos-text-ids.ts` (Kratos v25.4.0); when `ORY_VERSION` changes, add new ids there and refresh the captured responses in `tests/e2e/fixtures/kratos/`, which `tests/e2e/kratos-i18n.e2e.ts` renders and checks for leftover English.

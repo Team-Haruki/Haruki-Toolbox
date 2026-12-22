@@ -3,6 +3,7 @@ import { useSettingsStore } from "@/shared/stores/settings"
 import {
   INHERIT_CAPTCHA_BUSY_RETRY_MS,
   INHERIT_CAPTCHA_RESULT_GRACE_MS,
+  INHERIT_CAPTCHA_WS_PATH,
   inheritCaptchaErrorReason,
   parseInheritCaptchaMessage,
   resolveInheritCaptchaWsUrl,
@@ -71,7 +72,7 @@ export function useInheritCaptcha(needed: () => boolean) {
     let current: WebSocket
     try {
       const origin = typeof window !== "undefined" ? window.location.origin : undefined
-      current = new WebSocket(resolveInheritCaptchaWsUrl(settings.currentEndpoint, origin))
+      current = new WebSocket(resolveInheritCaptchaWsUrl(settings.resolveApiBaseUrl(INHERIT_CAPTCHA_WS_PATH), origin))
     } catch {
       fail("unavailable")
       return
