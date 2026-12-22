@@ -113,9 +113,18 @@ function base36Two(text: string): number {
   return base36Char(text[0]) * 36 + base36Char(text[1])
 }
 
+/** The text without the quotes around it. */
+function unquote(text: string): string {
+  let start = 0
+  let end = text.length
+  while (start < end && text[start] === '"') start += 1
+  while (end > start && text[end - 1] === '"') end -= 1
+  return text.slice(start, end)
+}
+
 /** Splits score line data into (fraction-of-bar, two-char token) pairs. */
 function parseScoreData(data: string): Array<[number, string]> {
-  const text = data.replace(/^"+|"+$/g, "")
+  const text = unquote(data)
   const cells = Math.ceil(text.length / 2)
   const pairs: Array<[number, string]> = []
   for (let cell = 0; cell * 2 + 1 < text.length; cell += 1) {
@@ -187,7 +196,7 @@ type ChartParseState = {
 
 /** Beats per bar; a length the game cannot use counts as 4. */
 function parseBarLength(data: string): number {
-  const beats = Number(data.replace(/^"+|"+$/g, ""))
+  const beats = Number(unquote(data))
   return beats >= 1 / 1024 && beats <= 1024 ? beats : 4
 }
 

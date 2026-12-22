@@ -29,7 +29,7 @@ beforeEach(async () => {
 
 describe("the caches of a user's game data", () => {
   it("are all cleared for one user, or for everybody", async () => {
-    expect(await testIndexedDb.keys()).toEqual([...keysOf("u-1"), ...keysOf("u-2")].sort())
+    expect(await testIndexedDb.keys()).toEqual([...keysOf("u-1"), ...keysOf("u-2")].sort((a, b) => a.localeCompare(b)))
     await clearGameAccountCaches("u-1")
     expect(await testIndexedDb.keys()).toEqual(keysOf("u-2"))
     await clearGameAccountCaches()

@@ -138,8 +138,10 @@ test("a visitor sees the running event, and it goes on being read until they lea
 
   // Away while a read is under way: it must not start the next one.
   tracker.hold("/top100")
+  const before = tracker.count("/top100")
   await page.clock.fastForward(30_000)
-  const seen = tracker.count("/top100")
+  const seen = before + 1
+  await expect.poll(() => tracker.count("/top100")).toBe(seen)
   await page.locator('a[href="/"]').first().click()
   await expect(page).toHaveURL(`http://${APP_HOST}/`)
   await tracker.release("/top100")

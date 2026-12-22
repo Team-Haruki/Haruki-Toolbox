@@ -30,9 +30,11 @@ describe("account data", () => {
   it("does not hold a sign-out back for a database that never answers", async () => {
     jest.useFakeTimers()
     register({ clear: () => new Promise(() => undefined) })
-    const done = clearAccountData()
+    let over = false
+    const done = clearAccountData().then(() => { over = true })
     jest.advanceTimersByTime(2000)
     await done
+    expect(over).toBe(true)
   })
 
   it("sweeps other accounts and what is older than a month", async () => {

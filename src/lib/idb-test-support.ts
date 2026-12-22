@@ -42,13 +42,13 @@ export const testIndexedDb = {
       }
       database.close()
     }
-    return keys.sort()
+    return keys.sort((a, b) => a.localeCompare(b))
   },
 }
 
 function settled<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+    request.onerror = () => reject(request.error ?? new Error("The database request failed"))
   })
 }
