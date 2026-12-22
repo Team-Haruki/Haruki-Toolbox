@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, defineAsyncComponent, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideArrowUpRight, LucideShirt } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
@@ -10,16 +10,12 @@ import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSecti
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import type { SekaiUnit } from "@/shared/sekai/catalog"
 import { resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
-import CostumeViewer, { type CostumeViewerRecipe } from "@/modules/costumes/components/CostumeViewer.vue"
-import { useCostumeRoleData } from "@/modules/costumes/composables/useCostumeRoleData"
 import { useCardCostumes } from "@/modules/cards/composables/useCardCostumes"
 import type { CardCostumeColor, CardCostumeGroup } from "@/modules/cards/lib/card-detail"
 
 /**
  * Costume groups unlocked by the card, one thumbnail per color, with an
- * inline 3D preview of the clicked color completed by the character's stock
- * head/hair from the 3D runtime role catalog. Hidden when the card unlocks
- * nothing.
+ * inline 3D preview of the clicked color. Hidden when the card unlocks nothing.
  */
 const props = defineProps<{
   region: SekaiRegion
@@ -29,41 +25,23 @@ const props = defineProps<{
   unit: SekaiUnit | null
 }>()
 
+// The 3D engine and the character's part list load with the first preview.
+const CostumePreview = defineAsyncComponent(() => import("@/modules/costumes/components/CostumePreview.vue"))
+
 const { t } = useI18n()
 
 const region = computed(() => props.region)
-const assetEndpoint = computed(() => props.assetEndpoint)
 const cardId = computed(() => props.cardId)
-const characterId = computed(() => props.characterId)
-const roleUnit = computed<string | null>(() => props.unit)
 
 const { groups, loading } = useCardCostumes(region, cardId)
-// Stock head/hair come from the 3D runtime role catalog — masterdata default
-// ids are not guaranteed to exist in the runtime.
-const { data: roleData } = useCostumeRoleData(region, assetEndpoint, characterId, roleUnit)
-
-// The costume master ships name/colorName blank on Nuverse regions (cn/tw/kr);
-// the runtime registry carries them, same source the dressup page uses.
-const nameById = computed(() => roleData.value?.nameById ?? new Map<number, { name: string; colorName: string }>())
 
 function groupName(group: CardCostumeGroup): string {
   if (group.name) {
     return group.name
   }
-  for (const color of group.colors) {
-    const name = nameById.value.get(color.costume3dId)?.name
-    if (name) {
-      return name
-    }
-  }
-  // Absent from both the master and the runtime registry: a slot label reads
-  // better than a raw group id.
+  // A slot label reads better than a raw group id.
   const slot = group.colors[0]?.slot
   return slot ? t(`cards.detail.costumeSlot.${slot}`) : `#${group.costume3dGroupId}`
-}
-
-function colorLabel(color: CardCostumeColor): string {
-  return color.colorName || nameById.value.get(color.costume3dId)?.colorName || ""
 }
 
 // Regional mirrors miss some costume thumbnails; the jp mirror is the fallback.
@@ -91,23 +69,6 @@ const selectedColor = computed(() => {
     }
   }
   return null
-})
-
-// Preview every same-color part of the group together; the character's stock
-// parts fill any slot this color does not provide.
-const viewerRecipe = computed<CostumeViewerRecipe | null>(() => {
-  const selected = selectedColor.value
-  const defaults = roleData.value?.defaults
-  if (selected == null || props.characterId == null || props.unit == null || defaults == null) {
-    return null
-  }
-  return {
-    characterId: props.characterId,
-    unit: props.unit,
-    bodyCostume3dId: selected.bodyCostume3dId ?? defaults.bodyCostume3dId,
-    headCostume3dId: selected.headCostume3dId ?? defaults.headCostume3dId,
-    hairCostume3dId: selected.hairCostume3dId ?? defaults.hairCostume3dId,
-  }
 })
 
 const dressupRoute = computed(() => {
@@ -174,25 +135,32 @@ function togglePreview(costume3dId: number) {
           >
             <SekaiAssetImage
               :sources="thumbnailSources(color)"
-              :alt="colorLabel(color) || groupName(group)"
+              :alt="color.colorName || groupName(group)"
               fit="contain"
               placeholder-class="bg-transparent"
             />
           </button>
           <figcaption
-            v-if="colorLabel(color)"
+            v-if="color.colorName"
             class="truncate text-center text-[11px] text-muted-foreground"
-            :title="colorLabel(color)"
+            :title="color.colorName"
           >
-            {{ colorLabel(color) }}
+            {{ color.colorName }}
           </figcaption>
         </figure>
       </div>
     </div>
     </div>
 
-    <div v-if="viewerRecipe" class="mx-auto w-full max-w-xl">
-      <CostumeViewer :region="region" :preference="assetEndpoint" :recipe="viewerRecipe" :wheel-zoom="false" />
-    </div>
+    <CostumePreview
+      v-if="selectedColor && characterId != null && unit != null"
+      class="mx-auto w-full max-w-xl"
+      :region="region"
+      :character-id="characterId"
+      :unit="unit"
+      :body-costume3d-id="selectedColor.bodyCostume3dId"
+      :head-costume3d-id="selectedColor.headCostume3dId"
+      :hair-costume3d-id="selectedColor.hairCostume3dId"
+    />
   </CatalogDetailSection>
 </template>
