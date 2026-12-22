@@ -220,8 +220,7 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
         @retry="list.reload"
       />
 
-      <template v-else-if="showSkeleton">
-        <CatalogDownloadProgress :region="list.region.value" floating />
+      <CatalogDownloadProgress v-else-if="showSkeleton" :region="list.region.value">
         <!-- Same height as a CardTile (art box, two-line title, character
              name) so the grid does not shift when the real tiles land. -->
         <CatalogEntityGrid columns="cards" :class="gridClass">
@@ -231,7 +230,7 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
             <Skeleton class="h-3.5 w-1/2" />
           </div>
         </CatalogEntityGrid>
-      </template>
+      </CatalogDownloadProgress>
 
       <CatalogEmptyState
         v-else-if="tiles.length === 0"

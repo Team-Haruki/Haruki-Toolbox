@@ -291,14 +291,15 @@ function handleViewUpdate(value: string) {
         </template>
       </CatalogResultsBar>
 
-      <CatalogDownloadProgress v-if="showSkeleton" :region="region" floating />
-
       <div ref="resultsEl">
+        <CatalogDownloadProgress v-if="showSkeleton" :region="region">
+          <MusicResults :rows="[]" :view="view" skeleton :blur="blurUnreleased" />
+        </CatalogDownloadProgress>
         <MusicResults
-          v-if="showSkeleton || rows.length > 0"
+          v-else-if="rows.length > 0"
           :rows="rows"
           :view="view"
-          :skeleton="showSkeleton"
+          :skeleton="false"
           :blur="blurUnreleased"
         />
         <CatalogEmptyState v-else :message="emptyMessage">
