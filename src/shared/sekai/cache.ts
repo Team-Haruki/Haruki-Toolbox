@@ -198,17 +198,22 @@ export async function copySekaiMasterFiles(
 /**
  * Deletes the master versions a region has moved on from. A version stays
  * while a tab reads it, while it is being written, and as long as nothing is
- * stored of the version that should replace it.
+ * stored of the version that should replace it. A failure is only logged: the
+ * next call deletes what is left.
  */
 export async function deleteSupersededMasterVersions(): Promise<void> {
-  const versions = new Set((await readStoreKeys(MASTER_FILES_STORE, "master:"))
-    .map((key) => key.split(":", 3).slice(1).join(":")))
-  for (const entry of versions) {
-    const [region, version] = entry.split(":") as [SekaiRegion, string]
-    if (version === (await readStoredRegionCacheMeta(region))?.master?.fetchVersion) {
-      continue
+  try {
+    const versions = new Set((await readStoreKeys(MASTER_FILES_STORE, "master:"))
+      .map((key) => key.split(":", 3).slice(1).join(":")))
+    for (const entry of versions) {
+      const [region, version] = entry.split(":") as [SekaiRegion, string]
+      if (version === (await readStoredRegionCacheMeta(region))?.master?.fetchVersion) {
+        continue
+      }
+      await withUnreadMasterVersion(region, version, () => deleteSupersededMasterVersion(region, version))
     }
-    await withUnreadMasterVersion(region, version, () => deleteSupersededMasterVersion(region, version))
+  } catch (error) {
+    console.warn("Old master data could not be deleted", error)
   }
 }
 

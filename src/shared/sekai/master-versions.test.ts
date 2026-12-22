@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test"
+import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb"
 import type { SekaiDataWorkerEvent, SekaiDataWorkerRequest } from "./worker-protocol"
 
@@ -59,6 +59,7 @@ Object.assign(globalThis, {
 await import("./update-worker")
 const cache = await import("./cache")
 const { holdMasterVersion } = await import("./master-version-lock")
+const { markMasterVersionInUse } = await import("./master-version-in-use")
 const handleRequest = globalThis.onmessage as unknown as (event: { data: SekaiDataWorkerRequest }) => void
 
 afterAll(() => {
@@ -156,6 +157,56 @@ describe("a new master version", () => {
     expect(await storedVersions()).toEqual({ v2: ["cards", "events", "gachas"] })
   })
 
+  test("is written after the versions before the former one are gone", async () => {
+    await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }] })
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    const { put, delete: remove } = IDBObjectStore.prototype
+    const steps: string[] = []
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: { version?: string }, key?: IDBValidKey) {
+      if (value.version) {
+        steps.push(`write ${value.version}`)
+      }
+      return put.call(this, value, key)
+    }
+    IDBObjectStore.prototype.delete = function (this: IDBObjectStore, query: IDBKeyRange) {
+      steps.push(`delete ${query.lower}`)
+      return remove.call(this, query)
+    }
+    try {
+      await ensure(["cards", "events"])
+    } finally {
+      Object.assign(IDBObjectStore.prototype, { put, delete: remove })
+    }
+    expect(steps.slice(0, 2)).toEqual(["delete master:jp:v0:", "write v2"])
+  })
+
+  test("sees the former one deleted when this tab lets go of it, without another update", async () => {
+    const startTimer = globalThis.setTimeout
+    let letGo: (() => void) | null = null
+    const timers = spyOn(globalThis, "setTimeout").mockImplementation(((task: () => void, delay?: number) => {
+      if ((delay ?? 0) < 60_000) {
+        return startTimer(task, delay)
+      }
+      letGo = task
+      return 0
+    }) as unknown as typeof setTimeout)
+    try {
+      await markMasterVersionInUse("jp", "v1")
+      publish("v2", { cards: "a", events: "d", gachas: "c" })
+      await ensure(["cards", "events", "gachas"])
+      await markMasterVersionInUse("jp", "v2")
+      await cache.deleteSupersededMasterVersions()
+      expect(Object.keys(await storedVersions())).toEqual(["v1", "v2"])
+
+      letGo!()
+      await Bun.sleep(20)
+      expect(Object.keys(await storedVersions())).toEqual(["v2"])
+      await markMasterVersionInUse("jp", null)
+    } finally {
+      timers.mockRestore()
+    }
+  })
+
   test("that cannot be downloaded leaves the former one in place", async () => {
     publish("v2", { cards: "a", events: "d", gachas: "c" })
     delete blobs[hashOf("d")]
@@ -216,26 +267,32 @@ describe("deleteSupersededMasterVersions", () => {
   })
 })
 
-test("a full storage makes room from old versions and tries once more", async () => {
-  await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }] })
-  publish("v2", { cards: "a", events: "d", gachas: "c" })
-  const put = IDBObjectStore.prototype.put
-  let refusals = 0
-  IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: { version?: string; name?: string }, key?: IDBValidKey) {
-    if (value.version === "v2" && value.name === "events" && refusals === 0) {
-      refusals += 1
-      throw new DOMException("full", "QuotaExceededError")
+for (const [name, origin] of [["cards", "taken over"], ["events", "downloaded"]]) {
+  test(`a storage too full for a file that is ${origin} makes room from old versions and tries once more`, async () => {
+    await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }] })
+    const release = await holdMasterVersion("jp", "v0")
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    const put = IDBObjectStore.prototype.put
+    let refusals = 0
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: { version?: string; name?: string }, key?: IDBValidKey) {
+      if (value.version === "v2" && value.name === name && refusals === 0) {
+        refusals += 1
+        // The tab that read it is gone by now.
+        release()
+        throw new DOMException("full", "QuotaExceededError")
+      }
+      return put.call(this, value, key)
     }
-    return put.call(this, value, key)
-  }
-  try {
-    expect(await ensure(["cards", "events"])).toMatchObject({ type: "done", fetchVersion: "v2" })
-  } finally {
-    IDBObjectStore.prototype.put = put
-  }
-  expect(refusals).toBe(1)
-  expect((await storedVersions()).v0).toBeUndefined()
-})
+    try {
+      expect(await ensure(["cards", "events"])).toMatchObject({ type: "done", fetchVersion: "v2" })
+    } finally {
+      IDBObjectStore.prototype.put = put
+    }
+    expect(refusals).toBe(1)
+    expect(downloads).toEqual(["events"])
+    expect((await storedVersions()).v0).toBeUndefined()
+  })
+}
 
 test("two updates at once list the files of both", async () => {
   publish("v2", { cards: "e", events: "d", gachas: "c" })
