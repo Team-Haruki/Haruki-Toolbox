@@ -99,14 +99,12 @@ function slimGachaPool(details: unknown): unknown {
 
 const GACHA_DETAIL_FIELDS = new Set(["gachaDetails", "gachaInformation"])
 
-/** The extract every stored table of this name has, whatever is in it; null for a table without extracts. */
-export function mainExtract(file: string): MasterExtract | null {
-  return [CARDS_SLIM, GACHAS_SLIM].find((extract) => extract.file === file) ?? null
-}
+/** The one extract that each table with extracts always has, whatever is in it. */
+export const MAIN_EXTRACTS: readonly MasterExtract[] = [CARDS_SLIM, GACHAS_SLIM]
 
 /** Every extract of a table, by name; none for a table that has none. */
 export function buildMasterExtracts(file: string, data: unknown): Record<string, unknown> {
-  const main = mainExtract(file)
+  const main = MAIN_EXTRACTS.find((extract) => extract.file === file)
   if (!main || !Array.isArray(data)) {
     return {}
   }

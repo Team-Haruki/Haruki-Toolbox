@@ -312,11 +312,11 @@ describe("extracts", () => {
     expect(read.filter((name) => name === "gachas")).toHaveLength(1)
     expect(written).toEqual([])
 
-    // The version check that follows every visit makes them.
-    expect(await ensure(["events", "gachas"])).toMatchObject({ type: "done", cacheHit: true })
+    // The version check of every visit makes them, though the page asks only for what it does not have.
+    expect(await ensure(["events"])).toMatchObject({ type: "done", cacheHit: true })
     const next = await watchRecords(() => cache.readSekaiMasterExtract("jp", gachaRowsExtract(1), "v1"))
     expect(next.read).toEqual(["gachas__rows-0"])
-    expect((await watchRecords(() => ensure(["gachas"]))).read).not.toContain("gachas")
+    expect((await watchRecords(() => ensure(["events"]))).read).not.toContain("gachas")
   })
 
   test("are made for a table that comes along from a version without them", async () => {

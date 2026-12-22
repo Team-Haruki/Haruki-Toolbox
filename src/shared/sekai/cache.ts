@@ -6,7 +6,7 @@ import type {
 } from "./types"
 import { createIdbConnection, requestToPromise } from "@/lib/idb"
 import { normalizeSekaiMasterFileName } from "./data-sources"
-import { buildMasterExtracts, extractNamePrefix, isExtractName, mainExtract, type MasterExtract } from "./master-extracts"
+import { buildMasterExtracts, extractNamePrefix, isExtractName, MAIN_EXTRACTS, type MasterExtract } from "./master-extracts"
 import { withUnreadMasterVersion } from "./master-version-lock"
 
 const META_STORE = "metadata"
@@ -182,16 +182,15 @@ export async function readSekaiMasterExtract(
 }
 
 /** Makes the extracts of stored tables that have none yet: they were stored before extracts existed. */
-export async function storeMissingMasterExtracts(region: SekaiRegion, version: string, names: readonly string[]): Promise<void> {
+export async function storeMissingMasterExtracts(region: SekaiRegion, version: string): Promise<void> {
   // One at a time: the biggest tables are tens of megabytes in memory.
-  for (const name of names) {
-    const extract = mainExtract(name)
-    if (!extract || (await readStoreKeys(MASTER_FILES_STORE, makeSekaiMasterFileKey(region, version, extract.name))).length > 0) {
+  for (const { file, name } of MAIN_EXTRACTS) {
+    if ((await readStoreKeys(MASTER_FILES_STORE, makeSekaiMasterFileKey(region, version, name))).length > 0) {
       continue
     }
-    const table = await readSekaiMasterFile(region, name, version)
+    const table = await readSekaiMasterFile(region, file, version)
     if (table != null) {
-      await putMasterRecords(region, version, buildMasterExtracts(name, table))
+      await putMasterRecords(region, version, buildMasterExtracts(file, table))
     }
   }
 }
@@ -236,7 +235,7 @@ export async function readStoredMasterFileNames(region: SekaiRegion, version: st
     .filter((name) => !isExtractName(name))
 }
 
-/** Copies files of one stored version to another, with their extracts (made now if there are none); returns the names it found. */
+/** Copies files of one stored version to another, with their extracts; returns the names it found. */
 export async function copySekaiMasterFiles(
   region: SekaiRegion,
   from: string,
@@ -253,7 +252,6 @@ export async function copySekaiMasterFiles(
     for (const key of await readStoreKeys(MASTER_FILES_STORE, `${prefix}${extractNamePrefix(name)}`)) {
       await copyMasterRecord(region, from, to, key.slice(prefix.length))
     }
-    await storeMissingMasterExtracts(region, to, [name])
   }
   return copied
 }

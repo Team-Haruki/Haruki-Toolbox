@@ -147,7 +147,8 @@ async function ensureRegion(request: EnsureRegionRequest) {
   const release = await holdMasterVersion(region, fetchVersion)
   try {
     await ensureRegionVersion(request, versionInfo, fetchVersion)
-    await afterDone(() => storeMissingMasterExtracts(region, fetchVersion, normalizeFileList(request.files)))
+    // Whatever was asked for: a page does not ask for tables it finds stored.
+    await afterDone(() => storeMissingMasterExtracts(region, fetchVersion))
   } finally {
     release()
   }
