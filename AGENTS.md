@@ -124,7 +124,7 @@ A file imports from its own layer and the ones below it, lowest first:
 
 Between modules:
 
-- A module may use another one's `api`, `lib`, `routes.ts` and types. Its components and composables are its own: one that a second module needs goes to `src/shared/`. The existing exceptions are listed in the script (`BORROWED`), and that list only gets shorter.
+- A module may use another one's `api`, `lib`, `routes.ts` and types. Its views, components and composables are its own: one that a second module needs goes to `src/shared/`. The existing exceptions are listed in the script (`BORROWED`), and that list only gets shorter.
 - Modules must not depend on each other in a cycle, directly or through a third one, and neither may files. Code that two modules need from each other belongs in `src/shared/` (game data: `src/shared/sekai/`).
 - Import the concrete file (`@/modules/<feature>/components/X.vue`, `./api/user`). There are no module barrels (`index.ts`): a barrel pulls everything it names into the importer's chunk, so an edit to one page rehashes the chunks of the others.
 
