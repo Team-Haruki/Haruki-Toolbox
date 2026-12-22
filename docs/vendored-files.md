@@ -12,6 +12,8 @@ pins the version and hash, and the build fetches it.
 - Licence: MIT. Compiled in: brotli-wasm 3.0.1 (Apache-2.0) and @msgpack/msgpack 3.1.3 (ISC). `LICENSE` and `THIRD_PARTY_NOTICES.md` next to the files
 - `three` is not compiled in. The engine is developed against 0.178; the app brings its own version
 - A build of that commit gives these files, apart from the `sourceMappingURL` lines. How to update: the README next to them
+- Open upstream: `destroy()` frees a kernel, but the decode worker and the last 16 decoded packages stay until the page is
+  left, and a running load cannot be aborted. The engine has no call for either
 
 | File | SHA-256 |
 | --- | --- |

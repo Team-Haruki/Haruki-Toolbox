@@ -67,8 +67,11 @@ export class CostumeWindow {
   private readonly now: () => number
   private index: number
   private wanted: CostumeUse[]
-  /** Characters without a model on the stage who had one: they come back hidden, posed as they were. */
-  private readonly away = new Set<number>()
+  /**
+   * Characters without a model on the stage: `false` for one whose model was let go, who comes back hidden,
+   * `true` for one who should be seen but whose costume did not load in time. Both return posed as they went.
+   */
+  private readonly away = new Map<number, boolean>()
   private readonly idleSince = new Map<string, number>()
   private readonly failed = new Set<string>()
   private readonly place: CostumeStage["place"]
@@ -99,18 +102,18 @@ export class CostumeWindow {
     // a jump places everyone seen so far; the hidden ones need not be waited for
     stage.place = async (id, costume, side, offsetX, motion, facial, visible) => {
       if (visible || (stage.modelCache.has(costume) && this.isWanted(costume))) {
-        return this.place(id, costume, side, offsetX, motion, facial, visible)
+        return this.showOrCatchUp(id, costume, () => this.place(id, costume, side, offsetX, motion, facial, visible))
       }
-      this.away.add(id)
+      this.away.set(id, false)
     }
     stage.appear = async (id, costume, ...rest) => {
       if (this.holding) return
       await this.bringBack(id, costume)
-      return appear.call(stage, id, costume, ...rest)
+      return this.showOrCatchUp(id, costume, () => appear.call(stage, id, costume, ...rest))
     }
     stage.appearSlide = async (id, costume, ...rest) => {
       await this.bringBack(id, costume)
-      return appearSlide.call(stage, id, costume, ...rest)
+      return this.showOrCatchUp(id, costume, () => appearSlide.call(stage, id, costume, ...rest))
     }
     stage.attachModelEffect = (id, kind, intensity) => {
       if (!this.away.has(id)) return attachModelEffect.call(stage, id, kind, intensity)
@@ -157,7 +160,7 @@ export class CostumeWindow {
       const { costume, characterId } = use
       // a costume that failed is left to its own entrance, which asks again
       if (!(await this.stage.loadCostume(costume, characterId))) this.failed.add(costume)
-      else for (const id of [...this.away]) await this.bringBack(id, costume)
+      else for (const id of [...this.away.keys()]) await this.bringBack(id, costume)
     }
     this.filling = false
   }
@@ -167,17 +170,35 @@ export class CostumeWindow {
     return this.wanted.find(({ costume }) => !this.stage.modelCache.has(costume) && !this.failed.has(costume))
   }
 
-  /** Puts a character whose model was let go on the stage again, hidden, unless `costume` is a new one. */
+  /**
+   * Runs `show`, which fails when the costume does not load in time. The library would lose the character,
+   * or at the first line and in a jump stop the story. It goes on instead, and they join it when a costume
+   * still on its way arrives, or else at their next entrance.
+   */
+  private async showOrCatchUp(id: number, costume: string, show: () => Promise<void>) {
+    try {
+      await show()
+    } catch (error) {
+      console.warn("costume not ready", costume, error)
+      this.away.set(id, true)
+      if (!this.stage.loading.has(costume)) return
+      void this.stage.loadCostume(costume, id).then((model) => model && this.bringBack(id, costume))
+    }
+  }
+
+  /** Puts a character without a model on the stage again, unless `costume` is a new one. */
   private async bringBack(id: number, costume?: string) {
-    if (!this.away.has(id)) return
-    const look = castAt(this.scn, this.index).get(id)
+    const due = this.away.get(id)
+    if (due === undefined) return
+    // one who should be seen has had their entrance, which may be the current snippet
+    const look = castAt(this.scn, due ? this.index + 1 : this.index).get(id)
     if (!look || (costume && costume !== look.costume)) return
     this.away.delete(id)
     if (this.stage.chars.has(id)) return
     try {
-      await this.place(id, look.costume, look.side, look.offsetX, look.motion, look.facial, false)
+      await this.place(id, look.costume, look.side, look.offsetX, look.motion, look.facial, due && look.visible)
     } catch {
-      this.away.add(id)
+      this.away.set(id, due)
     }
   }
 
@@ -207,7 +228,7 @@ export class CostumeWindow {
       if (character.cm !== model) continue
       charLayer.removeChild(model.display)
       chars.delete(id)
-      this.away.add(id)
+      this.away.set(id, false)
     }
     modelCache.delete(costume)
     loading.delete(costume)

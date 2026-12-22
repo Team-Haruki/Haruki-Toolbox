@@ -17,6 +17,8 @@ class FakeStage {
   loads: string[] = []
   most = 0
   broken = new Set<string>()
+  /** Costumes that take longer than the library waits for one, until their promise resolves. */
+  slow = new Map<string, Promise<void>>()
 
   loadCostume(costume: string) {
     const hit = this.modelCache.get(costume)
@@ -24,7 +26,7 @@ class FakeStage {
     let load = this.loading.get(costume)
     if (!load) {
       this.loads.push(costume)
-      load = Promise.resolve().then(() => {
+      load = Promise.resolve(this.slow.get(costume)).then(() => {
         if (this.broken.has(costume)) {
           this.loading.delete(costume)
           return null
@@ -45,7 +47,8 @@ class FakeStage {
     await Promise.all(costumes.filter((c) => first.has(c.CostumeType)).map((c) => this.loadCostume(c.CostumeType)))
   }
   private async put(id: number, costume: string) {
-    const cm = await this.loadCostume(costume)
+    const load = this.loadCostume(costume)
+    const cm = this.slow.has(costume) && !this.modelCache.has(costume) ? null : await load
     if (!cm) throw new Error(`model unavailable: ${costume}`)
     if (cm.destroyed) throw new Error(`a freed model was shown: ${costume}`)
     const last = this.chars.get(id)
@@ -178,6 +181,75 @@ describe("CostumeWindow", () => {
     await settle()
     // miku enters next and waits, hidden, in the pose of the line jumped to
     expect(stage.chars.get(characterId("miku"))!.cm).toMatchObject({ pose: "wave", opacity: 0, destroyed: false })
+  })
+
+  /** Plays past rin's visit, then jumps back to the line in it; ends when the library would go on from there. */
+  async function backToRin(prepare: (stage: FakeStage) => void) {
+    const visits = episode(
+      { first: ["miku"] },
+      ["show", "rin"], ["talk"], ["hide", "rin"],
+      ["show", "len"], ["hide", "len"],
+      ["show", "luka"], ["hide", "luka"],
+    )
+    const game = setup(visits, 2)
+    const { stage, window, start, play } = game
+    await start()
+    await play(0, 7)
+    expect(stage.modelCache.has("rin-1")).toBe(false)
+    prepare(stage)
+    let jump = Promise.resolve()
+    window.jump(1, () => {
+      stage.clear()
+      jump = stage.place(characterId("rin"), "rin-1", 4, 0, "", "", true)
+    })
+    await jump
+    return game
+  }
+
+  test("a jump goes on without a character whose costume does not load, who is asked for at their next entrance", async () => {
+    const { stage } = await backToRin((stage) => stage.broken.add("rin-1"))
+    await settle()
+    expect(stage.on("rin")).toBeNull()
+    stage.broken.clear()
+    await stage.appear(characterId("rin"), "rin-1", 4, 0, "")
+    expect(stage.on("rin")).toMatchObject({ costume: "rin-1", freed: false })
+  })
+
+  test("a costume that is late for a jump shows its character once it is there", async () => {
+    let arrive = () => {}
+    const { stage } = await backToRin((stage) => stage.slow.set("rin-1", new Promise((resolve) => (arrive = resolve))))
+    expect(stage.on("rin")).toBeNull()
+    arrive()
+    await settle()
+    expect(stage.on("rin")).toMatchObject({ costume: "rin-1", freed: false })
+  })
+
+  test("a costume that is late for a jump stays hidden when its character has left meanwhile", async () => {
+    let arrive = () => {}
+    const { stage, window } = await backToRin((stage) => stage.slow.set("rin-1", new Promise((resolve) => (arrive = resolve))))
+    window.advance(2)
+    arrive()
+    await settle()
+    expect(stage.chars.get(characterId("rin"))!.cm.opacity).toBe(0)
+  })
+
+  test("an episode starts without a character of its first line whose costume does not load", async () => {
+    const { stage, start } = setup(parade, 2)
+    stage.broken.add("miku-1")
+    await start()
+    expect(stage.on("miku")).toBeNull()
+  })
+
+  test("a character whose costume was late for their entrance joins the line they missed it in", async () => {
+    const { stage, start, play } = setup(episode({ first: ["miku"] }, ["talk"], ["show", "rin"], ["talk"]), 1)
+    let arrive = () => {}
+    stage.slow.set("rin-1", new Promise((resolve) => (arrive = resolve)))
+    await start()
+    await play(1, 2)
+    expect(stage.on("rin")).toBeNull()
+    arrive()
+    await settle()
+    expect(stage.on("rin")).toMatchObject({ costume: "rin-1", freed: false })
   })
 
   test("an episode that continues from a later line loads that line's costumes", async () => {
