@@ -70,9 +70,11 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         tags: ['$initial'],
     },
     {
-        // Code several pages share, again split by who uses it.
+        // Code several pages share, again split by who uses it. The catalog
+        // indexes stay out: a page needs one or two of them, and the merging
+        // by size would load the others with it.
         name: 'app-common',
-        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/)/,
+        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|sekai\/indexes\/)/,
         minShareCount: 2,
         entriesAware: true,
         entriesAwareMergeThreshold: 8 * 1024,
