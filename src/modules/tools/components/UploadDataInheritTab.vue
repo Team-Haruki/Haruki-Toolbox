@@ -29,12 +29,14 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import UploadPanelHeader from "@/modules/tools/components/upload/UploadPanelHeader.vue"
 import UploadStep from "@/modules/tools/components/upload/UploadStep.vue"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Input, InputWithToggle } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import FieldError from "@/shared/components/FieldError.vue"
 import { redirectToLogin } from "@/core/router/navigation"
+import { endSession } from "@/core/session/end-session"
 import { useUserStore } from "@/shared/stores/user"
 import { toInheritApiError } from "@/modules/tools/api/inherit"
 import type { InheritNewPasswordMode } from "@/modules/tools/lib/inherit-job"
@@ -128,7 +130,7 @@ async function submit() {
 // Kratos confirms it is gone, so here the owner chooses to: the stale
 // session is dropped (the login page would bounce a "logged-in" user).
 function goSignInAgain() {
-  userStore.clearUser()
+  void endSession("unconfirmed")
   void redirectToLogin(router, { redirect: route.fullPath, reason: "session-expired" })
 }
 
@@ -183,7 +185,9 @@ watch(
     <AlertDescription class="text-current">{{ t("tools.uploadData.inheritTab.captcha.notice") }}</AlertDescription>
   </Alert>
 
-  <template v-if="!userStore.isLoggedIn">
+  <Skeleton v-if="userStore.isSessionPending" class="h-48 w-full rounded-xl" />
+
+  <template v-else-if="!userStore.isLoggedIn">
     <Card data-testid="inherit-login-required">
       <CardHeader>
         <UploadPanelHeader :icon="KeyRound" :title="t('tools.uploadData.inheritTab.title')" :description="t('tools.uploadData.inheritTab.loginRequired.description')" />

@@ -7,12 +7,10 @@ export interface UserSettings {
     kratosIdentityId?: string | null
     avatarPath?: string
     allowCNMysekai?: boolean
-    iosUploadCode?: string
+    iosUploadCode?: string | null
     emailInfo?: EmailInfo
     socialPlatformInfo?: SocialPlatformInfo | null
     authorizeSocialPlatformInfo?: AuthorizeSocialPlatformInfo[] | null
     gameAccountBindings?: GameAccountBinding[] | null
     role?: UserRole
-    sessionToken?: string
-    sessionExpiresAt?: string | number | null
 }

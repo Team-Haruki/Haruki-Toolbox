@@ -28,32 +28,32 @@ const OFF_ORIGIN_PATHS = [
 describe("auth return_to helpers", () => {
   it("parses configured allowed origins", () => {
     expect(parseAllowedReturnToOrigins([
-      "https://haruki-dev.seiunx.com",
+      "https://preview.example",
     ])).toEqual([])
 
     expect(parseAllowedReturnToOrigins(
-      "https://haruki-dev.seiunx.com, https://haruki-dev.seiunx.com/path bad-value ftp://example.com"
-    )).toEqual(["https://haruki-dev.seiunx.com"])
+      "https://preview.example, https://preview.example/path bad-value ftp://example.com"
+    )).toEqual(["https://preview.example"])
   })
 
   it("allows configured frontend return_to origins", () => {
     expect(isAllowedFlowReturnTo(
-      "https://haruki-dev.seiunx.com/user/settings",
+      "https://preview.example/user/settings",
       {
         currentOrigin: "https://haruki.seiunx.com",
-        allowedOrigins: ["https://haruki-dev.seiunx.com"],
+        allowedOrigins: ["https://preview.example"],
       }
     )).toBe(true)
   })
 
   it("allows nested Kratos flow URLs only when their return_to is allowed", () => {
     const kratosFlowUrl = "https://toolbox-auth.haruki.seiunx.com/self-service/login/browser"
-    const safeReturnTo = `${kratosFlowUrl}?return_to=${encodeURIComponent("https://haruki-dev.seiunx.com/")}`
+    const safeReturnTo = `${kratosFlowUrl}?return_to=${encodeURIComponent("https://preview.example/")}`
     const unsafeReturnTo = `${kratosFlowUrl}?return_to=${encodeURIComponent("https://evil.example/")}`
     const options = {
       currentOrigin: "https://haruki.seiunx.com",
       kratosOrigin: "https://toolbox-auth.haruki.seiunx.com",
-      allowedOrigins: ["https://haruki-dev.seiunx.com"],
+      allowedOrigins: ["https://preview.example"],
     }
 
     expect(isAllowedFlowReturnTo(safeReturnTo, options)).toBe(true)
@@ -113,7 +113,7 @@ describe("auth return_to helpers", () => {
 
     it("rejects other origins, empty values and protocol-relative paths", () => {
       expect(resolveRedirectFromFlowReturnTo("https://evil.example/device", ORIGIN)).toBeNull()
-      expect(resolveRedirectFromFlowReturnTo("https://haruki-dev.seiunx.com/device", ORIGIN)).toBeNull()
+      expect(resolveRedirectFromFlowReturnTo("https://preview.example/device", ORIGIN)).toBeNull()
       expect(resolveRedirectFromFlowReturnTo("", ORIGIN)).toBeNull()
       expect(resolveRedirectFromFlowReturnTo(`${ORIGIN}//evil.example/`, ORIGIN)).toBeNull()
       expect(resolveRedirectFromFlowReturnTo(`${ORIGIN}/device`, "")).toBeNull()

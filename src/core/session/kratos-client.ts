@@ -77,44 +77,43 @@ export function buildKratosUrl(path: string): string {
   return baseUrl ? `${baseUrl}${path}` : path
 }
 
-/**
- * Ends the Kratos browser session without navigating: the logout URL is
- * fetched with an Accept: application/json header, which Kratos answers
- * with 204 instead of a redirect. Used when another party (e.g. Hydra's
- * OIDC logout flow) owns the post-logout navigation.
- */
-export async function performKratosLogout(): Promise<void> {
-  const logoutUrl = await createKratosLogoutUrl()
-  const response = await fetch(logoutUrl, {
+/** A Kratos that does not answer must not leave a sign-out or a page that needs the session hanging. */
+const KRATOS_TIMEOUT_MS = 10_000
+
+function requestLogoutStep(url: string): Promise<Response> {
+  return fetch(url, {
     credentials: "include",
     headers: {
+      // Answered with JSON and 204 instead of redirects.
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
   })
-
-  if (!response.ok) {
-    throw new KratosRequestError("logout", response.status)
-  }
 }
 
-export async function createKratosLogoutUrl(): Promise<string> {
-  const response = await fetch(buildKratosUrl("/self-service/logout/browser"), {
-    credentials: "include",
-    headers: {
-      Accept: "application/json",
-    },
-  })
-
-  if (!response.ok) {
-    throw new KratosRequestError("logout flow", response.status)
+/**
+ * Ends the Kratos session of this browser without navigating. Rejects when
+ * the session may still be alive. A 401 on either step means nobody is
+ * signed in any more, which is what the caller wanted.
+ */
+export async function performKratosLogout(): Promise<void> {
+  const flow = await requestLogoutStep(buildKratosUrl("/self-service/logout/browser"))
+  if (flow.status === 401) {
+    return
+  }
+  if (!flow.ok) {
+    throw new KratosRequestError("logout flow", flow.status)
   }
 
-  const data = await response.json() as KratosLogoutFlow
-  if (typeof data.logout_url !== "string" || data.logout_url.trim() === "") {
+  const { logout_url: logoutUrl } = await flow.json() as KratosLogoutFlow
+  if (typeof logoutUrl !== "string" || logoutUrl.trim() === "") {
     throw new Error("kratos logout flow response is missing logout_url")
   }
 
-  return data.logout_url
+  const logout = await requestLogoutStep(logoutUrl)
+  if (!logout.ok && logout.status !== 401) {
+    throw new KratosRequestError("logout", logout.status)
+  }
 }
 
 /** Kratos error id of a whoami / settings answer that wants the second factor first. */
@@ -160,6 +159,7 @@ export async function fetchKratosSessionState(): Promise<KratosSessionState> {
     headers: {
       Accept: "application/json",
     },
+    signal: AbortSignal.timeout(KRATOS_TIMEOUT_MS),
   })
 
   const body = await response.json().catch(() => null) as unknown

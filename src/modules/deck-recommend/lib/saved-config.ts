@@ -1,4 +1,5 @@
 import { SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
+import { DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY } from "@/lib/storage-keys"
 import type { SekaiRegion } from "@/types"
 import type { DeckRecommendExecutionMode } from "./worker-pool-policy"
 import {
@@ -21,7 +22,6 @@ const DECK_RECOMMEND_PREFERENCES_STORAGE_KEY = "haruki:deck-recommend:preference
 // algorithm selection stored before that was made without XBB on offer, so it
 // is dropped once and the user starts from the new default.
 const DECK_RECOMMEND_PREFERENCES_VERSION = 4
-export const DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY = "haruki:deck-recommend:saved-config"
 const DECK_RECOMMEND_SAVED_CONFIG_VERSION = 2
 
 /** The saved-config envelopes every reader takes: v1 and v2 differ only in the algorithm selection. */

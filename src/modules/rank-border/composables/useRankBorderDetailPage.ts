@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type ComputedRef, type Ref } from "vue"
+import { waitForSession } from "@/core/session/bootstrap"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
 import {
@@ -211,7 +212,7 @@ export function useRankBorderDetailPage(
       scope.value,
       params.value?.target,
       params.value?.target.kind === "user" && params.value.target.own
-        ? `${userStore.isLoggedIn}:${userStore.kratosIdentityId ?? ""}`
+        ? `${userStore.sessionStatus}:${userStore.kratosIdentityId ?? ""}`
         : null,
     ] as const,
     () => {
@@ -222,6 +223,13 @@ export function useRankBorderDetailPage(
     },
     { immediate: true },
   )
+
+  // The page can open before the session is known, which decides between the
+  // socket and the poll.
+  watch(() => userStore.isLoggedIn, () => {
+    resetRealtime()
+    schedulePoll()
+  })
 
   // The growth part follows the interval; the target itself does not.
   watch(() => params.value?.intervalSeconds, (value, previousValue) => {
@@ -250,7 +258,7 @@ export function useRankBorderDetailPage(
    */
   function schedulePoll() {
     stopPoll()
-    if (!params.value || userStore.hasActiveSession) {
+    if (!params.value || userStore.isLoggedIn) {
       return
     }
     pollTimer = setTimeout(() => {
@@ -274,7 +282,7 @@ export function useRankBorderDetailPage(
       return
     }
     if (!realtimeKey) {
-      if (params.value && !userStore.hasActiveSession) {
+      if (params.value && !userStore.isLoggedIn) {
         void realtimeRefresh.request("realtime")
       }
       return
@@ -478,6 +486,13 @@ export function useRankBorderDetailPage(
     incremental: boolean,
   ) {
     if (target.own && !userStore.isLoggedIn) {
+      if (userStore.isSessionPending) {
+        await waitForSession()
+        // The watch on the session loads the target again.
+        if (!userStore.isSessionPending) {
+          return
+        }
+      }
       throw new Error(translate("rankBorder.result.privateLookupLoginRequired"))
     }
     const cursor = incremental
@@ -900,7 +915,7 @@ export function useRankBorderDetailPage(
 
   function resetRealtime() {
     const value = params.value
-    if (!value || !userStore.hasActiveSession) {
+    if (!value || !userStore.isLoggedIn) {
       stopRealtime()
       return
     }

@@ -60,7 +60,7 @@ export function useRankBorderQuery() {
     persisted: persistedState.region,
     mode: settingsStore.sekaiCatalogRegionMode,
     catalogRegion: settingsStore.sekaiCatalogRegion,
-    accountServer: defaultBinding?.server ?? null,
+    accountServer: defaultBinding?.server ?? settingsStore.followedAccountRegion,
   }))
   const selectedEventId = ref<string | null>(persistedState.eventId ?? null)
   const mode = ref<RankBorderMode>(persistedState.mode ?? "normal")
@@ -233,7 +233,10 @@ export function useRankBorderQuery() {
     accountOptions,
     (options) => {
       if (options.length === 0) {
-        selectedAccountKey.value = ""
+        // The page can open before the account is known: the saved choice stays until it is.
+        if (!userStore.isAccountPending) {
+          selectedAccountKey.value = ""
+        }
         return
       }
 

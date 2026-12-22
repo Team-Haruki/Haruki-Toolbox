@@ -113,14 +113,24 @@ export async function summarizeUserSuiteSubsetCache(
   return summary
 }
 
+/** Deletes the cached data of one account, or of every account without an id. */
 export async function clearUserSuiteSubsetCache(toolboxUserId?: string | number | null): Promise<void> {
+  await deleteCachedRecords((record) => !toolboxUserId || ownedBy(record, toolboxUserId))
+}
+
+/** Deletes what other accounts left in this browser, and what was last written before `updatedBefore`. */
+export async function sweepUserSuiteSubsetCache(toolboxUserId: string, updatedBefore: number): Promise<void> {
+  await deleteCachedRecords((record) => !ownedBy(record, toolboxUserId) || Number(record.updatedAt ?? 0) < updatedBefore)
+}
+
+async function deleteCachedRecords(matches: (record: AccountRecord) => boolean): Promise<void> {
   const db = await openUserSnapshotDatabase()
   if (!db.objectStoreNames.contains(SUITE_SUBSET_STORE)) {
     return
   }
 
   const transaction = db.transaction(SUITE_SUBSET_STORE, "readwrite")
-  await deleteMatchingRecords(transaction.objectStore(SUITE_SUBSET_STORE), toolboxUserId)
+  await deleteMatchingRecords(transaction.objectStore(SUITE_SUBSET_STORE), matches)
   await waitForTransaction(transaction)
 }
 
@@ -163,8 +173,13 @@ function openUserSnapshotDatabase(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-function deleteMatchingRecords(store: IDBObjectStore, toolboxUserId?: string | number | null): Promise<void> {
-  const normalizedToolboxUserId = toolboxUserId == null ? null : String(toolboxUserId).trim()
+type AccountRecord = { toolboxUserId?: unknown; updatedAt?: unknown }
+
+function ownedBy(record: AccountRecord, toolboxUserId: string | number): boolean {
+  return String(record.toolboxUserId ?? "").trim() === String(toolboxUserId).trim()
+}
+
+function deleteMatchingRecords(store: IDBObjectStore, matches: (record: AccountRecord) => boolean): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = store.openCursor()
     request.onerror = () => reject(request.error ?? new Error("Failed to scan user snapshot cache"))
@@ -175,8 +190,7 @@ function deleteMatchingRecords(store: IDBObjectStore, toolboxUserId?: string | n
         return
       }
 
-      const value = cursor.value as { toolboxUserId?: unknown }
-      if (!normalizedToolboxUserId || String(value.toolboxUserId ?? "").trim() === normalizedToolboxUserId) {
+      if (matches(cursor.value as AccountRecord)) {
         cursor.delete()
       }
       cursor.continue()

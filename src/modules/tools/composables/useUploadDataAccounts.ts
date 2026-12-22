@@ -20,6 +20,7 @@ const logger = createLogger("upload-targets")
 
 type UploadAccountStore = {
   isLoggedIn: boolean
+  isSessionPending: boolean
   userId?: string | null
   allowCNMysekai: boolean | null
   socialPlatformInfo?: { platform: string; verified: boolean } | null
@@ -41,7 +42,9 @@ export function useUploadDataAccounts(userStore: UploadAccountStore, dataType: R
   const { t } = useI18n()
   const selectedAccountKey = ref<string | null>(null)
   const uploadAccounts = ref<UploadTargetAccount[]>([])
-  const targetsLoading = ref(false)
+  const listingTargets = ref(false)
+  // Until the session is known there is nothing to list, and nothing to ask of the visitor either.
+  const targetsLoading = computed(() => listingTargets.value || userStore.isSessionPending)
   const targetsFailed = ref(false)
   let loadGeneration = 0
 
@@ -51,10 +54,10 @@ export function useUploadDataAccounts(userStore: UploadAccountStore, dataType: R
     if (!userId) {
       uploadAccounts.value = []
       targetsFailed.value = false
-      targetsLoading.value = false
+      listingTargets.value = false
       return
     }
-    targetsLoading.value = true
+    listingTargets.value = true
     try {
       const accounts = await fetchWritableGameAccounts(userId)
       if (generation !== loadGeneration) return
@@ -71,7 +74,7 @@ export function useUploadDataAccounts(userStore: UploadAccountStore, dataType: R
       targetsFailed.value = true
     } finally {
       if (generation === loadGeneration) {
-        targetsLoading.value = false
+        listingTargets.value = false
       }
     }
   }
@@ -94,6 +97,7 @@ export function useUploadDataAccounts(userStore: UploadAccountStore, dataType: R
 
   /** Why the tab is unusable, so the view can offer the matching next step (sign in / bind). */
   const disabledReasonKind = computed<UploadDisabledReasonKind | null>(() => {
+    if (userStore.isSessionPending) return null
     if (!userStore.isLoggedIn) return "loginRequired"
     if (targetsLoading.value) return null
     if (uploadAccounts.value.length === 0) return "noBoundAccount"

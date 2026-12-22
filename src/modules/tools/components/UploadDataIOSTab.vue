@@ -59,7 +59,7 @@ const regenerateDialogOpen = ref(false)
 
 // "Sign in and bind an account first" is a reminder only while it is still to do.
 const hasVerifiedBinding = computed(() => (userStore.gameAccountBindings ?? []).some((binding) => binding.verified))
-const needsPrerequisite = computed(() => !userStore.isLoggedIn || !hasVerifiedBinding.value)
+const needsPrerequisite = computed(() => !userStore.isAccountPending && (!userStore.isLoggedIn || !hasVerifiedBinding.value))
 
 // Proxy first: it is the one to pick when unsure.
 const modeChoices = computed<ChoiceOption<UploadMode>[]>(() =>
@@ -307,7 +307,12 @@ function handleCopyScriptUrl() {
             </Button>
           </div>
           <div v-else class="pt-1">
-            <Button v-if="userStore.isLoggedIn" class="w-full sm:w-auto" :disabled="isGeneratingCode" @click="generateCode">
+            <Button
+              v-if="userStore.isLoggedIn || userStore.isSessionPending"
+              class="w-full sm:w-auto"
+              :disabled="isGeneratingCode || userStore.isSessionPending"
+              @click="generateCode"
+            >
               <RefreshCw class="mr-2 size-4" :class="{ 'animate-spin': isGeneratingCode }" />
               {{ t("tools.iosModules.uploadCode.generate") }}
             </Button>

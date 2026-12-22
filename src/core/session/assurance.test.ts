@@ -1,34 +1,20 @@
 import { beforeEach, describe, expect, it } from "bun:test"
 import type { KratosSessionState } from "./kratos-client"
 
-const storage = {
-  length: 0,
-  clear: () => undefined,
-  getItem: () => null,
-  key: () => null,
-  removeItem: () => undefined,
-  setItem: () => undefined,
-}
-
-Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
-Object.defineProperty(globalThis, "sessionStorage", { value: storage, configurable: true })
-
-const {
+import {
   SECOND_FACTOR_RETURN_PARAM,
   buildSecondFactorEnrollLocation,
   buildSecondFactorLoginLocation,
-  currentKratosSessionGeneration,
   decideSecondFactor,
   forgetKratosSessionState,
   isSecondFactorAalQuery,
   loadKratosSessionState,
   loadSecondFactorGate,
-  rememberKratosSessionState,
   resolveLoginFlowAal,
   resolveSecondFactorGate,
   resolveSecondFactorRedirect,
   withoutSecondFactorReturnMarker,
-} = await import("./assurance")
+} from "./assurance"
 
 const active = (aal: string): KratosSessionState => ({ status: "active", aal, session: {} })
 const PENDING: KratosSessionState = { status: "second-factor-required" }
@@ -197,23 +183,16 @@ describe("loadKratosSessionState", () => {
     expect(await loadKratosSessionState(async () => PENDING)).toEqual(PENDING)
   })
 
-  it("uses what the session bootstrap already learned", async () => {
-    rememberKratosSessionState(PENDING)
-    expect(await loadKratosSessionState(async () => {
-      throw new Error("not asked")
-    })).toEqual(PENDING)
-  })
-
-  it("does not keep what a bootstrap learned before a sign-out", async () => {
-    const startedAt = currentKratosSessionGeneration()
-    // Signed out in place while the bootstrap was still waiting for the backend.
+  it("does not keep an answer that was asked for before a sign-out", async () => {
+    let answer: (state: KratosSessionState) => void = () => undefined
+    const asked = loadKratosSessionState(() => new Promise((resolve) => {
+      answer = resolve
+    }))
+    // Signed out in place while Kratos was still answering.
     forgetKratosSessionState()
-    rememberKratosSessionState(active("aal2"), startedAt)
+    answer(active("aal2"))
+    expect(await asked).toEqual(active("aal2"))
     expect(await loadKratosSessionState(async () => NONE)).toEqual(NONE)
-
-    forgetKratosSessionState()
-    rememberKratosSessionState(active("aal2"), currentKratosSessionGeneration())
-    expect(await loadKratosSessionState(async () => NONE)).toEqual(active("aal2"))
   })
 })
 
@@ -229,7 +208,7 @@ describe("loadSecondFactorGate", () => {
   }
 
   it("uses a remembered aal2 answer without asking", async () => {
-    rememberKratosSessionState(active("aal2"))
+    await loadKratosSessionState(async () => active("aal2"))
     const { calls, fetchState } = counting(NONE)
     expect(await loadSecondFactorGate(fetchState)).toBe("pass")
     expect(calls.count).toBe(0)
@@ -253,7 +232,7 @@ describe("loadSecondFactorGate", () => {
   })
 
   it("keeps turning them away while Kratos says the same", async () => {
-    rememberKratosSessionState(PENDING)
+    await loadKratosSessionState(async () => PENDING)
     const { calls, fetchState } = counting(PENDING)
     expect(await loadSecondFactorGate(fetchState)).toBe("verify")
     expect(calls.count).toBe(1)

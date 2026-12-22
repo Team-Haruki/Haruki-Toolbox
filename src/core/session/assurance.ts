@@ -174,9 +174,6 @@ export function resolveSecondFactorRedirect(queryValue: unknown, flowReturnTo = 
 // meanwhile, which is why an answer that would turn the person away is asked
 // again (`loadSecondFactorGate`).
 let cachedState: Promise<KratosSessionState | null> | null = null
-// Counts the times the remembered answer was dropped. A caller that started
-// before a sign-out must not put its answer back afterwards.
-let sessionGeneration = 0
 
 /** The session state, asked once per document; null when Kratos did not answer (asked again next time). */
 export function loadKratosSessionState(
@@ -212,26 +209,6 @@ export async function loadSecondFactorGate(
   return resolveSecondFactorGate(await loadKratosSessionState(fetchState))
 }
 
-/** A mark of the session the document knows now; see `rememberKratosSessionState`. */
-export function currentKratosSessionGeneration(): number {
-  return sessionGeneration
-}
-
-/**
- * Seeds the per-document answer with what the session bootstrap learned.
- * `generation` is the mark taken when the bootstrap started: if the answer
- * was dropped since (the person signed out while the bootstrap was still
- * waiting for the backend), what it learned is about a session that ended,
- * and is not kept.
- */
-export function rememberKratosSessionState(state: KratosSessionState, generation = sessionGeneration) {
-  if (generation !== sessionGeneration) {
-    return
-  }
-  cachedState = Promise.resolve(state)
-}
-
 export function forgetKratosSessionState() {
   cachedState = null
-  sessionGeneration += 1
 }

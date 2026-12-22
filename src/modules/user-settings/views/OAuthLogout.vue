@@ -6,7 +6,7 @@ import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-vue-next"
 import { extractErrorMessage } from "@/lib/error-utils"
-import { logout, logoutInPlace } from "@/modules/auth/api/logout"
+import { endSession, signOutAndLeave } from "@/core/session/end-session"
 import { useUserStore } from "@/shared/stores/user"
 import OAuthAccountRow from "@/modules/user-settings/components/oauth/OAuthAccountRow.vue"
 import OAuthAppRow from "@/modules/user-settings/components/oauth/OAuthAppRow.vue"
@@ -43,6 +43,8 @@ const clientName = computed(() => {
   return client?.client_name?.trim() || client?.client_id?.trim() || ""
 })
 const accountName = computed(() => (userStore.isLoggedIn ? userStore.name || userStore.userId || "" : ""))
+// Only once it is known: a session nobody could confirm can still be ended.
+const isSignedOut = computed(() => userStore.sessionStatus === "signed-out")
 // Which button carries the spinner while a request is in flight. Presentation only.
 const pendingChoice = ref<"confirm" | "cancel">("confirm")
 
@@ -87,15 +89,16 @@ async function confirmLogout() {
   actionError.value = ""
   isSubmitting.value = true
   try {
+    // This site's own session first. The app's request is anonymous and is
+    // only used up once it is accepted, so whichever step fails, the button
+    // can be pressed again.
+    await endSession("sign-out")
     const response = await acceptOAuthLogoutChallenge(challenge, { skipErrorToast: true })
     const redirectUrl = resolveOAuthRedirectUrl(response.updatedData)
     if (!redirectUrl) {
       throw new Error(t("oauth.logout.toast.missingRedirect"))
     }
 
-    // The Hydra session is gone either way; end the Kratos/browser session
-    // too so the OP-side logout matches what the RP asked for.
-    await logoutInPlace()
     window.location.assign(redirectUrl)
   } catch (error: unknown) {
     const description = extractErrorMessage(error, t("oauth.logout.toast.retry"))
@@ -110,7 +113,7 @@ async function confirmPlainLogout() {
   actionError.value = ""
   isSubmitting.value = true
   try {
-    await logout()
+    await signOutAndLeave()
   } catch (error: unknown) {
     actionError.value = extractErrorMessage(error, t("oauth.logout.toast.retry"))
     isSubmitting.value = false
@@ -183,7 +186,7 @@ async function cancelLogout() {
         <OAuthAccountRow :name="accountName" />
       </dl>
       <div class="grid min-w-0 gap-4 p-4">
-        <p v-if="!userStore.isLoggedIn" class="text-sm text-muted-foreground">
+        <p v-if="isSignedOut" class="text-sm text-muted-foreground">
           {{ t("oauth.logout.localSignedOutDescription") }}
         </p>
         <p v-if="actionError" role="alert" class="text-sm whitespace-pre-line text-destructive [overflow-wrap:anywhere]">
@@ -191,7 +194,7 @@ async function cancelLogout() {
         </p>
         <div class="flex flex-col gap-2 @min-[22rem]:flex-row-reverse">
           <Button
-            v-if="userStore.isLoggedIn"
+            v-if="!isSignedOut"
             size="lg"
             class="w-full @min-[22rem]:flex-1"
             :disabled="isSubmitting"
@@ -203,11 +206,11 @@ async function cancelLogout() {
           <Button
             variant="outline"
             size="lg"
-            :class="userStore.isLoggedIn ? 'w-full @min-[22rem]:w-auto @min-[22rem]:min-w-28' : 'w-full'"
+            :class="isSignedOut ? 'w-full' : 'w-full @min-[22rem]:w-auto @min-[22rem]:min-w-28'"
             :disabled="isSubmitting"
             @click="router.push({ name: 'home' })"
           >
-            {{ userStore.isLoggedIn ? t("oauth.logout.cancel") : t("oauth.common.backHome") }}
+            {{ isSignedOut ? t("oauth.common.backHome") : t("oauth.logout.cancel") }}
           </Button>
         </div>
       </div>

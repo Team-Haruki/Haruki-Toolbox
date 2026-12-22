@@ -12,6 +12,12 @@ declare module 'vue-router' {
         requiresSuperAdmin?: boolean
         guestOnly?: boolean
         /**
+         * The page is open to everybody but is about the session itself
+         * (sign out, an app's sign-in request): it opens once the session is
+         * known, or after the guard's cap. Pages with a sign-in guard wait anyway.
+         */
+        waitsForSession?: boolean
+        /**
          * The page restores its own scroll position once its data has
          * rendered (see useCatalogScrollMemory); the router must not scroll.
          */

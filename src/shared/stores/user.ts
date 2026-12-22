@@ -2,6 +2,7 @@ import { defineStore } from "pinia"
 import { ref, computed } from "vue"
 
 import type { UserRole } from "@/types/common"
+import type { UserSettings } from "@/types/get-settings"
 import type {
     EmailInfo,
     GameAccountBinding,
@@ -9,34 +10,18 @@ import type {
     AuthorizeSocialPlatformInfo,
 } from "@/types/store";
 
+/**
+ * What is known about the session of this browser:
+ * - `unknown`: nobody was asked yet, or neither the backend nor Kratos answered.
+ * - `checking`: the session bootstrap is asking.
+ * - `signed-in` / `signed-out`: the answer.
+ *
+ * Only `src/core/session/` changes it. It is never persisted: the cached
+ * account of a reload says who was signed in, not that they still are.
+ */
+export type UserSessionStatus = "unknown" | "checking" | "signed-in" | "signed-out"
+
 export type UserSettingsSyncState = "idle" | "loading" | "synced" | "failed"
-
-type SetUserOptions = {
-    resetExpiration?: boolean
-}
-
-const DEFAULT_SET_USER_OPTIONS: Readonly<SetUserOptions> = {
-    resetExpiration: true,
-}
-
-function normalizeTokenExpiration(value: string | number | null | undefined): number | null {
-    if (value == null) {
-        return null
-    }
-
-    if (typeof value === "number" && Number.isFinite(value)) {
-        return Math.floor(value > 1_000_000_000_000 ? value / 1000 : value)
-    }
-
-    if (typeof value === "string" && value.trim()) {
-        const date = new Date(value)
-        if (!Number.isNaN(date.getTime())) {
-            return Math.floor(date.getTime() / 1000)
-        }
-    }
-
-    return null
-}
 
 function setRefIfDefined<T>(target: { value: T }, value: T | undefined): void {
     if (value !== undefined) {
@@ -56,29 +41,21 @@ export const useUserStore = defineStore("user", () => {
     const authorizeSocialPlatformInfo = ref<AuthorizeSocialPlatformInfo[] | null>(null)
     const gameAccountBindings = ref<GameAccountBinding[] | null>(null)
     const iosUploadCode = ref<string | null>(null)
-    const sessionToken = ref<string | null>(null)
-    const tokenExpiration = ref<number | null>(null)
-    const hasActiveSession = ref(false)
+    const sessionStatus = ref<UserSessionStatus>("unknown")
     const settingsSyncState = ref<UserSettingsSyncState>("idle")
-    const isLoggedIn = computed(() => hasActiveSession.value || !!sessionToken.value)
+    const isLoggedIn = computed(() => sessionStatus.value === "signed-in")
+    /** Neither signed in nor signed out yet: show a neutral placeholder, not the signed-out page. */
+    const isSessionPending = computed(() => sessionStatus.value === "checking")
+    /** The account's record may still arrive: a missing binding or role does not mean there is none. */
+    const isAccountPending = computed(() =>
+        isSessionPending.value
+        || (isLoggedIn.value && settingsSyncState.value !== "synced" && settingsSyncState.value !== "failed")
+    )
     const isAdmin = computed(() => role.value === 'admin' || role.value === 'super_admin')
     const isSuperAdmin = computed(() => role.value === 'super_admin')
 
-    function setUser(payload: {
-        name?: string
-        userId?: string
-        kratosIdentityId?: string | null
-        avatarPath?: string
-        allowCNMysekai?: boolean
-        role?: UserRole
-        emailInfo?: EmailInfo
-        socialPlatformInfo?: SocialPlatformInfo | null
-        authorizeSocialPlatformInfo?: AuthorizeSocialPlatformInfo[] | null
-        gameAccountBindings?: GameAccountBinding[] | null
-        iosUploadCode?: string | null
-        sessionToken?: string
-        sessionExpiresAt?: string | number | null
-    }, options: Readonly<SetUserOptions> = DEFAULT_SET_USER_OPTIONS) {
+    /** Updates the fields the payload has; the others keep their value. */
+    function setUser(payload: UserSettings) {
         setRefIfDefined(name, payload.name)
         setRefIfDefined(userId, payload.userId)
         setRefIfDefined(kratosIdentityId, payload.kratosIdentityId)
@@ -90,53 +67,46 @@ export const useUserStore = defineStore("user", () => {
         setRefIfDefined(authorizeSocialPlatformInfo, payload.authorizeSocialPlatformInfo)
         setRefIfDefined(gameAccountBindings, payload.gameAccountBindings)
         setRefIfDefined(iosUploadCode, payload.iosUploadCode)
+    }
 
-        if (payload.sessionToken !== undefined) {
-            sessionToken.value = payload.sessionToken
-        }
+    /**
+     * Takes over a complete account record (`GET /api/user/me`). The backend
+     * leaves empty fields out, so a missing field is empty, not unchanged.
+     */
+    function replaceUser(account: UserSettings) {
+        // Only Kratos reports the identity id; it stays while the account does.
+        kratosIdentityId.value = account.kratosIdentityId
+            ?? (account.userId === userId.value ? kratosIdentityId.value : null)
+        userId.value = account.userId ?? null
+        name.value = account.name ?? ""
+        avatarPath.value = account.avatarPath ?? ""
+        allowCNMysekai.value = account.allowCNMysekai ?? null
+        role.value = account.role ?? 'user'
+        emailInfo.value = account.emailInfo ?? null
+        socialPlatformInfo.value = account.socialPlatformInfo ?? null
+        authorizeSocialPlatformInfo.value = account.authorizeSocialPlatformInfo ?? null
+        gameAccountBindings.value = account.gameAccountBindings ?? null
+        iosUploadCode.value = account.iosUploadCode ?? null
+    }
 
-        const sessionChanged = payload.sessionToken !== undefined || payload.sessionExpiresAt !== undefined
-        if (options.resetExpiration && sessionChanged) {
-            tokenExpiration.value = sessionToken.value
-                ? normalizeTokenExpiration(payload.sessionExpiresAt)
-                : null
-        }
+    function setSessionStatus(status: UserSessionStatus) {
+        sessionStatus.value = status
     }
 
     function setSettingsSyncState(state: UserSettingsSyncState) {
         settingsSyncState.value = state
     }
 
-    function setSessionActive(active: boolean) {
-        hasActiveSession.value = active
-    }
-
+    /** Forgets the account and marks the session as over. */
     function clearUser() {
-        name.value = ""
-        userId.value = null
+        replaceUser({})
         kratosIdentityId.value = null
-        avatarPath.value = ""
-        allowCNMysekai.value = null
-        role.value = 'user'
-        emailInfo.value = null
-        socialPlatformInfo.value = null
-        authorizeSocialPlatformInfo.value = null
-        gameAccountBindings.value = null
-        iosUploadCode.value = null
-        sessionToken.value = null
-        tokenExpiration.value = null
-        hasActiveSession.value = false
+        sessionStatus.value = "signed-out"
         settingsSyncState.value = "idle"
     }
 
     function setIOSUploadCode(code: string | null) {
         iosUploadCode.value = code
-    }
-
-    function checkExpiration() {
-        if (tokenExpiration.value && Math.floor(Date.now() / 1000) > tokenExpiration.value) {
-            clearUser()
-        }
     }
 
     return {
@@ -151,19 +121,19 @@ export const useUserStore = defineStore("user", () => {
         authorizeSocialPlatformInfo,
         gameAccountBindings,
         iosUploadCode,
-        sessionToken,
-        tokenExpiration,
-        hasActiveSession,
+        sessionStatus,
         settingsSyncState,
         isLoggedIn,
+        isSessionPending,
+        isAccountPending,
         isAdmin,
         isSuperAdmin,
         setUser,
-        setSessionActive,
+        replaceUser,
+        setSessionStatus,
         setSettingsSyncState,
         setIOSUploadCode,
         clearUser,
-        checkExpiration
     }
 }, {
     persist: {
@@ -177,6 +147,7 @@ export const useUserStore = defineStore("user", () => {
         pick: [
             'name',
             'userId',
+            'kratosIdentityId',
             'avatarPath',
             'allowCNMysekai',
             'role',
@@ -185,8 +156,6 @@ export const useUserStore = defineStore("user", () => {
             'authorizeSocialPlatformInfo',
             'gameAccountBindings',
             'iosUploadCode',
-            'sessionToken',
-            'tokenExpiration'
         ]
     }
 })

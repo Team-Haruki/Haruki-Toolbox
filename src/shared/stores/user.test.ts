@@ -31,31 +31,49 @@ describe("user store", () => {
     expect(store.avatarPath).toBe("/avatar.png")
   })
 
-  it("normalizes session expiration and clears it when the token is removed", () => {
+  it("empties what a complete record leaves out", () => {
     const store = useUserStore()
-    store.setUser({ sessionToken: "token", sessionExpiresAt: 2_000_000_000_000 })
-    expect(store.tokenExpiration).toBe(2_000_000_000)
+    store.setUser({
+      userId: "42",
+      kratosIdentityId: "identity-1",
+      role: "admin",
+      iosUploadCode: "old-code",
+      socialPlatformInfo: { platform: "qq", userId: "1", verified: true },
+      gameAccountBindings: [{ server: "jp", userId: "7", verified: true }],
+    })
+    store.replaceUser({ userId: "42", name: "Haruki" })
 
-    store.setUser({ sessionToken: "" })
-    expect(store.sessionToken).toBe("")
-    expect(store.tokenExpiration).toBeNull()
+    expect(store.name).toBe("Haruki")
+    expect(store.role).toBe("user")
+    expect(store.iosUploadCode).toBeNull()
+    expect(store.socialPlatformInfo).toBeNull()
+    expect(store.gameAccountBindings).toBeNull()
+    // Only Kratos reports it, so the record cannot take it away.
+    expect(store.kratosIdentityId).toBe("identity-1")
   })
 
-  it("preserves expiration when resetExpiration is disabled", () => {
+  it("does not carry the Kratos identity over to another account", () => {
     const store = useUserStore()
-    store.setUser({ sessionToken: "first", sessionExpiresAt: 2_000_000_000 })
-    store.setUser({ sessionToken: "second", sessionExpiresAt: 2_100_000_000 }, { resetExpiration: false })
-
-    expect(store.sessionToken).toBe("second")
-    expect(store.tokenExpiration).toBe(2_000_000_000)
+    store.setUser({ userId: "42", kratosIdentityId: "identity-1" })
+    store.replaceUser({ userId: "43" })
+    expect(store.kratosIdentityId).toBeNull()
   })
 
-  it("updates expiration for an existing token without replacing it", () => {
+  it("is neither signed in nor signed out until the session is known", () => {
     const store = useUserStore()
-    store.setUser({ sessionToken: "token", sessionExpiresAt: 2_000_000_000 })
-    store.setUser({ sessionExpiresAt: 2_100_000_000 })
+    store.setUser({ userId: "42" })
+    store.setSessionStatus("checking")
+    expect([store.isLoggedIn, store.isSessionPending, store.isAccountPending]).toEqual([false, true, true])
 
-    expect(store.sessionToken).toBe("token")
-    expect(store.tokenExpiration).toBe(2_100_000_000)
+    store.setSessionStatus("signed-in")
+    store.setSettingsSyncState("loading")
+    expect([store.isLoggedIn, store.isSessionPending, store.isAccountPending]).toEqual([true, false, true])
+
+    store.setSettingsSyncState("synced")
+    expect(store.isAccountPending).toBe(false)
+
+    store.clearUser()
+    expect([store.isLoggedIn, store.sessionStatus, store.userId, store.settingsSyncState])
+      .toEqual([false, "signed-out", null, "idle"])
   })
 })

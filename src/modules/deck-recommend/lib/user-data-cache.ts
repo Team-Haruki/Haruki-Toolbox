@@ -77,7 +77,17 @@ export async function writeDeckRecommendProfileCache(
   return record
 }
 
+/** Deletes the cached data of one account, or of every account without an id. */
 export async function clearDeckRecommendUserDataCache(toolboxUserId?: string | number | null): Promise<void> {
+  await deleteCachedRecords((record) => !toolboxUserId || ownedBy(record, toolboxUserId))
+}
+
+/** Deletes what other accounts left in this browser, and what was last written before `updatedBefore`. */
+export async function sweepDeckRecommendUserDataCache(toolboxUserId: string, updatedBefore: number): Promise<void> {
+  await deleteCachedRecords((record) => !ownedBy(record, toolboxUserId) || Number(record.updatedAt ?? 0) < updatedBefore)
+}
+
+async function deleteCachedRecords(matches: (record: AccountRecord) => boolean): Promise<void> {
   const db = await openDeckRecommendUserDataDatabase()
   const storeNames = [USER_DATA_STORE, LEGACY_SUITE_USER_DATA_STORE]
     .filter((storeName) => db.objectStoreNames.contains(storeName))
@@ -87,7 +97,7 @@ export async function clearDeckRecommendUserDataCache(toolboxUserId?: string | n
 
   const transaction = db.transaction(storeNames, "readwrite")
   await Promise.all(storeNames.map((storeName) =>
-    deleteMatchingRecords(transaction.objectStore(storeName), toolboxUserId),
+    deleteMatchingRecords(transaction.objectStore(storeName), matches),
   ))
   await waitForTransaction(transaction)
 }
@@ -137,8 +147,13 @@ function openDeckRecommendUserDataDatabase(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-function deleteMatchingRecords(store: IDBObjectStore, toolboxUserId?: string | number | null): Promise<void> {
-  const normalizedToolboxUserId = toolboxUserId == null ? null : String(toolboxUserId).trim()
+type AccountRecord = { toolboxUserId?: unknown; updatedAt?: unknown }
+
+function ownedBy(record: AccountRecord, toolboxUserId: string | number): boolean {
+  return String(record.toolboxUserId ?? "").trim() === String(toolboxUserId).trim()
+}
+
+function deleteMatchingRecords(store: IDBObjectStore, matches: (record: AccountRecord) => boolean): Promise<void> {
   return new Promise((resolve, reject) => {
     const request = store.openCursor()
     request.onerror = () => reject(request.error ?? new Error("Failed to scan deck recommend user data cache"))
@@ -149,8 +164,7 @@ function deleteMatchingRecords(store: IDBObjectStore, toolboxUserId?: string | n
         return
       }
 
-      const value = cursor.value as { toolboxUserId?: unknown }
-      if (!normalizedToolboxUserId || String(value.toolboxUserId ?? "").trim() === normalizedToolboxUserId) {
+      if (matches(cursor.value as AccountRecord)) {
         cursor.delete()
       }
       cursor.continue()

@@ -675,7 +675,8 @@ for (const server of ["new", "old"] as const) {
   test(`own-account pushes poll by cursor and merge what a ${server} tracker answers`, async () => {
     setActivePinia(createPinia())
     const { useUserStore } = await import("@/shared/stores/user")
-    useUserStore().setUser({ kratosIdentityId: "kratos-1", sessionToken: "session-token" })
+    useUserStore().setUser({ kratosIdentityId: "kratos-1" })
+    useUserStore().setSessionStatus("signed-in")
     const row = (timestamp: number) => ({ userId: "mine", rank: 42, score: timestamp * 10, timestamp })
     let history = [row(10), row(20)]
     const socket = installMockTrackerSocket((path) => {

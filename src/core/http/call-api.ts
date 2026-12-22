@@ -8,11 +8,16 @@ declare module 'axios' {
     export interface AxiosRequestConfig {
         skipErrorToast?: boolean
         skipAuthRedirect?: boolean
+        /** How often to send the request again after a transient failure; see `request()` for the default. */
         retry?: number
-        retryAttempt?: number
-        retryMax?: number
         /** Do not open the admin re-authentication prompt for this request. */
         skipAdminReauth?: boolean
+    }
+
+    export interface InternalAxiosRequestConfig {
+        /** Set by `request()` for its own bookkeeping: the response interceptor stays quiet while a retry follows. */
+        retryAttempt?: number
+        retryMax?: number
     }
 }
 
@@ -87,13 +92,9 @@ async function sendWithTransientRetry<T>(
 
     while (true) {
         try {
-            const response = await apiClient.request<T>({
-                url,
-                retryAttempt: attempt,
-                retryMax: maxRetries,
-                ...requestOptions,
-            })
-            return response
+            // The url and the retry count are this function's own: a caller's options must not replace them.
+            const config = { ...requestOptions, url, retryAttempt: attempt, retryMax: maxRetries }
+            return await apiClient.request<T>(config)
         } catch (error) {
             if (!isTransientRequestError(error) || attempt >= maxRetries) {
                 throw error

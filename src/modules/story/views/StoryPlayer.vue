@@ -456,7 +456,7 @@ const langOptions = computed(() => [
         <i18n-t keypath="storyPlayer.beta.body" scope="global" tag="p">
           <template #tickets>
             <router-link
-              v-if="userStore.isLoggedIn"
+              v-if="userStore.isLoggedIn || userStore.isSessionPending"
               :to="{ name: 'tickets.create' }"
               class="font-medium text-primary underline-offset-4 hover:underline"
             >

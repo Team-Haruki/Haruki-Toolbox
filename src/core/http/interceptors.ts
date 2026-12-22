@@ -1,16 +1,17 @@
-import type { AxiosError, AxiosResponse } from "axios"
+import type { AxiosError } from "axios"
 import { toast } from "vue-sonner"
 import type { Router } from "vue-router"
 import { apiClient, isTransientRequestError } from "@/core/http/call-api"
 import { resolveRequestBaseURL } from "@/core/http/url"
-import { redirectToLogin } from "@/core/router/navigation"
+import { routeNeedsSession } from "@/core/router/navigation"
 import {
     decideSecondFactor,
     forgetKratosSessionState,
     loadKratosSessionState,
     resolveSecondFactorGate,
 } from "@/core/session/assurance"
-import { fetchKratosSessionState } from "@/core/session/kratos-client"
+import { endSession } from "@/core/session/end-session"
+import { checkLiveSession } from "@/core/session/live-session"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
 import { translate, whenI18nSettled } from "@/shared/i18n"
@@ -20,10 +21,11 @@ import { isAdminSecondFactorRequiredError } from "@/lib/admin-second-factor"
 import { extractErrorMessage, getApiErrorMessage } from "@/lib/error-utils"
 import { createRequestId } from "@/lib/request-id"
 
-let authRedirectInProgress = false
-let sessionExpiredHandled = false
-let kratosSessionCheckInProgress: Promise<boolean | null> | null = null
+/** A ban can come with a reason to read, and nothing else on the page repeats it. */
+const ACCOUNT_BANNED_TOAST_MS = 15_000
+
 let secondFactorRedirectInProgress = false
+let bannedSessionEnd: Promise<void> | null = null
 
 function isCrossOriginBrowserRequest(baseURL: string | undefined): boolean {
     if (typeof window === "undefined" || !baseURL) {
@@ -37,60 +39,16 @@ function isCrossOriginBrowserRequest(baseURL: string | undefined): boolean {
     }
 }
 
-async function hasActiveKratosSession(): Promise<boolean | null> {
-    if (!kratosSessionCheckInProgress) {
-        kratosSessionCheckInProgress = fetchKratosSessionState()
-            .then((state) => state.status === "second-factor-required" ? null : state.status === "active")
-            .catch(() => null)
-            .finally(() => {
-                kratosSessionCheckInProgress = null
-            })
-    }
-
-    return await kratosSessionCheckInProgress
-}
-
-type UserStore = ReturnType<typeof useUserStore>
-
-function resetAuthTracking(response: AxiosResponse): void {
-    const userStore = useUserStore()
-    if (response.config?.skipAuthRedirect !== true || userStore.isLoggedIn) {
-        authRedirectInProgress = false
-        sessionExpiredHandled = false
-    }
-}
-
-function shouldHandleSessionExpiration(error: AxiosError): boolean {
-    return !error.config?.skipAuthRedirect && !authRedirectInProgress && !sessionExpiredHandled
-}
-
-async function handleUnauthorized(error: AxiosError, userStore: UserStore, router: Router): Promise<void> {
-    if (!userStore.isLoggedIn) {
-        authRedirectInProgress = false
+/**
+ * The gateway answers 401 for a session that ended, for one that still owes
+ * its second factor and for a request about another account. Kratos is asked
+ * which it is before anything on screen changes.
+ */
+async function handleUnauthorized(error: AxiosError, router: Router): Promise<void> {
+    if (error.config?.skipAuthRedirect || !useUserStore().isLoggedIn) {
         return
     }
-    if (!shouldHandleSessionExpiration(error)) {
-        return
-    }
-
-    const kratosSessionActive = await hasActiveKratosSession()
-    if (kratosSessionActive !== false) {
-        if (kratosSessionActive) {
-            userStore.setSessionActive(true)
-        }
-        return
-    }
-
-    authRedirectInProgress = true
-    sessionExpiredHandled = true
-    toast.error(translate("core.auth.sessionExpiredTitle"), {
-        description: translate("core.auth.sessionExpiredDescription"),
-    })
-    userStore.clearUser()
-    await redirectToLogin(router, {
-        redirect: router.currentRoute.value.fullPath,
-        reason: "session-expired",
-    })
+    await checkLiveSession(router, "request-refused")
 }
 
 /**
@@ -136,7 +94,7 @@ async function handleAdminSecondFactorRequired(router: Router): Promise<void> {
     }
 }
 
-async function handleForbidden(error: AxiosError, userStore: UserStore, router: Router): Promise<void> {
+async function handleForbidden(error: AxiosError, router: Router): Promise<void> {
     // `request()` turns this one into the re-authentication prompt; the caller
     // reports it if the admin cancels.
     if (!error.config?.skipAdminReauth && isAdminReauthRequiredError(error)) {
@@ -159,17 +117,30 @@ async function handleForbidden(error: AxiosError, userStore: UserStore, router: 
         return
     }
 
-    // Always surface banned reason before forcing logout redirect.
-    // This should not be suppressed by local skipErrorToast defaults.
+    // Always say why, whatever the request asked for with skipErrorToast.
     const reason = readAccountBanReason(rawMessage)
     toast.error(translate("core.auth.accountBannedTitle"), {
+        id: "account-banned",
+        duration: ACCOUNT_BANNED_TOAST_MS,
         description: reason
             ? translate("core.auth.accountBannedWithReason", { reason })
             : translate("core.auth.accountBannedDescription"),
     })
-    if (userStore.isLoggedIn) {
-        userStore.clearUser()
-        await redirectToLogin(router)
+    if (useUserStore().sessionStatus === "signed-out") {
+        return
+    }
+    bannedSessionEnd ??= endBannedSession(router).finally(() => {
+        bannedSessionEnd = null
+    })
+    await bannedSessionEnd
+}
+
+async function endBannedSession(router: Router): Promise<void> {
+    await endSession("banned")
+    // Home, not the sign-in page: that one hands the browser to Kratos at
+    // once, and the reason would go with the page.
+    if (routeNeedsSession(router.currentRoute.value)) {
+        await router.push("/")
     }
 }
 
@@ -187,14 +158,13 @@ async function handleResponseError(error: AxiosError, router: Router): Promise<v
     // The session bootstrap runs beside the locale download: a refusal that
     // arrives first must not be reported with raw translation keys.
     await whenI18nSettled()
-    const userStore = useUserStore()
     const status = error.response?.status
     if (status === 401) {
-        await handleUnauthorized(error, userStore, router)
+        await handleUnauthorized(error, router)
         return
     }
     if (status === 403) {
-        await handleForbidden(error, userStore, router)
+        await handleForbidden(error, router)
         return
     }
     handleOtherResponseError(error)
@@ -210,10 +180,7 @@ export function setupInterceptors(router: Router) {
         return config
     })
     apiClient.interceptors.response.use(
-        (response) => {
-            resetAuthTracking(response)
-            return response
-        },
+        (response) => response,
         async (error: AxiosError) => {
             const retryAttempt = Number(error.config?.retryAttempt ?? 0)
             const retryMax = Number(error.config?.retryMax ?? 0)

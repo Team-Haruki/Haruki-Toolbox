@@ -4,8 +4,9 @@ import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useNowTick } from "@/composables/useNowTick"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { extractErrorMessage } from "@/lib/error-utils"
 import { useUserStore } from "@/shared/stores/user"
-import { logoutInPlace } from "@/modules/auth/api/logout"
+import { endSession } from "@/core/session/end-session"
 import {
   approveDeviceFlow,
   denyDeviceFlow,
@@ -165,11 +166,11 @@ export function useDeviceAuthorization() {
       case "stay":
         return
       case "signedOut":
-        // The gateway found no session: the cached user is stale.
+        // The gateway found no session: the cached user is stale. Kratos was not asked.
         errorMessage.value = ""
         resetReview()
         state.value = "entry"
-        userStore.clearUser()
+        void endSession("unconfirmed")
         return
       case "review":
         if (!review.value) {
@@ -289,10 +290,12 @@ export function useDeviceAuthorization() {
     pendingAction.value = "switchAccount"
     const target = buildDevicePageTarget(codeInput.value)
     try {
-      await logoutInPlace()
+      await endSession("sign-out")
       resetReview()
       state.value = "entry"
       await router.push({ name: "user.login", query: { redirect: target } })
+    } catch (error: unknown) {
+      toast.error(t("core.auth.signOutFailedTitle"), { description: extractErrorMessage(error) })
     } finally {
       pendingAction.value = null
     }
