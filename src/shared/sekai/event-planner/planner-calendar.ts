@@ -325,6 +325,30 @@ export function selectPlannerCellsFrom(cells: PlannerCells, fromMs: number | nul
   return Object.fromEntries(Object.entries(cells).filter(([hourKey]) => Number(hourKey) >= fromMs))
 }
 
+export type PlannerProjection = {
+  /** See `resolvePlannerCountFromMs`. */
+  countFromMs: number | null
+  /** The painted cells that still count. */
+  summary: PlannerSummary
+  /** The pt the plan ends on. */
+  projected: number
+}
+
+/** Where a plan ends: the entered pt plus every painted hour that is not already part of it. */
+export function projectPlannerPoints(input: {
+  cells: PlannerCells
+  brushes: readonly PlannerBrush[]
+  /** The pt the player entered; null when they have not. */
+  currentPoint: number | null
+  now: number
+  startAt: number | null
+  aggregateAt: number | null
+}): PlannerProjection {
+  const countFromMs = resolvePlannerCountFromMs({ ...input, currentPointKnown: input.currentPoint != null })
+  const summary = summarizePlannerCells(selectPlannerCellsFrom(input.cells, countFromMs), input.brushes)
+  return { countFromMs, summary, projected: (input.currentPoint ?? 0) + summary.plannedPoints }
+}
+
 export type PlannerDayStat = {
   dayStartMs: number
   /** pt the day's counted hours add. */

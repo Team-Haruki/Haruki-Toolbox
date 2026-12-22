@@ -55,10 +55,9 @@ import {
   buildPlannerPlanKey,
   buildPlannerRectangleHourKeys,
   PLANNER_REST_BRUSH_ID,
+  projectPlannerPoints,
   resolvePlannerBrushPointsPerHour,
-  resolvePlannerCountFromMs,
   resolvePlannerProgress,
-  selectPlannerCellsFrom,
   summarizePlannerCells,
   summarizePlannerDays,
   type PlannerBrush,
@@ -188,20 +187,20 @@ useIntervalFn(() => {
   nowMs.value = Date.now()
 }, 60_000)
 
-/** Hours before this are already part of the current pt and no longer count toward the target. */
-const countFromMs = computed(() => resolvePlannerCountFromMs({
+/** What still counts: the plan from the current hour on, on top of the entered pt. */
+const projection = computed(() => projectPlannerPoints({
+  cells: cells.value,
+  brushes: allBrushes.value,
+  currentPoint: currentPoint.value.value,
   now: nowMs.value,
   startAt: selectedEvent.value?.startAt ?? null,
   aggregateAt: selectedEvent.value?.aggregateAt ?? null,
-  currentPointKnown: currentPoint.value.value != null,
 }))
+const countFromMs = computed(() => projection.value.countFromMs)
+const summary = computed(() => projection.value.summary)
 
 /** Everything painted: what each brush covers on the calendar. */
 const paintedSummary = computed(() => summarizePlannerCells(cells.value, allBrushes.value))
-/** What still counts: the plan from the current hour on. */
-const summary = computed(() =>
-  summarizePlannerCells(selectPlannerCellsFrom(cells.value, countFromMs.value), allBrushes.value),
-)
 
 const progress = computed(() => resolvePlannerProgress({
   targetPoint: targetPoint.value.value,
@@ -260,7 +259,7 @@ const summaryItems = computed(() => [
   {
     key: "projected",
     label: t("eventPlanner.summary.projectedPoint"),
-    value: formatInteger((currentPoint.value.value ?? 0) + summary.value.plannedPoints),
+    value: formatInteger(projection.value.projected),
   },
   {
     key: "remaining",
