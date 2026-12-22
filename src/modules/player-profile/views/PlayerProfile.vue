@@ -118,7 +118,7 @@ const {
   cardMap,
   characterMap,
   unitColorMap,
-  reloadMaster,
+  refreshMaster,
 } = usePlayerProfile({ initialSource: sourceQuery.state.source })
 
 // Keep the URL and the composable's source in step in both directions (the
@@ -476,13 +476,13 @@ const { refreshing, refresh } = useSuiteRefresh([
       await Promise.all([reloadMultiLive("check-remote"), reloadHonors("check-remote")])
     }
     await reloadEvents("check-remote")
-    reloadMaster()
+    refreshMaster()
   },
 ])
 
 function retry() {
   if (masterError.value != null) {
-    reloadMaster()
+    refreshMaster()
   }
 
   if (sourceStatus.value === "error") {

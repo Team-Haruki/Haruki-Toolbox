@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
 import type { SekaiRegion } from "@/types"
 import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
@@ -29,7 +30,6 @@ import {
   type PlannerRankedSong,
 } from "@/shared/sekai/event-planner/planner-calendar"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { useMusicOptions } from "../composables/useMusicOptions"
 
 const props = defineProps<{
   open: boolean
@@ -48,8 +48,8 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const runner = useDeckRecommendRunner()
 const regionRef = toRef(props, "dataRegion")
-const musicOptions = useMusicOptions(regionRef, ref<string | null>(null))
-const musicTitles = computed(() => new Map(musicOptions.options.value.map((option) => [option.id, option.label])))
+const musics = useMusicsIndex(regionRef)
+const musicTitles = computed(() => new Map((musics.data.value?.entries ?? []).map((entry) => [entry.id, entry.title])))
 
 const rankingRows = ref<PlannerRankedSong[]>([])
 const rankingLoading = ref(false)

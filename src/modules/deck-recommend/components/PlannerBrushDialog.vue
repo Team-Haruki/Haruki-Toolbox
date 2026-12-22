@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
@@ -50,7 +51,6 @@ import {
 } from "../lib/planner-config"
 import type { DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { useMusicOptions } from "../composables/useMusicOptions"
 
 const props = defineProps<{
   open: boolean
@@ -79,8 +79,8 @@ const FALLBACK_REFERENCE_MUSIC_ID = "226"
 const FALLBACK_REFERENCE_DIFFICULTY = "hard"
 
 const regionRef = toRef(props, "dataRegion")
-const musicOptions = useMusicOptions(regionRef, ref<string | null>(null))
-const musicTitles = computed(() => new Map(musicOptions.options.value.map((option) => [option.id, option.label])))
+const musics = useMusicsIndex(regionRef)
+const musicTitles = computed(() => new Map((musics.data.value?.entries ?? []).map((entry) => [entry.id, entry.title])))
 
 const useSavedConfig = ref(true)
 

@@ -431,7 +431,7 @@ const uploadTimeLabel = useUploadTimeText(suite.uploadTime)
 
 const { refreshing, refresh } = useSuiteRefresh([
   () => suite.reload("check-remote"),
-  () => master.reload(),
+  () => master.refresh(),
 ])
 </script>
 
