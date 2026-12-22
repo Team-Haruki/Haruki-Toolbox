@@ -6,6 +6,7 @@ const ABOUT = /^(关于|About)/
 const UPDATE_PROMPT = /^(发现新版本|New version available)$/
 const UPDATE_ACTION = /^(更新应用|Update app)$/
 const PAGE_ERROR = "页面出错了"
+const OFFLINE_CHUNK = "当前处于离线状态"
 const CHUNK_ERROR = /^(部分页面内容加载失败|Part of the page failed to load)$/
 
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
@@ -135,6 +136,24 @@ test("opens a page whose chunk went with the previous build", async ({ page, sit
   await expect(page.getByRole("heading", { name: ABOUT, level: 1 })).toBeVisible()
   await expect(page.getByText(CHUNK_ERROR)).toHaveCount(0)
   expect(documents.loads).toBe(1)
+})
+
+test("asks again for a dialog that could not be loaded without a connection", async ({ context, page, site }) => {
+  const restore = site.override(site.chunk("GlobalSearchDialog"), (response) => response.destroy())
+  await openControlled(page)
+  const documents = countDocuments(page)
+  const search = page.getByRole("button", { name: "快速搜索" })
+
+  await context.setOffline(true)
+  await search.click()
+  await expect(page.getByText(OFFLINE_CHUNK)).toBeVisible()
+  await expect(page.getByRole("heading", { name: HOME })).toBeVisible()
+
+  await context.setOffline(false)
+  restore()
+  await search.click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  expect(documents.loads).toBe(0)
 })
 
 test("lets a script read an image that an <img> stored first", async ({ context, page }) => {
