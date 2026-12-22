@@ -15,10 +15,7 @@ import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
-import type { RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
-
-/** How many gachas show before "show more" (three rows of two on a wide screen). */
-const COLLAPSED_LIMIT = 6
+import { EVENT_GACHA_LIMIT, type RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
 
 /**
  * Gachas related to the event (pickup ∩ event cards, else period overlap),
@@ -33,6 +30,8 @@ const props = withDefaults(defineProps<{
   nowMs: number
   /** Gachas index state. */
   state: CatalogSectionState
+  /** How many there will most likely be: their place is kept while they load. */
+  expected: number
 }>(), {
   bannerAliasMap: null,
 })
@@ -53,6 +52,11 @@ const rows = computed(() => props.result.gachas.map((gacha) => {
 }))
 
 const failed = computed(() => props.state.error.value != null)
+// Two to a line the place stays as it was kept: what is below must not move once it can be read.
+const keptLines = ref(0)
+watch(() => props.state.loading.value, (loading) => {
+  if (loading) keptLines.value = Math.ceil(props.expected / 2)
+}, { immediate: true })
 
 const expanded = ref(false)
 watch(() => props.result, () => {
@@ -60,7 +64,7 @@ watch(() => props.result, () => {
 })
 // One fewer when folded, so the "show more" tile completes the last row.
 const visibleRows = computed(() => (
-  expanded.value || rows.value.length <= COLLAPSED_LIMIT ? rows.value : rows.value.slice(0, COLLAPSED_LIMIT - 1)
+  expanded.value || rows.value.length <= EVENT_GACHA_LIMIT ? rows.value : rows.value.slice(0, EVENT_GACHA_LIMIT - 1)
 ))
 const hiddenCount = computed(() => rows.value.length - visibleRows.value.length)
 
@@ -86,11 +90,15 @@ const description = computed(() => {
     </p>
     <CatalogSectionError v-if="failed" :state="state" />
     <div v-else-if="state.loading.value" class="grid gap-1.5 @min-[44rem]:grid-cols-2" aria-hidden="true">
-      <Skeleton v-for="row in 2" :key="row" class="h-19 rounded-lg" />
+      <Skeleton v-for="row in expected" :key="row" class="h-19 rounded-lg" />
     </div>
     <!-- Two to a line only when each link keeps room for its status tag
          ("ongoing · 4 d 13 h left" must never spill out of its tile). -->
-    <ul v-else class="grid gap-1.5 @min-[44rem]:grid-cols-2">
+    <ul
+      v-else
+      class="grid content-start gap-1.5 @min-[44rem]:min-h-[calc(var(--kept-lines)*5.125rem-0.375rem)] @min-[44rem]:grid-cols-2"
+      :style="{ '--kept-lines': keptLines }"
+    >
       <li v-for="row in visibleRows" :key="row.gacha.id" class="min-w-0">
         <RouterLink
           :to="`/gachas/${row.gacha.id}`"

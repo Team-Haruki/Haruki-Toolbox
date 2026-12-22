@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { resolveEventRelatedGachas } from "./event-related-gachas"
+import { expectEventGachas, resolveEventRelatedGachas } from "./event-related-gachas"
 
 const DAY = 24 * 60 * 60 * 1000
 const START = Date.UTC(2024, 3, 1)
@@ -11,6 +11,11 @@ const GACHAS = [
   { id: 19, startAt: START - 2 * DAY, endAt: START + 7 * DAY, pickupCardIds: [777] },
   { id: 10, startAt: START - 60 * DAY, endAt: START - 50 * DAY, pickupCardIds: [1] },
 ]
+
+test("expectEventGachas counts on more reruns the older an event is, where the data keeps old gachas", () => {
+  const expected = (days: number, region: "jp" | "tw") => expectEventGachas(EVENT, region, START + days * DAY)
+  expect([expected(5, "jp"), expected(200, "jp"), expected(400, "jp"), expected(400, "tw")]).toEqual([2, 4, 6, 2])
+})
 
 describe("resolveEventRelatedGachas", () => {
   test("prefers gachas featuring an event card as pickup", () => {

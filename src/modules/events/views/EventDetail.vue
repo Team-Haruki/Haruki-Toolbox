@@ -20,6 +20,7 @@ import EventTeamsSection from "@/modules/events/components/EventTeamsSection.vue
 import EventTimelineSection from "@/modules/events/components/EventTimelineSection.vue"
 import { useEventDetail } from "@/modules/events/composables/useEventDetail"
 import { buildEventDeckRecommendLink, buildEventRankBorderLink } from "@/modules/events/lib/event-links"
+import { expectEventGachas } from "@/modules/events/lib/event-related-gachas"
 import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story/lib/story-link"
 
 const props = defineProps<{
@@ -132,6 +133,7 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
             :banner-alias-map="bannerAliasMap"
             :now-ms="now"
             :state="detail.gachasSection"
+            :expected="expectEventGachas(event, region, now)"
           />
         </template>
       </EventHero>

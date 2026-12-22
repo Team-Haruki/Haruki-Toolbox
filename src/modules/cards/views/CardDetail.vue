@@ -8,6 +8,7 @@ import { isNarrowViewport } from "@/composables/useCatalogViewPreference"
 import CatalogDetailShell from "@/shared/components/catalog/CatalogDetailShell.vue"
 import CatalogHeroSkeleton from "@/shared/components/catalog/CatalogHeroSkeleton.vue"
 import { applyCatalogRegionQuery } from "@/shared/sekai/catalog-region"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import CardCostumesSection from "@/modules/cards/components/CardCostumesSection.vue"
 import CardHero from "@/modules/cards/components/CardHero.vue"
@@ -17,6 +18,7 @@ import CardRelatedGachasSection from "@/modules/cards/components/CardRelatedGach
 import CardSameCharacterSection from "@/modules/cards/components/CardSameCharacterSection.vue"
 import CardSkillSection from "@/modules/cards/components/CardSkillSection.vue"
 import { useCardDetail } from "@/modules/cards/composables/useCardDetail"
+import { expectCardGachaLines } from "@/modules/cards/lib/card-detail"
 import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story/lib/story-link"
 
 const props = defineProps<{
@@ -53,10 +55,12 @@ const sameCharacterEntries = computed(() => (hideUnreleased.value
   ? detail.sameCharacterCards.value.filter((entry) => !entry.unreleased)
   : detail.sameCharacterCards.value))
 
-// What nearly every card of these rarities has: a place is kept for them while they load.
-const relatedExpected = computed(() => card.value != null && !["rarity_1", "rarity_2"].includes(card.value.cardRarityType))
+// What nearly every card of its kind has: a place is kept for it while it loads.
+const eventExpected = computed(() => card.value != null && cardRarityHasTrainedArt(card.value.cardRarityType))
+const gachasExpected = computed(() => (card.value ? expectCardGachaLines(card.value, detail.region.value, Date.now()) : 0))
 const showRelated = computed(() => (
-  (relatedExpected.value && (detail.eventsSection.loading.value || detail.gachasSection.loading.value))
+  (eventExpected.value && detail.eventsSection.loading.value)
+  || (gachasExpected.value > 0 && detail.gachasSection.loading.value)
   || detail.relatedEvents.value.length > 0
   || detail.relatedGachas.value.length > 0
   || detail.eventsSection.error.value != null
@@ -127,7 +131,7 @@ const sectionsOpen = !isNarrowViewport()
               :region="detail.region.value"
               :asset-endpoint="detail.assetEndpoint.value"
               :state="detail.eventsSection"
-              :expected="relatedExpected"
+              :expected="eventExpected"
             />
             <CardRelatedGachasSection
               :gachas="detail.relatedGachas.value"
@@ -135,7 +139,7 @@ const sectionsOpen = !isNarrowViewport()
               :region="detail.region.value"
               :asset-endpoint="detail.assetEndpoint.value"
               :state="detail.gachasSection"
-              :expected="relatedExpected"
+              :expected="gachasExpected"
             />
           </div>
         </template>

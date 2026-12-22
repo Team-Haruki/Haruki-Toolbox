@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideChevronRight, LucideTicket } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
@@ -13,10 +13,12 @@ import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { resolveSekaiGachaTypeLabel } from "@/shared/sekai/labels"
 import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
+import { CARD_GACHA_LIMIT } from "@/modules/cards/lib/card-detail"
 
 /**
- * Gachas that pick up the card, original run first. Banner candidates follow
- * the gacha module's rules (rerun banners alias their original run).
+ * Gachas that pick up the card, original run first; of a long list the
+ * original and the latest one, the rest behind "show more". Banner candidates
+ * follow the gacha module's rules (rerun banners alias their original run).
  */
 const props = defineProps<{
   gachas: readonly CatalogGachaSummary[]
@@ -24,11 +26,26 @@ const props = defineProps<{
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
   state: CatalogSectionState
-  /** The card surely has some: keep a row's place while they load. */
-  expected: boolean
+  /** Lines the list will most likely have: their place is kept while it loads. */
+  expected: number
 }>()
 
-const pending = computed(() => props.expected && props.state.loading.value)
+const pending = computed(() => props.expected > 0 && props.state.loading.value)
+// Beside the events the place stays as it was kept: what is below must not move once it can be read.
+const keptLines = ref(0)
+watch(pending, (value) => {
+  if (value) keptLines.value = props.expected
+}, { immediate: true })
+
+const expanded = ref(false)
+watch(() => props.gachas, () => {
+  expanded.value = false
+})
+// One fewer when folded, so that "show more" completes the last line.
+const folded = computed(() => !expanded.value && props.gachas.length > CARD_GACHA_LIMIT)
+const visibleGachas = computed(() => (
+  folded.value ? [...props.gachas.slice(0, CARD_GACHA_LIMIT - 2), ...props.gachas.slice(-1)] : props.gachas
+))
 
 const { t, te } = useI18n()
 
@@ -52,9 +69,15 @@ function period(gacha: CatalogGachaSummary): string {
       {{ t("cardCatalog.detail.relatedGachas.title") }}
     </p>
     <CatalogSectionError :state="state" />
-    <Skeleton v-if="pending" class="h-14 w-full rounded-lg" />
-    <ul v-else-if="gachas.length > 0" class="flex flex-col gap-1.5">
-      <li v-for="gacha in gachas" :key="gacha.id">
+    <div v-if="pending" class="flex flex-col gap-1.5" aria-hidden="true">
+      <Skeleton v-for="line in expected" :key="line" class="h-14 w-full rounded-lg" />
+    </div>
+    <ul
+      v-else-if="gachas.length > 0"
+      class="flex flex-col gap-1.5 lg:min-h-[calc(var(--kept-lines)*3.875rem-0.375rem)]"
+      :style="{ '--kept-lines': keptLines }"
+    >
+      <li v-for="gacha in visibleGachas" :key="gacha.id">
         <RouterLink
           :to="{ name: 'gachas.detail', params: { gachaId: gacha.id } }"
           class="flex items-center gap-2.5 rounded-lg border bg-background/70 p-1.5 pr-2 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30 dark:hover:bg-accent/30"
@@ -71,6 +94,16 @@ function period(gacha: CatalogGachaSummary): string {
           </div>
           <LucideChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </RouterLink>
+      </li>
+      <li v-if="folded || expanded">
+        <button
+          type="button"
+          class="flex min-h-14 w-full items-center justify-center rounded-lg border border-dashed px-3 text-xs text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          :aria-expanded="expanded"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? t("eventCatalog.gachas.showLess") : t("eventCatalog.gachas.showMore", { count: gachas.length - visibleGachas.length }) }}
+        </button>
       </li>
     </ul>
   </div>
