@@ -1,4 +1,4 @@
-import { E as e } from "./mirrorContent-g0uMrwDJ.js";
+import { E as e } from "./mirrorContent-DJTNtY4O.js";
 //#region src/original/roleParts.ts
 async function t(t, n) {
 	let r = /^(\d+):(.+)$/.exec(String(n).trim());

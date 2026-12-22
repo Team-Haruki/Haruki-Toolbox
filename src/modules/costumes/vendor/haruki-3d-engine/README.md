@@ -4,13 +4,15 @@ Prebuilt CostumeShop entry of the Haruki-3D engine (`haruki-3d-engine/costume_sh
 chunks it loads. The kernel reads original game content supplied by the host (see the engine's `docs/api.md`,
 "Content"): the AssetBundleInfo, original bundles and master rows. Here they come from the raw-bundle mirror on the
 asset CDN, `<asset root>/raw-bundles/<region>/android/` (with `master/characters/<id>.json` cut by the mirror sync), through
-`createMirrorContent(base, { masterLayout: "characters" })`; see `../../lib/costume-content.ts`.
+`createMirrorContent(base, { masterLayout: "characters", fetch })`; see `../../lib/costume-content.ts`.
 
-Built from Prsk-3D `00086dd5`.
+Built from Prsk-3D `09ee7993` (branch `fix/toolbox-costume-shop`: `00086dd5` with bounded caches, the restart of a
+part worker that failed to load, and `releaseCostumeShopContent`).
 
 Files:
 
-- `haruki-3d-engine-costume-shop.js` — the entry: `createHaruki3DKernel`, `createMirrorContent`, `listRoleParts`
+- `haruki-3d-engine-costume-shop.js` — the entry: `createHaruki3DKernel`, `createMirrorContent`, `listRoleParts`,
+  `listDefaultOutfits`, `releaseCostumeShopContent`
 - `costume_shop-*.js`, `mirrorContent-*.js`, `unityPrefabRuntime-*.js` — the kernel and its runtime
 - `originalPartWorker-*.js`, `assets/originalPartWorker-*.js` — the worker that reads the bundles (MessagePack and the
   ASTC decoder are bundled into it)

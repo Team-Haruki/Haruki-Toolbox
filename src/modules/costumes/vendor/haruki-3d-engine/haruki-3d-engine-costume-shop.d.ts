@@ -35,8 +35,10 @@ export type HarukiCostumeMasterData = {
 }
 
 export type HarukiCostumeShopContent = {
-  /** The version's AssetBundleInfo (decrypted MessagePack, or ROW JSON). */
-  assetBundleInfo: HarukiOriginalBytesSource
+  /** The version's AssetBundleInfo (decrypted MessagePack, or ROW JSON); a function is asked each time it is read. */
+  assetBundleInfo:
+    | HarukiOriginalBytesSource
+    | ((context: { signal: AbortSignal }) => HarukiOriginalBytesSource | Promise<HarukiOriginalBytesSource>)
   /** One original bundle: decrypted UnityFS or the CDN's encrypted bytes, or a URL serving either. */
   provideBundle(
     bundle: HarukiOriginalAssetBundleElement,
@@ -45,6 +47,8 @@ export type HarukiCostumeShopContent = {
   provideMasterData(characterId: number): HarukiCostumeMasterData | Promise<HarukiCostumeMasterData>
   /** Where `ui/archive-background/*` is served, for the "archive" background only. */
   archiveBackgroundBaseUrl?: string
+  /** How much the kernel keeps to use again, in bytes (defaults: 384 MB of opened bundles, 128 MB of built parts). */
+  cache?: { bundleBytes?: number; partBytes?: number }
 }
 
 export type MirrorContentOptions = {
@@ -52,10 +56,18 @@ export type MirrorContentOptions = {
   /** "characters": `master/characters/<id>.json`, one character's rows per request (the Toolbox backend). */
   masterLayout?: "tables" | "characters"
   archiveBackgroundBaseUrl?: string
+  /** Reads `current.json` and the master rows (default: the page's fetch). */
+  fetch?: (url: string) => Promise<Response>
 }
 
 /** A content read from a raw-bundle mirror tree (`current.json`, `catalogs/`, `bundles/`, `master/`). */
 export declare function createMirrorContent(baseUrl: string, options?: MirrorContentOptions): Promise<HarukiCostumeShopContent>
+
+/**
+ * Ends a content nobody reads any more: its worker, catalog, opened bundles and kept parts. Destroy its kernels first;
+ * requests still waiting fail. A later use of the same object starts afresh.
+ */
+export declare function releaseCostumeShopContent(content: HarukiCostumeShopContent): void
 
 export type HarukiRolePart = {
   costume3dId: number

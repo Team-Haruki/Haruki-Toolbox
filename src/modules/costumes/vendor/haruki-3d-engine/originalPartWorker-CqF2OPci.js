@@ -1,8 +1,8 @@
-import { D as e, O as t, w as n } from "./unityPrefabRuntime-CVkNMX2o.js";
-import { D as r, O as i, c as a, k as o, l as s } from "./mirrorContent-g0uMrwDJ.js";
+import { A as e, D as t, O as n, w as r } from "./unityPrefabRuntime-DfIXaqna.js";
+import { A as i, O as a, c as o, k as s, l as c } from "./mirrorContent-DJTNtY4O.js";
 new TextEncoder();
-var c = 4096;
-function l(e, t, n) {
+var l = 4096;
+function u(e, t, n) {
 	let r = t, i = r + n, a = [], o = "";
 	for (; r < i;) {
 		let t = e[r++];
@@ -17,7 +17,7 @@ function l(e, t, n) {
 			let n = e[r++] & 63, i = e[r++] & 63, o = e[r++] & 63, s = (t & 7) << 18 | n << 12 | i << 6 | o;
 			s > 65535 && (s -= 65536, a.push(s >>> 10 & 1023 | 55296), s = 56320 | s & 1023), a.push(s);
 		} else a.push(t);
-		a.length >= c && (o += String.fromCharCode(...a), a.length = 0);
+		a.length >= l && (o += String.fromCharCode(...a), a.length = 0);
 	}
 	return a.length > 0 && (o += String.fromCharCode(...a)), o;
 }
@@ -26,18 +26,18 @@ function ne(e, t, n) {
 	let r = e.subarray(t, t + n);
 	return ee.decode(r);
 }
-function u(e, t, n) {
-	return n > te ? ne(e, t, n) : l(e, t, n);
+function d(e, t, n) {
+	return n > te ? ne(e, t, n) : u(e, t, n);
 }
 //#endregion
 //#region node_modules/@msgpack/msgpack/dist.esm/ExtData.mjs
-var d = class {
+var f = class {
 	type;
 	data;
 	constructor(e, t) {
 		this.type = e, this.data = t;
 	}
-}, f = class e extends Error {
+}, p = class e extends Error {
 	constructor(t) {
 		super(t);
 		let n = Object.create(e.prototype);
@@ -48,11 +48,11 @@ var d = class {
 		});
 	}
 };
-function p(e, t, n) {
+function m(e, t, n) {
 	let r = Math.floor(n / 4294967296), i = n;
 	e.setUint32(t, r), e.setUint32(t + 4, i);
 }
-function m(e, t) {
+function h(e, t) {
 	let n = e.getInt32(t), r = e.getUint32(t + 4);
 	return n * 4294967296 + r;
 }
@@ -61,7 +61,7 @@ function re(e, t) {
 	return n * 4294967296 + r;
 }
 var ie = 4294967295, ae = 17179869183;
-function h({ sec: e, nsec: t }) {
+function g({ sec: e, nsec: t }) {
 	if (e >= 0 && t >= 0 && e <= ae) if (t === 0 && e <= ie) {
 		let t = /* @__PURE__ */ new Uint8Array(4);
 		return new DataView(t.buffer).setUint32(0, e), t;
@@ -71,10 +71,10 @@ function h({ sec: e, nsec: t }) {
 	}
 	else {
 		let n = /* @__PURE__ */ new Uint8Array(12), r = new DataView(n.buffer);
-		return r.setUint32(0, t), p(r, 4, e), n;
+		return r.setUint32(0, t), m(r, 4, e), n;
 	}
 }
-function g(e) {
+function _(e) {
 	let t = e.getTime(), n = Math.floor(t / 1e3), r = (t - n * 1e3) * 1e6, i = Math.floor(r / 1e9);
 	return {
 		sec: n + i,
@@ -82,9 +82,9 @@ function g(e) {
 	};
 }
 function oe(e) {
-	return e instanceof Date ? h(g(e)) : null;
+	return e instanceof Date ? g(_(e)) : null;
 }
-function _(e) {
+function v(e) {
 	let t = new DataView(e.buffer, e.byteOffset, e.byteLength);
 	switch (e.byteLength) {
 		case 4: return {
@@ -99,21 +99,21 @@ function _(e) {
 			};
 		}
 		case 12: return {
-			sec: m(t, 4),
+			sec: h(t, 4),
 			nsec: t.getUint32(0)
 		};
-		default: throw new f(`Unrecognized data size for timestamp (expected 4, 8, or 12): ${e.length}`);
+		default: throw new p(`Unrecognized data size for timestamp (expected 4, 8, or 12): ${e.length}`);
 	}
 }
-function v(e) {
-	let t = _(e);
+function y(e) {
+	let t = v(e);
 	return /* @__PURE__ */ new Date(t.sec * 1e3 + t.nsec / 1e6);
 }
-var y = {
+var b = {
 	type: -1,
 	encode: oe,
-	decode: v
-}, b = class e {
+	decode: y
+}, x = class e {
 	static defaultCodec = new e();
 	__brand;
 	builtInEncoders = [];
@@ -121,7 +121,7 @@ var y = {
 	encoders = [];
 	decoders = [];
 	constructor() {
-		this.register(y);
+		this.register(b);
 	}
 	register({ type: e, encode: t, decode: n }) {
 		if (e >= 0) this.encoders[e] = t, this.decoders[e] = n;
@@ -135,21 +135,21 @@ var y = {
 			let r = this.builtInEncoders[n];
 			if (r != null) {
 				let i = r(e, t);
-				if (i != null) return new d(-1 - n, i);
+				if (i != null) return new f(-1 - n, i);
 			}
 		}
 		for (let n = 0; n < this.encoders.length; n++) {
 			let r = this.encoders[n];
 			if (r != null) {
 				let i = r(e, t);
-				if (i != null) return new d(n, i);
+				if (i != null) return new f(n, i);
 			}
 		}
-		return e instanceof d ? e : null;
+		return e instanceof f ? e : null;
 	}
 	decode(e, t, n) {
 		let r = t < 0 ? this.builtInDecoders[-1 - t] : this.decoders[t];
-		return r ? r(e, t, n) : new d(t, e);
+		return r ? r(e, t, n) : new f(t, e);
 	}
 };
 //#endregion
@@ -157,12 +157,12 @@ var y = {
 function se(e) {
 	return e instanceof ArrayBuffer || typeof SharedArrayBuffer < "u" && e instanceof SharedArrayBuffer;
 }
-function x(e) {
+function S(e) {
 	return e instanceof Uint8Array ? e : ArrayBuffer.isView(e) ? new Uint8Array(e.buffer, e.byteOffset, e.byteLength) : se(e) ? new Uint8Array(e) : Uint8Array.from(e);
 }
 //#endregion
 //#region node_modules/@msgpack/msgpack/dist.esm/utils/prettyByte.mjs
-function S(e) {
+function C(e) {
 	return `${e < 0 ? "-" : ""}0x${Math.abs(e).toString(16).padStart(2, "0")}`;
 }
 //#endregion
@@ -200,13 +200,13 @@ var ce = 16, le = 16, ue = class {
 		let r = this.find(e, t, n);
 		if (r != null) return this.hit++, r;
 		this.miss++;
-		let i = l(e, t, n), a = Uint8Array.prototype.slice.call(e, t, t + n);
+		let i = u(e, t, n), a = Uint8Array.prototype.slice.call(e, t, t + n);
 		return this.store(a, i), i;
 	}
-}, C = "array", w = "map_key", T = "map_value", E = (e) => {
+}, w = "array", T = "map_key", E = "map_value", D = (e) => {
 	if (typeof e == "string" || typeof e == "number") return e;
-	throw new f("The type of key must be string or number but " + typeof e);
-}, D = class {
+	throw new p("The type of key must be string or number but " + typeof e);
+}, O = class {
 	stack = [];
 	stackHeadPosition = -1;
 	get length() {
@@ -217,11 +217,11 @@ var ce = 16, le = 16, ue = class {
 	}
 	pushArrayState(e) {
 		let t = this.getUninitializedStateFromPool();
-		t.type = C, t.position = 0, t.size = e, t.array = Array(e);
+		t.type = w, t.position = 0, t.size = e, t.array = Array(e);
 	}
 	pushMapState(e) {
 		let t = this.getUninitializedStateFromPool();
-		t.type = w, t.readCount = 0, t.size = e, t.map = {};
+		t.type = T, t.readCount = 0, t.size = e, t.map = {};
 	}
 	getUninitializedStateFromPool() {
 		return this.stackHeadPosition++, this.stackHeadPosition === this.stack.length && this.stack.push({
@@ -236,11 +236,11 @@ var ce = 16, le = 16, ue = class {
 	}
 	release(e) {
 		if (this.stack[this.stackHeadPosition] !== e) throw Error("Invalid stack state. Released state is not on top of the stack.");
-		if (e.type === C) {
+		if (e.type === w) {
 			let t = e;
 			t.size = 0, t.array = void 0, t.position = 0, t.type = void 0;
 		}
-		if (e.type === w || e.type === T) {
+		if (e.type === T || e.type === E) {
 			let t = e;
 			t.size = 0, t.map = void 0, t.readCount = 0, t.type = void 0;
 		}
@@ -249,13 +249,13 @@ var ce = 16, le = 16, ue = class {
 	reset() {
 		this.stack.length = 0, this.stackHeadPosition = -1;
 	}
-}, O = -1, k = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(0)), A = new Uint8Array(k.buffer);
+}, k = -1, A = /* @__PURE__ */ new DataView(/* @__PURE__ */ new ArrayBuffer(0)), j = new Uint8Array(A.buffer);
 try {
-	k.getInt8(0);
+	A.getInt8(0);
 } catch (e) {
 	if (!(e instanceof RangeError)) throw Error("This module is not supported in the current JavaScript engine because DataView does not throw RangeError on out-of-bounds access");
 }
-var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class e {
+var M = /* @__PURE__ */ RangeError("Insufficient data"), N = new ue(), P = class e {
 	extensionCodec;
 	context;
 	useBigInt64;
@@ -269,13 +269,13 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 	mapKeyConverter;
 	totalPos = 0;
 	pos = 0;
-	view = k;
-	bytes = A;
-	headByte = O;
-	stack = new D();
+	view = A;
+	bytes = j;
+	headByte = k;
+	stack = new O();
 	entered = !1;
 	constructor(e) {
-		this.extensionCodec = e?.extensionCodec ?? b.defaultCodec, this.context = e?.context, this.useBigInt64 = e?.useBigInt64 ?? !1, this.rawStrings = e?.rawStrings ?? !1, this.maxStrLength = e?.maxStrLength ?? 4294967295, this.maxBinLength = e?.maxBinLength ?? 4294967295, this.maxArrayLength = e?.maxArrayLength ?? 4294967295, this.maxMapLength = e?.maxMapLength ?? 4294967295, this.maxExtLength = e?.maxExtLength ?? 4294967295, this.keyDecoder = e?.keyDecoder === void 0 ? M : e.keyDecoder, this.mapKeyConverter = e?.mapKeyConverter ?? E;
+		this.extensionCodec = e?.extensionCodec ?? x.defaultCodec, this.context = e?.context, this.useBigInt64 = e?.useBigInt64 ?? !1, this.rawStrings = e?.rawStrings ?? !1, this.maxStrLength = e?.maxStrLength ?? 4294967295, this.maxBinLength = e?.maxBinLength ?? 4294967295, this.maxArrayLength = e?.maxArrayLength ?? 4294967295, this.maxMapLength = e?.maxMapLength ?? 4294967295, this.maxExtLength = e?.maxExtLength ?? 4294967295, this.keyDecoder = e?.keyDecoder === void 0 ? N : e.keyDecoder, this.mapKeyConverter = e?.mapKeyConverter ?? D;
 	}
 	clone() {
 		return new e({
@@ -292,16 +292,16 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 		});
 	}
 	reinitializeState() {
-		this.totalPos = 0, this.headByte = O, this.stack.reset();
+		this.totalPos = 0, this.headByte = k, this.stack.reset();
 	}
 	setBuffer(e) {
-		let t = x(e);
+		let t = S(e);
 		this.bytes = t, this.view = new DataView(t.buffer, t.byteOffset, t.byteLength), this.pos = 0;
 	}
 	appendBuffer(e) {
-		if (this.headByte === O && !this.hasRemaining(1)) this.setBuffer(e);
+		if (this.headByte === k && !this.hasRemaining(1)) this.setBuffer(e);
 		else {
-			let t = this.bytes.subarray(this.pos), n = x(e), r = new Uint8Array(t.length + n.length);
+			let t = this.bytes.subarray(this.pos), n = S(e), r = new Uint8Array(t.length + n.length);
 			r.set(t), r.set(n, t.length), this.setBuffer(r);
 		}
 	}
@@ -354,7 +354,7 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 				return n;
 			}
 			let { headByte: r, pos: i, totalPos: a } = this;
-			throw RangeError(`Insufficient data in parsing ${S(r)} at ${a} (${i} in the current buffer)`);
+			throw RangeError(`Insufficient data in parsing ${C(r)} at ${a} (${i} in the current buffer)`);
 		} finally {
 			this.entered = !1;
 		}
@@ -477,20 +477,20 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 			} else if (e === 201) {
 				let e = this.lookU32();
 				t = this.decodeExtension(e, 4);
-			} else throw new f(`Unrecognized type byte: ${S(e)}`);
+			} else throw new p(`Unrecognized type byte: ${C(e)}`);
 			this.complete();
 			let n = this.stack;
 			for (; n.length > 0;) {
 				let e = n.top();
-				if (e.type === C) if (e.array[e.position] = t, e.position++, e.position === e.size) t = e.array, n.release(e);
+				if (e.type === w) if (e.array[e.position] = t, e.position++, e.position === e.size) t = e.array, n.release(e);
 				else continue DECODE;
-				else if (e.type === w) {
-					if (t === "__proto__") throw new f("The key __proto__ is not allowed");
-					e.key = this.mapKeyConverter(t), e.type = T;
+				else if (e.type === T) {
+					if (t === "__proto__") throw new p("The key __proto__ is not allowed");
+					e.key = this.mapKeyConverter(t), e.type = E;
 					continue DECODE;
 				} else if (e.map[e.key] = t, e.readCount++, e.readCount === e.size) t = e.map, n.release(e);
 				else {
-					e.key = null, e.type = w;
+					e.key = null, e.type = T;
 					continue DECODE;
 				}
 			}
@@ -498,10 +498,10 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 		}
 	}
 	readHeadByte() {
-		return this.headByte === O && (this.headByte = this.readU8()), this.headByte;
+		return this.headByte === k && (this.headByte = this.readU8()), this.headByte;
 	}
 	complete() {
-		this.headByte = O;
+		this.headByte = k;
 	}
 	readArraySize() {
 		let e = this.readHeadByte();
@@ -510,37 +510,37 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 			case 221: return this.readU32();
 			default:
 				if (e < 160) return e - 144;
-				throw new f(`Unrecognized array type byte: ${S(e)}`);
+				throw new p(`Unrecognized array type byte: ${C(e)}`);
 		}
 	}
 	pushMapState(e) {
-		if (e > this.maxMapLength) throw new f(`Max length exceeded: map length (${e}) > maxMapLengthLength (${this.maxMapLength})`);
+		if (e > this.maxMapLength) throw new p(`Max length exceeded: map length (${e}) > maxMapLengthLength (${this.maxMapLength})`);
 		this.stack.pushMapState(e);
 	}
 	pushArrayState(e) {
-		if (e > this.maxArrayLength) throw new f(`Max length exceeded: array length (${e}) > maxArrayLength (${this.maxArrayLength})`);
+		if (e > this.maxArrayLength) throw new p(`Max length exceeded: array length (${e}) > maxArrayLength (${this.maxArrayLength})`);
 		this.stack.pushArrayState(e);
 	}
 	decodeString(e, t) {
 		return !this.rawStrings || this.stateIsMapKey() ? this.decodeUtf8String(e, t) : this.decodeBinary(e, t);
 	}
 	decodeUtf8String(e, t) {
-		if (e > this.maxStrLength) throw new f(`Max length exceeded: UTF-8 byte length (${e}) > maxStrLength (${this.maxStrLength})`);
-		if (this.bytes.byteLength < this.pos + t + e) throw j;
+		if (e > this.maxStrLength) throw new p(`Max length exceeded: UTF-8 byte length (${e}) > maxStrLength (${this.maxStrLength})`);
+		if (this.bytes.byteLength < this.pos + t + e) throw M;
 		let n = this.pos + t, r;
-		return r = this.stateIsMapKey() && this.keyDecoder?.canBeCached(e) ? this.keyDecoder.decode(this.bytes, n, e) : u(this.bytes, n, e), this.pos += t + e, r;
+		return r = this.stateIsMapKey() && this.keyDecoder?.canBeCached(e) ? this.keyDecoder.decode(this.bytes, n, e) : d(this.bytes, n, e), this.pos += t + e, r;
 	}
 	stateIsMapKey() {
-		return this.stack.length > 0 && this.stack.top().type === w;
+		return this.stack.length > 0 && this.stack.top().type === T;
 	}
 	decodeBinary(e, t) {
-		if (e > this.maxBinLength) throw new f(`Max length exceeded: bin length (${e}) > maxBinLength (${this.maxBinLength})`);
-		if (!this.hasRemaining(e + t)) throw j;
+		if (e > this.maxBinLength) throw new p(`Max length exceeded: bin length (${e}) > maxBinLength (${this.maxBinLength})`);
+		if (!this.hasRemaining(e + t)) throw M;
 		let n = this.pos + t, r = this.bytes.subarray(n, n + e);
 		return this.pos += t + e, r;
 	}
 	decodeExtension(e, t) {
-		if (e > this.maxExtLength) throw new f(`Max length exceeded: ext length (${e}) > maxExtLength (${this.maxExtLength})`);
+		if (e > this.maxExtLength) throw new p(`Max length exceeded: ext length (${e}) > maxExtLength (${this.maxExtLength})`);
 		let n = this.view.getInt8(this.pos + t), r = this.decodeBinary(e, t + 1);
 		return this.extensionCodec.decode(r, n, this.context);
 	}
@@ -582,7 +582,7 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 		return this.pos += 8, e;
 	}
 	readI64() {
-		let e = m(this.view, this.pos);
+		let e = h(this.view, this.pos);
 		return this.pos += 8, e;
 	}
 	readU64AsBigInt() {
@@ -604,15 +604,15 @@ var j = /* @__PURE__ */ RangeError("Insufficient data"), M = new ue(), N = class
 };
 //#endregion
 //#region node_modules/@msgpack/msgpack/dist.esm/decode.mjs
-function P(e, t) {
-	return new N(t).decode(e);
+function F(e, t) {
+	return new P(t).decode(e);
 }
 //#endregion
 //#region src/original/originalBundleStore.ts
-function F(e, t) {
+function I(e, t) {
 	if (!e) throw Error(t);
 }
-var I = [
+var L = [
 	85,
 	110,
 	105,
@@ -621,23 +621,23 @@ var I = [
 	70,
 	83,
 	0
-], L = (e, t = 0) => I.every((n, r) => e[t + r] === n);
-function R(e, t) {
-	if (L(e)) return e;
+], R = (e, t = 0) => L.every((n, r) => e[t + r] === n);
+function z(e, t) {
+	if (R(e)) return e;
 	let n = e[0];
-	F(e.length > 4 && (n === 16 || n === 32) && e[1] === 0 && e[2] === 0 && e[3] === 0, `original bundle ${t} is neither UnityFS nor an encrypted game bundle`);
+	I(e.length > 4 && (n === 16 || n === 32) && e[1] === 0 && e[2] === 0 && e[3] === 0, `original bundle ${t} is neither UnityFS nor an encrypted game bundle`);
 	let r = e.subarray(4);
 	if (n === 16 && r.length >= 128) for (let e = 0; e < 128; e++) (e & 7) < 5 && (r[e] ^= 255);
-	return F(L(r), `original bundle ${t} has header 0x${n.toString(16)} but does not decrypt to UnityFS`), r;
+	return I(R(r), `original bundle ${t} has header 0x${n.toString(16)} but does not decrypt to UnityFS`), r;
 }
-function z(e) {
-	let t = e.find((e) => e !== 32 && e !== 10 && e !== 13 && e !== 9) === 123 ? JSON.parse(new TextDecoder().decode(e)) : P(e);
-	return F(t && typeof t.bundles == "object" && t.bundles, "AssetBundleInfo has no bundles"), {
+function B(e) {
+	let t = e.find((e) => e !== 32 && e !== 10 && e !== 13 && e !== 9) === 123 ? JSON.parse(new TextDecoder().decode(e)) : F(e);
+	return I(t && typeof t.bundles == "object" && t.bundles, "AssetBundleInfo has no bundles"), {
 		version: String(t.version ?? ""),
 		bundles: new Map(Object.entries(t.bundles))
 	};
 }
-var B = class {
+var V = class {
 	host;
 	cacheBytes;
 	read;
@@ -646,12 +646,13 @@ var B = class {
 	sizes = /* @__PURE__ */ new Map();
 	byCabName = /* @__PURE__ */ new Map();
 	total = 0;
-	constructor(e, n = 384 * 1024 * 1024, r = (e, n) => new t(e, n)) {
-		this.host = e, this.cacheBytes = n, this.read = r;
+	users = 0;
+	constructor(e, t = 384 * 1024 * 1024, r = (e, t) => new n(e, t)) {
+		this.host = e, this.cacheBytes = t, this.read = r;
 	}
 	catalog() {
 		if (!this.catalogPromise) {
-			let e = this.host.catalog().then(z);
+			let e = this.host.catalog().then(B);
 			this.catalogPromise = e, e.catch(() => {
 				this.catalogPromise === e && (this.catalogPromise = null);
 			});
@@ -664,6 +665,14 @@ var B = class {
 	byCab(e) {
 		return this.byCabName.get(e) ?? null;
 	}
+	async use(e) {
+		this.users++;
+		try {
+			return await e();
+		} finally {
+			this.users--, this.evict(null);
+		}
+	}
 	async load(e) {
 		let t = await this.loadOne(e);
 		return await Promise.all(t.assetBundle.m_Dependencies.map((e) => this.load(e))), t;
@@ -672,13 +681,13 @@ var B = class {
 		let t = this.open.get(e);
 		return t ? (this.open.delete(e), this.open.set(e, t), t) : (t = (async () => {
 			let t = await this.catalog(), n = t.bundles.get(e);
-			F(n, `original bundle ${e} is not in the AssetBundleInfo`);
-			let r = R(await this.host.bundle(n, t.version), e), i = this.read(e, r);
+			I(n, `original bundle ${e} is not in the AssetBundleInfo`);
+			let r = z(await this.host.bundle(n, t.version), e), i = this.read(e, r);
 			return this.byCabName.set(i.cabName, i), this.sizes.set(e, i.size), this.total += i.size, this.evict(e), i;
 		})(), this.open.set(e, t), t.catch(() => this.open.delete(e)), t);
 	}
 	evict(e) {
-		for (let t of this.open.keys()) {
+		if (!(this.users > 0)) for (let t of this.open.keys()) {
 			if (this.total <= this.cacheBytes) break;
 			let n = this.sizes.get(t);
 			t === e || t === "shader/live" || n === void 0 || (this.open.get(t).then((e) => {
@@ -686,13 +695,13 @@ var B = class {
 			}), this.open.delete(t), this.sizes.delete(t), this.total -= n);
 		}
 	}
-}, V = /* @__PURE__ */ new Map();
-function H(e, t) {
-	V.set(e, t);
+}, H = /* @__PURE__ */ new Map();
+function de(e, t) {
+	H.set(e, t);
 }
-var de = 1, U = /* @__PURE__ */ new Map();
+var fe = 1, U = /* @__PURE__ */ new Map();
 function W(e, t, n, r) {
-	let i = de++;
+	let i = fe++;
 	return new Promise((a, o) => {
 		U.set(i, {
 			resolve: a,
@@ -707,62 +716,63 @@ function W(e, t, n, r) {
 	});
 }
 var G = /* @__PURE__ */ new Map();
-function K(e) {
-	let t = G.get(e);
-	return t || (t = new B(V.get(e) ?? {
+function K({ contentId: e, cacheBytes: t }) {
+	let n = G.get(e);
+	return n || (n = new V(H.get(e) ?? {
 		catalog: () => W(e, "catalog"),
 		bundle: (t, n) => W(e, "bundle", t, n)
-	}), G.set(e, t)), t;
+	}, t), G.set(e, n)), n;
 }
 function q(e) {
-	G.delete(e), V.delete(e);
+	G.delete(e), H.delete(e);
 }
-async function J(t) {
-	let n = K(t.contentId), r = {};
-	return await Promise.all(t.bundleNames.map(async (t) => {
-		if (!await n.has(t)) {
-			r[t] = null;
+async function J(e) {
+	let n = K(e), r = {};
+	return await Promise.all(e.bundleNames.map(async (e) => {
+		if (!await n.has(e)) {
+			r[e] = null;
 			return;
 		}
-		let i = await n.load(t);
-		r[t] = i.assetBundle.m_Container.map((e) => i.object(e.second.asset.m_PathID)).filter((t) => t?.classId === e.AnimationClip).map((e) => s(e.read()));
+		let i = await n.load(e);
+		r[e] = i.assetBundle.m_Container.map((e) => i.object(e.second.asset.m_PathID)).filter((e) => e?.classId === t.AnimationClip).map((e) => c(e.read()));
 	})), { clips: r };
 }
 async function Y(e) {
-	let t = await K(e.contentId).catalog(), n = r(e.common, e.character, e.characterId, e.unit, (e) => t.bundles.has(e));
+	let t = await K(e).catalog(), n = a(e.common, e.character, e.characterId, e.unit, (e) => t.bundles.has(e));
 	return { roleIndex: {
 		...n,
 		masterVersion: n.masterVersion || t.version
 	} };
 }
 async function X(e) {
-	let t = await K(e.contentId).catalog(), n = i(e.common, e.gameCharacterId, e.unit);
-	return { bundleName: o(e.common, n, e.motionType, (e) => t.bundles.has(e)) };
+	let t = await K(e).catalog(), n = s(e.common, e.gameCharacterId, e.unit);
+	return { bundleName: i(e.common, n, e.motionType, (e) => t.bundles.has(e)) };
 }
-async function Z(e) {
-	let t = K(e.contentId), [r, i] = await Promise.all([t.load(e.bundleName), e.colorBundleName ? t.load(e.colorBundleName) : Promise.resolve(null)]), o = a({
-		entry: e.entry,
-		partType: e.partType,
-		bundle: r,
-		colorBundle: i,
-		resolveBundle: (e) => t.byCab(e),
-		attachNode: e.attachNode
-	}), s = {};
-	for (let e of o.materialSlots ?? []) for (let r of e.rawMaterial.textureProperties) {
-		if (!r.uri || s[r.uri]) continue;
-		let e = /^original:([^:]+):(-?\d+)$/.exec(r.uri), i = t.byCab(e[1]);
+async function Z(t) {
+	let n = K(t), [i, a] = await Promise.all([n.load(t.bundleName), t.colorBundleName ? n.load(t.colorBundleName) : Promise.resolve(null)]), s = o({
+		entry: t.entry,
+		partType: t.partType,
+		bundle: i,
+		colorBundle: a,
+		resolveBundle: (e) => n.byCab(e),
+		attachNode: t.attachNode
+	}), c = {};
+	for (let e of s.materialSlots ?? []) for (let t of e.rawMaterial.textureProperties) {
+		if (!t.uri || c[t.uri]) continue;
+		let e = /^original:([^:]+):(-?\d+)$/.exec(t.uri), i = n.byCab(e[1]);
 		if (!i) throw Error(`texture bundle ${e[1]} is not loaded`);
-		s[r.uri] = n(i, BigInt(e[2]));
+		c[t.uri] = r(i, BigInt(e[2]));
 	}
 	return {
-		runtime: o,
-		textures: s
+		runtime: s,
+		textures: c,
+		bytes: e([s, c])
 	};
 }
 function Q(e) {
 	switch (e.kind) {
-		case "part": return Z(e);
-		case "clips": return J(e);
+		case "part": return K(e).use(() => Z(e));
+		case "clips": return K(e).use(() => J(e));
 		case "roleIndex": return Y(e);
 		case "motionName": return X(e);
 	}
@@ -801,4 +811,4 @@ typeof WorkerGlobalScope < "u" && self instanceof WorkerGlobalScope && (self.onm
 	}
 });
 //#endregion
-export { Z as buildOriginalPartRequest, J as loadOriginalClipsRequest, Y as loadOriginalRoleIndexRequest, H as registerOriginalHost, q as releaseOriginalContent, X as resolveOriginalMotionNameRequest, Q as runOriginalWorkerRequest };
+export { Z as buildOriginalPartRequest, J as loadOriginalClipsRequest, Y as loadOriginalRoleIndexRequest, de as registerOriginalHost, q as releaseOriginalContent, X as resolveOriginalMotionNameRequest, Q as runOriginalWorkerRequest };
