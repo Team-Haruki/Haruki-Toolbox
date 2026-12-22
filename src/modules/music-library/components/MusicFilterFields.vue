@@ -109,10 +109,14 @@ function commitLevel(value: number[] | undefined) {
   }
   const low = Math.min(value[0], value[1])
   const high = Math.max(value[0], value[1])
-  const levels = sliderLevels.value
+  const min = sliderLevels.value[low]
+  const max = sliderLevels.value[high]
+  // Reka sorts the thumbs when they cross. Compare the resulting bounds so
+  // moving one thumb keeps an explicit endpoint from a shared link intact.
+  const range = low !== high
   emit("patch", {
-    lvmin: low === 0 && low !== high ? null : levels[low],
-    lvmax: high === lastStop.value && low !== high ? null : levels[high],
+    lvmin: range && low === 0 && min !== props.state.lvmin ? null : min,
+    lvmax: range && high === lastStop.value && max !== props.state.lvmax ? null : max,
   })
 }
 
