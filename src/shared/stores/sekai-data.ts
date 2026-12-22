@@ -9,7 +9,7 @@ import {
   resolveSekaiMasterVersionUrl,
 } from "@/shared/sekai/data-sources"
 import { readSekaiRegionCacheMeta } from "@/shared/sekai/cache"
-import { markMasterVersionInUse } from "@/shared/sekai/master-version-lock"
+import { markMasterVersionInUse } from "@/shared/sekai/master-version-in-use"
 import { isMasterCacheCovering } from "@/shared/sekai/master-coverage"
 import { postSekaiDataWorkerRequest, subscribeSekaiDataWorker } from "@/shared/sekai/update-client"
 import {

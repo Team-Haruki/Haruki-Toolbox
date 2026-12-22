@@ -67,7 +67,7 @@ test("transport failures never surface axios wording", () => {
 })
 
 test("a refused read of a granted account is reported as a lapsed grant", () => {
-  const error = shallowRef<unknown>(suiteError(403, "forbidden"))
+  const error = shallowRef<unknown>(suiteError(404, "binding not found"))
   const account = ref<{ ownership: "own" | "granted" } | null>({ ownership: "granted" })
   const state = useUserDataPageState({
     status: ref("error"), error, masterLoading: ref(false), masterError: ref(null), account, fallback: () => "加载失败",
@@ -75,6 +75,9 @@ test("a refused read of a granted account is reported as a lapsed grant", () => 
   expect(state.grantLapsed.value).toBe(true)
   expect(state.errorMessage.value).toBe(zhCNCore.uploadedGameData.grantLapsed)
   account.value = { ownership: "own" }
+  expect(state.grantLapsed.value).toBe(false)
+  account.value = { ownership: "granted" }
+  error.value = suiteError(403, "forbidden")
   expect(state.grantLapsed.value).toBe(false)
   // Not a grant issue, so the shared 403 wording applies instead of the raw fallback.
   expect(state.errorMessage.value).toBe(zhCNCore.backendMessages.forbidden)

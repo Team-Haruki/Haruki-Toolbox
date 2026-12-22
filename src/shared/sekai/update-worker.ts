@@ -90,11 +90,7 @@ function scheduleCleanUp() {
   if (cleanUpTimer != null) {
     clearTimeout(cleanUpTimer)
   }
-  cleanUpTimer = setTimeout(() => {
-    deleteSupersededMasterVersions().catch((error: unknown) => {
-      console.warn("Old master data could not be deleted", error)
-    })
-  }, CLEAN_UP_DELAY_MS)
+  cleanUpTimer = setTimeout(() => void deleteSupersededMasterVersions(), CLEAN_UP_DELAY_MS)
 }
 
 type EnsureRegionRequest = Extract<SekaiDataWorkerRequest, { type: "ensure-region" }>
@@ -164,13 +160,17 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
   let storedFiles = files
   let changed = false
   if (!masterCacheHit) {
-    const present = new Set(request.force ? [] : await withStage("cache", () => takeOverMasterFiles({
+    if (formerMaster) {
+      // The version before the former one may still be there, and three take a lot of room.
+      await deleteSupersededMasterVersions()
+    }
+    const present = new Set(request.force ? [] : await withStage("cache", () => withRoom(() => takeOverMasterFiles({
       region,
       files,
       former: formerMaster,
       fetchVersion,
       versionInfo,
-    })))
+    }))))
     const filesToFetch = files.filter((fileName) => !present.has(fileName))
     const masterFiles = await withStage("master", () => fetchMasterFilesConcurrently({
       filesToFetch,
@@ -183,7 +183,7 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
     changed = filesToFetch.length > 0
 
     if (Object.keys(masterFiles).length > 0) {
-      await withStage("cache", () => writeMasterFiles(region, fetchVersion, masterFiles))
+      await withStage("cache", () => withRoom(() => writeSekaiMasterFiles(region, fetchVersion, masterFiles)))
     }
   }
 
@@ -201,7 +201,7 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
 
   postProgress(request.requestId, region, "writing-cache", 88)
   const now = Date.now()
-  const nextMeta = await withStage("cache", async () => {
+  const nextMeta = await withStage("cache", () => withRoom(async () => {
     if (musicMetas != null && musicMetasRemoteState != null) {
       await writeSekaiMusicMetas(region, musicMetas, musicMetasBaseUrl, displayVersion, musicMetasRemoteState)
     }
@@ -227,7 +227,7 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
             updatedAt: now,
           },
     }))
-  })
+  }))
 
   postEvent({
     type: "done",
@@ -302,20 +302,16 @@ async function rememberMasterFiles(
   })
 }
 
-async function writeMasterFiles(
-  region: SekaiDataWorkerRequest["region"],
-  fetchVersion: string,
-  masterFiles: Record<string, unknown>,
-): Promise<void> {
+/** Tries a write that found the storage full once more without the versions nobody reads any more. */
+async function withRoom<T>(write: () => Promise<T>): Promise<T> {
   try {
-    await writeSekaiMasterFiles(region, fetchVersion, masterFiles)
+    return await write()
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "QuotaExceededError")) {
       throw error
     }
-    // Versions nobody reads any more may be all that fills the storage.
     await deleteSupersededMasterVersions()
-    await writeSekaiMasterFiles(region, fetchVersion, masterFiles)
+    return write()
   }
 }
 

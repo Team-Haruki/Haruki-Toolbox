@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 // Browsers may drop single IndexedDB records and leave the metadata that
 // lists them. The worker used to report a cache hit for such a file for as
@@ -76,8 +76,38 @@ test("an old master version is deleted once the last tab reading it is gone", as
   await context.route("**/cache-version-probe", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Cache probe</title>" }))
   const updater = await context.newPage()
   await Promise.all([reader, updater].map((page) => page.goto("/cache-version-probe")))
+  const versionsAfterCleanUp = async () => {
+    await cleanUp(updater)
+    return storedVersions(updater)
+  }
 
-  const store = (page: typeof reader, version: string) => page.evaluate(async (stored) => {
+  await storeVersion(reader, "v0")
+  await storeVersion(reader, "v1")
+  await markInUse(reader, "v1")
+  await storeVersion(updater, "v2")
+  expect(await versionsAfterCleanUp()).toEqual([0, 1, 1])
+
+  await reader.close()
+  await expect.poll(versionsAfterCleanUp).toEqual([0, 0, 1])
+})
+
+test("a tab that stays open deletes the version it moved on from", async ({ page }) => {
+  await page.route("**/cache-version-probe", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Cache probe</title>" }))
+  await page.clock.install()
+  await page.goto("/cache-version-probe")
+  await storeVersion(page, "v1")
+  await markInUse(page, "v1")
+  await storeVersion(page, "v2")
+  await markInUse(page, "v2")
+  await cleanUp(page)
+  expect(await storedVersions(page)).toEqual([0, 1, 1])
+
+  await page.clock.fastForward("10:00")
+  await expect.poll(() => storedVersions(page)).toEqual([0, 0, 1])
+})
+
+function storeVersion(page: Page, version: string) {
+  return page.evaluate(async (stored) => {
     const modulePath = "/src/shared/sekai/cache.ts"
     const cache = await import(modulePath)
     await cache.writeSekaiMasterFiles("jp", stored, { events: [{ id: 1, version: stored }] })
@@ -87,23 +117,28 @@ test("an old master version is deleted once the last tab reading it is gone", as
       musicMetas: null,
     }))
   }, version)
-  const versionsAfterCleanUp = () => updater.evaluate(async () => {
+}
+
+function markInUse(page: Page, version: string) {
+  return page.evaluate(async (read) => {
+    const modulePath = "/src/shared/sekai/master-version-in-use.ts"
+    await (await import(modulePath)).markMasterVersionInUse("jp", read)
+  }, version)
+}
+
+function cleanUp(page: Page) {
+  return page.evaluate(async () => {
+    const modulePath = "/src/shared/sekai/cache.ts"
+    await (await import(modulePath)).deleteSupersededMasterVersions()
+  })
+}
+
+/** How many files are stored of v0, v1 and v2. */
+function storedVersions(page: Page) {
+  return page.evaluate(async () => {
     const modulePath = "/src/shared/sekai/cache.ts"
     const cache = await import(modulePath)
-    await cache.deleteSupersededMasterVersions()
-    const stored = await Promise.all(["v0", "v1", "v2"].map((version) => cache.readStoredMasterFileNames("jp", version)))
+    const stored: string[][] = await Promise.all(["v0", "v1", "v2"].map((version) => cache.readStoredMasterFileNames("jp", version)))
     return stored.map((names) => names.length)
   })
-
-  await store(reader, "v0")
-  await store(reader, "v1")
-  await reader.evaluate(async () => {
-    const modulePath = "/src/shared/sekai/master-version-lock.ts"
-    await (await import(modulePath)).markMasterVersionInUse("jp", "v1")
-  })
-  await store(updater, "v2")
-  expect(await versionsAfterCleanUp()).toEqual([0, 1, 1])
-
-  await reader.close()
-  await expect.poll(versionsAfterCleanUp).toEqual([0, 0, 1])
-})
+}

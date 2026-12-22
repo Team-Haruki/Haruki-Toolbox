@@ -1,10 +1,6 @@
 import type { SekaiRegion } from "@/types"
-import { getAccessibleGameAccountsRef, invalidateAccessibleGameAccounts, type AccessibleGameAccount } from "./accessible-accounts"
+import { getAccessibleGameAccountsRef, recheckAccessibleGameAccount } from "./accessible-accounts"
 import { isLapsedGrantError } from "./missing-data"
-
-// The list a lapsed grant was found in and that is being asked for again:
-// several parts of a page find out at the same time.
-let staleList: readonly AccessibleGameAccount[] | null = null
 
 /**
  * Runs a read of a player's data. When the answer says that the owner took
@@ -20,15 +16,11 @@ export async function withLapsedGrantCleanup<T>(
   try {
     return await read()
   } catch (error) {
-    const list = getAccessibleGameAccountsRef().value
-    const entry = list?.find((account) =>
+    const entry = getAccessibleGameAccountsRef().value?.find((account) =>
       account.server === player.server && account.gameUserId === String(player.gameUserId).trim())
-    if (isLapsedGrantError(error, entry?.ownership)) {
+    if (entry && isLapsedGrantError(error, entry.ownership)) {
       await clearCache().catch(() => undefined)
-      if (staleList !== list) {
-        staleList = list
-        invalidateAccessibleGameAccounts()
-      }
+      recheckAccessibleGameAccount(entry)
     }
     throw error
   }
