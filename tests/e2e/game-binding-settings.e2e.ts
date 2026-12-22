@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { signIn, type SignedInAccount } from "./session"
+import { signIn, visitSignedOut, type SignedInAccount } from "./session"
 
 // The sharing switches and data grants of the user's own game accounts.
 const USER = "toolbox-test"
@@ -80,29 +80,44 @@ test("saves whole switch objects with the ones that were on screen", async ({ pa
   }])
 })
 
-test("a switch turned off elsewhere stays off and the dialog shows it", async ({ page }) => {
-  const { stored, writes } = await openBindings(page)
-  await row(page, UID).getByRole("button", { name: "编辑" }).click()
-  const dialog = page.getByRole("dialog")
-  await expect(dialog.locator("#binding-suite-allowSakura")).toBeChecked()
-
-  stored[0]!.suite = suite()
-  await dialog.locator("#binding-suite-allowLuna").click()
-  await dialog.getByRole("button", { name: "保存" }).click()
-  await expect(page.getByText("已在别处更改")).toBeVisible()
-  await expect(dialog.locator("#binding-suite-allowSakura")).not.toBeChecked()
-  await expect(dialog.locator("#binding-suite-allowLuna")).not.toBeChecked()
-  expect(stored[0]!.suite).toEqual(suite())
-
-  // Saving what is shown now works.
-  await dialog.locator("#binding-suite-allowLuna").click()
-  await dialog.getByRole("button", { name: "保存" }).click()
-  await expect(dialog).toBeHidden()
-  expect(stored[0]!.suite).toEqual(suite({ allowLuna: true }))
-  expect(writes).toHaveLength(2)
-})
-
 for (const backend of ["live", "new"] as const) {
+  test(`a switch turned off elsewhere stays off and the dialog shows it (${backend} backend)`, async ({ page }) => {
+    const { stored, writes } = await openBindings(page, backend)
+    const readOnOpening = page.waitForResponse(/\/api\/user\/me$/)
+    await row(page, UID).getByRole("button", { name: "编辑" }).click()
+    const dialog = page.getByRole("dialog")
+    await readOnOpening
+    await expect(dialog.locator("#binding-suite-allowSakura")).toBeChecked()
+
+    stored[0]!.suite = suite()
+    await dialog.locator("#binding-suite-allowLuna").click()
+    await dialog.getByRole("button", { name: "保存" }).click()
+    await expect(page.getByText("已在别处更改")).toBeVisible()
+    await expect(dialog.locator("#binding-suite-allowSakura")).not.toBeChecked()
+    await expect(dialog.locator("#binding-suite-allowLuna")).not.toBeChecked()
+    expect(stored[0]!.suite).toEqual(suite())
+    expect(writes).toEqual([])
+
+    // Saving what is shown now works.
+    await dialog.locator("#binding-suite-allowLuna").click()
+    await dialog.getByRole("button", { name: "保存" }).click()
+    await expect(dialog).toBeHidden()
+    expect(stored[0]!.suite).toEqual(suite({ allowLuna: true }))
+  })
+
+  test(`a list that is out of date opens with the stored switches (${backend} backend)`, async ({ page }) => {
+    const { stored } = await openBindings(page, backend)
+    stored[0]!.suite = suite()
+    await row(page, UID).getByRole("button", { name: "编辑" }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.locator("#binding-suite-allowSakura")).not.toBeChecked()
+
+    await dialog.locator("#binding-suite-allowLuna").click()
+    await dialog.getByRole("button", { name: "保存" }).click()
+    await expect(dialog).toBeHidden()
+    expect(stored[0]!.suite).toEqual(suite({ allowLuna: true }))
+  })
+
   test(`changing the default account leaves every switch alone (${backend} backend)`, async ({ page }) => {
     const { stored, writes } = await openBindings(page, backend)
     // Turned off in another tab after this page loaded its list.
@@ -113,6 +128,45 @@ for (const backend of ["live", "new"] as const) {
     expect(writes).toHaveLength(1)
   })
 }
+
+test("a switch turned off elsewhere while it is being saved stays off", async ({ page }) => {
+  const { stored, writes } = await openBindings(page, "new")
+  await row(page, UID).getByRole("button", { name: "编辑" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.locator("#binding-suite-allowLuna").click()
+  // After the page read the account for the last time, before the update arrives.
+  await page.route("**/game-account/**", (route) => {
+    stored[0]!.suite = suite()
+    return route.fallback()
+  }, { times: 1 })
+  await dialog.getByRole("button", { name: "保存" }).click()
+  await expect(page.getByText("已在别处更改")).toBeVisible()
+  await expect(dialog.locator("#binding-suite-allowSakura")).not.toBeChecked()
+  expect(stored[0]!.suite).toEqual(suite())
+  expect(writes).toHaveLength(1)
+})
+
+test("nothing is sent when the stored switches cannot be read", async ({ page }) => {
+  const { writes } = await openBindings(page, "live")
+  await row(page, UID).getByRole("button", { name: "编辑" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.locator("#binding-suite-allowLuna").click()
+  await page.route(/\/api\/user\/me$/, (route) => route.fulfill({
+    status: 500, contentType: "application/json", body: JSON.stringify({ status: 500, message: "failed to query user" }),
+  }))
+  await dialog.getByRole("button", { name: "保存" }).click()
+  await expect(page.getByText("保存失败")).toBeVisible()
+  await expect(dialog.locator("#binding-suite-allowLuna")).toBeChecked()
+  expect(writes).toEqual([])
+})
+
+test("a session that ended while the page was open leads to the sign-in page", async ({ page }) => {
+  const { writes } = await openBindings(page, "live")
+  await visitSignedOut(page)
+  await row(page, OTHER_UID).getByRole("button", { name: "设为默认账号" }).click()
+  await page.waitForURL((url) => url.pathname === "/user/login" && url.searchParams.get("reason") === "session-expired")
+  expect(writes).toEqual([])
+})
 
 test("unbinding says that the uploaded data stays", async ({ page }) => {
   await openBindings(page)
