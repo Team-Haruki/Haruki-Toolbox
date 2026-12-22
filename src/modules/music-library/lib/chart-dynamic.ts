@@ -1,12 +1,12 @@
 /**
  * SUS chart parsing for the dynamic (scrolling) preview — a TypeScript port
- * of the note/timing model from Team-Haruki/pjsekai-scores-rs (MIT), reduced
- * to what the canvas player needs. Bar positions use plain doubles: equal
- * rationals divide to identical IEEE values, so equality-based note linking
- * stays exact.
+ * of the note/timing model from Team-Haruki/pjsekai-scores-rs 0.7.1 (MIT,
+ * `src/score/sus.rs`), reduced to what the canvas player needs. Cells at the
+ * same time and lane are merged in file order before slides are linked, as
+ * the game does; guides merge among themselves.
  */
 
-export type ChartFlickDirection = "up" | "left" | "right" | "down"
+export type ChartFlickDirection = "up" | "left" | "right"
 
 export type ChartVisTap = {
   time: number
@@ -16,24 +16,37 @@ export type ChartVisTap = {
   critical: boolean
   /** Trace ("trend") notes render hollow and small. */
   trace: boolean
-  damage: boolean
   flick: ChartFlickDirection | null
 }
+
+/** How a hold moves from one point to the next; null is a straight line. */
+export type ChartHoldEase = "in" | "out" | null
 
 export type ChartHoldPoint = {
   time: number
   lane: number
   width: number
-  /** Visible relay tick at this point. */
-  tick: boolean
+  /** The way from here to the next point. */
+  ease: ChartHoldEase
+}
+
+/** A visible relay on a hold, at the middle of its body. */
+export type ChartHoldTick = {
+  time: number
+  /** Middle of the hold, in lanes. */
+  center: number
 }
 
 export type ChartVisHold = {
   critical: boolean
+  /** The points that shape the body; a relay marked "skip" is only a tick. */
   points: ChartHoldPoint[]
+  ticks: ChartHoldTick[]
+  /** The end can be critical on a hold that is not. */
+  endCritical: boolean
   /** Flick direction attached to the hold end, if any. */
   endFlick: ChartFlickDirection | null
-  /** Whether the head/end carry tap heads (guide slides do not). */
+  /** Whether the head/end are drawn (guides and hidden traces are not). */
   startVisible: boolean
   endVisible: boolean
 }
@@ -52,28 +65,29 @@ export type DynamicChart = {
   duration: number
 }
 
-const TAP_CRITICAL_TYPES = new Set([2, 6, 8])
-const TAP_TREND_TYPES = new Set([5, 6])
-const TAP_NONE_TYPES = new Set([7, 8])
-const TAP_DAMAGE_TYPE = 4
-const TAP_FLICK_TYPE = 3
+/** What a cell is once the cells sharing its time and lane are merged into it. */
+type NoteCategory =
+  | "normal" | "long" | "relay" | "hidden-relay" | "flick" | "skip"
+  | "trace" | "trace-long" | "trace-flick" | "hidden-trace" | "hidden-trace-long"
+  | "guide" | "guide-hidden" | "guide-end"
 
-type RawNote = {
-  kind: "tap" | "slide" | "directional"
+type NoteCell = {
   bar: number
+  /** The game looks notes up by a single-precision bar position. */
+  timeKey: number
   lane: number
   width: number
-  noteType: number
-  /** Slide only. */
-  channel: number
-  decoration: boolean
-  /** Linking results (indices into the raw note array). */
-  tapIdx: number
-  directionalIdx: number
-  nextIdx: number
-  headIdx: number
-  deleted: boolean
+  category: NoteCategory
+  /** Of slides and guides. */
+  channel: number | null
+  critical: boolean
+  direction: ChartFlickDirection
+  ease: ChartHoldEase
+  skip: boolean
 }
+
+/** A slide or guide from its head on. */
+type NoteChain = { cells: NoteCell[]; guide: boolean }
 
 type TimingEvent = {
   bar: number
@@ -96,20 +110,18 @@ function base36Char(char: string): number {
 }
 
 function base36Two(text: string): number {
-  if (text.length >= 2) {
-    return base36Char(text[0]) * 36 + base36Char(text[1])
-  }
-  return text.length === 1 ? base36Char(text[0]) : 0
+  return base36Char(text[0]) * 36 + base36Char(text[1])
 }
 
 /** Splits score line data into (fraction-of-bar, two-char token) pairs. */
 function parseScoreData(data: string): Array<[number, string]> {
+  const text = data.replace(/^"+|"+$/g, "")
+  const cells = Math.ceil(text.length / 2)
   const pairs: Array<[number, string]> = []
-  const length = data.length
-  for (let index = 0; index + 1 < length; index += 2) {
-    const pair = data.slice(index, index + 2)
+  for (let cell = 0; cell * 2 + 1 < text.length; cell += 1) {
+    const pair = text.slice(cell * 2, cell * 2 + 2)
     if (pair !== "00") {
-      pairs.push([index / length, pair])
+      pairs.push([cell / cells, pair])
     }
   }
 
@@ -120,51 +132,69 @@ const SCORE_LINE = /^#(\w+):(.*)$/
 const EVENT_HEADER = /^(\d{3})02$/
 const BPM_DEF_HEADER = /^BPM(..)$/
 const BPM_REF_HEADER = /^(\d{3})08$/
-const TAP_HEADER = /^(\d{3})1(.)$/
-const SLIDE_HEADER = /^(\d{3})3(.)(.)$/
-const DIRECTIONAL_HEADER = /^(\d{3})5(.)$/
-const DECO_SLIDE_HEADER = /^(\d{3})9(.)(.)$/
+// Lane letters are lowercase; a slide channel is one hexadecimal digit in either case.
+const TAP_HEADER = /^(\d{3})1([0-9a-z])$/
+const SLIDE_HEADER = /^(\d{3})([39])([0-9a-z])([0-9a-fA-F])$/
+const DIRECTIONAL_HEADER = /^(\d{3})5([0-9a-z])$/
+const CELL_WIDTH = /^[1-9a-e]$/
+/** Lanes in the file start at 2; the ones around them carry markers. */
+const FIRST_LANE = 2
+const LANE_END = 14
 
-function makeRawNote(
-  kind: RawNote["kind"],
-  bar: number,
-  lane: number,
-  width: number,
-  noteType: number,
-  channel = 0,
-  decoration = false,
-): RawNote {
-  return {
-    kind,
-    bar,
-    lane,
-    width,
-    noteType,
-    channel,
-    decoration,
-    tapIdx: -1,
-    directionalIdx: -1,
-    nextIdx: -1,
-    headIdx: -1,
-    deleted: false,
-  }
+type CellMeaning = Partial<NoteCell> & Pick<NoteCell, "category">
+
+/** Channel 1. Code 4 is the skill marker, not a note. */
+const TAP_CODES: Record<string, CellMeaning> = {
+  1: { category: "normal" },
+  2: { category: "normal", critical: true },
+  3: { category: "skip", skip: true },
+  5: { category: "trace" },
+  6: { category: "trace", critical: true },
+  7: { category: "hidden-trace" },
+  8: { category: "hidden-trace", critical: true },
+}
+
+/** Channel 5: flicks, and how a hold bends on its way to the next point. */
+const DIRECTIONAL_CODES: Record<string, CellMeaning> = {
+  1: { category: "flick", direction: "up" },
+  2: { category: "normal", ease: "in" },
+  3: { category: "flick", direction: "left" },
+  4: { category: "flick", direction: "right" },
+  5: { category: "normal", ease: "out" },
+  6: { category: "normal", ease: "out" },
+}
+
+const SLIDE_CODES: Record<string, CellMeaning> = {
+  1: { category: "long" },
+  2: { category: "normal" },
+  3: { category: "relay" },
+  5: { category: "hidden-relay" },
+}
+
+const GUIDE_CODES: Record<string, CellMeaning> = {
+  1: { category: "guide" },
+  2: { category: "guide-end" },
+  3: { category: "guide-hidden" },
+  5: { category: "guide-hidden" },
 }
 
 type ChartParseState = {
-  notes: RawNote[]
+  cells: NoteCell[]
   events: TimingEvent[]
   bpmDefinitions: Map<number, number>
   bpmReferences: Array<{ bar: number; id: number }>
 }
 
-function appendScoreNotes(data: string, createNote: (beat: number, token: string) => RawNote): RawNote[] {
-  return parseScoreData(data).map(([beat, token]) => createNote(beat, token))
+/** Beats per bar; a length the game cannot use counts as 4. */
+function parseBarLength(data: string): number {
+  const beats = Number(data.replace(/^"+|"+$/g, ""))
+  return beats >= 1 / 1024 && beats <= 1024 ? beats : 4
 }
 
 function parseTimingLine(header: string, data: string, state: ChartParseState): boolean {
   const eventMatch = EVENT_HEADER.exec(header)
   if (eventMatch) {
-    state.events.push({ bar: Number(eventMatch[1]), bpm: null, barLength: Number(data) || 4 })
+    state.events.push({ bar: Number(eventMatch[1]), bpm: null, barLength: parseBarLength(data) })
     return true
   }
 
@@ -189,46 +219,36 @@ function parseTimingLine(header: string, data: string, state: ChartParseState): 
   return true
 }
 
-function parseNoteLine(header: string, data: string, notes: RawNote[]): void {
-  const tapMatch = TAP_HEADER.exec(header)
-  if (tapMatch) {
-    const baseBar = Number(tapMatch[1])
-    notes.push(...appendScoreNotes(data, (beat, token) => makeRawNote(
-      "tap",
-      baseBar + beat,
-      base36Char(tapMatch[2]),
-      base36Char(token[1]),
-      base36Char(token[0]),
-    )))
+function parseNoteLine(header: string, data: string, cells: NoteCell[]): void {
+  const slide = SLIDE_HEADER.exec(header)
+  const tap = slide ? null : TAP_HEADER.exec(header)
+  const match = slide ?? tap ?? DIRECTIONAL_HEADER.exec(header)
+  if (!match) {
     return
   }
 
-  const slideMatch = SLIDE_HEADER.exec(header) ?? DECO_SLIDE_HEADER.exec(header)
-  if (slideMatch) {
-    const baseBar = Number(slideMatch[1])
-    const decoration = header[3] === "9"
-    notes.push(...appendScoreNotes(data, (beat, token) => makeRawNote(
-      "slide",
-      baseBar + beat,
-      base36Char(slideMatch[2]),
-      base36Char(token[1]),
-      base36Char(token[0]),
-      base36Char(slideMatch[3]),
-      decoration,
-    )))
-    return
-  }
-
-  const directionalMatch = DIRECTIONAL_HEADER.exec(header)
-  if (directionalMatch) {
-    const baseBar = Number(directionalMatch[1])
-    notes.push(...appendScoreNotes(data, (beat, token) => makeRawNote(
-      "directional",
-      baseBar + beat,
-      base36Char(directionalMatch[2]),
-      base36Char(token[1]),
-      base36Char(token[0]),
-    )))
+  const codes = slide ? (slide[2] === "9" ? GUIDE_CODES : SLIDE_CODES) : tap ? TAP_CODES : DIRECTIONAL_CODES
+  const channel = slide ? base36Char(slide[4]) : null
+  const baseBar = Number(match[1])
+  const lane = base36Char(slide ? slide[3] : match[2])
+  for (const [beat, [code, widthChar]] of parseScoreData(data)) {
+    const meaning = codes[code]
+    const width = CELL_WIDTH.test(widthChar) ? base36Char(widthChar) : 0
+    if (!meaning || width === 0 || lane < FIRST_LANE || lane + width > LANE_END) {
+      continue
+    }
+    cells.push({
+      bar: baseBar + beat,
+      timeKey: Math.fround(baseBar + Math.fround(beat)),
+      lane,
+      width,
+      channel,
+      critical: false,
+      direction: "up",
+      ease: null,
+      skip: false,
+      ...meaning,
+    })
   }
 }
 
@@ -241,7 +261,7 @@ function parseChartLine(rawLine: string, state: ChartParseState): void {
   const header = match[1]
   const data = match[2].trim()
   if (!parseTimingLine(header, data, state)) {
-    parseNoteLine(header, data, state.notes)
+    parseNoteLine(header, data, state.cells)
   }
 }
 
@@ -256,7 +276,7 @@ function appendReferencedBpmEvents(state: ChartParseState): void {
 
 export function parseDynamicChart(sus: string): DynamicChart {
   const state: ChartParseState = {
-    notes: [],
+    cells: [],
     events: [],
     bpmDefinitions: new Map(),
     bpmReferences: [],
@@ -267,118 +287,96 @@ export function parseDynamicChart(sus: string): DynamicChart {
   }
 
   appendReferencedBpmEvents(state)
-  linkNotes(state.notes)
-  const timing = buildTiming(state.events)
-  return buildVisualization(state.notes, timing)
+  return buildVisualization(linkNotes(state.cells), buildTiming(state.events))
 }
 
-function indexNotesByBar(notes: RawNote[]): Map<number, number[]> {
-  const notesByBar = new Map<number, number[]>()
-  for (let index = 0; index < notes.length; index += 1) {
-    const note = notes[index]
-    const displayLane = note.lane - 2
-    if (displayLane < 0 || displayLane >= 12) {
-      // Lane 0 carries SKILL/FEVER markers, not playable notes.
-      note.deleted = true
-      continue
-    }
+function isGuide(cell: NoteCell): boolean {
+  return cell.category === "guide" || cell.category === "guide-hidden" || cell.category === "guide-end"
+}
 
-    const bucket = notesByBar.get(note.bar)
-    if (bucket) {
-      bucket.push(index)
+function promote(category: NoteCategory, incoming: NoteCategory): NoteCategory {
+  if (incoming === "normal") return category
+  if (category === "trace" && incoming === "long") return "trace-long"
+  if (category === "trace" && incoming === "flick") return "trace-flick"
+  if (category === "hidden-trace" && incoming === "long") return "hidden-trace-long"
+  return incoming
+}
+
+/** Adds a later cell at the same time and lane; the first one keeps its width. */
+function mergeInto(cell: NoteCell, later: NoteCell): void {
+  cell.category = promote(cell.category, later.category)
+  cell.critical ||= later.critical
+  if (later.direction !== "up") cell.direction = later.direction
+  cell.ease = later.ease ?? cell.ease
+  cell.channel = later.channel ?? cell.channel
+}
+
+function mergeCells(cells: NoteCell[]): NoteCell[] {
+  const merged = new Map<string, NoteCell>()
+  // A stable sort: the first cell of the file stays first.
+  for (const cell of [...cells].sort((a, b) => a.timeKey - b.timeKey)) {
+    const key = `${cell.timeKey}|${cell.lane}|${isGuide(cell)}`
+    const existing = merged.get(key)
+    if (existing) {
+      mergeInto(existing, cell)
     } else {
-      notesByBar.set(note.bar, [index])
+      merged.set(key, { ...cell })
     }
   }
-  return notesByBar
+
+  // A guide takes its colour and bend from the note it passes through.
+  for (const cell of merged.values()) {
+    const note = cell.category === "guide" || cell.category === "guide-hidden"
+      ? merged.get(`${cell.timeKey}|${cell.lane}|false`)
+      : undefined
+    if (note) {
+      cell.critical = note.critical
+      cell.ease = note.ease
+    }
+  }
+  return [...merged.values()]
 }
 
-function notesSharePosition(left: RawNote, right: RawNote): boolean {
-  return left.lane === right.lane && left.width === right.width
-}
+type LinkedNotes = { single: NoteCell[]; chains: NoteChain[] }
 
-function attachDirectionalNotes(notes: RawNote[], notesByBar: ReadonlyMap<number, number[]>): void {
-  for (let index = 0; index < notes.length; index += 1) {
-    const note = notes[index]
-    if (note.deleted || note.kind !== "directional") {
+/** Port of the upstream `Score::init_notes`. */
+function linkNotes(cells: NoteCell[]): LinkedNotes {
+  const single: NoteCell[] = []
+  const chains: NoteChain[] = []
+  const open = new Map<string, NoteChain>()
+  for (const cell of mergeCells(cells)) {
+    if (cell.category === "skip") {
       continue
     }
-
-    for (const other of notesByBar.get(note.bar) ?? []) {
-      const tap = notes[other]
-      if (!tap.deleted && tap.kind === "tap" && notesSharePosition(tap, note)) {
-        tap.deleted = true
-        note.tapIdx = other
+    const guide = isGuide(cell)
+    const key = `${guide}|${cell.channel}`
+    const chain = cell.channel == null ? undefined : open.get(key)
+    switch (cell.category) {
+      case "long":
+      case "trace-long":
+      case "hidden-trace-long":
+      case "guide": {
+        // A new head leaves an unfinished chain as it is.
+        const started = { cells: [cell], guide }
+        chains.push(started)
+        open.set(key, started)
+        break
       }
+      case "relay":
+      case "hidden-relay":
+      case "guide-hidden":
+        chain?.cells.push(cell)
+        break
+      default:
+        if (chain) {
+          chain.cells.push(cell)
+          open.delete(key)
+        } else if (!guide) {
+          single.push(cell)
+        }
     }
   }
-}
-
-function attachSlideTap(note: RawNote, notes: RawNote[], noteIndices: readonly number[]): void {
-  for (const other of noteIndices) {
-    const candidate = notes[other]
-    if (!candidate.deleted && candidate.kind === "tap" && notesSharePosition(candidate, note)) {
-      candidate.deleted = true
-      note.tapIdx = other
-    }
-  }
-}
-
-function attachSlideDirectional(note: RawNote, notes: RawNote[], noteIndices: readonly number[]): void {
-  for (const other of noteIndices) {
-    const candidate = notes[other]
-    if (candidate.deleted || candidate.kind !== "directional" || !notesSharePosition(candidate, note)) {
-      continue
-    }
-
-    candidate.deleted = true
-    note.directionalIdx = other
-    if (candidate.tapIdx !== -1) {
-      note.tapIdx = candidate.tapIdx
-    }
-  }
-}
-
-function linkNextSlide(note: RawNote, index: number, notes: RawNote[]): void {
-  if (note.noteType === 2) {
-    return
-  }
-
-  for (let next = index + 1; next < notes.length; next += 1) {
-    const candidate = notes[next]
-    if (candidate.deleted || candidate.kind !== "slide") {
-      continue
-    }
-    if (candidate.channel === note.channel && candidate.decoration === note.decoration) {
-      note.nextIdx = next
-      candidate.headIdx = note.headIdx
-      return
-    }
-  }
-}
-
-function linkSlideNotes(notes: RawNote[], notesByBar: ReadonlyMap<number, number[]>): void {
-  for (let index = 0; index < notes.length; index += 1) {
-    const note = notes[index]
-    if (note.deleted || note.kind !== "slide") {
-      continue
-    }
-
-    note.headIdx = note.headIdx === -1 ? index : note.headIdx
-    const noteIndices = notesByBar.get(note.bar) ?? []
-    attachSlideTap(note, notes, noteIndices)
-    attachSlideDirectional(note, notes, noteIndices)
-    linkNextSlide(note, index, notes)
-  }
-}
-
-/** Port of the upstream multi-pass linking (`Score::init_notes`). */
-function linkNotes(notes: RawNote[]): void {
-  notes.sort((a, b) => a.bar - b.bar)
-  const notesByBar = indexNotesByBar(notes)
-  // Attach directional flicks first, then taps/directionals to slide chains.
-  attachDirectionalNotes(notes, notesByBar)
-  linkSlideNotes(notes, notesByBar)
+  return { single, chains }
 }
 
 type Timing = {
@@ -420,95 +418,52 @@ function timeAtBar(timing: Timing, bar: number): number {
   return active.time + (bar - active.bar) * active.barLength * 60 / active.bpm
 }
 
-function flickDirection(directionalType: number): ChartFlickDirection {
-  switch (directionalType) {
-    case 3:
-    case 5:
-      return "left"
-    case 4:
-    case 6:
-      return "right"
-    case 2:
-      return "down"
-    default:
-      return "up"
-  }
+function flickOf(cell: NoteCell): ChartFlickDirection | null {
+  return cell.category === "flick" || cell.category === "trace-flick" ? cell.direction : null
 }
 
-function tapIsCritical(noteType: number): boolean {
-  return TAP_CRITICAL_TYPES.has(noteType)
+function isHiddenTrace(cell: NoteCell): boolean {
+  return cell.category === "hidden-trace" || cell.category === "hidden-trace-long"
 }
 
-function buildTapVisualization(note: RawNote, time: number): ChartVisTap | null {
-  if (TAP_NONE_TYPES.has(note.noteType)) {
-    return null
-  }
+function buildTap(cell: NoteCell, timing: Timing): ChartVisTap {
   return {
-    time,
-    lane: note.lane - 2,
-    width: note.width,
-    critical: tapIsCritical(note.noteType),
-    trace: TAP_TREND_TYPES.has(note.noteType),
-    damage: note.noteType === TAP_DAMAGE_TYPE,
-    flick: note.noteType === TAP_FLICK_TYPE ? "up" : null,
+    time: timeAtBar(timing, cell.bar),
+    lane: cell.lane - FIRST_LANE,
+    width: cell.width,
+    critical: cell.critical,
+    trace: cell.category === "trace" || cell.category === "trace-flick",
+    flick: flickOf(cell),
   }
 }
 
-function buildDirectionalVisualization(note: RawNote, time: number, notes: RawNote[]): ChartVisTap {
-  const attachedTap = note.tapIdx !== -1 ? notes[note.tapIdx] : null
-  return {
-    time,
-    lane: note.lane - 2,
-    width: note.width,
-    critical: attachedTap != null && tapIsCritical(attachedTap.noteType),
-    trace: attachedTap != null && TAP_TREND_TYPES.has(attachedTap.noteType),
-    damage: false,
-    flick: flickDirection(note.noteType),
+function buildHold({ cells, guide }: NoteChain, timing: Timing): ChartVisHold {
+  const head = cells[0]
+  const end = cells[cells.length - 1]
+  const hold: ChartVisHold = {
+    critical: head.critical,
+    points: cells.filter((cell) => !cell.skip || cell === head || cell === end).map((cell) => ({
+      time: timeAtBar(timing, cell.bar),
+      lane: cell.lane - FIRST_LANE,
+      width: cell.width,
+      ease: cell.ease,
+    })),
+    ticks: [],
+    endCritical: head.critical || end.critical,
+    endFlick: flickOf(end),
+    startVisible: !guide && !isHiddenTrace(head),
+    endVisible: !guide && !isHiddenTrace(end),
   }
-}
-
-function buildSlideHold(
-  note: RawNote,
-  notes: RawNote[],
-  timing: Timing,
-): { hold: ChartVisHold | null; duration: number } {
-  const points: ChartHoldPoint[] = []
-  let critical = false
-  let endFlick: ChartFlickDirection | null = null
-  let duration = 0
-  let cursor: RawNote | null = note
-  let guard = 0
-  while (cursor != null && guard < 10_000) {
-    guard += 1
-    const pointTime = timeAtBar(timing, cursor.bar)
-    points.push({
-      time: pointTime,
-      lane: cursor.lane - 2,
-      width: cursor.width,
-      tick: cursor.noteType === 3,
-    })
-    duration = Math.max(duration, pointTime)
-
-    const cursorTap = cursor.tapIdx !== -1 ? notes[cursor.tapIdx] : null
-    if (cursorTap != null && tapIsCritical(cursorTap.noteType)) {
-      critical = true
-    }
-    if (cursor.noteType === 2 && cursor.directionalIdx !== -1) {
-      endFlick = flickDirection(notes[cursor.directionalIdx].noteType)
-    }
-    cursor = cursor.nextIdx !== -1 ? notes[cursor.nextIdx] : null
-  }
-
-  const hold = points.length >= 2
-    ? {
-        critical,
-        points,
-        endFlick,
-        startVisible: !note.decoration,
-        endVisible: !note.decoration,
+  for (const cell of cells) {
+    if (cell.category === "relay") {
+      const time = timeAtBar(timing, cell.bar)
+      const edges = holdEdgesAtTime(hold, time)
+      if (edges) {
+        hold.ticks.push({ time, center: (edges.left + edges.right) / 2 })
       }
-    : null
-  return { hold, duration }
+    }
+  }
+  return hold
 }
 
 function buildBarLines(timing: Timing, duration: number): ChartBarLine[] {
@@ -537,45 +492,19 @@ function buildBpmEvents(timing: Timing): { time: number; bpm: number }[] {
   return bpmEvents
 }
 
-function buildVisualization(notes: RawNote[], timing: Timing): DynamicChart {
-  const taps: ChartVisTap[] = []
-  const holds: ChartVisHold[] = []
-  let duration = 0
-
-  for (let index = 0; index < notes.length; index += 1) {
-    const note = notes[index]
-    if (note.deleted) {
-      continue
-    }
-
-    const time = timeAtBar(timing, note.bar)
-    if (note.kind === "tap") {
-      const tap = buildTapVisualization(note, time)
-      if (tap) {
-        taps.push(tap)
-        duration = Math.max(duration, time)
-      }
-      continue
-    }
-
-    if (note.kind === "directional") {
-      taps.push(buildDirectionalVisualization(note, time, notes))
-      duration = Math.max(duration, time)
-      continue
-    }
-
-    // Slides: emit one hold per chain, walking from its head.
-    if (note.headIdx === index) {
-      const result = buildSlideHold(note, notes, timing)
-      duration = Math.max(duration, result.duration)
-      if (result.hold) {
-        holds.push(result.hold)
-      }
-    }
-  }
-
-  taps.sort((a, b) => a.time - b.time)
-  holds.sort((a, b) => a.points[0].time - b.points[0].time)
+function buildVisualization({ single, chains }: LinkedNotes, timing: Timing): DynamicChart {
+  const taps = single
+    .filter((cell) => !isHiddenTrace(cell))
+    .map((cell) => buildTap(cell, timing))
+    .sort((a, b) => a.time - b.time)
+  const holds = chains
+    .filter((chain) => chain.cells.length >= 2)
+    .map((chain) => buildHold(chain, timing))
+    .sort((a, b) => a.points[0].time - b.points[0].time)
+  const duration = [
+    ...taps.map((tap) => tap.time),
+    ...holds.map((hold) => hold.points[hold.points.length - 1].time),
+  ].reduce((latest, time) => Math.max(latest, time), 0)
 
   return {
     taps,
@@ -586,7 +515,14 @@ function buildVisualization(notes: RawNote[], timing: Timing): DynamicChart {
   }
 }
 
-/** Linear lane interpolation along a hold's points at the given time. */
+/** The game eases the middle and the width of a hold with the same progress. */
+function easedProgress(ease: ChartHoldEase, progress: number): number {
+  if (ease === "in") return progress * progress
+  if (ease === "out") return progress * (2 - progress)
+  return progress
+}
+
+/** The left and right edge of a hold's body at the given time. */
 export function holdEdgesAtTime(
   hold: ChartVisHold,
   time: number,
@@ -604,11 +540,24 @@ export function holdEdgesAtTime(
     }
 
     const span = to.time - from.time
-    const ratio = span <= 0 ? 0 : (time - from.time) / span
+    const ratio = span <= 0 ? 0 : easedProgress(from.ease, (time - from.time) / span)
     const left = from.lane + (to.lane - from.lane) * ratio
     const width = from.width + (to.width - from.width) * ratio
     return { left, right: left + width }
   }
 
   return null
+}
+
+const CURVE_STEPS = 12
+
+/** When to sample a hold's edges to draw it: at its points, and along its curves. */
+export function holdOutlineTimes(hold: ChartVisHold): number[] {
+  return hold.points.flatMap((from, index) => {
+    const to = hold.points[index + 1]
+    if (!to || from.ease == null) {
+      return [from.time]
+    }
+    return Array.from({ length: CURVE_STEPS }, (_, step) => from.time + (to.time - from.time) * step / CURVE_STEPS)
+  })
 }
