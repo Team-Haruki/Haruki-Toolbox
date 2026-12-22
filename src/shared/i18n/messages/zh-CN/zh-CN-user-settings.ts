@@ -342,7 +342,7 @@ export default {
       "unbindButton": "取消绑定",
       "unbindDialog": {
         "title": "确认取消绑定？",
-        "description": "取消绑定后，您将无法通过此社交平台账号使用HarukiBot查询您上传的数据",
+        "description": "取消后无法再用这个账号通过 HarukiBot 查询你的数据，「允许其他 QQ 查询我的数据」里的授权也会全部删除",
         "confirm": "确认"
       },
       "selectPlatformPlaceholder": "选择平台",
@@ -402,7 +402,7 @@ export default {
         "account": "账号",
         "remark": "备注",
         "allowFastVerification": "允许快速验证",
-        "allowFastVerificationHint": "该用户可在 HarukiBot 中快速通过账号验证",
+        "allowFastVerificationHint": "该用户能看到你已验证的游戏 UID，并在 HarukiBot 中快速通过账号验证",
         "qqbotAccountHint": "QQ 官方 Bot 的用户 ID（QID），按教程在 Bot 里获取后完整复制"
       },
       "fastVerificationBadge": "快速验证",
@@ -413,7 +413,7 @@ export default {
       "dialog": {
         "createTitle": "新增查询授权",
         "editTitle": "编辑查询授权",
-        "createDescription": "允许查询你游戏数据的 QQ 账号",
+        "createDescription": "对方可以查询你所有已验证的游戏账号，包括以后绑定的，直到你删除授权",
         "editDescription": "修改账号、备注或快速验证",
         "bindFirstHint": "需先完成上方本人 QQ 绑定"
       },

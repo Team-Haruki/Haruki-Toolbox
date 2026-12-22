@@ -342,7 +342,7 @@ export default {
       "unbindButton": "Unbind",
       "unbindDialog": {
         "title": "Confirm unbind?",
-        "description": "After unbinding, you can no longer use this social account in HarukiBot to query uploaded data",
+        "description": "You can no longer query your data through HarukiBot with this account, and everyone under “Allow other QQ accounts to query my data” is removed too",
         "confirm": "Confirm"
       },
       "selectPlatformPlaceholder": "Select platform",
@@ -402,7 +402,7 @@ export default {
         "account": "Account",
         "remark": "Remark",
         "allowFastVerification": "Allow Fast Verification",
-        "allowFastVerificationHint": "This user can pass account verification in HarukiBot quickly",
+        "allowFastVerificationHint": "This user can see your verified game UIDs and pass account verification in HarukiBot quickly",
         "qqbotAccountHint": "The official QQ bot user ID (QID): get it from the bot per the guide and copy it in full"
       },
       "fastVerificationBadge": "Fast verification",
@@ -413,7 +413,7 @@ export default {
       "dialog": {
         "createTitle": "Add query authorization",
         "editTitle": "Edit query authorization",
-        "createDescription": "A QQ account that may query your game data",
+        "createDescription": "They can query all your verified game accounts, including ones you bind later, until you delete this",
         "editDescription": "Change the account, remark or fast verification",
         "bindFirstHint": "Bind your own QQ above first"
       },
