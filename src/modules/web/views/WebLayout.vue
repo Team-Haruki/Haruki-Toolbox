@@ -3,9 +3,6 @@ import type {SidebarProps} from '@/components/ui/sidebar'
 import { useI18n } from "vue-i18n"
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, provide } from "vue"
 import { OPEN_GLOBAL_SEARCH_KEY } from "@/lib/global-search"
-import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
-import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
-import { usePlaylists } from "@/modules/music-library/composables/usePlaylists"
 import { useRoute, useRouter } from "vue-router"
 import SidebarUser from "@/modules/user/components/SidebarUser.vue";
 import { useWebLayout } from "@/modules/web/composables/useWebLayout"
@@ -14,10 +11,8 @@ import { WEB_NAV_SECTIONS } from "@/config/navigation"
 import SidebarRouteSync from "@/modules/web/components/SidebarRouteSync.vue"
 import TopBarBrand from "@/modules/web/components/TopBarBrand.vue"
 import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
-import { isChunkLoadError } from "@/lib/app-update-policy"
-import { translate } from "@/shared/i18n"
-import { toast } from "vue-sonner"
-import { reportChunkLoadError } from "@/pwa"
+import { hasStoredMusicQueue, musicDock } from "@/modules/music-library/lib/music-dock"
+import { loadAhead, reportLazyPartError } from "@/pwa"
 
 // The button below stays in the layout; the dialog loads once somebody reaches for it.
 const loadHomeSettingsDialog = () => import("@/modules/home/components/HomeSettingsDialog.vue")
@@ -105,11 +100,7 @@ function openGlobalSearch() {
 /** A dialog that did not come (its chunk, or an error in it): the next click asks for it again. */
 function handleDialogFailure(error: unknown, forget: () => void) {
   forget()
-  if (isChunkLoadError(error)) {
-    reportChunkLoadError()
-  } else {
-    toast.error(translate("core.pwa.chunkErrorTitle"))
-  }
+  reportLazyPartError(error)
 }
 
 function forgetHomeSettingsDialog() {
@@ -117,18 +108,10 @@ function forgetHomeSettingsDialog() {
   homeSettingsDialogOpen.value = false
 }
 
-// The music player bar is loaded the first time something is played.
+// The music player bar is loaded the first time something is played, and the
+// "add to playlist" dialog, which any page can ask for, on the first request.
 const GlobalMusicPlayer = defineAsyncComponent(() => import("@/modules/music-library/components/GlobalMusicPlayer.vue"))
-const musicPlayer = useGlobalMusicPlayer()
-// Brings back the queue this tab had before a reload (the bar then shows it, paused).
-useMusicQueue()
-// "Add to playlist" can be asked for from any page; its dialog loads on the first request.
 const MusicPlaylistAddDialog = defineAsyncComponent(() => import("@/modules/music-library/components/MusicPlaylistAddDialog.vue"))
-const playlistAddRequest = usePlaylists().addRequest
-const playlistDialogRequested = ref(false)
-watch(playlistAddRequest, (request) => {
-  if (request) playlistDialogRequested.value = true
-})
 
 // Pages can offer their own search entry point (the home page does).
 provide(OPEN_GLOBAL_SEARCH_KEY, openGlobalSearch)
@@ -150,7 +133,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onSearchHotkey))
 
 // A failed early load is left to the click, which reports it.
 function preloadHomeSettingsDialog() {
-  void loadHomeSettingsDialog().catch(() => undefined)
+  void loadAhead(loadHomeSettingsDialog)
 }
 
 function openAppSettings() {
@@ -161,6 +144,18 @@ function openAppSettings() {
 // /settings opens the dialog over the home page (see modules/home/routes.ts).
 const route = useRoute()
 const router = useRouter()
+
+/** Brings back the queue this tab had before a reload (the bar then shows it, paused). */
+async function restoreMusicQueue() {
+  if (hasStoredMusicQueue()) {
+    const loaded = await loadAhead(() => import("@/modules/music-library/composables/useMusicQueue"))
+    loaded?.useMusicQueue()
+  }
+}
+onMounted(restoreMusicQueue)
+// Nobody waits for it: when it did not come, the next page asks again.
+watch(() => route.path, restoreMusicQueue)
+
 watch(
   () => route.meta.openSettings === true,
   (open) => {
@@ -327,7 +322,7 @@ watch(
           <ErrorBoundary v-if="searchRequested" name="global search" fallback="none" @failed="handleDialogFailure($event, () => searchRequested = false)">
             <GlobalSearchDialog ref="globalSearchDialog" />
           </ErrorBoundary>
-          <ErrorBoundary v-if="playlistDialogRequested" name="add to playlist" fallback="none" @failed="handleDialogFailure($event, () => playlistDialogRequested = false)">
+          <ErrorBoundary v-if="musicDock.addDialogRequested" name="add to playlist" fallback="none" @failed="handleDialogFailure($event, () => musicDock.addDialogRequested = false)">
             <MusicPlaylistAddDialog />
           </ErrorBoundary>
           <Button
@@ -378,11 +373,11 @@ watch(
         <ScrollJumpButtons
           :class="[
             'absolute right-3 bottom-full sm:right-4',
-            musicPlayer.state.track ? 'mb-3' : 'mb-[calc(0.75rem+env(safe-area-inset-bottom))]',
+            musicDock.hasTrack ? 'mb-3' : 'mb-[calc(0.75rem+env(safe-area-inset-bottom))]',
             'max-xl:[body:has([data-page-bottom-bar])_&]:mb-20',
           ]"
         />
-        <ErrorBoundary v-if="musicPlayer.state.track" name="music player" fallback="bar">
+        <ErrorBoundary v-if="musicDock.hasTrack" name="music player" fallback="bar">
           <GlobalMusicPlayer class="pointer-events-auto" />
         </ErrorBoundary>
       </div>

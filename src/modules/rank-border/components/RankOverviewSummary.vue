@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideTriangleAlert } from "lucide-vue-next"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatNumberCN } from "@/lib/number-format"
 import { useRankBorderContext } from "../composables/rank-border-context"
 import { formatDurationLabel } from "../lib/duration-label"
@@ -25,7 +26,7 @@ const { t } = useI18n()
 const { query, live, ui } = useRankBorderContext()
 const { selectedEvent, selectedActivityStartAt, selectedActivityEndAt, intervalOptions, intervalSeconds } = query
 const { top100Rows, hasTop100Data, realtimeOnline, tracker } = live
-const { nowSecond, formatPt, formatPerHour, formatGrowth, formatReplayTick, formatUserLabel } = ui
+const { nowSecond, formatPt, formatPerHour, formatGrowth, formatReplayTick, formatUserLabel, awaitingStandings } = ui
 
 const progress = computed(() => resolveEventProgress(selectedActivityStartAt.value, selectedActivityEndAt.value, nowSecond.value))
 
@@ -121,11 +122,11 @@ const upstreamError = computed(() => {
 
 <template>
   <section
-    v-if="selectedEvent && (progress || hasTop100Data)"
+    v-if="awaitingStandings || (selectedEvent && (progress || hasTop100Data))"
     class="@container rounded-xl border bg-card"
     data-testid="rank-overview-summary"
   >
-    <div v-if="progress" class="flex flex-col gap-1.5 px-4 pt-3" :class="stats.length > 0 ? 'pb-3' : 'pb-3.5'">
+    <div v-if="selectedEvent && progress" class="flex flex-col gap-1.5 px-4 pt-3" :class="stats.length > 0 ? 'pb-3' : 'pb-3.5'">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
         <h2 class="min-w-0 truncate text-sm font-semibold" :title="selectedEvent.label">{{ selectedEvent.label }}</h2>
         <p v-if="progressLabel" class="text-xs tabular-nums text-muted-foreground" data-testid="rank-overview-progress">{{ progressLabel }}</p>
@@ -146,6 +147,15 @@ const upstreamError = computed(() => {
       </div>
     </div>
 
+    <div v-else-if="awaitingStandings" class="flex flex-col gap-1.5 px-4 pt-3 pb-3" aria-hidden="true">
+      <div class="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
+        <Skeleton class="h-5 w-52" />
+        <Skeleton class="h-4 w-40" />
+      </div>
+      <Skeleton class="h-1.5 w-full rounded-full" />
+      <Skeleton class="h-4 w-full" />
+    </div>
+
     <dl
       v-if="stats.length > 0"
       :class="[
@@ -159,6 +169,14 @@ const upstreamError = computed(() => {
         <dd v-if="stat.detail" class="truncate text-[11px] tabular-nums text-muted-foreground" :title="stat.detail">{{ stat.detail }}</dd>
       </div>
     </dl>
+
+    <div
+      v-else-if="awaitingStandings"
+      class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border/60 px-4 py-3 @min-[40rem]:grid-cols-3"
+      aria-hidden="true"
+    >
+      <Skeleton v-for="stat in 3" :key="stat" class="h-13 w-28" />
+    </div>
 
     <p
       v-if="upstreamError"

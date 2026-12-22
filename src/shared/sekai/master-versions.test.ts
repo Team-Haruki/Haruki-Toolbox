@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test"
+import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test"
 import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb"
 import type { SekaiDataWorkerEvent, SekaiDataWorkerRequest } from "./worker-protocol"
 
@@ -28,6 +28,10 @@ const locks = {
 let manifest: { contentHash?: string; dataVersion: string; files: { name: string; sha256: string }[] }
 let blobs: Record<string, unknown>
 let downloads: string[]
+let manifestRequests = 0
+/** Set by a test that wants to look at requests while their downloads are on the way. */
+let downloadGate: Promise<void> = Promise.resolve()
+let gatedHash = ""
 const waiting = new Map<string, (event: SekaiDataWorkerEvent) => void>()
 
 const before = {
@@ -49,20 +53,26 @@ Object.assign(globalThis, {
   },
   fetch: async (url: string) => {
     if (url.includes("/current")) {
+      manifestRequests += 1
       return Response.json(manifest)
     }
     const hash = url.slice(url.lastIndexOf("/") + 1)
     downloads.push(manifest.files.find((file) => file.sha256 === hash)?.name.replace(".json", "") ?? url)
+    if (hash === gatedHash) {
+      await downloadGate
+    }
     return hash in blobs ? Response.json(blobs[hash]) : new Response(null, { status: 404 })
   },
 })
 await import("./update-worker")
 const cache = await import("./cache")
+const { CARDS_SLIM, GACHAS_SLIM, gachaRowsExtract } = await import("./master-extracts")
 const { holdMasterVersion } = await import("./master-version-lock")
 const { markMasterVersionInUse } = await import("./master-version-in-use")
 const handleRequest = globalThis.onmessage as unknown as (event: { data: SekaiDataWorkerRequest }) => void
 
 afterAll(() => {
+  setSystemTime()
   if (before.locks) {
     Object.defineProperty(navigator, "locks", before.locks)
   } else {
@@ -81,6 +91,8 @@ const hashOf = (letter: string) => letter.repeat(64)
 
 /** Publishes a version; `files` maps a file to the letter that stands for its content. */
 function publish(version: string, files: Record<string, string>) {
+  // Later than the worker goes on using a manifest it has.
+  setSystemTime(Date.now() + 2 * 60_000)
   manifest = {
     dataVersion: version,
     contentHash: version,
@@ -121,6 +133,7 @@ beforeEach(async () => {
   held = []
   blobs = {}
   downloads = []
+  gatedHash = ""
   publish("v1", { cards: "a", events: "b", gachas: "c" })
   await ensure(["cards", "events", "gachas"])
   downloads = []
@@ -235,6 +248,94 @@ describe("a new master version", () => {
   })
 })
 
+describe("extracts", () => {
+  test("are stored with their table and go along to the next version", async () => {
+    expect(await cache.readSekaiMasterExtract("jp", GACHAS_SLIM, "v1")).toEqual([{ id: 1, name: "gachas", content: "c" }])
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    await ensure(["events", "gachas"])
+    const read = spyOn(IDBObjectStore.prototype, "get")
+    expect(await cache.readSekaiMasterExtract("jp", GACHAS_SLIM, "v2")).toHaveLength(1)
+    // The table itself was not read for it.
+    expect(read.mock.calls.map(([key]) => String(key))).toEqual(["master:jp:v2:gachas__slim"])
+    read.mockRestore()
+  })
+
+  /** What a build before the extracts left behind. */
+  async function forgetExtracts(version: string, table: string) {
+    const database = indexedDB.open("haruki-sekai-data")
+    await new Promise<void>((resolve) => {
+      database.onsuccess = () => {
+        const transaction = database.result.transaction("masterFiles", "readwrite")
+        transaction.objectStore("masterFiles")
+          .delete(IDBKeyRange.bound(`master:jp:${version}:${table}__`, `master:jp:${version}:${table}__\uffff`))
+        transaction.oncomplete = () => resolve()
+      }
+    })
+  }
+
+  /** The records read and written while `work` runs. */
+  async function watchRecords(work: () => Promise<unknown>) {
+    const read = spyOn(IDBObjectStore.prototype, "get")
+    const written = spyOn(IDBObjectStore.prototype, "put")
+    await work()
+    await Bun.sleep(5)
+    const names = {
+      read: read.mock.calls.map(([key]) => String(key).split(":").at(-1)),
+      written: written.mock.calls.flatMap(([record]) => (record as { name?: string }).name ?? []),
+    }
+    read.mockRestore()
+    written.mockRestore()
+    return names
+  }
+
+  test("are left to the worker by a page that finds a table without them", async () => {
+    await forgetExtracts("v1", "gachas")
+    const { get } = IDBObjectStore.prototype
+    // The real table is tens of megabytes: reading it takes longer than looking for an extract.
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
+      const request = get.call(this, key)
+      return String(key).endsWith(":gachas")
+        ? {
+            get result(): unknown { return request.result },
+            set onsuccess(listener: () => void) { request.onsuccess = () => setTimeout(listener, 20) },
+          } as unknown as IDBRequest
+        : request
+    }
+    let found: unknown[] = []
+    const { read, written } = await watchRecords(async () => {
+      found = await Promise.all([GACHAS_SLIM, gachaRowsExtract(1)].map((extract) => cache.readSekaiMasterExtract("jp", extract, "v1")))
+    }).finally(() => {
+      IDBObjectStore.prototype.get = get
+    })
+    expect(found).toEqual([[{ id: 1, name: "gachas", content: "c" }], [{ id: 1, name: "gachas", content: "c" }]])
+    // Both readers share the one table, and none of them stores anything.
+    expect(read.filter((name) => name === "gachas")).toHaveLength(1)
+    expect(written).toEqual([])
+
+    // The version check of every visit makes them, though the page asks only for what it does not have.
+    expect(await ensure(["events"])).toMatchObject({ type: "done", cacheHit: true })
+    const next = await watchRecords(() => cache.readSekaiMasterExtract("jp", gachaRowsExtract(1), "v1"))
+    expect(next.read).toEqual(["gachas__rows-0"])
+    expect((await watchRecords(() => ensure(["events"]))).read).not.toContain("gachas")
+  })
+
+  test("are made for a table that comes along from a version without them", async () => {
+    await forgetExtracts("v1", "gachas")
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    await ensure(["events"])
+    expect((await watchRecords(() => cache.readSekaiMasterExtract("jp", GACHAS_SLIM, "v2"))).read).toEqual(["gachas__slim"])
+  })
+
+  test("of a gacha the table does not have are looked for in it once", async () => {
+    const missing = gachaRowsExtract(999)
+    expect(await cache.readSekaiMasterExtract("jp", missing, "v1")).toEqual([])
+    await Bun.sleep(5)
+    const again = await watchRecords(async () => expect(await cache.readSekaiMasterExtract("jp", missing, "v1")).toEqual([]))
+    expect(again.read).toEqual([missing.name])
+    expect(await cache.readSekaiMasterExtract("jp", CARDS_SLIM, "v0")).toBeNull()
+  })
+})
+
 describe("deleteSupersededMasterVersions", () => {
   test("clears the versions that piled up before it existed", async () => {
     await cache.writeSekaiMasterFiles("jp", "v0", { cards: [{ id: 1 }], cards__lite: [{ id: 1 }] })
@@ -298,4 +399,48 @@ test("two updates at once list the files of both", async () => {
   publish("v2", { cards: "e", events: "d", gachas: "c" })
   await Promise.all([ensure(["cards"]), ensure(["events"])])
   expect((await cache.readSekaiRegionCacheMeta("jp"))?.master?.files.sort()).toEqual(["cards", "events", "gachas"])
+})
+
+describe("requests of one page", () => {
+  test("ask for the manifest once; a forced one asks again", async () => {
+    publish("v2", { cards: "e", events: "d", gachas: "f" })
+    manifestRequests = 0
+    await Promise.all([ensure(["cards"]), ensure(["events"])])
+    await ensure(["gachas"])
+    expect(manifestRequests).toBe(1)
+    await ensure(["events"], { force: true })
+    expect(manifestRequests).toBe(2)
+  })
+
+  test("share one new manifest when a retry forces them all at once", async () => {
+    publish("v2", { cards: "e", events: "d", gachas: "f" })
+    await ensure(["cards"])
+    manifestRequests = 0
+    await Promise.all([ensure(["cards"], { force: true }), ensure(["events"], { force: true }), ensure(["gachas"], { force: true })])
+    expect(manifestRequests).toBe(1)
+    await ensure(["cards"], { force: true })
+    expect(manifestRequests).toBe(2)
+  })
+
+  test("find the manifest there when the start-up asked for it ahead", async () => {
+    publish("v2", { cards: "e", events: "d", gachas: "f" })
+    manifestRequests = 0
+    handleRequest({ data: { type: "prepare-region", requestId: "ahead", region: "jp" } })
+    expect(await ensure(["cards"])).toMatchObject({ type: "done" })
+    expect(manifestRequests).toBe(1)
+  })
+
+  test("do not wait for each other's downloads", async () => {
+    publish("v2", { cards: "e", events: "d", gachas: "c" })
+    let open: () => void = () => {}
+    downloadGate = new Promise((resolve) => {
+      open = resolve
+    })
+    gatedHash = hashOf("e")
+    const cards = ensure(["cards"])
+    expect(await ensure(["events"])).toMatchObject({ type: "done", files: expect.arrayContaining(["events"]) })
+    expect((await cache.readSekaiRegionCacheMeta("jp"))?.master?.files).not.toContain("cards")
+    open()
+    expect(await cards).toMatchObject({ type: "done", files: expect.arrayContaining(["cards", "events"]) })
+  })
 })

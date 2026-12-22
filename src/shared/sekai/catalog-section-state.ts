@@ -23,14 +23,16 @@ export type CatalogSectionResource = Pick<CatalogResource<unknown>, "loading" | 
 /**
  * Combines the resources behind one section. `relevant` lets a section opt
  * out when it has nothing to resolve (an event without cards does not care
- * whether the cards index loaded).
+ * whether the cards index loaded). `turn` is the `enabled` of a resource that
+ * lets others go first: until then the section is loading as well.
  */
 export function combineSectionState(
   resources: readonly CatalogSectionResource[],
   relevant: () => boolean = () => true,
+  turn: () => boolean = () => true,
 ): CatalogSectionState {
   return {
-    loading: computed(() => relevant() && resources.some((resource) => resource.loading.value)),
+    loading: computed(() => relevant() && (!turn() || resources.some((resource) => resource.loading.value))),
     error: computed(() => {
       if (!relevant()) {
         return null
@@ -43,4 +45,16 @@ export function combineSectionState(
       await Promise.all(resources.map((resource) => resource.reload()))
     },
   }
+}
+
+export type SettlingResource = Pick<CatalogSectionResource, "error"> & { data: { value: unknown } }
+
+/**
+ * True once every given resource has its data or has failed: the `enabled` of
+ * a big table that would otherwise share the line with them.
+ */
+export function whenSettled(
+  ...resources: readonly SettlingResource[]
+): ComputedRef<boolean> {
+  return computed(() => resources.every((resource) => resource.data.value != null || resource.error.value != null))
 }

@@ -1,6 +1,7 @@
 import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
+import { GACHAS_SLIM } from "@/shared/sekai/master-extracts"
 import { reportUncoveredFields, requireReadableRows } from "@/shared/sekai/master-shape"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
@@ -15,11 +16,9 @@ import {
 } from "@/shared/sekai/indexes/gacha-catalog"
 
 /**
- * The only resource that reads `gachas.json` for listing purposes. It keeps
- * a summary per gacha (no `gachaDetails` weights, no information text —
- * those are ~30 MB raw on jp); the detail page reads the full record for
- * one gacha through `useSekaiCatalogStore().readFiles(...)`, which serves it
- * from the raw-file LRU.
+ * A summary per gacha, from the slim copy of `gachas.json` (no
+ * `gachaDetails` weights, no information text). The detail page reads the
+ * complete record of its one gacha through `useGachaRecord`.
  */
 export const GACHAS_INDEX_KEY = "gachas/index"
 export const GACHAS_INDEX_FILES = ["gachas"] as const
@@ -120,6 +119,11 @@ export function buildGachasIndex(files: Record<string, unknown>): GachasIndex {
   }
 }
 
-export function useGachasIndex(region: Ref<SekaiRegion>): CatalogResource<GachasIndex> {
-  return useCatalogResource(region, GACHAS_INDEX_KEY, GACHAS_INDEX_FILES, buildGachasIndex)
+/** `enabled`: a page that shows gachas next to its own content lets that load first; on jp they are 2 MB. */
+export function useGachasIndex(region: Ref<SekaiRegion>, enabled?: Ref<boolean>): CatalogResource<GachasIndex> {
+  return useCatalogResource(region, GACHAS_INDEX_KEY, GACHAS_INDEX_FILES, buildGachasIndex, {
+    keepRaw: false,
+    extracts: [GACHAS_SLIM],
+    enabled,
+  })
 }

@@ -8,17 +8,18 @@ import {
   pushCatalogGroup,
   type CatalogMasterCard,
 } from "@/shared/sekai/catalog"
+import { CARDS_SLIM } from "@/shared/sekai/master-extracts"
 import { reportUncoveredFields, reportUnknownMembers, requireReadableRows } from "@/shared/sekai/master-shape"
 import { isSekaiCardAttr } from "@/shared/sekai/rules/attributes"
 import { isCardRarityType } from "@/shared/sekai/rules/rarity"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
- * The only resource that reads `cards.json` (≈35 MB raw on jp). Everything
- * a page needs from a card is extracted here once per master version so
- * list, detail, event, gacha and music pages never re-read the file:
- * compact card records, per-card extras and the level→power tables. So the
- * raw array has no other reader and is dropped after the build.
+ * Everything a page needs from a card, built once per master version from the
+ * slim copy of `cards.json` so list, detail, event, gacha and music pages
+ * never read it again: compact card records, per-card extras and the
+ * level→power tables. The rows have no other reader and are dropped after the
+ * build.
  */
 export const CARDS_INDEX_KEY = "cards/index"
 export const CARDS_INDEX_FILES = ["cards", "cardSupplies"] as const
@@ -86,7 +87,7 @@ function powerColumnOf(parameterType: string): PowerColumn | null {
 function collectPowerColumns(raw: unknown): Record<PowerColumn, number[]> {
   const columns: Record<PowerColumn, number[]> = { p1: [], p2: [], p3: [] }
   if (raw != null && typeof raw === "object" && !Array.isArray(raw)) {
-    // tw/kr/cn ship one list per parameter, already in level order.
+    // The slim copy, like tw/kr/cn, has one list per parameter in level order.
     for (const [parameterType, powers] of Object.entries(raw)) {
       const column = powerColumnOf(parameterType)
       if (column && Array.isArray(powers)) {
@@ -212,6 +213,11 @@ export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {
   }
 }
 
-export function useCardsIndex(region: Ref<SekaiRegion | null>): CatalogResource<CardsIndex> {
-  return useCatalogResource(region, CARDS_INDEX_KEY, CARDS_INDEX_FILES, buildCardsIndex, { keepRaw: false })
+/** `enabled` holds the table back while a page still loads what it is about. */
+export function useCardsIndex(region: Ref<SekaiRegion | null>, enabled?: Ref<boolean>): CatalogResource<CardsIndex> {
+  return useCatalogResource(region, CARDS_INDEX_KEY, CARDS_INDEX_FILES, buildCardsIndex, {
+    keepRaw: false,
+    extracts: [CARDS_SLIM],
+    enabled,
+  })
 }

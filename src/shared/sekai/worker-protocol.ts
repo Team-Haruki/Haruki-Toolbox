@@ -96,6 +96,12 @@ export type SekaiDataWorkerErrorStage = "version" | "master" | "music-metas" | "
 
 export type SekaiDataWorkerRequest =
   | {
+    /** Asks which version is current, ahead of the first `ensure-region`; nothing answers it. */
+    type: "prepare-region"
+    requestId: string
+    region: SekaiRegion
+  }
+  | {
     type: "ensure-region"
     requestId: string
     region: SekaiRegion

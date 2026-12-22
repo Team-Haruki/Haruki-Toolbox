@@ -185,8 +185,7 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
         @retry="list.eventsIndex.reload"
       />
 
-      <template v-else-if="showSkeleton">
-        <CatalogDownloadProgress :region="region" />
+      <CatalogDownloadProgress v-else-if="showSkeleton" :region="region">
         <!-- Sized like EventCatalogTile: banner, two-line title block, badge
              row and the period line, so the grid does not jump on arrival. -->
         <div v-if="view === 'grid'" class="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -212,7 +211,7 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
             </div>
           </div>
         </div>
-      </template>
+      </CatalogDownloadProgress>
 
       <CatalogEmptyState
         v-else-if="list.upcomingHidden.value"

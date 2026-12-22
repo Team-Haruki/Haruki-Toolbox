@@ -60,13 +60,14 @@ export type MusicCatalogList = {
 export function useMusicCatalogList(region: Ref<SekaiRegion>): MusicCatalogList {
   const musics = useMusicsIndex(region)
   const vocals = useMusicVocalsResource(region)
-  const context = useMusicEventContext(region)
+  const context = useMusicEventContext(region, [musics, vocals])
   const { characters } = context
 
   const entries = computed(() => context.tagEntries(musics.data.value?.entries ?? EMPTY_ENTRIES))
 
   const vocalsData = combineSectionState([vocals])
-  const eventData = combineSectionState([context.events, context.cards, characters, context.eventMusics])
+  const cardsTurn = () => context.cardsTurn.value
+  const eventData = combineSectionState([context.events, context.cards, characters, context.eventMusics], undefined, cardsTurn)
 
   const resources = [musics, vocals, context.events, context.cards, characters, context.eventMusics]
 
@@ -91,7 +92,7 @@ export function useMusicCatalogList(region: Ref<SekaiRegion>): MusicCatalogList 
     warning: musics.warning,
     ready: musics.ready,
     songsData: combineSectionState([musics]),
-    filterData: combineSectionState([vocals, context.events, context.cards, characters, context.eventMusics]),
+    filterData: combineSectionState([vocals, context.events, context.cards, characters, context.eventMusics], undefined, cardsTurn),
     failedFilters: computed(() => new Set([
       ...(vocalsData.error.value != null ? ["singers"] as const : []),
       ...(eventData.error.value != null ? ["eventTags"] as const : []),

@@ -176,8 +176,7 @@ function showUnreleased() {
       />
 
       <div ref="resultsAnchor" class="flex flex-col gap-3">
-        <template v-if="loading">
-          <CatalogDownloadProgress :region="region" />
+        <CatalogDownloadProgress v-if="loading" :region="region">
           <!-- Sized like GachaTile / GachaListRow (banner, two-line title,
                badge row, date line) so the grid does not jump on arrival. -->
           <div v-if="view === 'grid'" class="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -200,7 +199,7 @@ function showUnreleased() {
               </div>
             </div>
           </div>
-        </template>
+        </CatalogDownloadProgress>
 
         <template v-else-if="tiles.length > 0">
           <div v-if="view === 'grid'" class="grid grid-cols-2 gap-3 md:grid-cols-3">

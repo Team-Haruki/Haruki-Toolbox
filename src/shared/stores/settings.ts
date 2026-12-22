@@ -96,6 +96,25 @@ function isAssetEndpointLatencyResult(value: unknown): value is AssetEndpointLat
         && (checkedAt === null || typeof checkedAt === 'number')
 }
 
+/** Another host must be this much faster before pictures move to it. */
+const ASSET_ENDPOINT_SWITCH_GAIN_MS = 100
+
+/**
+ * The fastest host, except that `current`, the one already in use, is kept
+ * while it answers and is about as fast: every picture a visitor has cached
+ * comes from there, and changing over loads them all again.
+ */
+export function chooseAssetEndpoint(
+    results: Readonly<Record<SekaiAssetEndpointPreference, AssetEndpointLatencyResult>>,
+    current: SekaiAssetEndpointPreference | null,
+): SekaiAssetEndpointPreference {
+    const elapsedOf = (type: SekaiAssetEndpointPreference) =>
+        results[type].status === 'ok' ? results[type].elapsedMs ?? Infinity : Infinity
+    const kept = current ?? DEFAULT_SEKAI_ASSET_ENDPOINT
+    const margin = current ? ASSET_ENDPOINT_SWITCH_GAIN_MS : 0
+    return ASSET_ENDPOINT_TYPES.find((type) => type !== kept && elapsedOf(type) + margin < elapsedOf(kept)) ?? kept
+}
+
 /** Saved latency results for today's routes only (drops a retired route's entry). */
 export function normalizeAssetEndpointLatencyResults(
     value: unknown,
@@ -159,6 +178,9 @@ export const useSettingsStore = defineStore("settings", () => {
     // The server "follow" last resolved to. A new tab opens its page before it
     // knows the account, and would otherwise load the wrong server first.
     const followedAccountRegion = ref<SekaiRegion | null>(null)
+    /** The server catalog pages most likely open with, for a start-up that does not know the account yet. */
+    const expectedCatalogRegion = computed(() =>
+        (sekaiCatalogRegionMode.value === 'follow' ? followedAccountRegion.value : null) ?? sekaiCatalogRegion.value)
     const hasDirectEndpoint = computed(() => directEndpoint.value !== '')
     const hasCdnEndpoint = computed(() => cdnEndpoint.value !== '')
 
@@ -379,6 +401,7 @@ export const useSettingsStore = defineStore("settings", () => {
         }
 
         assetEndpointLatencyChecking.value = true
+        const measuredBefore = assetEndpointLatencyMeasuredAt.value != null
         assetEndpointLatencyResults.value = createEmptyAssetEndpointLatencyResults()
         try {
             const results = await Promise.all(ASSET_ENDPOINT_TYPES.map(async (type) => ({
@@ -391,12 +414,8 @@ export const useSettingsStore = defineStore("settings", () => {
             }, createEmptyAssetEndpointLatencyResults())
             assetEndpointLatencyMeasuredAt.value = Date.now()
             if (applyFastest && !assetEndpointManuallySelected.value) {
-                const fastest = results
-                    .filter((item) => item.result.status === 'ok' && item.result.elapsedMs != null)
-                    .sort((left, right) => (left.result.elapsedMs ?? Infinity) - (right.result.elapsedMs ?? Infinity))[0]
-                if (fastest) {
-                    setPreferredAssetEndpoint(fastest.type, false)
-                }
+                const current = measuredBefore ? preferredAssetEndpoint.value : null
+                setPreferredAssetEndpoint(chooseAssetEndpoint(assetEndpointLatencyResults.value, current), false)
             }
         } finally {
             assetEndpointLatencyChecking.value = false
@@ -433,6 +452,7 @@ export const useSettingsStore = defineStore("settings", () => {
         sekaiCatalogRegionMode,
         selectedGameAccountKey,
         followedAccountRegion,
+        expectedCatalogRegion,
         getEndpointUrl,
         getAssetEndpointUrl,
         setPreferredEndpoint,

@@ -5,6 +5,7 @@ import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
+import { CARDS_SLIM, GACHAS_SLIM } from "@/shared/sekai/master-extracts"
 import {
   buildCatalogCardThumbnail,
   normalizeCatalogMasterCard,
@@ -74,7 +75,7 @@ export interface LiveSongEntry {
  * limited gachas that are open and the newest songs.
  *
  * Only small view records are kept; the master files are read once per load
- * and dropped, since `cards` and `gachas` are tens of megabytes on jp.
+ * and dropped.
  */
 export function useLiveContent() {
   const { t } = useI18n()
@@ -179,7 +180,10 @@ export function useLiveContent() {
       state.value = "loading"
     }
     try {
-      const files = await catalogStore.readFiles(region.value, LIVE_FILES, { keepRaw: false })
+      const files = await catalogStore.readFiles(region.value, LIVE_FILES, {
+        keepRaw: false,
+        extracts: [CARDS_SLIM, GACHAS_SLIM],
+      })
       const timestamp = Date.now()
       now.value = timestamp
 

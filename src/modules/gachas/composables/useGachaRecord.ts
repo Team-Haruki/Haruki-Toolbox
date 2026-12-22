@@ -3,6 +3,7 @@ import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
+import { gachaRowsExtract } from "@/shared/sekai/master-extracts"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { normalizeCatalogGacha, type CatalogGacha } from "@/shared/sekai/indexes/gacha-catalog"
 
@@ -16,10 +17,9 @@ export type GachaRecordResource = {
 }
 
 /**
- * The full record (pool weights, behaviors, information text) of ONE gacha,
- * read from the raw `gachas.json` through the catalog store's raw-file LRU —
- * the list index only keeps summaries, and the raw array is already in
- * memory right after the index was built.
+ * The full record (pool weights, behaviors, information text) of ONE gacha.
+ * The list index only keeps summaries, and the whole table is far too big to
+ * read for one row, so this reads the few rows stored with it.
  */
 export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | null>): GachaRecordResource {
   const catalogStore = useSekaiCatalogStore()
@@ -46,7 +46,7 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
     refreshing.value = true
     error.value = null
     try {
-      const files = await catalogStore.readFiles(targetRegion, ["gachas"])
+      const files = await catalogStore.readFiles(targetRegion, ["gachas"], { extracts: [gachaRowsExtract(id)] })
       if (current !== token) {
         return
       }

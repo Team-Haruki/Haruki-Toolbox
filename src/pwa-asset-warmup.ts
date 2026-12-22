@@ -9,6 +9,7 @@ import {
   type ConnectionHint,
 } from "@/lib/asset-warmup-plan"
 import { DEFAULT_LOCALE, i18n } from "@/shared/i18n"
+import { whenSekaiDataIdle } from "@/shared/sekai/update-client"
 
 const ASSET_MANIFEST_URL = `${import.meta.env.BASE_URL}asset-manifest.json`
 const CONTROLLER_WAIT_MS = 20000
@@ -105,6 +106,8 @@ async function runWarmup() {
     return
   }
 
+  // What the reader is looking at comes first: on a first visit its game data is still on the way.
+  await whenSekaiDataIdle()
   const pending = selectAssetsToWarm(manifest.files, await readCachedPaths(), [i18n.global.locale.value, DEFAULT_LOCALE])
   let failures = 0
   await mapWithConcurrency(pending, WARMUP_CONCURRENCY, warmOne, (url, error) => {

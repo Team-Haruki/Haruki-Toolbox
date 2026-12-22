@@ -1,5 +1,6 @@
 import { markRaw } from "vue"
-import { readSekaiMasterFile, readSekaiMasterFiles, writeSekaiMasterFiles } from "@/shared/sekai/cache"
+import { readSekaiMasterExtract, readSekaiMasterFiles } from "@/shared/sekai/cache"
+import { CARDS_SLIM } from "@/shared/sekai/master-extracts"
 import type { SekaiRegion } from "@/types"
 
 /**
@@ -25,35 +26,16 @@ export const DECK_RECOMMEND_MAIN_THREAD_MASTER_FILES = [
   "eventSkillScoreUpLimits",
 ] as const
 
-/**
- * cards.json is 35 MB for jp and 94% of it is `cardParameters` (per-level
- * stat rows) that only the engine reads. The page keeps a lite copy without
- * those rows, derived once per master version and cached next to the full
- * file so later visits never deserialize the full table again.
- */
-export const DECK_RECOMMEND_CARD_LITE_DROPPED_FIELDS = [
-  "cardParameters",
-  "specialTrainingCosts",
-  "masterLessonAchieveResources",
-] as const
-
-const CARDS_LITE_FILE = "cards__lite"
-
-export function stripCardParameters(cards: unknown): unknown {
+/** The per-level power lists of the slim cards are for the card pages; here they would only take memory. */
+export function dropCardParameters(cards: unknown): unknown {
   if (!Array.isArray(cards)) {
     return cards
   }
-  return cards.map((card) => {
+  return cards.map((card: unknown) => {
     if (card === null || typeof card !== "object" || Array.isArray(card)) {
       return card
     }
-    const lite: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(card as Record<string, unknown>)) {
-      if (!(DECK_RECOMMEND_CARD_LITE_DROPPED_FIELDS as readonly string[]).includes(key)) {
-        lite[key] = value
-      }
-    }
-    return lite
+    return Object.fromEntries(Object.entries(card).filter(([field]) => field !== "cardParameters"))
   })
 }
 
@@ -112,27 +94,10 @@ async function loadMainThreadMaster(region: SekaiRegion, masterVersion: string):
   const otherFiles = DECK_RECOMMEND_MAIN_THREAD_MASTER_FILES.filter((fileName) => fileName !== "cards")
   const [tables, cards] = await Promise.all([
     readSekaiMasterFiles(region, otherFiles, masterVersion),
-    readLiteCards(region, masterVersion),
+    readSekaiMasterExtract(region, CARDS_SLIM, masterVersion),
   ])
   if (cards != null) {
-    tables.cards = cards
+    tables.cards = dropCardParameters(cards)
   }
   return markRaw(tables)
-}
-
-async function readLiteCards(region: SekaiRegion, masterVersion: string): Promise<unknown> {
-  const lite = await readSekaiMasterFile(region, CARDS_LITE_FILE, masterVersion)
-  if (lite != null) {
-    return lite
-  }
-
-  const full = await readSekaiMasterFile(region, "cards", masterVersion)
-  if (full == null) {
-    return null
-  }
-  const stripped = stripCardParameters(full)
-  // Persist the lite copy for the next visit; a failure here only costs
-  // another strip next time.
-  void writeSekaiMasterFiles(region, masterVersion, { [CARDS_LITE_FILE]: stripped }).catch(() => undefined)
-  return stripped
 }

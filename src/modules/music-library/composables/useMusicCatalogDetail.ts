@@ -45,7 +45,7 @@ export type MusicCatalogDetail = {
 export function useMusicCatalogDetail(region: Ref<SekaiRegion>, musicId: Ref<number | null>): MusicCatalogDetail {
   const musics = useMusicsIndex(region)
   const vocals = useMusicVocalsResource(region)
-  const context = useMusicEventContext(region)
+  const context = useMusicEventContext(region, [musics, vocals])
   const { events, characters, eventMusics } = context
   const enabled = computed(() => musicId.value != null)
   const extras = useMusicDetailExtras(region, enabled)

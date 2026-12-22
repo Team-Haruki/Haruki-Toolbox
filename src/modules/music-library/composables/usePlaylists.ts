@@ -8,6 +8,7 @@ import { TranslatedError } from "@/lib/translated-error"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
 import * as api from "@/modules/music-library/api/playlists"
+import { musicDock } from "@/modules/music-library/lib/music-dock"
 import {
   DEFAULT_PLAYLIST_LIMITS,
   FAVORITES_PLAYLIST_ID,
@@ -296,7 +297,9 @@ export function usePlaylists(): Playlists {
     noteSummary,
     favoritesReadMark: () => favoritesVersion,
     requestAdd: (items, title = null) => {
-      if (items.length > 0) addRequest.value = { items: [...items], title }
+      if (items.length === 0) return
+      addRequest.value = { items: [...items], title }
+      musicDock.addDialogRequested = true
     },
     userId: () => owner,
   }

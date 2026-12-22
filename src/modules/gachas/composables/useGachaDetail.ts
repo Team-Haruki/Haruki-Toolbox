@@ -5,7 +5,7 @@ import { resolveCatalogStatus, type CatalogStatus } from "@/shared/components/ca
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
-import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
+import { combineSectionState, whenSettled, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
@@ -105,11 +105,12 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
   const { hideUnreleased, blurUnreleased } = useUnreleasedContentDisplay()
 
   const gachas = useGachasIndex(region)
-  const cards = useCardsIndex(region)
   const charactersIndex = useCharactersIndex(region)
   const events = useEventsIndex(region)
   const ceilItems = useGachaCeilItems(region)
   const record = useGachaRecord(region, gachaId)
+  const cardsTurn = whenSettled(gachas, record)
+  const cards = useCardsIndex(region, cardsTurn)
 
   const ceilExchangeOpened = ref(false)
   const ceilExchange = useGachaCeilExchange(region, ceilExchangeOpened)
@@ -227,7 +228,7 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
     summary,
     gacha,
     recordSection: combineSectionState([record]),
-    cardsSection: combineSectionState([record, cards]),
+    cardsSection: combineSectionState([record, cards], undefined, () => cardsTurn.value),
     loading,
     error,
     notFound,

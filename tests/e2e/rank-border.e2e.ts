@@ -156,6 +156,9 @@ test("another event picked during a read never shows the first one", async ({ pa
   tracker.hold("/jp/180/")
   await page.goto("/rank-border")
   await expect.poll(() => tracker.count("/jp/180/"), { timeout: 30_000 }).toBeGreaterThan(0)
+  // An answer on its way is not an event without standings.
+  await expect(page.getByTestId("rank-border-lines")).toBeVisible()
+  await expect(page.getByText("还没有采集到榜线数据")).toHaveCount(0)
 
   await pickEvent(page, "Event 179 jp")
   await tracker.release("/jp/180/")

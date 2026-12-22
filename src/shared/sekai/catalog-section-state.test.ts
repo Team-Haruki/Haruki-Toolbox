@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { ref } from "vue"
-import { combineSectionState } from "./catalog-section-state"
+import { combineSectionState, whenSettled } from "./catalog-section-state"
 
 function resource(data: unknown, error: string | null = null, loading = false) {
   const calls = { reload: 0 }
@@ -27,4 +27,15 @@ test("a retry asks for every resource again", async () => {
   expect(resources.map(({ calls }) => calls.reload)).toEqual([1, 1])
   resources[0]!.loading.value = true
   expect(state.loading.value).toBe(true)
+})
+
+test("a resource that waits for others starts once each has data or has failed", () => {
+  const first = resource(null)
+  const second = resource(null)
+  const settled = whenSettled(first, second)
+  expect(settled.value).toBe(false)
+  first.data.value = [1]
+  expect(settled.value).toBe(false)
+  second.error.value = "HTTP 503"
+  expect(settled.value).toBe(true)
 })

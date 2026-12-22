@@ -11,7 +11,7 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { resolveSekaiRegionLabel } from "@/lib/sekai-region"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import ImageLightbox from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import { sponsorFramePreviewUrl } from "@/modules/user-settings/lib/sponsor-frame-preview"
 import { useSponsorFrames } from "@/modules/user-settings/composables/useSponsorFrames"
 
@@ -126,6 +126,6 @@ function accountLabel(entry: { server: string; gameUserId: string; verified: boo
         <Button :disabled="!canSave" data-testid="save-frame-mobile" @click="save"><Loader2 v-if="saving" class="mr-2 size-4 animate-spin" />{{ t("userSettings.frames.save") }}</Button>
       </div>
     </template>
-    <ImageLightbox v-if="data" v-model:open="lightboxOpen" :title="t('userSettings.frames.previewTitle')" :description="t('userSettings.frames.sampleNotice')" :items="[{ label: t(preview === 'panel' ? 'userSettings.frames.panel' : 'userSettings.frames.profile'), sources: [previewURL] }]" />
+    <LazyImageLightbox v-if="data" v-model:open="lightboxOpen" :title="t('userSettings.frames.previewTitle')" :description="t('userSettings.frames.sampleNotice')" :items="[{ label: t(preview === 'panel' ? 'userSettings.frames.panel' : 'userSettings.frames.profile'), sources: [previewURL] }]" />
   </div>
 </template>

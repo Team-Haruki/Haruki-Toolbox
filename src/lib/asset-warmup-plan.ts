@@ -30,7 +30,8 @@ export type ConnectionHint = {
 /** Larger files are niche heavyweights that stay a pay-on-use download. */
 export const WARMUP_MAX_FILE_BYTES = 600 * 1024
 export const WARMUP_MAX_TOTAL_BYTES = 6 * 1024 * 1024
-export const WARMUP_CONCURRENCY = 6
+/** Half of what a browser opens to one host over HTTP/1.1: a page the reader goes to meanwhile finds a free connection. */
+export const WARMUP_CONCURRENCY = 3
 
 const CONSTRAINED_EFFECTIVE_TYPES = new Set(["slow-2g", "2g"])
 

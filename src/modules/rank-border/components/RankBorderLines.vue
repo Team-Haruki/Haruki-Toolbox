@@ -14,6 +14,7 @@ import {
   type OverviewPoint,
 } from "../lib/overview-stats"
 import { PERSONAL_COLLECTION_LIMIT } from "../lib/rank-border-constants"
+import RankRowsSkeleton from "./RankRowsSkeleton.vue"
 import RelativeTime from "./RelativeTime.vue"
 
 /**
@@ -132,8 +133,9 @@ function openLine(row: LineView) {
       <h2 class="text-sm font-semibold">{{ t("rankBorder.overview.lines.title") }}</h2>
     </header>
 
+    <RankRowsSkeleton v-if="ui.awaitingStandings.value" />
     <EmptyState
-      v-if="rows.length === 0"
+      v-else-if="rows.length === 0"
       :title="hasTop100Data || hasSegmentData ? t('rankBorder.result.emptySegments') : t('rankBorder.result.emptyLines')"
       size="sm"
     />

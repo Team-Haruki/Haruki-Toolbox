@@ -22,6 +22,8 @@ declare module 'vue-router' {
          * rendered (see useCatalogScrollMemory); the router must not scroll.
          */
         scrollMemory?: boolean
+        /** The page downloads the catalog region's master data as it opens; the start-up asks for it ahead (see preload.ts). */
+        masterData?: boolean
         /** `/settings` renders the home page and opens the settings dialog on arrival. */
         openSettings?: boolean
     }

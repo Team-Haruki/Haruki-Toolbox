@@ -686,3 +686,17 @@ export function buildGachaCeilItemIconCandidates(
 function dedupAssetPaths(paths: readonly string[]): string[] {
   return [...new Set(paths)]
 }
+
+const YEAR_MS = 365 * 24 * 60 * 60 * 1000
+
+/**
+ * For how many years, as a fraction, the gachas of something released at `since`
+ * have added up with its reruns; null on a server whose data only has the latest gachas.
+ * Pages keep a place for the gachas they still load, and this says how big.
+ */
+export function countGachaYears(region: SekaiRegion, since: number | null, nowMs: number): number | null {
+  if (region === "tw" || region === "kr" || region === "cn") {
+    return null
+  }
+  return since == null ? 0 : Math.max(0, (nowMs - since) / YEAR_MS)
+}

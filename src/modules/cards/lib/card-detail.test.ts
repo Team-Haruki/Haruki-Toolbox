@@ -4,6 +4,7 @@ import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import type { CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
+  expectCardGachaLines,
   resolveCardCostumeGroups,
   selectCardRelatedEvents,
   selectCardRelatedGachas,
@@ -65,6 +66,23 @@ describe("selectCardRelatedEvents", () => {
 
   it("returns nothing for cards without links", () => {
     expect(selectCardRelatedEvents(42, links, eventsById)).toEqual([])
+  })
+})
+
+describe("expectCardGachaLines", () => {
+  const YEAR = 365 * 86_400_000
+  const NOW = 10 * YEAR
+  const expected = (cardRarityType: string, years: number, region: "jp" | "cn" = "jp") =>
+    expectCardGachaLines({ cardRarityType, releaseAt: NOW - years * YEAR }, region, NOW)
+
+  it("grows with the reruns, up to where the list is folded", () => {
+    expect([0.5, 1.5, 4].map((years) => expected("rarity_4", years))).toEqual([2, 3, 3])
+    expect([0.5, 1.5, 2.5, 4].map((years) => expected("rarity_birthday", years))).toEqual([1, 2, 3, 3])
+  })
+
+  it("keeps no place where there is hardly ever a gacha to show", () => {
+    expect(expected("rarity_3", 4)).toBe(0)
+    expect(expected("rarity_4", 4, "cn")).toBe(0)
   })
 })
 

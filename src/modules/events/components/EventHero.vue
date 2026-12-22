@@ -5,7 +5,8 @@ import { LucideExpand } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
-import ImageLightbox, { type ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import type { ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
@@ -138,6 +139,6 @@ function openLightbox() {
       <slot name="footer" />
     </div>
 
-    <ImageLightbox v-model:open="lightboxOpen" v-model:index="lightboxIndex" :items="lightboxItems" :title="event.name" />
+    <LazyImageLightbox v-model:open="lightboxOpen" v-model:index="lightboxIndex" :items="lightboxItems" :title="event.name" />
   </header>
 </template>

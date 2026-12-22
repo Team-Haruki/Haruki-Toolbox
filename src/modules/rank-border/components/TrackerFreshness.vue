@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useRankBorderContext } from "../composables/rank-border-context"
 import { useNowSecond } from "../composables/useNowSecond"
 
@@ -24,7 +25,9 @@ const asOfTitle = computed(() =>
 </script>
 
 <template>
-  <span v-if="lagLabel" class="text-xs text-muted-foreground tabular-nums" :title="asOfTitle">
+  <!-- Its own line on a phone from the start: beside the status it would jump there once that grows. -->
+  <span v-if="lagLabel" class="basis-full text-xs text-muted-foreground tabular-nums sm:basis-auto" :title="asOfTitle">
     {{ t("rankBorder.meta.refreshedAt") }} {{ lagLabel }}
   </span>
+  <span v-else-if="ui.awaitingStandings.value" class="basis-full sm:basis-auto"><Skeleton class="h-4 w-28" /></span>
 </template>

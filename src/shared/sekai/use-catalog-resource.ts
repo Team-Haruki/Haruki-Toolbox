@@ -3,6 +3,7 @@ import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSekaiCatalogStore, type CatalogResourceBuilder } from "@/shared/sekai/catalog-store"
+import type { MasterExtract } from "@/shared/sekai/master-extracts"
 
 export type UseCatalogResourceOptions = {
   musicMetas?: boolean
@@ -10,6 +11,8 @@ export type UseCatalogResourceOptions = {
   optional?: readonly string[]
   /** When false the raw files are dropped once the value is built (see the store). */
   keepRaw?: boolean
+  /** Extracts to read in place of whole tables (see the store). */
+  extracts?: readonly MasterExtract[]
   /** When false the resource is not loaded (e.g. detail extras for a missing id). */
   enabled?: Ref<boolean>
 }
@@ -87,6 +90,16 @@ export function useCatalogResource<T>(
 
   async function load(force = false) {
     if (options.enabled && !options.enabled.value) {
+      if (loadedRegion !== region.value) {
+        // Another server's data must not stand in while this one waits its turn.
+        loadToken += 1
+        data.value = null
+        loadedRegion = null
+        loading.value = false
+        refreshing.value = false
+        error.value = null
+        loadWarning.value = null
+      }
       return
     }
     const targetRegion = region.value
@@ -114,6 +127,7 @@ export function useCatalogResource<T>(
         musicMetas: options.musicMetas,
         optional: options.optional,
         keepRaw: options.keepRaw,
+        extracts: options.extracts,
       })
       if (token !== loadToken) {
         return
