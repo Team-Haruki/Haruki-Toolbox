@@ -6,9 +6,9 @@ import { KernelOwner } from "./kernel-owner"
 type FakeCanvas = HTMLCanvasElement & { inPage: boolean; contextLost: boolean }
 
 const ROOT = "VITE_HARUKI_COSTUME3D_CONTENT_ROOT"
-const JP = "https://owner.example/raw-bundles/jp/android/"
-const CN = "https://owner.example/raw-bundles/cn/android/"
-const KR = "https://owner.example/raw-bundles/kr/android/"
+const JP = "https://owner.example/raw-bundles/jp/ios/"
+const CN = "https://owner.example/raw-bundles/cn/ios/"
+const KR = "https://owner.example/raw-bundles/kr/ios/"
 const always = () => true
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5))
 const realFetch = globalThis.fetch

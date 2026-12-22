@@ -14,12 +14,12 @@ import {
 
 /**
  * The 3D costume kernel reads the game's own content: the AssetBundleInfo, original bundles and master rows, from the
- * raw-bundle mirror on the asset CDN: `<root>/<region>/android/` with `current.json`, `catalogs/`, `bundles/` and one
+ * raw-bundle mirror on the asset CDN: `<root>/<region>/ios/` with `current.json`, `catalogs/`, `bundles/` and one
  * character's master rows at `master/characters/<id>.json`.
  */
 export function resolveCostumeContentBaseUrl(preference: SekaiAssetEndpointPreference, region: SekaiRegion): string {
   const root = configuredContentRoot() ?? `${resolveSekaiAssetRootUrl(preference)}/raw-bundles`
-  return `${root}/${region}/android/`
+  return `${root}/${region}/ios/`
 }
 
 /** The engine bundle (~0.6 MB, plus shader tables loaded per material) is loaded on demand. */

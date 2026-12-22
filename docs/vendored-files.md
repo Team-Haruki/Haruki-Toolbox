@@ -8,8 +8,8 @@ pins the version and hash, and the build fetches it.
 
 ## Haruki-3D engine
 
-- Source: `Team-Haruki/Prsk-3D` (private), `haruki-3d-engine` 0.1.0 at commit `ce5b0887a2ff1804817f76466480e1ddd42b3e05`, branch
-  `fix/toolbox-costume-shop`. Only its CostumeShop entry is here
+- Source: `Team-Haruki/Prsk-3D` (private), `haruki-3d-engine` 0.1.0 at commit `713471293720d5f0310a8f26d6751a2e0357805e`, branch
+  `fix/original-rgb24`. Only its CostumeShop entry is here
 - Licence: that repository names none. `LICENSE` next to the files (MIT) is the one of
   [Team-Haruki/Haruki-3D](https://github.com/Team-Haruki/Haruki-3D), where the engine was before
 - Compiled in: @msgpack/msgpack 3.1.3 (ISC), an ASTC decoder from AssetStudio (MIT) and the KTX2 loader of three.js 0.178 with
@@ -27,12 +27,12 @@ pins the version and hash, and the build fetches it.
 | `src/modules/costumes/vendor/haruki-3d-engine/Sekai_Live_Character_Eye-Highlight-B3sbvzqR.js` | `663515ee761d7190066cda4007738455ed572a79d10b5bf4e2fa2b0eedaa46d9` |
 | `src/modules/costumes/vendor/haruki-3d-engine/Sekai_Live_Character_Toon-Dm8eHoZX.js` | `b67309ceb273946c8c5b0c05e5f2d82f0276271d6d4f96fed0ed7fc6ab840495` |
 | `src/modules/costumes/vendor/haruki-3d-engine/Sekai_Live_Character_Toon-v3-XGZIb5UQ.js` | `2659eee781aa7209dc91b003e665c58d811dd685c57ba9bca51e198d1ea24db7` |
-| `src/modules/costumes/vendor/haruki-3d-engine/costume_shop-C5XvCUJf.js` | `be486571699943e5e12c063d8154de85b005f6f0d03c3a02d755f7a3ffe88b63` |
-| `src/modules/costumes/vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js` | `0a7df2d37a7de25430e4d08514845a26d22609d7bca838f59ab8e5b61d6cbf05` |
-| `src/modules/costumes/vendor/haruki-3d-engine/mirrorContent-DkcWvKB6.js` | `1bbb5288ef0133226c3be47b10877841aa925bef0f2e81cb97a8a73ce8fe6a34` |
-| `src/modules/costumes/vendor/haruki-3d-engine/originalPartWorker-BvF5xTZ6.js` | `aa7de14a46cc16a34d5807d7768952e1f22678542027da2f28a3c11caf2130fa` |
-| `src/modules/costumes/vendor/haruki-3d-engine/unityPrefabRuntime-qpDmWMaU.js` | `34abdb5a6c505ebac33c175b41818d50838fd2a2dadb0a5a464ac93800934a2d` |
-| `src/modules/costumes/vendor/haruki-3d-engine/assets/originalPartWorker-BOEHggOM.js` | `307f119c1cfdd76360c5c0bc4f9ccfeaa8a1d3a7836aafc63d29d883004e5777` |
+| `src/modules/costumes/vendor/haruki-3d-engine/costume_shop-BU3fzMXu.js` | `4537ffb441971f02e459d979a5c6b873446ac31a8cbc0d045643df2613f21c30` |
+| `src/modules/costumes/vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js` | `dfc6313587971b2e673c9902ae4e8b3234d815c1fe588fb45cf3af90365a90de` |
+| `src/modules/costumes/vendor/haruki-3d-engine/mirrorContent-V-8EZEjU.js` | `20158a373b890948f11c5557b2765d9c9597fc49cd4230dd5bd61bc9a6b0ba61` |
+| `src/modules/costumes/vendor/haruki-3d-engine/originalPartWorker-BlOsvu7P.js` | `5ab11ccdb05748c9b740d93bc40e3b5f8082ffbdfcba0d875e95926eea8c2940` |
+| `src/modules/costumes/vendor/haruki-3d-engine/unityPrefabRuntime-CXv1VQcs.js` | `990220fbc8e8621431f67d8efd8097a27b7bba13dfea6c220c8b4e34269188cb` |
+| `src/modules/costumes/vendor/haruki-3d-engine/assets/originalPartWorker-C7kew6wT.js` | `d8e6baecfdbeac9e02cad7d72881ddd00757960c1e776dd7a1d587a55754e77e` |
 
 ## pjsekai-scores-rs
 

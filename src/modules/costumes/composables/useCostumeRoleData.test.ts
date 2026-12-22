@@ -56,7 +56,7 @@ test("a file that is not there is named, and a reload asks again from the mirror
   mirror.missing.add(1)
   const { role } = open(1, "tw")
   await until(() => role.error.value !== null)
-  expect(role.error.value).toEndWith("/raw-bundles/tw/android/master/characters/1.json: HTTP 404")
+  expect(role.error.value).toEndWith("/raw-bundles/tw/ios/master/characters/1.json: HTTP 404")
   expect([role.data.value, role.loading.value]).toEqual([null, false])
 
   mirror.missing.clear()
