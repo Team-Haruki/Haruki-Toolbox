@@ -156,6 +156,9 @@ test.describe("on a phone", () => {
     await expect(page).toHaveURL(/\/about$/)
     answerSuite()
     await suiteAnswered
-    await expect(page.getByText("推荐失败")).toHaveCount(0)
+    // The run ends without a sign: give a message the time to appear, and look
+    // once, as a waiting check would outlast it.
+    await page.waitForTimeout(1_000)
+    expect(await page.getByText("推荐失败").count()).toBe(0)
   })
 })
