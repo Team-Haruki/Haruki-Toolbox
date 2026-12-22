@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
 
 const targetId = "1234500001"

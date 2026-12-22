@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 
 test("about page tags contributors with their identities and filters by one", async ({ page }) => {
   await page.goto("/about")

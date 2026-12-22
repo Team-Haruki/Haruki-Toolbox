@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn, visitSignedOut } from "./session"
 
 test("settings dialog renders i18n controls", async ({ page }) => {

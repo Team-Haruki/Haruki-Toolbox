@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch } from "vue"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import {
   destroyInheritVaultEntry,
   fetchInheritVaultKey,
@@ -34,6 +35,8 @@ export function useInheritVault(userId: () => string | null | undefined) {
   const loading = ref(false)
   const loadError = shallowRef<InheritApiError | null>(null)
   const revealed = ref<Record<string, InheritRevealedEntryCode>>({})
+  // A code the vault could not store is nowhere else.
+  useAppUpdateHold(() => Object.keys(revealed.value).length > 0)
   let generation = 0
   // Bumped on every owner change, so a step-up answer that arrives after
   // sign-out or an account switch is never stored for the next owner.

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 // The user data settings hand the viewer the uploaded Suite as a file: the

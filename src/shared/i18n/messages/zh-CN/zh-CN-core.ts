@@ -2006,12 +2006,19 @@ export default {
       "serverUnavailable": "服务器暂时不可用，请稍后重试（错误码 {status}）",
       "forbidden": "没有权限访问此内容。如果你认为这是误判，请联系管理员。",
       "unexpectedPayload": "服务器返回的数据格式不符合预期，请刷新重试；如果持续出现，请联系管理员",
+      "internal": "程序内部错误",
       "detail": "详情：{detail}"
     },
     "loadError": {
       "title": "加载失败",
       "description": "请检查网络后重试",
       "retry": "重试"
+    },
+    "pageError": {
+      "title": "页面出错了",
+      "description": "请重试，或返回首页",
+      "openFailedTitle": "页面打开失败",
+      "home": "返回首页"
     },
     "sync": {
       "successTitle": "同步设置成功",
@@ -2080,9 +2087,11 @@ export default {
       "devDescription": "开发模式下不会注册 PWA 更新流程",
       "forcedUpdateTitle": "当前版本已停止支持",
       "forcedUpdateDescription": "正在更新到 {version}……",
-      "forcedUpdateWithInputDescription": "页面将在一分钟后刷新并更新到 {version}，请先复制需要保留的输入内容",
+      "forcedUpdateWithInputDescription": "页面将在一分钟后刷新并更新到 {version}，请先保存需要保留的内容",
       "chunkErrorTitle": "部分页面内容加载失败",
       "chunkErrorDescription": "可能已发布新版本，请刷新页面后继续",
+      "offlineChunkTitle": "当前处于离线状态",
+      "offlineChunkDescription": "这部分内容还没有下载过，联网后可重试",
       "reloadAction": "刷新页面"
     }
   },

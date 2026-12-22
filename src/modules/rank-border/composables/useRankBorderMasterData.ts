@@ -1,4 +1,5 @@
 import { computed, shallowRef, watch, type Ref, type ShallowRef } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import type { SekaiRegion } from "@/types"
@@ -147,7 +148,7 @@ export function useRankBorderMasterData(region: Ref<SekaiRegion>, selectedEventI
         target.worldBlooms.value = []
         target.gameCharacters.value = []
         target.coreLoadedVersion = null
-        target.error.value = loadError instanceof Error ? loadError.message : String(loadError)
+        target.error.value = describeErrorCause(loadError)
       } finally {
         target.loading.value = false
         if (target.corePromise === promise) {

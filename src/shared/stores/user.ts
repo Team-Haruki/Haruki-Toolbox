@@ -1,6 +1,7 @@
 import { defineStore } from "pinia"
 import { ref, computed } from "vue"
 
+import { openBrowserStorage } from "@/lib/browser-storage"
 import type { UserRole } from "@/types/common"
 import type { UserSettings } from "@/types/get-settings"
 import type {
@@ -143,7 +144,7 @@ export const useUserStore = defineStore("user", () => {
             } catch {
             }
         },
-        storage: sessionStorage,
+        storage: openBrowserStorage("sessionStorage"),
         pick: [
             'name',
             'userId',

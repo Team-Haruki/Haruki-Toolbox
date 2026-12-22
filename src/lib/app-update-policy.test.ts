@@ -10,6 +10,7 @@ import {
   isProtectedInputType,
   normalizeBuildInfo,
   parseReloadGuardState,
+  UPDATE_RELOAD_GUARD_OPTIONS,
   SILENT_APPLY_AFTER_HIDDEN_MS,
   type AppBuildInfo,
   type AppUpdateContext,
@@ -23,7 +24,7 @@ function remote(overrides: Partial<AppBuildInfo> = {}): AppBuildInfo {
 }
 
 function context(overrides: Partial<AppUpdateContext> = {}): AppUpdateContext {
-  return { current, remote: remote(), hasUnsavedInput: false, hiddenForMs: 0, ...overrides }
+  return { current, remote: remote(), busy: false, hiddenForMs: 0, ...overrides }
 }
 
 describe("compareVersions", () => {
@@ -93,13 +94,13 @@ describe("decideAppUpdate", () => {
   test("applies silently after a long hidden period without unsaved input", () => {
     expect(decideAppUpdate(context({ hiddenForMs: SILENT_APPLY_AFTER_HIDDEN_MS }))).toBe("apply")
     expect(decideAppUpdate(context({ hiddenForMs: SILENT_APPLY_AFTER_HIDDEN_MS - 1 }))).toBe("prompt")
-    expect(decideAppUpdate(context({ hiddenForMs: SILENT_APPLY_AFTER_HIDDEN_MS, hasUnsavedInput: true }))).toBe("prompt")
+    expect(decideAppUpdate(context({ hiddenForMs: SILENT_APPLY_AFTER_HIDDEN_MS, busy: true }))).toBe("prompt")
   })
 
   test("forces a build below the minimum supported version, input or not", () => {
     const below = remote({ minSupportedVersion: "9.9.1" })
     expect(decideAppUpdate(context({ remote: below }))).toBe("force")
-    expect(decideAppUpdate(context({ remote: below, hasUnsavedInput: true }))).toBe("force")
+    expect(decideAppUpdate(context({ remote: below, busy: true }))).toBe("force")
     // Even when the commits match (a rebuild that only raised the floor).
     expect(decideAppUpdate(context({ remote: { ...below, gitCommit: current.gitCommit } }))).toBe("force")
   })
@@ -176,6 +177,21 @@ describe("evaluateReloadGuard", () => {
     expect(Object.keys(again.state).sort()).toEqual(["chunk:a", "update:b"])
   })
 
+  test("a build that never arrives is not reloaded for again at the next polls", () => {
+    // A stale index.html in front of a fresh build-info.json, polled every ten minutes.
+    const POLL_MS = 10 * 60 * 1000
+    let state = null as ReturnType<typeof evaluateReloadGuard>["state"] | null
+    let reloads = 0
+    for (let poll = 0; poll < 12; poll += 1) {
+      // Each reload boots a page that also hits a missing chunk, whose own window is shorter.
+      const now = poll * (POLL_MS + 2000)
+      const update = evaluateReloadGuard(state, "update:b", now, UPDATE_RELOAD_GUARD_OPTIONS)
+      reloads += update.allowed ? 1 : 0
+      state = evaluateReloadGuard(update.state, "chunk:a", now + 1000).state
+    }
+    expect(reloads).toBe(UPDATE_RELOAD_GUARD_OPTIONS.maxAttempts)
+  })
+
   test("round-trips through storage and drops malformed records", () => {
     const { state } = evaluateReloadGuard(null, "update:b", 5)
     expect(parseReloadGuardState(JSON.stringify(state))).toEqual(state)
@@ -195,11 +211,21 @@ describe("isChunkLoadError", () => {
     expect(isChunkLoadError(new Error("Unable to preload CSS for /assets/a-1.css"))).toBe(true)
     expect(isChunkLoadError({ name: "ChunkLoadError", message: "" })).toBe(true)
     expect(isChunkLoadError("Failed to fetch dynamically imported module")).toBe(true)
+    expect(isChunkLoadError(new TypeError("'text/html' is not a valid JavaScript MIME type."))).toBe(true)
+  })
+
+  test("recognises chunks of two builds that do not fit together", () => {
+    expect(isChunkLoadError(new SyntaxError("The requested module './vendor-ui-1.js' does not provide an export named 'aB'"))).toBe(true)
+    expect(isChunkLoadError(new SyntaxError("The requested module 'https://x/assets/a-1.js' doesn't provide an export named: 'aB'"))).toBe(true)
+    expect(isChunkLoadError(new SyntaxError("Importing binding name 'aB' is not found."))).toBe(true)
   })
 
   test("ignores other errors", () => {
     expect(isChunkLoadError(new Error("Request failed with status code 500"))).toBe(false)
     expect(isChunkLoadError(new TypeError("Failed to fetch"))).toBe(false)
+    // Thrown while the chunk's own code runs.
+    expect(isChunkLoadError(new ReferenceError("structuredClone is not defined"))).toBe(false)
+    expect(isChunkLoadError(new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe(false)
     expect(isChunkLoadError(null)).toBe(false)
     expect(isChunkLoadError(undefined)).toBe(false)
   })

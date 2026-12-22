@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
 
 // The iOS module generator's upload notification switch: on by default, and

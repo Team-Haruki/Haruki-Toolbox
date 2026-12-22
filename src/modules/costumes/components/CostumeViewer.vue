@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { LucideLoaderCircle, LucideRefreshCcw } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { describeErrorCause } from "@/lib/error-utils"
 import { resolvePjsk3dRuntimeBaseUrl, resolvePjsk3dRuntimeFallbackBaseUrl } from "@/shared/sekai/data-sources"
 import { shouldRetryAssetOnFallback } from "@/shared/sekai/asset-fallback"
 import type { SekaiRegion } from "@/types"
@@ -138,7 +139,7 @@ async function loadRecipe() {
       onFallback.value = true // assetBaseUrl changes and the watcher below reloads
       return
     }
-    errorMessage.value = loadError instanceof Error ? loadError.message : String(loadError)
+    errorMessage.value = describeErrorCause(loadError)
     status.value = "error"
   }
 }

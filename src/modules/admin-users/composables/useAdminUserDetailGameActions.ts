@@ -6,6 +6,7 @@ import {
 import { deleteIOSUploadCode, regenerateIOSUploadCode } from "@/modules/admin-users/api/ios-upload-code"
 import type { AdminUserGameBinding } from "@/modules/admin-users/api/shared"
 import { normalizeMysekaiPermissions, normalizeSuitePermissions } from "@/lib/game-binding-permissions"
+import { TranslatedError } from "@/lib/translated-error"
 import type { CreateActionsParams } from "@/modules/admin-users/composables/useAdminUserDetailActionTypes"
 import { translate } from "@/shared/i18n"
 
@@ -102,7 +103,7 @@ export function createAdminUserDetailGameActions({
         const response = await regenerateIOSUploadCode(userId())
         const uploadCode = response?.uploadCode?.trim()
         if (!uploadCode) {
-          throw new Error(translate("adminUsers.detail.toast.missingIOSCode"))
+          throw new TranslatedError(translate("adminUsers.detail.toast.missingIOSCode"))
         }
         return uploadCode
       },

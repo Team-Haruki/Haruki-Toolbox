@@ -6,6 +6,7 @@ import { toast } from "vue-sonner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { resolveSekaiRegionLabel } from "@/lib/sekai-region"
 import PageHeader from "@/shared/components/PageHeader.vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { useSettingsStore } from "@/shared/stores/settings"
 import CustomBonusSimulationDialog from "../components/CustomBonusSimulationDialog.vue"
 import DeckAdvancedSection from "../components/DeckAdvancedSection.vue"
@@ -186,7 +187,7 @@ function saveDeckRecommendConfig() {
     toast.success(t("deckRecommend.toast.configSavedTitle"))
   } catch (error) {
     toast.error(t("deckRecommend.toast.configSaveFailedTitle"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   }
 }

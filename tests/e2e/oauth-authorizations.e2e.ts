@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
 
 // The authorized-apps list with device grants (backend design §6.6 / §6.8)

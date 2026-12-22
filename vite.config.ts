@@ -173,15 +173,23 @@ function resolveLocalDevServer(command: string, mode: string) {
 const PAY_ON_USE_VIEWS = [
     /\/src\/modules\/admin(?:-[a-z-]+)?\//,
     /\/src\/modules\/tickets\/views\/admin\//,
+    /\/i18n\/messages\/[^/]+\/[^/]+-admin\.ts$/,
     /\/src\/modules\/story\/engine\//,
     /\/src\/modules\/costumes\/vendor\//,
     /\/node_modules\//,
+]
+
+// What every page needs besides the entry: warmed before the pages themselves.
+const BOOT_MODULES = [
+    /\/src\/modules\/web\/views\/WebLayout\.vue$/,
+    /\/i18n\/messages\/[^/]+\/[^/]+-core\.ts$/,
 ]
 
 type BundleOutput = Record<string, {
     type: 'asset' | 'chunk'
     isEntry?: boolean
     facadeModuleId?: string | null
+    moduleIds?: string[]
     imports?: string[]
     dynamicImports?: string[]
     code?: string
@@ -193,24 +201,38 @@ type BundleOutput = Record<string, {
  * The build files a visitor may reach by browsing: everything the entry
  * imports, following lazy imports except into a pay-on-use view. Files nothing
  * reaches (a map renderer's worker that a chart library emits) are left out.
+ * They come in the order they matter, in case not all of them get fetched: the
+ * entry, what every page needs, and then page by page.
  */
 function collectWarmableFiles(bundle: BundleOutput) {
     const reached = new Set<string>()
-    const queue = Object.keys(bundle).filter((fileName) => bundle[fileName].isEntry)
-    for (let fileName = queue.pop(); fileName !== undefined; fileName = queue.pop()) {
+    const lazy: string[] = []
+    const add = (fileName: string) => {
         const chunk = bundle[fileName]
         if (reached.has(fileName) || chunk?.type !== 'chunk') {
-            continue
+            return
         }
         reached.add(fileName)
         chunk.viteMetadata?.importedCss?.forEach((css) => reached.add(css))
-        queue.push(...(chunk.imports ?? []))
-        queue.push(...(chunk.dynamicImports ?? []).filter((target) => {
+        chunk.imports?.forEach(add)
+        lazy.push(...(chunk.dynamicImports ?? []).filter((target) => {
             const facade = bundle[target]?.facadeModuleId ?? ''
             return !PAY_ON_USE_VIEWS.some((pattern) => pattern.test(facade))
         }))
     }
-    return reached
+
+    Object.keys(bundle).filter((fileName) => bundle[fileName].isEntry).forEach(add)
+    lazy.filter((fileName) => bundle[fileName]?.moduleIds?.some((id) => BOOT_MODULES.some((pattern) => pattern.test(id)))).forEach(add)
+    // Grows while it is read, by what the pages import in turn.
+    for (const fileName of lazy) {
+        add(fileName)
+    }
+    return [...reached]
+}
+
+/** The language of a chunk with messages; a visitor needs their own and the default one. */
+function localeOf(output: BundleOutput[string]) {
+    return /\/i18n\/messages\/([^/]+)\/[^/]+\.ts$/.exec(output.facadeModuleId ?? '')?.[1]
 }
 
 // The Service Worker no longer precaches the build, so nothing pulls the
@@ -222,18 +244,14 @@ function assetManifestPlugin(): Plugin {
     return {
         name: 'haruki-asset-manifest',
         generateBundle(_options, bundle) {
-            const warmable = collectWarmableFiles(bundle as unknown as BundleOutput)
-            const files = Object.entries(bundle)
-                .filter(([fileName]) => warmable.has(fileName) && /^assets\/.+\.(?:js|css)$/.test(fileName))
-                .map(([fileName, output]) => ({
-                    url: `${'/'}${fileName}`,
-                    bytes: output.type === 'chunk'
-                        ? Buffer.byteLength(output.code)
-                        : Buffer.byteLength(
-                            typeof output.source === 'string' ? output.source : Buffer.from(output.source),
-                        ),
+            const outputs = bundle as unknown as BundleOutput
+            const files = collectWarmableFiles(outputs)
+                .filter((fileName) => /^assets\/.+\.(?:js|css)$/.test(fileName))
+                .map((fileName) => ({
+                    url: `/${fileName}`,
+                    bytes: Buffer.byteLength(outputs[fileName].code ?? outputs[fileName].source ?? ''),
+                    locale: localeOf(outputs[fileName]),
                 }))
-                .sort((left, right) => left.url.localeCompare(right.url))
 
             this.emitFile({
                 type: 'asset',

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { AppWindow, Ban, CircleAlert, Copy, ExternalLink } from "lucide-vue-next"
+import { Ban, CircleAlert, Copy } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { useUserStore } from "@/shared/stores/user"
 import DeviceCodeEntry from "@/modules/user-settings/components/device/DeviceCodeEntry.vue"
@@ -43,11 +43,11 @@ const {
  * Which step the one panel shows. A `review` state without its data falls
  * back to the code entry, like every state the page has no screen of its own for.
  */
-type DeviceView = "framed" | "signedOut" | "unavailable" | "review" | "result" | "entry"
+type DeviceView = "signedOut" | "unavailable" | "review" | "result" | "entry"
 
 const view = computed<DeviceView>(() => {
   const state = pageState.value
-  if (state === "framed" || state === "signedOut" || state === "unavailable") {
+  if (state === "signedOut" || state === "unavailable") {
     return state
   }
   if (state === "review" && review.value) {
@@ -66,9 +66,10 @@ const pageDescription = computed(() => (view.value === "entry" ? t("oauth.device
 </script>
 
 <template>
-  <OAuthFlowShell :title="pageTitle" :description="pageDescription">
+  <!-- Inside a frame the shell shows none of this, and nothing is requested. -->
+  <OAuthFlowShell :title="pageTitle" :description="pageDescription" :window-href="DEVICE_PAGE_PATH">
     <!-- In-app browsers keep their own cookies: steer people to the system browser. -->
-    <template v-if="inAppBrowser && view !== 'framed'" #notice>
+    <template v-if="inAppBrowser" #notice>
       <section class="grid min-w-0 gap-3 rounded-xl border bg-card p-4" data-testid="device-in-app-browser">
         <div class="flex min-w-0 items-start gap-2 text-sm">
           <CircleAlert class="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
@@ -84,21 +85,7 @@ const pageDescription = computed(() => (view.value === "entry" ? t("oauth.device
       </section>
     </template>
 
-    <!-- Inside a frame nothing else renders and nothing is requested (anti-clickjacking). -->
-    <OAuthFlowState
-      v-if="view === 'framed'"
-      :icon="AppWindow"
-      :title="t('oauth.device.framed.title')"
-    >
-      <Button as-child>
-        <a :href="DEVICE_PAGE_PATH" target="_blank" rel="noopener noreferrer">
-          {{ t("oauth.device.framed.open") }}
-          <ExternalLink class="size-4" aria-hidden="true" />
-        </a>
-      </Button>
-    </OAuthFlowState>
-
-    <div v-else-if="view === 'signedOut'" class="p-4">
+    <div v-if="view === 'signedOut'" class="p-4">
       <Button size="lg" class="w-full" @click="goToLogin">
         {{ t("oauth.device.signedOut.signIn") }}
       </Button>

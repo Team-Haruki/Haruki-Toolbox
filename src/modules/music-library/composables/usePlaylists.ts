@@ -4,6 +4,7 @@ import { toast } from "vue-sonner"
 import { redirectToLogin } from "@/core/router/navigation"
 import { waitForSession } from "@/core/session/bootstrap"
 import { describeError, shouldReportError } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
 import * as api from "@/modules/music-library/api/playlists"
@@ -70,7 +71,7 @@ function reset(userId: string | null) {
 
 function requireOwner(): string {
   if (!owner) {
-    throw new Error(translate("musicPlaylists.loginRequired"))
+    throw new TranslatedError(translate("musicPlaylists.loginRequired"))
   }
   return owner
 }
@@ -198,7 +199,7 @@ async function toggleFavorite(item: PlaylistItemInput): Promise<void> {
   await loadFavorites()
   if (!favoriteIds.value) {
     // Whether the song is a favorite is not known: adding and removing cannot be told apart.
-    throw favoritesFailure ?? new Error(translate("common.actionFailed"))
+    throw favoritesFailure ?? new TranslatedError(translate("common.actionFailed"))
   }
   const was = favoriteIds.value.has(item.musicId)
   patchFavorites((ids) => (was ? ids.delete(item.musicId) : ids.add(item.musicId)))

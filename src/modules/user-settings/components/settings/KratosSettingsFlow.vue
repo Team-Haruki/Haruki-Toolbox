@@ -9,6 +9,7 @@ import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow, { type SettingsRowTone } from "@/shared/components/settings/SettingsRow.vue"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import { useKratosBrowserFlow } from "@/modules/auth/composables/useKratosBrowserFlow"
 import KratosFieldInput from "@/modules/auth/components/KratosFieldInput.vue"
 import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue"
@@ -213,6 +214,9 @@ function groupTitle(group: string): string {
 }
 
 const isMfaSection = computed(() => requestedSection.value === "mfa")
+
+// New backup codes are on screen until they are confirmed.
+useAppUpdateHold(() => submitFields.value.some((submit) => submit.name === "lookup_secret_confirm"))
 
 const groupedSections = computed(() => {
   const ordered: string[] = []

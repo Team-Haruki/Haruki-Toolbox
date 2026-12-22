@@ -1,6 +1,8 @@
 import { isAxiosError, type AxiosError } from "axios"
 import { asRecord, readOptionalString, readString } from "@/lib/record-utils"
 import { translate } from "@/shared/i18n"
+import { createLogger } from "@/lib/logger"
+import { TranslatedError } from "@/lib/translated-error"
 import { isAdminReauthCancelledError, isAdminReauthRequiredError } from "@/lib/admin-reauth"
 import { resolveBackendMessage } from "@/lib/backend-messages"
 
@@ -72,10 +74,32 @@ function translateTransportError(transport: TransportError): string {
     return translate(`core.errors.${transport.kind}`, { status: transport.status ?? "" })
 }
 
+const logger = createLogger("error")
+const loggedErrors = new WeakSet<Error>()
+
+/**
+ * Turned into a short text, an error loses its stack; this keeps it in the
+ * console. Once each: a page may describe the same error again.
+ */
+function logUnexpectedError(error: Error) {
+    if (!loggedErrors.has(error)) {
+        loggedErrors.add(error)
+        logger.error("Unexpected error", error)
+    }
+}
+
+/** A mistake in the app itself: its message says nothing to a reader. */
+function isProgrammingError(error: Error): boolean {
+    return error instanceof TypeError
+        || error instanceof RangeError
+        || error instanceof ReferenceError
+        || error instanceof SyntaxError
+}
+
 export interface ErrorDescription {
     /** What happened and what to do next, in the user's language. */
     message: string
-    /** The raw backend text when it could not be translated, for support; render it small. */
+    /** The raw text when it could not be translated, for support; render it small. */
     detail?: string
 }
 
@@ -88,10 +112,11 @@ function normalizeDetail(raw: string | undefined): string | undefined {
 }
 
 /**
- * Turns any thrown value into user-facing text. Known backend messages and
- * transport failures are translated; anything else becomes the caller's
- * fallback with the raw backend message kept as `detail`. Axios' own messages
- * ("Network Error", "Request failed with status code 502") never reach the user.
+ * Turns any thrown value into user-facing text. A `TranslatedError` speaks for
+ * itself, known backend messages and transport failures are translated, and
+ * anything else becomes the caller's fallback with the raw message kept as
+ * `detail`. Neither axios' own messages ("Network Error", "Request failed with
+ * status code 502") nor those of programming errors reach the user.
  */
 export function describeError(err: unknown, fallback: string = translate("common.actionFailed")): ErrorDescription {
     if (isAdminReauthCancelledError(err) || isAdminReauthRequiredError(err)) {
@@ -128,12 +153,15 @@ export function describeError(err: unknown, fallback: string = translate("common
         if (!raw) {
             return { message: fallback }
         }
+        if (err instanceof TranslatedError) {
+            return { message: raw }
+        }
         const mapped = resolveBackendMessage(raw)
         if (mapped) {
             return { message: translate(mapped.key, mapped.params) }
         }
-        // Errors thrown by app code already carry translated text.
-        return { message: raw }
+        logUnexpectedError(err)
+        return isProgrammingError(err) ? { message: fallback } : { message: fallback, detail: normalizeDetail(raw) }
     }
 
     if (typeof err === "string" && err.trim()) {
@@ -151,6 +179,17 @@ export function describeError(err: unknown, fallback: string = translate("common
 export function extractErrorMessage(err: unknown, defaultMessage: string = translate("common.actionFailed")): string {
     const { message, detail } = describeError(err, defaultMessage)
     return detail ? `${message}\n${translate("core.errors.detail", { detail })}` : message
+}
+
+/**
+ * The cause of a failure, for the line under a headline that already says what
+ * failed: translated where that is possible, else the error's own words. Never
+ * empty.
+ */
+export function describeErrorCause(err: unknown): string {
+    const unknownCause = translate("core.errors.internal")
+    const { message, detail } = describeError(err, unknownCause)
+    return message === unknownCause && detail ? detail : message
 }
 
 /**

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from "@playwright/test"
+import { isUpdateHeld } from "./app-update"
 import { signIn } from "./session"
+import { expect, test, type Page } from "./test"
 
 // The admin OAuth client page against a mocked backend that answers like the
 // per-subject revocation and JSON Patch lifecycle do: an edit that switches a
@@ -245,6 +246,8 @@ test.describe("admin OAuth clients", () => {
     const secretDialog = page.getByRole("alertdialog", { name: /凭证生成成功|Credential generated/ })
     await expect(secretDialog).toContainText("s3cr3t-issued-once")
     await expect(editDialog).toBeHidden()
+    // No new version may take the secret off the screen.
+    expect(await isUpdateHeld(page)).toBe(true)
     const update = calls.find((call) => call.method === "PUT")
     expect(update?.body).toMatchObject({ clientType: "confidential" })
 

@@ -1,3 +1,4 @@
+import { APP_ASSET_CACHE, isAssetResponse } from "@/lib/app-asset-cache"
 import { createLogger } from "@/lib/logger"
 import {
   isConstrainedConnection,
@@ -7,8 +8,8 @@ import {
   WARMUP_CONCURRENCY,
   type ConnectionHint,
 } from "@/lib/asset-warmup-plan"
+import { DEFAULT_LOCALE, i18n } from "@/shared/i18n"
 
-const ASSET_CACHE_NAME = "app-assets-v1"
 const ASSET_MANIFEST_URL = `${import.meta.env.BASE_URL}asset-manifest.json`
 const CONTROLLER_WAIT_MS = 20000
 
@@ -74,7 +75,7 @@ async function fetchAssetManifest() {
 }
 
 async function readCachedPaths() {
-  const cache = await caches.open(ASSET_CACHE_NAME)
+  const cache = await caches.open(APP_ASSET_CACHE)
   return new Set((await cache.keys()).map((request) => new URL(request.url).pathname))
 }
 
@@ -89,6 +90,9 @@ async function warmOne(url: string) {
   // Draining the body is what actually completes the transfer, and the
   // Service Worker caches its own clone independently.
   await response.arrayBuffer()
+  if (!isAssetResponse(url, response)) {
+    throw new Error(`${url} was answered with ${response.status} ${response.headers.get("content-type")}`)
+  }
 }
 
 async function runWarmup() {
@@ -101,14 +105,17 @@ async function runWarmup() {
     return
   }
 
-  const pending = selectAssetsToWarm(manifest.files, await readCachedPaths())
-  if (pending.length > 0) {
-    await mapWithConcurrency(pending, WARMUP_CONCURRENCY, warmOne, (url, error) => {
-      logger.warn("Failed to warm asset", url, error)
-    })
-  }
+  const pending = selectAssetsToWarm(manifest.files, await readCachedPaths(), [i18n.global.locale.value, DEFAULT_LOCALE])
+  let failures = 0
+  await mapWithConcurrency(pending, WARMUP_CONCURRENCY, warmOne, (url, error) => {
+    failures += 1
+    logger.warn("Failed to warm asset", url, error)
+  })
 
-  warmedCommit = manifest.gitCommit ?? null
+  // Otherwise the next occasion tries what is still missing.
+  if (failures === 0) {
+    warmedCommit = manifest.gitCommit ?? null
+  }
 }
 
 /**

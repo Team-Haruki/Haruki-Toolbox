@@ -3,6 +3,7 @@ import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useNowTick } from "@/composables/useNowTick"
+import { isFramedWindow } from "@/lib/framed-window"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { useUserStore } from "@/shared/stores/user"
@@ -21,7 +22,6 @@ import {
   buildDevicePageTarget,
   formatDeviceUserCode,
   formatDeviceUserCodeInput,
-  isFramedWindow,
   isInAppBrowser,
   normalizeDeviceUserCode,
   readUserCodeQuery,

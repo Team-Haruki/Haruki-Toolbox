@@ -17,6 +17,7 @@ import {
   localizeKratosReason,
   resolveKratosMessageKey,
 } from "./kratos-messages"
+import { TranslatedError } from "@/lib/translated-error"
 
 beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNCore)
@@ -248,7 +249,7 @@ describe("flow load and request errors", () => {
     expect(describeKratosError(new KratosRequestError("sessions", 503), "fallback")).toBe(
       zhCNCore.auth.common.serviceUnavailable.replace("{status}", "503")
     )
-    expect(describeKratosError(new Error("app text"), "fallback")).toBe("app text")
+    expect(describeKratosError(new TranslatedError("app text"), "fallback")).toBe("app text")
     expect(describeKratosError(undefined, "fallback")).toBe("fallback")
   })
 })

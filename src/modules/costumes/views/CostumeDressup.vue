@@ -17,6 +17,7 @@ import {
 } from "lucide-vue-next"
 import type { AcceptableValue } from "reka-ui"
 import { toast } from "vue-sonner"
+import { describeErrorCause } from "@/lib/error-utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -81,7 +82,7 @@ async function loadMaster(targetRegion: SekaiRegion) {
     })
   } catch (loadError) {
     if (token === loadToken) {
-      error.value = loadError instanceof Error ? loadError.message : String(loadError)
+      error.value = describeErrorCause(loadError)
     }
   } finally {
     if (token === loadToken) {

@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch, type Ref } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { resolvePjsk3dRuntimeBaseUrl, resolvePjsk3dRuntimeFallbackBaseUrl } from "@/shared/sekai/data-sources"
 import { loadWithAssetFallback } from "@/shared/sekai/asset-fallback"
 import type { SekaiRegion } from "@/types"
@@ -124,7 +125,7 @@ export function useCostumeRoleData(
     } catch (loadError) {
       if (token === loadToken) {
         data.value = null
-        error.value = loadError instanceof Error ? loadError.message : String(loadError)
+        error.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {

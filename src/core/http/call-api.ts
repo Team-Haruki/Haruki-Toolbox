@@ -2,6 +2,7 @@ import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, ty
 import type { APIResponse } from "@/types/response"
 import { translate } from "@/shared/i18n"
 import { withAdminReauthRetry } from "@/lib/admin-reauth"
+import { TranslatedError } from "@/lib/translated-error"
 import { requestAdminReauth } from "@/core/http/admin-reauth"
 
 declare module 'axios' {
@@ -117,7 +118,7 @@ export function unwrapUpdatedData<T>(
     context: string | (() => string) = () => translate("common.apiResponse")
 ): T {
     if (response.updatedData == null) {
-        throw new Error(translate("common.missingUpdatedData", { context: typeof context === "function" ? context() : context }))
+        throw new TranslatedError(translate("common.missingUpdatedData", { context: typeof context === "function" ? context() : context }))
     }
     return response.updatedData
 }

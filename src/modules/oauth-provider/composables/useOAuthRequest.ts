@@ -3,6 +3,7 @@ import { useRoute } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useEventListener } from "@vueuse/core"
 import { extractErrorMessage, readApiErrorStatus } from "@/lib/error-utils"
+import { isFramedWindow } from "@/lib/framed-window"
 import { getOAuthRequest, type OAuthRequestKind, type OAuthRequests } from "@/modules/oauth-provider/api/challenges"
 
 /**
@@ -44,8 +45,10 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
     actionError.value = ""
     pending.value = null
     isLeaving.value = false
-    isLoading.value = current !== ""
-    if (!current) {
+    // The shell shows none of this in a frame. Without the request the page decides nothing by itself either.
+    const readable = current !== "" && !isFramedWindow(window)
+    isLoading.value = readable
+    if (!readable) {
       return
     }
     try {

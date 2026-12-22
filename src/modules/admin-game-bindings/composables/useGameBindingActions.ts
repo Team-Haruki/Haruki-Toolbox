@@ -1,5 +1,6 @@
 import { ref, type Ref } from "vue"
 import { useI18n } from "vue-i18n"
+import { TranslatedError } from "@/lib/translated-error"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import {
   batchDeleteGameBindings,
@@ -123,7 +124,7 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
     const items = options.parseSelectedBindings()
 
     if (items.length === 0) {
-      throw new Error(t("adminGameBindings.toast.invalidSelectedRecords"))
+      throw new TranslatedError(t("adminGameBindings.toast.invalidSelectedRecords"))
     }
 
     batchReport.value = null

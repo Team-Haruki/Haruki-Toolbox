@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 // The generic consent page against a backend that, since the device flow,
@@ -64,3 +64,40 @@ test("the consent page ignores consent_request_id and accepts with the known fie
   await page.waitForURL(REDIRECT)
   expect(acceptBodies).toEqual([{ grantScope: ["user:read", "game-data:read"], grantAccessTokenAudience: [] }])
 })
+
+// Pages that go on by themselves for somebody who is signed in: the login page, and a consent given before.
+for (const { step, client } of [
+  { step: "login", client: "login_challenge" },
+  { step: "consent", client: "consent_challenge" },
+]) {
+  test(`the ${step} page asks for nothing and decides nothing inside a frame`, async ({ page }) => {
+    const path = `/oauth2/${step}?${client}=${CHALLENGE}`
+    const requests: string[] = []
+    await page.route(REDIRECT, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>done</title>" }))
+    await page.route(`http://${APP_HOST}/e2e-frame-host`, (route) => route.fulfill({
+      contentType: "text/html",
+      body: `<!doctype html><title>host</title><iframe src="${path}" width="800" height="600"></iframe>`,
+    }))
+    await page.route(/\/api\/oauth2\//, (route) => {
+      const { pathname } = new URL(route.request().url())
+      requests.push(pathname)
+      const updatedData = pathname.endsWith("/accept")
+        ? { redirect_to: REDIRECT }
+        : { challenge: CHALLENGE, skip: true, requested_scope: ["user:read"], client: { client_id: "web-client" } }
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ status: 200, message: "ok", updatedData }) })
+    })
+    await signIn(page, { name: "Frame test", userId: USER_ID, gameAccountBindings: [] })
+
+    await page.goto("/e2e-frame-host")
+    const frame = page.frameLocator("iframe")
+    await expect(frame.getByRole("link", { name: /在新窗口打开|Open in a new window/ })).toHaveAttribute("href", path, { timeout: 30_000 })
+    await expect(frame.getByRole("button", { name: /^(授权|继续|Authorize|Continue)$/ })).toHaveCount(0)
+    await page.waitForTimeout(500)
+    expect(requests).toEqual([])
+
+    // The same address in a window of its own.
+    await page.goto(path)
+    await page.waitForURL(REDIRECT)
+    expect(requests).toEqual([`/api/oauth2/${step}`, `/api/oauth2/${step}/accept`])
+  })
+}

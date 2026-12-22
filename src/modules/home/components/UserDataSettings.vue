@@ -26,6 +26,7 @@ import {
 import { clearGameAccountCaches } from "@/shared/sekai/user-snapshot/clear-caches"
 import { readGameProfileCache } from "@/shared/sekai/user-snapshot/game-profile-cache"
 import { downloadFile } from "@/lib/download-file"
+import { describeErrorCause } from "@/lib/error-utils"
 import { suiteUploadTimeToMillis } from "@/shared/sekai/user-snapshot/api"
 import { fetchUserSuiteExport } from "@/shared/sekai/user-snapshot/export"
 import { summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
@@ -209,7 +210,7 @@ async function refreshUserData() {
     missingDataType.value = getMissingUploadDataType(error)
     if (missingDataType.value) return
     toast.error(t("homeSettings.userData.toast.refreshFailed"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   } finally {
     refreshing.value = false
@@ -237,7 +238,7 @@ async function exportSuite() {
     missingDataType.value = getMissingUploadDataType(error)
     if (missingDataType.value) return
     toast.error(t("homeSettings.userData.toast.exportFailed"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   } finally {
     exporting.value = false
@@ -256,7 +257,7 @@ async function clearUserDataCache() {
     toast.info(t("homeSettings.userData.toast.cleared"))
   } catch (error) {
     toast.error(t("homeSettings.userData.toast.clearFailed"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   } finally {
     clearing.value = false

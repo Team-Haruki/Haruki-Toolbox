@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // The Haruki Client config generator: a local form with the generated
 // configs.yaml beside it. Nothing here talks to a backend.

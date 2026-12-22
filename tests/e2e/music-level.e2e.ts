@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 
 const files: Record<string, unknown> = {
   musics: ["Plain", "Plus", "Higher"].map((title, i) => ({

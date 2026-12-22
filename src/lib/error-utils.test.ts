@@ -1,10 +1,11 @@
-import { beforeAll, describe, expect, test } from "bun:test"
+import { beforeAll, describe, expect, spyOn, test } from "bun:test"
 import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
 import enUSCore from "@/shared/i18n/messages/en-US/en-US-core"
 import { AdminReauthCancelledError } from "./admin-reauth"
-import { classifyTransportError, describeError, extractErrorMessage, getApiErrorMessage, isNotFoundError, readApiErrorCode, readApiErrorStatus, shouldReportError } from "./error-utils"
+import { classifyTransportError, describeError, describeErrorCause, extractErrorMessage, getApiErrorMessage, isNotFoundError, readApiErrorCode, readApiErrorStatus, shouldReportError } from "./error-utils"
+import { TranslatedError } from "./translated-error"
 
 function axiosError(options: {
   url?: string
@@ -120,11 +121,34 @@ describe("describeError", () => {
     })
   })
 
-  test("passes app-authored Error text through and maps known strings", () => {
-    expect(describeError(new Error("已翻译的提示"), "fallback")).toEqual({ message: "已翻译的提示" })
+  test("shows the text of a translated error", () => {
+    expect(describeError(new TranslatedError("已翻译的提示"), "fallback")).toEqual({ message: "已翻译的提示" })
+    expect(describeError(new TranslatedError(""), "fallback")).toEqual({ message: "fallback" })
+  })
+
+  test("keeps any other error's words as a detail, or translates them when they are known", () => {
+    expect(describeError(new Error("chart is missing"), "fallback")).toEqual({ message: "fallback", detail: "chart is missing" })
     expect(describeError(new Error("ticket is closed"), "fallback").message).toBe(zhCNCore.backendMessages.ticketClosed)
     expect(describeError(new Error(""), "fallback")).toEqual({ message: "fallback" })
     expect(describeError(new TypeError("Failed to fetch"), "fallback")).toEqual({ message: zhCNCore.core.errors.network })
+  })
+
+  test("does not show a mistake in the app, but keeps it in the console once", () => {
+    const log = spyOn(console, "error").mockImplementation(() => undefined)
+    try {
+      const error = new TypeError("undefined is not an object (evaluating 'a.b')")
+      expect(describeError(error, "fallback")).toEqual({ message: "fallback" })
+      describeError(error, "fallback")
+      expect(log.mock.calls.filter((call) => call.includes(error))).toHaveLength(1)
+
+      // What a reader can act on is no news to a developer.
+      describeError(new TranslatedError("先登录"), "fallback")
+      describeError(axiosError({ code: "ERR_NETWORK" }), "fallback")
+      describeError(backend(400, "bad input"), "fallback")
+      expect(log).toHaveBeenCalledTimes(1)
+    } finally {
+      log.mockRestore()
+    }
   })
 
   test("falls back for non-error values", () => {
@@ -143,6 +167,17 @@ describe("describeError", () => {
     const { detail } = describeError(backend(400, long), "fallback")
     expect(detail?.length).toBeLessThan(260)
     expect(detail?.endsWith("…")).toBe(true)
+  })
+})
+
+describe("describeErrorCause", () => {
+  test("names the cause, translated or not, and never nothing", () => {
+    expect(describeErrorCause(axiosError({ code: "ERR_NETWORK" }))).toBe(zhCNCore.core.errors.network)
+    expect(describeErrorCause(backend(502, "bad gateway"))).toBe(zhCNCore.core.errors.serverUnavailable.replace("{status}", "502"))
+    expect(describeErrorCause(new Error("HTTP 404 for /cards.json"))).toBe("HTTP 404 for /cards.json")
+    for (const error of [new RangeError("Invalid array length"), new Error(""), undefined]) {
+      expect(describeErrorCause(error)).toBe(zhCNCore.core.errors.internal)
+    }
   })
 })
 

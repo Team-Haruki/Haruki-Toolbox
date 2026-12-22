@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
@@ -55,7 +56,7 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
       if (current !== token) {
         return
       }
-      error.value = loadError instanceof Error ? loadError.message : String(loadError)
+      error.value = describeErrorCause(loadError)
       data.value = null
     } finally {
       if (current === token) {

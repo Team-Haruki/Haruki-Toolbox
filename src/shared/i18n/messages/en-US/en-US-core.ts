@@ -2006,12 +2006,19 @@ export default {
       "serverUnavailable": "The server is temporarily unavailable. Try again later (code {status}).",
       "forbidden": "You do not have permission to access this content. If you think that is a mistake, contact an administrator.",
       "unexpectedPayload": "The server returned data in an unexpected format. Reload to try again; if it keeps happening, contact an administrator.",
+      "internal": "Internal error",
       "detail": "Details: {detail}"
     },
     "loadError": {
       "title": "Failed to load",
       "description": "Check your connection and try again",
       "retry": "Retry"
+    },
+    "pageError": {
+      "title": "Something went wrong on this page",
+      "description": "Try again, or go back to the home page",
+      "openFailedTitle": "The page could not be opened",
+      "home": "Home page"
     },
     "sync": {
       "successTitle": "Settings synced",
@@ -2080,9 +2087,11 @@ export default {
       "devDescription": "PWA updates are not registered in development mode",
       "forcedUpdateTitle": "This version is no longer supported",
       "forcedUpdateDescription": "Updating to version {version}…",
-      "forcedUpdateWithInputDescription": "The page reloads in a minute to update to version {version}. Copy anything you typed that you want to keep.",
+      "forcedUpdateWithInputDescription": "The page reloads in a minute to update to version {version}. Save anything you want to keep.",
       "chunkErrorTitle": "Part of the page failed to load",
       "chunkErrorDescription": "A new version was probably released. Reload the page to continue.",
+      "offlineChunkTitle": "You are offline",
+      "offlineChunkDescription": "This part has not been downloaded yet; retry once you are connected",
       "reloadAction": "Reload page"
     }
   },

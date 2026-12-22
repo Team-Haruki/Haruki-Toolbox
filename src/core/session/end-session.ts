@@ -1,3 +1,4 @@
+import { TranslatedError } from "@/lib/translated-error"
 import { clearAccountData } from "@/core/session/account-data"
 import { performKratosLogout } from "@/core/session/kratos-client"
 import { clearLocalSession } from "@/core/session/local-session"
@@ -24,7 +25,7 @@ export type SessionEndCause = "sign-out" | "expired" | "banned" | "unconfirmed"
 export async function endSession(cause: SessionEndCause): Promise<void> {
   if (cause === "sign-out") {
     await performKratosLogout().catch((error: unknown) => {
-      throw new Error(translate("core.auth.signOutFailedDescription"), { cause: error })
+      throw new TranslatedError(translate("core.auth.signOutFailedDescription"), { cause: error })
     })
   } else if (cause === "banned") {
     await performKratosLogout().catch(() => undefined)

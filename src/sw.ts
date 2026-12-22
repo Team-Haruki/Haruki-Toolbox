@@ -15,6 +15,7 @@ import {
   readAppUpdateMessage,
   type AppUpdateClientBuild,
 } from "@/lib/app-update-protocol"
+import { APP_ASSET_CACHE, isAssetResponse, isHashedAssetPath } from "@/lib/app-asset-cache"
 import {
   canServeCachedImage,
   canStoreImage,
@@ -103,7 +104,9 @@ registerRoute(new NavigationRoute(async ({ request }) => {
   const cached = await matchPrecache("index.html")
   return cached ?? fetch(request)
 }, {
-  denylist: [/^\/api\//],
+  // The Afdian callback carries an authorization code: the browser fetches it
+  // itself, so that the headers the host sets for that path apply.
+  denylist: [/^\/api\//, /^\/user\/afdian\/callback\b/],
 }))
 
 // --- Precache: the offline shell and root icons -----------------------------
@@ -113,29 +116,55 @@ cleanupOutdatedCaches()
 
 // --- Runtime caches ---------------------------------------------------------
 
-// The whole build output under /assets/ is content-hashed, so a URL never
-// changes meaning: cache-first, never revalidated. Workbox installs precache
-// entries one at a time, so these are cached on first use instead (in
-// parallel, by the page's normal loading) rather than precached.
+// The build output under /assets/ is content-hashed, so a URL never changes
+// meaning: cache-first, never revalidated. Workbox installs precache entries
+// one at a time, so these are cached on first use instead (in parallel, by the
+// page's normal loading) rather than precached.
+//
+// That makes a wrong answer last: the index.html a host sends for a chunk it
+// does not have must neither be stored nor, from an older worker's cache, used.
+function pathOf(request: Request) {
+  return new URL(request.url).pathname
+}
+
 registerRoute(
-  ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+  ({ url, sameOrigin }) => sameOrigin && isHashedAssetPath(url.pathname),
   new CacheFirst({
-    cacheName: "app-assets-v1",
+    cacheName: APP_ASSET_CACHE,
     plugins: [
+      {
+        cachedResponseWillBeUsed: async ({ request, cachedResponse }) => (
+          cachedResponse && isAssetResponse(pathOf(request), cachedResponse) ? cachedResponse : null
+        ),
+        // The browser's own cache may hold the wrong answer too: ask once more past it.
+        fetchDidSucceed: async ({ request, response }) => (
+          isAssetResponse(pathOf(request), response)
+            ? response
+            : fetch(new Request(request, { cache: "reload" })).catch(() => response)
+        ),
+        cacheWillUpdate: async ({ request, response }) => (
+          isAssetResponse(pathOf(request), response) ? response : null
+        ),
+      },
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true }),
     ],
   }),
 )
 
-// public/ assets keep stable URLs across builds, so they have to revalidate
-// instead of pinning forever.
+// public/ files keep stable URLs across builds (those under /assets/ as well:
+// the icon, the attribute icons), so they have to revalidate instead of
+// pinning forever.
 registerRoute(
-  ({ url, sameOrigin }) => sameOrigin
-    && (url.pathname.startsWith("/rank-border/") || url.pathname.startsWith("/basis/")),
+  ({ url, sameOrigin }) => sameOrigin && /^\/(?:assets|rank-border|basis)\//.test(url.pathname),
   new StaleWhileRevalidate({
     cacheName: "app-static-v1",
     plugins: [
+      {
+        cacheWillUpdate: async ({ request, response }) => (
+          isAssetResponse(pathOf(request), response) ? response : null
+        ),
+      },
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true }),
     ],

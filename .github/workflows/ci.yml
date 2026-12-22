@@ -27,7 +27,9 @@ jobs:
       # unit tests run once, with lcov for Sonar (sonar.yml used to rerun them)
       test-command: bun test --coverage --coverage-reporter=lcov --coverage-dir=coverage
       coverage-path: coverage/lcov.info
-      e2e-command: bunx playwright test
+      # the second run is the built app with its Service Worker (tests/pwa)
+      e2e-prepare-command: bun run e2e:pwa:build
+      e2e-command: bunx playwright test && bunx playwright test -c playwright.pwa.config.ts
       e2e-browsers: chromium
       # the runner already has Chromium's libraries; apt (minutes, mostly fonts the
       # tests don't screenshot) only if the cached browser fails to launch

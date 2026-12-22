@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
+import { isUpdateHeld } from "./app-update"
 import { signIn } from "./session"
 
 // HarukiBot NEO registration against a mocked backend: a three-step form
@@ -89,6 +90,7 @@ test("registers a bot and carries its credential into the config generator", asy
   await expect(step(page, "result")).toHaveAttribute("aria-current", "step")
   await expect(page.getByTestId("bot-neo-bot-id")).toHaveText(BOT_ID)
   await expect(page.getByTestId("bot-neo-credential")).toHaveText(CREDENTIAL)
+  expect(await isUpdateHeld(page)).toBe(true)
 
   // Each value has its own copy button.
   await result.locator("dl").getByRole("button").nth(1).click()

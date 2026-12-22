@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
 
 // Who is signed in, when the services are slow or refuse: the backend's
 // `/api/user/me`, Kratos' whoami and logout, and an app's Hydra logout

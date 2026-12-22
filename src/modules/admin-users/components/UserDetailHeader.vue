@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { TranslatedError } from "@/lib/translated-error"
 import type { AdminUserDetail } from "@/types/admin"
 import { formatDateTime } from "@/modules/admin-users/constants"
 import { avatarInitial } from "@/modules/admin-users/lib/user-display"
@@ -90,7 +91,7 @@ const confirmDialog = computed(() => {
         destructive: true,
         run: () => {
           if (deleteConfirmation.value.trim() !== props.user.userData.userId) {
-            throw new Error(t("adminUsers.detail.info.deleteConfirmationMismatch"))
+            throw new TranslatedError(t("adminUsers.detail.info.deleteConfirmationMismatch"))
           }
           return props.actions.delete(deleteConfirmation.value.trim())
         },
