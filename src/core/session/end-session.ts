@@ -13,6 +13,13 @@ import { translate } from "@/shared/i18n"
  */
 export type SessionEndCause = "sign-out" | "expired" | "banned" | "unconfirmed"
 
+let lastCause: SessionEndCause | null = null
+
+/** Why the last session of this document ended; null while none has. */
+export function lastSessionEndCause(): SessionEndCause | null {
+  return lastCause
+}
+
 /**
  * The one way a session ends in this document.
  *
@@ -30,6 +37,8 @@ export async function endSession(cause: SessionEndCause): Promise<void> {
     await performKratosLogout().catch(() => undefined)
   }
 
+  // Before the store changes: a page that waits for the session reads it then.
+  lastCause = cause
   clearLocalSession()
   if (cause === "unconfirmed") {
     return

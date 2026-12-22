@@ -156,6 +156,33 @@ describe("a page that needs a session", () => {
     expect(at()).toBe("/tickets")
   })
 
+  it("leaves the reason of a ban on screen instead of going to the sign-in page", async () => {
+    sessionHangs()
+    void bootstrapSession()
+    const done = router.push("/tickets")
+    await flushPromises()
+    await endSession("banned")
+    await flushPromises()
+    await done
+    expect(at()).toBe("/")
+
+    // Somebody else may want to sign in after that.
+    await open("/tickets")
+    expect(at()).toStartWith("/user/login")
+  })
+
+  it("keeps the open page when the ban arrives on the way to another", async () => {
+    sessionHangs()
+    void bootstrapSession()
+    await open("/cards")
+    const done = router.push("/tickets")
+    await flushPromises()
+    await endSession("banned")
+    await flushPromises()
+    await done
+    expect(at()).toBe("/cards")
+  })
+
   it("asks again when the bootstrap ended without an answer", async () => {
     useUserStore().setSessionStatus("unknown")
     services.me = account({ userId: "user-1" })

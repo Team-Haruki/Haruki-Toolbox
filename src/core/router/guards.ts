@@ -5,6 +5,8 @@ import { ensureI18nBundles, translate } from "@/shared/i18n"
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles"
 import { routeNeedsSession } from "@/core/router/navigation"
 import { waitForAccount, waitForSession } from "@/core/session/bootstrap"
+import { lastSessionEndCause } from "@/core/session/end-session"
+import { currentSessionEpoch } from "@/core/session/local-session"
 import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 import { clearLoginReason, isLoginReason, rememberLoginReason } from "@/core/session/login-reason"
 import {
@@ -51,6 +53,11 @@ async function resolveAdminSecondFactorRedirect(
     }
 }
 
+/** Refuses the page and stays where the person is; the first navigation of a document has nowhere to stay. */
+function stay(from: RouteLocationNormalized): RouteLocationRaw | false {
+    return from.matched.length > 0 ? false : "/"
+}
+
 /**
  * Neither the backend nor Kratos said who is signed in. That is no reason to
  * send a signed-in person to the sign-in page, and none to open the page.
@@ -65,8 +72,7 @@ function holdBackUnconfirmed(router: Router, to: RouteLocationNormalized, from: 
             onClick: () => void router.push(to.fullPath),
         },
     })
-    // Nowhere to stay on the first navigation of a document.
-    return from.matched.length > 0 ? false : "/"
+    return stay(from)
 }
 
 function lacksRole(to: RouteLocationNormalized): boolean {
@@ -97,6 +103,7 @@ export function setupRouteGuards(router: Router) {
             clearLoginReason()
         }
 
+        const sessionEpoch = currentSessionEpoch()
         // Every other page opens at once and follows the store.
         if (needsSession || onlyForGuests || to.meta.waitsForSession) {
             await waitForSession()
@@ -109,6 +116,11 @@ export function setupRouteGuards(router: Router) {
         if (needsSession && !userStore.isLoggedIn) {
             if (userStore.sessionStatus !== "signed-out") {
                 return holdBackUnconfirmed(router, to, from)
+            }
+            // The answer this page waited for was a ban, and its reason is on
+            // screen: the sign-in page would leave for Kratos and take it away.
+            if (sessionEpoch !== currentSessionEpoch() && lastSessionEndCause() === "banned") {
+                return stay(from)
             }
             const requiresRole = to.matched.some((record) => record.meta.requiresAdmin || record.meta.requiresSuperAdmin)
             const reason = requiresRole ? "admin-required" : "auth-required"

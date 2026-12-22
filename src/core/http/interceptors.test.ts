@@ -1,5 +1,5 @@
 import { installStorageStubs } from "@/core/session/session-test-storage"
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, mock } from "bun:test"
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, jest, mock } from "bun:test"
 import { createPinia, setActivePinia } from "pinia"
 import { createMemoryHistory, createRouter, type Router } from "vue-router"
 import { registerAccountData } from "@/core/session/account-data"
@@ -9,6 +9,8 @@ import {
   WHOAMI_NONE,
   WHOAMI_SECOND_FACTOR,
   account,
+  flushPromises,
+  pendingReply,
   refused,
   whoamiActive,
 } from "@/core/session/session-test-support"
@@ -143,6 +145,31 @@ describe("a 401 on an open page", () => {
     useUserStore().setSessionStatus("signed-in")
     await failing("/api/tickets")
     expect(reloads).toBe(1)
+  })
+
+  it("rejects after a short wait while the backend does not say whose session it is", async () => {
+    const me = pendingReply()
+    services.whoami = whoamiActive()
+    services.me = me.reply
+    jest.useFakeTimers()
+    try {
+      let outcome = "waiting"
+      void failing("/api/tickets").then((result) => {
+        outcome = result
+      })
+      await flushPromises()
+      expect([services.count("/api/user/me"), outcome]).toEqual([1, "waiting"])
+      jest.advanceTimersByTime(3000)
+      await flushPromises()
+      expect([outcome, reloads]).toEqual(["failed", 0])
+    } finally {
+      jest.useRealTimers()
+    }
+
+    // The question is still open, and its answer is still followed.
+    me.answer(account({ userId: "user-2" }))
+    await flushPromises()
+    expect([reloads, useUserStore().userId]).toEqual([1, null])
   })
 
   it("changes nothing when Kratos does not answer", async () => {

@@ -113,6 +113,42 @@ describe("endSession", () => {
   })
 })
 
+describe("what the other tabs hear", () => {
+  // The channel opens with the first message and wants a window, which this file has only here.
+  const heard: unknown[] = []
+  let otherTab: BroadcastChannel
+
+  beforeEach(() => {
+    heard.length = 0
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {} })
+    otherTab = new BroadcastChannel("haruki-toolbox:session")
+    otherTab.onmessage = (event: MessageEvent<unknown>) => void heard.push(event.data)
+  })
+
+  afterEach(() => {
+    otherTab.close()
+    delete (globalThis as { window?: unknown }).window
+  })
+
+  const delivered = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+  for (const cause of ["sign-out", "expired", "banned"] as const) {
+    it(`is that nobody is signed in after "${cause}"`, async () => {
+      await endSession(cause)
+      await delivered()
+      expect(heard).toEqual([{ userId: null }])
+    })
+  }
+
+  it("is nothing while the session may be alive", async () => {
+    await endSession("unconfirmed")
+    services.logout = { status: 500 }
+    await expect(endSession("sign-out")).rejects.toThrow()
+    await delivered()
+    expect(heard).toEqual([])
+  })
+})
+
 describe("signOutAndLeave", () => {
   const visited: string[] = []
 
