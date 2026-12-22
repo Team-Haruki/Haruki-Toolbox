@@ -1,16 +1,28 @@
 import type { SekaiRegion } from "@/types"
+import { createIdbConnection } from "@/lib/idb"
+import { deleteAccountRecords, ownedBy, type AccountRecord } from "./account-records"
 import type {
   GameAccountDataMode,
   GetUserProfileResponse,
 } from "./game-account-api"
 
-// Named after the deck page it was first written for; renaming it would strand the records.
-const DB_NAME = "haruki-deck-recommend-user-data"
-const DB_VERSION = 3
 const USER_DATA_STORE = "gameAccountData"
 const LEGACY_SUITE_USER_DATA_STORE = "suiteUserData"
 
-let dbPromise: Promise<IDBDatabase> | null = null
+const database = createIdbConnection({
+  // Named after the deck page it was first written for; renaming it would strand the records.
+  name: "haruki-deck-recommend-user-data",
+  version: 3,
+  upgrade: (transaction) => {
+    if (!transaction.db.objectStoreNames.contains(USER_DATA_STORE)) {
+      transaction.db.createObjectStore(USER_DATA_STORE, { keyPath: "key" })
+      return
+    }
+
+    // Suite user data moved to the shared user snapshot cache; drop orphaned "suite:*" records.
+    transaction.objectStore(USER_DATA_STORE).delete(IDBKeyRange.bound("suite:", "suite;", false, true))
+  },
+})
 
 export type GameAccountDataKeyParams = {
   toolboxUserId: string | number
@@ -55,7 +67,7 @@ export function makeGameProfileCacheKey(params: GameProfileCacheKeyParams): stri
 export async function readGameProfileCache(
   params: GameProfileCacheKeyParams,
 ): Promise<GameProfileCacheRecord | null> {
-  const record = await readStoreRecord<GameProfileCacheRecord>(
+  const record = await database.read<GameProfileCacheRecord>(
     USER_DATA_STORE,
     makeGameProfileCacheKey(params),
   )
@@ -74,7 +86,7 @@ export async function writeGameProfileCache(
     data,
     updatedAt: Date.now(),
   }
-  await writeStoreRecord(USER_DATA_STORE, record)
+  await database.write(USER_DATA_STORE, record)
   return record
 }
 
@@ -89,101 +101,7 @@ export async function sweepGameProfileCache(toolboxUserId: string, updatedBefore
 }
 
 async function deleteCachedRecords(matches: (record: AccountRecord) => boolean): Promise<void> {
-  const db = await openGameProfileDatabase()
-  const storeNames = [USER_DATA_STORE, LEGACY_SUITE_USER_DATA_STORE]
-    .filter((storeName) => db.objectStoreNames.contains(storeName))
-  if (storeNames.length === 0) {
-    return
-  }
-
-  const transaction = db.transaction(storeNames, "readwrite")
-  await Promise.all(storeNames.map((storeName) =>
-    deleteMatchingRecords(transaction.objectStore(storeName), matches),
-  ))
-  await waitForTransaction(transaction)
-}
-
-async function readStoreRecord<T>(storeName: string, key: IDBValidKey): Promise<T | undefined> {
-  const db = await openGameProfileDatabase()
-  const transaction = db.transaction(storeName, "readonly")
-  const request = transaction.objectStore(storeName).get(key)
-  const result = await requestToPromise<T | undefined>(request)
-  await waitForTransaction(transaction)
-  return result
-}
-
-async function writeStoreRecord<T extends { key: string }>(storeName: string, record: T): Promise<void> {
-  const db = await openGameProfileDatabase()
-  const transaction = db.transaction(storeName, "readwrite")
-  transaction.objectStore(storeName).put(record)
-  await waitForTransaction(transaction)
-}
-
-function openGameProfileDatabase(): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") {
-    return Promise.reject(new Error("IndexedDB is unavailable"))
-  }
-
-  dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (!db.objectStoreNames.contains(USER_DATA_STORE)) {
-        db.createObjectStore(USER_DATA_STORE, { keyPath: "key" })
-        return
-      }
-
-      // Suite user data moved to the shared user snapshot cache; drop orphaned "suite:*" records.
-      request.transaction
-        ?.objectStore(USER_DATA_STORE)
-        .delete(IDBKeyRange.bound("suite:", "suite;", false, true))
-    }
-
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("Failed to open the game profile cache"))
-    request.onblocked = () => reject(new Error("Game profile cache upgrade is blocked"))
-  })
-
-  return dbPromise
-}
-
-type AccountRecord = { toolboxUserId?: unknown; updatedAt?: unknown }
-
-function ownedBy(record: AccountRecord, toolboxUserId: string | number): boolean {
-  return String(record.toolboxUserId ?? "").trim() === String(toolboxUserId).trim()
-}
-
-function deleteMatchingRecords(store: IDBObjectStore, matches: (record: AccountRecord) => boolean): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = store.openCursor()
-    request.onerror = () => reject(request.error ?? new Error("Failed to scan the game profile cache"))
-    request.onsuccess = () => {
-      const cursor = request.result
-      if (!cursor) {
-        resolve()
-        return
-      }
-
-      if (matches(cursor.value as AccountRecord)) {
-        cursor.delete()
-      }
-      cursor.continue()
-    }
-  })
-}
-
-function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"))
-  })
-}
-
-function waitForTransaction(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed"))
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted"))
-  })
+  const { objectStoreNames } = await database.open()
+  const stores = [USER_DATA_STORE, LEGACY_SUITE_USER_DATA_STORE].filter((store) => objectStoreNames.contains(store))
+  await deleteAccountRecords(database, stores, matches)
 }
