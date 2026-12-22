@@ -301,7 +301,8 @@ test.describe("transfer-code upload", () => {
     sessionEnded = true
     await visitSignedOut(page)
     for (const ws of sockets) await ws.close()
-    await expect(page).toHaveURL(/\/user\/login/)
+    // The sign-in page goes on to Kratos at once, and nothing answers there.
+    await expect(page).toHaveURL(/\/(?:user|self-service)\/login/)
     await expect(page.getByTestId("inherit-captcha-dialog")).toHaveCount(0)
   })
 

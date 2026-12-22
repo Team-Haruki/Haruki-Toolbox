@@ -5,7 +5,8 @@ export * from "@playwright/test"
 /**
  * The `test` of the specs: it also fails when something in the page threw.
  * On the dev server Vue throws on what a component threw and nobody handled;
- * an error boundary handles it and says so in the console.
+ * an error boundary handles it and says so in the console, as Vue I18n does of
+ * a message that does not exist.
  */
 export const test = base.extend<{ pageErrors: void }>({
   pageErrors: [async ({ context }, use) => {
@@ -15,8 +16,12 @@ export const test = base.extend<{ pageErrors: void }>({
       errors.push(error.stack ?? String(error))
     })
     context.on("console", (message) => {
-      if (message.type() === "error" && message.text().includes("[error-boundary]")) {
-        errors.push(message.text())
+      const text = message.text()
+      if (message.type() === "error" && text.includes("[error-boundary]")) {
+        errors.push(text)
+      }
+      if (text.startsWith("[intlify] Not found")) {
+        errors.push(text)
       }
     })
 

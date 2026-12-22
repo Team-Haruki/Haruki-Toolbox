@@ -201,7 +201,7 @@ Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` onl
 Run the smallest relevant set (see "Runtime and Commands"), and for broad changes `bun run quality` and `bun run e2e`.
 
 - Add or update `*.test.ts` files when changing pure helpers, normalizers, or domain mapping logic.
-- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec imports `test` and `expect` from `./test`, which also fails on an error thrown in the page, and signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
+- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec imports `test` and `expect` from `./test`, which also fails on an error thrown in the page or a message that does not exist, and signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
 - `bun run build` is a good final confidence check for larger UI or type-heavy changes.
 - A file that no unit test loads is counted as uncovered in Sonar unless `sonar-project.properties` names it. That list only gets shorter.
 - The Playwright web server runs Vite under node on purpose (`./node_modules/.bin/vite` in `playwright.config.ts`): under the bun runtime it hangs before listening on linux-x64 CI runners.
