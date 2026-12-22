@@ -3,12 +3,12 @@
 Prebuilt CostumeShop entry of the Haruki-3D engine (`haruki-3d-engine/costume_shop`, `bun run build:lib`), with the
 chunks it loads. The kernel reads original game content supplied by the host (see the engine's `docs/api.md`,
 "Content"): the AssetBundleInfo, original bundles and master rows. Here they come from the raw-bundle mirror on the
-asset CDN, `<asset root>/raw-bundles/<region>/android/` (with `master/characters/<id>.json` cut by the mirror sync), through
+asset CDN, `<asset root>/raw-bundles/<region>/ios/` (with `master/characters/<id>.json`, all written by the asset updater), through
 `createMirrorContent(base, { masterLayout: "characters", fetch })`; see `../../lib/costume-content.ts`.
 
-Built from Prsk-3D `ce5b0887` (branch `fix/toolbox-costume-shop`: `00086dd5` with bounded caches, the restart of a
+Built from Prsk-3D `7134712` (branch `fix/original-rgb24`, on `fix/toolbox-costume-shop`: `00086dd5` with bounded caches, the restart of a
 part worker that failed to load, `releaseCostumeShopContent`, the spring bones' length limits, the motion of a load
-that was superseded or failed, textures with mip levels or in ETC, meshes and materials kept in another part's bundle,
+that was superseded or failed, textures with mip levels, in ETC or in RGB24, meshes and materials kept in another part's bundle,
 and the few parts the game ships in an unusual form).
 
 The commit, the licences and the hash of every file are in `docs/vendored-files.md`.

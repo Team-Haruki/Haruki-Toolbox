@@ -1,4 +1,4 @@
-import { A as e, B as t, C as n, D as r, E as i, F as a, I as o, L as s, M as c, N as l, R as u, T as d, _ as f, a as p, b as m, c as h, i as g, k as _, l as v, n as y, r as b, s as x, t as S, v as C, x as w, z as ee } from "./unityPrefabRuntime-qpDmWMaU.js";
+import { A as e, B as t, C as n, D as r, E as i, F as a, I as o, L as s, M as c, N as l, R as u, T as d, _ as f, a as p, b as m, c as h, i as g, k as _, l as v, n as y, r as b, s as x, t as S, v as C, x as w, z as ee } from "./unityPrefabRuntime-CXv1VQcs.js";
 import * as T from "three";
 import { CompressedArrayTexture as te, CompressedCubeTexture as ne, CompressedTexture as re, Data3DTexture as E, DataTexture as ie, FileLoader as ae, FloatType as oe, HalfFloatType as se, LinearFilter as ce, LinearMipmapLinearFilter as le, LinearSRGBColorSpace as ue, Loader as de, NoColorSpace as fe, RGBAFormat as pe, RGBA_ASTC_4x4_Format as me, RGBA_ASTC_6x6_Format as he, RGBA_BPTC_Format as ge, RGBA_ETC2_EAC_Format as _e, RGBA_PVRTC_4BPPV1_Format as ve, RGBA_S3TC_DXT1_Format as ye, RGBA_S3TC_DXT3_Format as be, RGBA_S3TC_DXT5_Format as xe, RGB_BPTC_UNSIGNED_Format as Se, RGB_ETC1_Format as Ce, RGB_ETC2_Format as we, RGB_PVRTC_4BPPV1_Format as Te, RGB_S3TC_DXT1_Format as Ee, RGFormat as De, RedFormat as Oe, SRGBColorSpace as ke, UnsignedByteType as D } from "three";
 //#region src/data/costumeShopLights.ts
@@ -451,7 +451,7 @@ var ot = 1, st = 128 * 1024 * 1024, ct = 8, lt = 8, ut = 4, dt = class {
 			cacheBytes: this.content.cache?.bundleBytes
 		};
 		if (typeof Worker > "u") {
-			this.inPlace ??= import("./originalPartWorker-BvF5xTZ6.js").then((e) => (e.registerOriginalHost(this.id, this.host), e));
+			this.inPlace ??= import("./originalPartWorker-BlOsvu7P.js").then((e) => (e.registerOriginalHost(this.id, this.host), e));
 			try {
 				return {
 					id: 0,
@@ -494,7 +494,7 @@ var ot = 1, st = 128 * 1024 * 1024, ct = 8, lt = 8, ut = 4, dt = class {
 	createWorker() {
 		let e = new Worker(new URL(
 			/* @vite-ignore */
-			"" + new URL("assets/originalPartWorker-BOEHggOM.js", import.meta.url).href,
+			"" + new URL("assets/originalPartWorker-C7kew6wT.js", import.meta.url).href,
 			"" + import.meta.url
 		), { type: "module" }), t = !1;
 		return e.onmessage = (n) => {
