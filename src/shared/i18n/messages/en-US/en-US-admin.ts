@@ -120,6 +120,9 @@ export default {
     "runtime": {
       "title": "Runtime configuration",
       "description": "Edit the runtime configuration as JSON; saving applies it immediately. Fields you leave out stay as they are. The allowed data keys are edited in their own list.",
+      "format": "Format",
+      "invalidJson": "JSON syntax error at line {line}, column {column}",
+      "invalidSchema": "The runtime configuration must be a JSON object",
       "saveDialogTitle": "Apply runtime configuration?",
       "saveDialogDescription": "This change takes effect immediately and applies system-wide. Make sure the JSON is correct before continuing.",
       "saveDialogConfirm": "Apply"
@@ -142,8 +145,6 @@ export default {
     "toast": {
       "loadRuntimeFailedTitle": "Failed to load runtime configuration",
       "runtimeUpdated": "Runtime configuration updated",
-      "invalidJson": "Invalid JSON format",
-      "invalidRuntimeSchema": "Runtime configuration must be a JSON object",
       "saveFailedTitle": "Failed to save",
       "saveFailedFallback": "Save failed",
       "deviceFlowEnabled": "OAuth2 device authorization turned on",
@@ -151,14 +152,7 @@ export default {
       "switchNotApplied": "The backend did not apply the switch (it may not support it yet); the value it reports is shown"
     },
     "loadError": "Failed to load configuration",
-    "unsavedChanges": "Unsaved changes",
-    "editor": {
-      "loading": "Loading editor…",
-      "loadFailedTitle": "Code editor failed to load",
-      "loadFailedDescription": "The editor is loaded from a CDN, which your network may block. Switch to the plain text editor to keep editing the configuration, or reload the page to try loading it again.",
-      "usePlainEditor": "Use plain text editor",
-      "useCodeEditor": "Back to code editor"
-    }
+    "unsavedChanges": "Unsaved changes"
   },
   "adminRisk": {
     "tabs": {

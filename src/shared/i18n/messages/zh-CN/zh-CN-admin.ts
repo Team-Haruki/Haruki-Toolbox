@@ -120,6 +120,9 @@ export default {
     "runtime": {
       "title": "运行时配置",
       "description": "以 JSON 直接编辑运行时配置，保存后立即生效。没有写出的字段保持不变。允许的数据键在它自己的列表里编辑。",
+      "format": "格式化",
+      "invalidJson": "第 {line} 行第 {column} 列有 JSON 语法错误",
+      "invalidSchema": "运行时配置必须是一个 JSON 对象",
       "saveDialogTitle": "应用运行时配置？",
       "saveDialogDescription": "此更改将立即生效并应用于整个系统。请在继续前确认 JSON 内容正确。",
       "saveDialogConfirm": "应用"
@@ -142,8 +145,6 @@ export default {
     "toast": {
       "loadRuntimeFailedTitle": "加载运行时配置失败",
       "runtimeUpdated": "运行时配置更新成功",
-      "invalidJson": "JSON 格式无效",
-      "invalidRuntimeSchema": "运行时配置必须是一个 JSON 对象",
       "saveFailedTitle": "保存失败",
       "saveFailedFallback": "保存失败",
       "deviceFlowEnabled": "OAuth2 设备授权已开启",
@@ -151,14 +152,7 @@ export default {
       "switchNotApplied": "后端没有应用该开关（可能尚不支持），当前仍显示后端返回的值"
     },
     "loadError": "加载配置失败",
-    "unsavedChanges": "有未保存的更改",
-    "editor": {
-      "loading": "正在加载编辑器…",
-      "loadFailedTitle": "代码编辑器加载失败",
-      "loadFailedDescription": "编辑器组件需要从 CDN 加载，可能被网络环境拦截。可以改用纯文本编辑器继续修改配置，或刷新页面重新加载。",
-      "usePlainEditor": "改用纯文本编辑器",
-      "useCodeEditor": "切换回代码编辑器"
-    }
+    "unsavedChanges": "有未保存的更改"
   },
   "adminRisk": {
     "tabs": {

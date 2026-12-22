@@ -35,10 +35,6 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         test: packagePattern('@unovis/ts', '@unovis/vue'),
     },
     {
-        name: 'vendor-monaco',
-        test: packagePattern('@guolao/vue-monaco-editor'),
-    },
-    {
         // The primitives the layout is made of (sidebar, sheet, menus,
         // tooltips), which every page loads. A primitive missing from this
         // list still works; it only lands in `vendor-ui-more`.

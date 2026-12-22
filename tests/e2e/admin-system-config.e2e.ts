@@ -68,7 +68,6 @@ async function openSystemConfig(
       return reply({ reauthenticatedAt: "2026-10-07T00:00:00Z" })
     }
     if (!url.pathname.startsWith(CONFIG_PATH)) {
-      // Includes the Monaco editor's CDN: the switch does not depend on it.
       return route.abort()
     }
     const call: ApiCall = { method: request.method(), path: url.pathname, body: request.postDataJSON() }
@@ -312,12 +311,9 @@ test.describe("admin system config lists", () => {
       runtime.current = { ...runtime.current, ...body }
     }, { required: false }, { current: ["userCards", "userDecks"] })
 
-    // The code editor comes from a CDN the spec blocks: edit as plain text.
     const group = page.getByTestId("config-runtime")
-    // (The toggle above the editor; the load-failure panel offers the same switch.)
-    await group.getByRole("button", { name: /纯文本编辑器|plain text editor/i }).first().click({ timeout: 30_000 })
-    const editor = page.locator("textarea#system-config-runtime")
-    await expect(editor).toBeVisible()
+    const editor = group.getByRole("textbox", { name: /运行时配置|Runtime configuration/ })
+    await expect(editor).toBeVisible({ timeout: 30_000 })
     const shown = JSON.parse(await editor.inputValue()) as Record<string, unknown>
     expect(Object.keys(shown).sort()).toEqual([
       "oauth2DeviceFlowEnabled",
@@ -342,6 +338,65 @@ test.describe("admin system config lists", () => {
     // The backend empties its game-data cache when a runtime PUT carries the allowlist.
     expect(puts[0]?.body).not.toHaveProperty("publicApiAllowedKeys")
     expect(puts[0]?.body).toMatchObject({ webhookEnabled: false })
+  })
+
+  test("the runtime editor formats the document and puts the cursor on a syntax error", async ({ page }) => {
+    const foreignScripts: string[] = []
+    page.on("request", (request) => {
+      const { host } = new URL(request.url())
+      // index.html loads the analytics tag on every page.
+      if (request.resourceType() === "script" && host !== APP_HOST && host !== "www.googletagmanager.com") foreignScripts.push(request.url())
+    })
+    const runtime = { current: { webhookEnabled: true } as Record<string, unknown> }
+    const calls = await openSystemConfig(page, runtime, (body) => {
+      runtime.current = { ...runtime.current, ...body }
+    })
+    const group = page.getByTestId("config-runtime")
+    const editor = group.getByRole("textbox", { name: /运行时配置|Runtime configuration/ })
+    const save = group.getByRole("button", { name: /^(保存|Save)$/ })
+    const format = group.getByRole("button", { name: /^(格式化|Format)$/ })
+    await expect(editor).toHaveValue('{\n  "webhookEnabled": true\n}', { timeout: 30_000 })
+
+    // The comma after the first member is missing.
+    await editor.fill('{\n  "webhookEnabled": false\n  "privateApiUserAgent": "Bot/4"\n}')
+    await save.click()
+    await expect(group.getByRole("alert")).toHaveText(/第 3 行第 3 列|line 3, column 3/)
+    await expect(editor).toBeFocused()
+    expect(await editor.evaluate((field: HTMLTextAreaElement) => field.value.slice(field.selectionStart))).toMatch(/^"privateApiUserAgent"/)
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+
+    // The same mistake far down a long document: every attempt scrolls to it.
+    const head = Array.from({ length: 80 }, (_, index) => `  "key${index}": ${index},\n`).join("")
+    await editor.fill(`{\n${head}  oops\n${head}}`)
+    for (const attempt of [save, format]) {
+      await editor.evaluate((field: HTMLTextAreaElement) => { field.scrollTop = 0 })
+      await attempt.click()
+      await expect(group.getByRole("alert")).toHaveText(/第 82 行第 3 列|line 82, column 3/)
+      await expect(editor).toBeFocused()
+      const lineOffset = await editor.evaluate((field: HTMLTextAreaElement) => {
+        const lineHeight = field.scrollHeight / field.value.split("\n").length
+        return 82 * lineHeight - field.scrollTop - field.clientHeight / 2
+      })
+      expect(Math.abs(lineOffset)).toBeLessThan(40)
+    }
+    // And far to the right, in a document without line breaks.
+    await editor.fill(`{${head.replaceAll(/\s/g, "")}oops}`)
+    await save.click()
+    await expect(group.getByRole("alert")).toHaveText(/第 1 行|line 1, /)
+    expect(await editor.evaluate((field: HTMLTextAreaElement) => field.scrollWidth - field.clientWidth - field.scrollLeft)).toBeLessThan(40)
+
+    // An edit drops the message; formatting keeps the content.
+    await editor.fill('{"webhookEnabled":false,"privateApiUserAgent":"Bot/4"}')
+    await expect(group.getByRole("alert")).toHaveCount(0)
+    await format.click()
+    await expect(editor).toHaveValue('{\n  "webhookEnabled": false,\n  "privateApiUserAgent": "Bot/4"\n}')
+
+    // Valid JSON, but not an object.
+    await editor.fill("[1]")
+    await save.click()
+    await expect(group.getByRole("alert")).toHaveText(/必须是一个 JSON 对象|must be a JSON object/)
+    expect(calls.filter((call) => call.method === "PUT")).toEqual([])
+    expect(foreignScripts).toEqual([])
   })
 
   test("edits the allowlist as a list and sends it only on save", async ({ page }) => {

@@ -27,7 +27,6 @@ import { readRuntimeFlag, summarizeRuntimeSecrets } from "@/modules/admin-config
 const { t } = useI18n()
 
 const {
-  editorOptions,
   apiKeysLoading,
   apiKeysLoadError,
   apiKeys,
@@ -56,6 +55,7 @@ const {
   restoreApiKey,
   resetApiKeys,
   saveApiKeys,
+  formatRuntimeConfig,
   requestSaveRuntimeConfig,
   setRuntimeSaveDialogOpen,
   confirmSaveRuntimeConfig,
@@ -201,10 +201,10 @@ const statusFacts = computed<SettingsFact[]>(() => {
             <ConfigJsonEditor
               id="system-config-runtime"
               v-model="runtimeJson"
-              :options="editorOptions"
-              height-class="h-96"
+              :label="t('adminConfig.runtime.title')"
               :validation-error="runtimeValidationError"
               :disabled="runtimeSaving"
+              @format="formatRuntimeConfig"
             >
               <template #hint>{{ t("adminConfig.runtime.description") }}</template>
             </ConfigJsonEditor>

@@ -18,22 +18,12 @@ import {
   splitKeyInput,
   type AllowedKeysDraft,
 } from "@/modules/admin-config/lib/allowed-keys"
+import { findJsonError, type JsonDocumentError } from "@/modules/admin-config/lib/json-text"
 import { formatRuntimeEditorJson } from "@/modules/admin-config/lib/runtime-editor"
 import { isJsonRecord } from "@/lib/json-utils"
 import type { RuntimeConfig } from "@/types/admin"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { toastErrorWithExtractedMessage } from "@/lib/toast-utils"
-
-class SchemaValidationError extends Error {}
-
-const EDITOR_OPTIONS = {
-  minimap: { enabled: false },
-  wordWrap: "on",
-  formatOnPaste: true,
-  formatOnType: true,
-  tabSize: 2,
-  scrollBeyondLastLine: false,
-} as const
 
 export function useSystemConfig() {
   const { t } = useI18n()
@@ -57,7 +47,7 @@ export function useSystemConfig() {
   const runtimeConfig = ref<RuntimeConfig>({})
   const runtimeJson = ref("")
   const runtimeSaving = ref(false)
-  const runtimeValidationError = ref<string | null>(null)
+  const runtimeValidationError = ref<JsonDocumentError | null>(null)
   const runtimeSaveDialogOpen = ref(false)
   // The parsed config the confirm dialog applies; set when the dialog opens.
   let pendingRuntimeConfig: RuntimeConfig | null = null
@@ -113,19 +103,28 @@ export function useSystemConfig() {
     }
   }
 
-  function parseRuntimeJson(raw: string): RuntimeConfig {
-    const parsed = JSON.parse(raw)
+  /** The document in the editor; null after setting the inline message for one that does not parse. */
+  function readRuntimeEditor(): RuntimeConfig | null {
+    const position = findJsonError(runtimeJson.value)
+    if (position) {
+      runtimeValidationError.value = {
+        message: t("adminConfig.runtime.invalidJson", { line: position.line, column: position.column }),
+        offset: position.offset,
+      }
+      return null
+    }
+    const parsed: unknown = JSON.parse(runtimeJson.value)
     if (!isJsonRecord(parsed)) {
-      throw new SchemaValidationError(t("adminConfig.toast.invalidRuntimeSchema"))
+      runtimeValidationError.value = { message: t("adminConfig.runtime.invalidSchema"), offset: 0 }
+      return null
     }
     return parsed
   }
 
-  /** The inline message for a parse failure, or null when the error is not one. */
-  function describeValidationError(error: unknown): string | null {
-    if (error instanceof SchemaValidationError) return error.message
-    if (error instanceof SyntaxError) return t("adminConfig.toast.invalidJson")
-    return null
+  /** Indents the document in the editor; one that does not parse stays as typed and is reported. */
+  function formatRuntimeConfig() {
+    const parsed = readRuntimeEditor()
+    if (parsed) runtimeJson.value = JSON.stringify(parsed, null, 2)
   }
 
   /** Typing in the add field; a corrected entry drops its message right away. */
@@ -196,14 +195,8 @@ export function useSystemConfig() {
   /** Validates the runtime JSON; a valid document opens the apply confirmation. */
   function requestSaveRuntimeConfig() {
     if (runtimeSaving.value) return
-    try {
-      pendingRuntimeConfig = parseRuntimeJson(runtimeJson.value)
-    } catch (error: unknown) {
-      pendingRuntimeConfig = null
-      runtimeValidationError.value = describeValidationError(error) ?? t("adminConfig.toast.invalidJson")
-      return
-    }
-    runtimeSaveDialogOpen.value = true
+    pendingRuntimeConfig = readRuntimeEditor()
+    if (pendingRuntimeConfig) runtimeSaveDialogOpen.value = true
   }
 
   function setRuntimeSaveDialogOpen(open: boolean) {
@@ -273,7 +266,6 @@ export function useSystemConfig() {
   })
 
   return {
-    editorOptions: EDITOR_OPTIONS,
     apiKeysLoading,
     apiKeysLoadError,
     apiKeys,
@@ -303,6 +295,7 @@ export function useSystemConfig() {
     restoreApiKey,
     resetApiKeys,
     saveApiKeys,
+    formatRuntimeConfig,
     requestSaveRuntimeConfig,
     setRuntimeSaveDialogOpen,
     confirmSaveRuntimeConfig,
