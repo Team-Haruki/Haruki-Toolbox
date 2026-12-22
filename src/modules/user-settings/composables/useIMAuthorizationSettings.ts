@@ -6,6 +6,7 @@ import { unwrapUpdatedData } from "@/core/http/call-api"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { asRecord, normalizeEntityId, readString, readBoolean } from "@/lib/record-utils"
 import { DEFAULT_SOCIAL_PLATFORM, isSocialPlatform, isVerifiedQQBinding } from "@/lib/social-platform"
+import { TranslatedError } from "@/lib/translated-error"
 import type { EntityId } from "@/types/common"
 import type { SocialPlatform as SocialPlatformType } from "@/types/social-platform"
 import { resolveRequiredUserId } from "@/modules/user-settings/lib/current-user"
@@ -165,7 +166,7 @@ export function useIMAuthorizationSettings() {
         ? await (async () => {
             const platformId = resolveNumericId(target.id)
             if (platformId == null) {
-              throw new Error(t("userSettings.imAuthorization.toast.saveFailedTitle"))
+              throw new TranslatedError(t("userSettings.imAuthorization.toast.saveFailedTitle"))
             }
             return await createAuthorizeSocialPlatformAccount(
               userId,
@@ -180,7 +181,7 @@ export function useIMAuthorizationSettings() {
         : await (async () => {
             const authId = resolveNumericId(target.id)
             if (authId == null) {
-              throw new Error(t("userSettings.imAuthorization.toast.saveFailedTitle"))
+              throw new TranslatedError(t("userSettings.imAuthorization.toast.saveFailedTitle"))
             }
             return await addAuthorizeSocialPlatformAccount(
               userId,
@@ -223,7 +224,7 @@ export function useIMAuthorizationSettings() {
 
     const authId = resolveNumericId(deleteTarget.value.id)
     if (authId == null) {
-      throw new Error(t("userSettings.imAuthorization.toast.deleteFailedFallback"))
+      throw new TranslatedError(t("userSettings.imAuthorization.toast.deleteFailedFallback"))
     }
 
     isDeleting.value = true

@@ -2,6 +2,7 @@ import { onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import {
   listToolboxSponsorUsers,
   updateToolboxSponsorAccess,
@@ -92,7 +93,7 @@ export function useToolboxSponsors() {
     const user = target.value
     if (!user) return
     if (!note.value.trim() || new TextEncoder().encode(note.value.trim()).length > 1000) {
-      throw new Error(t("adminSponsors.toolbox.noteRequired"))
+      throw new TranslatedError(t("adminSponsors.toolbox.noteRequired"))
     }
     await updateToolboxSponsorAccess(user.userId, access.value, note.value.trim())
     toast.success(t("adminSponsors.toolbox.saved"))

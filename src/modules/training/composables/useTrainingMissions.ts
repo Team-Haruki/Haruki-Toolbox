@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
@@ -78,7 +79,7 @@ export function useTrainingMissions() {
       })
     } catch (loadError) {
       if (token === loadToken) {
-        masterError.value = loadError instanceof Error ? loadError.message : String(loadError)
+        masterError.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {

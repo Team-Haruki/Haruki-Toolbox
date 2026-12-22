@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-vue-next"
 import { extractErrorMessage } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import { useUserStore } from "@/shared/stores/user"
 import OAuthAccountRow from "@/modules/user-settings/components/oauth/OAuthAccountRow.vue"
 import OAuthAppRow from "@/modules/user-settings/components/oauth/OAuthAppRow.vue"
@@ -95,7 +96,7 @@ async function continueAuthorization(options: { automatic?: boolean } = {}) {
     const response = await acceptOAuthLoginChallenge(challenge, undefined, { skipErrorToast: true })
     const redirectUrl = resolveOAuthRedirectUrl(response.updatedData)
     if (!redirectUrl) {
-      throw new Error(t("oauth.login.toast.missingRedirect"))
+      throw new TranslatedError(t("oauth.login.toast.missingRedirect"))
     }
 
     window.location.assign(redirectUrl)
@@ -154,7 +155,7 @@ async function rejectAuthorization() {
     )
     const redirectUrl = resolveOAuthRedirectUrl(response.updatedData)
     if (!redirectUrl) {
-      throw new Error(t("oauth.login.toast.missingRedirect"))
+      throw new TranslatedError(t("oauth.login.toast.missingRedirect"))
     }
 
     window.location.assign(redirectUrl)

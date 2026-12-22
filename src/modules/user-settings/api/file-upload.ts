@@ -1,3 +1,4 @@
+import { TranslatedError } from "@/lib/translated-error"
 import {useUserStore} from "@/shared/stores/user"
 import {apiClient} from "@/core/http/call-api"
 import { encodePathSegment } from "@/core/http/url"
@@ -15,7 +16,7 @@ export async function uploadManualData(
 ): Promise<APIResponse<null>> {
     const userStore = useUserStore()
     if (!userStore.userId) {
-        throw new Error(translate("userSettings.common.missingUserDescription"))
+        throw new TranslatedError(translate("userSettings.common.missingUserDescription"))
     }
 
     const url = `/api/manual/${encodePathSegment(server)}/${encodePathSegment(gameUserId)}/${encodePathSegment(dataType)}/upload`

@@ -11,6 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import { resolveSekaiRegionLabel } from "@/lib/sekai-region"
 import { formatGameAccountLabel } from "@/lib/game-account-display"
+import { describeErrorCause } from "@/lib/error-utils"
 import {
   SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES,
 } from "@/shared/sekai/worker-protocol"
@@ -1424,7 +1425,7 @@ function saveDeckRecommendConfig() {
     toast.success(t("deckRecommend.toast.configSavedTitle"))
   } catch (error) {
     toast.error(t("deckRecommend.toast.configSaveFailedTitle"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   }
 }

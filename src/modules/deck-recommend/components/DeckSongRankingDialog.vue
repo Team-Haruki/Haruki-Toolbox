@@ -2,6 +2,7 @@
 import { computed, ref, toRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import type { RecommendDeck } from "haruki-sekai-deck-recommend-cpp"
+import { describeErrorCause } from "@/lib/error-utils"
 import {
   Dialog,
   DialogBody,
@@ -113,7 +114,7 @@ async function loadRanking() {
       buildPlannerMusicDurations(metas),
     )
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
+    errorMessage.value = describeErrorCause(error)
   } finally {
     rankingLoading.value = false
   }

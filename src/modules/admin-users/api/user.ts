@@ -2,6 +2,7 @@ import { request, unwrapUpdatedData } from "@/core/http/call-api"
 import type { QueryParams } from "@/core/http/query"
 import { BASE, userBase } from "@/modules/admin-users/api/shared"
 import { withSoftDeleteFlag } from "@/modules/admin-users/lib/soft-delete"
+import { TranslatedError } from "@/lib/translated-error"
 import { translate } from "@/shared/i18n"
 import { readBatchOutcome } from "@/shared/lib/admin/batch-result"
 import type {
@@ -76,7 +77,7 @@ export async function deleteUser(userId: string, confirmUserId: string) {
   })
   const message = translate("adminUsers.detail.toast.deleteFailedTitle")
   const result = unwrapUpdatedData(response, message)
-  if (result.deleted !== true || result.userId !== userId) throw new Error(message)
+  if (result.deleted !== true || result.userId !== userId) throw new TranslatedError(message)
   return result
 }
 

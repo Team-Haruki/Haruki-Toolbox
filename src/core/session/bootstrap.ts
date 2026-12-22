@@ -1,4 +1,5 @@
 import { until } from "@vueuse/core"
+import { TranslatedError } from "@/lib/translated-error"
 import { getCurrentUser } from "@/core/session/account-api"
 import { sweepAccountData } from "@/core/session/account-data"
 import { loadKratosSessionState } from "@/core/session/assurance"
@@ -35,10 +36,10 @@ export function loadAccount(): Promise<UserSettings> {
 
   const record = getCurrentUser({ skipErrorToast: true, skipAuthRedirect: true }).then((response) => {
     if (response.status !== 200) {
-      throw new Error(translate("core.sync.unexpectedStatusDescription", { status: response.status }))
+      throw new TranslatedError(translate("core.sync.unexpectedStatusDescription", { status: response.status }))
     }
     if (!response.updatedData) {
-      throw new Error(translate("core.sync.missingUpdatedDataDescription"))
+      throw new TranslatedError(translate("core.sync.missingUpdatedDataDescription"))
     }
     return response.updatedData
   })

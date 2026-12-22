@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch, type Ref } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
@@ -49,7 +50,7 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
     } catch (loadError) {
       if (token === loadToken) {
         groups.value = []
-        error.value = loadError instanceof Error ? loadError.message : String(loadError)
+        error.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {

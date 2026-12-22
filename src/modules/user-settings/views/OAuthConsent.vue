@@ -23,6 +23,7 @@ import OAuthScopeList from "@/modules/user-settings/components/oauth/OAuthScopeL
 import { buildSwitchAccountAuthorizeUrl, isConsentSubjectMismatch } from "@/modules/user-settings/lib/oauth-consent"
 import { buildConsentScopeRows } from "@/modules/user-settings/lib/oauth-scope-rows"
 import { extractErrorMessage, readApiErrorStatus } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 
 const route = useRoute()
 const router = useRouter()
@@ -157,7 +158,7 @@ async function submitChallengeConsent(approved: boolean) {
     )
     const redirectUrl = resolveOAuthRedirectUrl(response.updatedData)
     if (!redirectUrl) {
-      throw new Error(t("oauth.consent.toast.missingRedirect"))
+      throw new TranslatedError(t("oauth.consent.toast.missingRedirect"))
     }
     window.location.assign(redirectUrl)
     return
@@ -174,7 +175,7 @@ async function submitChallengeConsent(approved: boolean) {
   )
   const redirectUrl = resolveOAuthRedirectUrl(response.updatedData)
   if (!redirectUrl) {
-    throw new Error(t("oauth.consent.toast.missingRedirect"))
+    throw new TranslatedError(t("oauth.consent.toast.missingRedirect"))
   }
   window.location.assign(redirectUrl)
 }
@@ -194,12 +195,8 @@ async function submitLegacyConsent(approved: boolean) {
   )
   const redirectUrl = resolveOAuthRedirectUrl(data)
   if (!redirectUrl) {
-    throw new Error(
-      data.message ||
-      data.error_description ||
-      data.errorDescription ||
-      t("oauth.consent.toast.missingRedirect")
-    )
+    const raw = data.message || data.error_description || data.errorDescription
+    throw raw ? new Error(raw) : new TranslatedError(t("oauth.consent.toast.missingRedirect"))
   }
   window.location.assign(redirectUrl)
 }

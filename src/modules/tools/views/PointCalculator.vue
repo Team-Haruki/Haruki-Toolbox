@@ -20,6 +20,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { formatNumberCN } from "@/lib/number-format"
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
+import { describeErrorCause } from "@/lib/error-utils"
 import MusicSelect from "@/modules/music-library/components/MusicSelect.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
@@ -142,7 +143,7 @@ async function loadScoreControlData() {
   } catch (error) {
     if (settings.value.region === region) {
       musicMetas.value = []
-      loadError.value = error instanceof Error ? error.message : String(error)
+      loadError.value = describeErrorCause(error)
     }
   } finally {
     if (settings.value.region === region) {

@@ -10,6 +10,7 @@ import {
     readString,
     readStringArray,
 } from "@/lib/record-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import type {
     OAuthClient,
     OAuthClientStatistics,
@@ -193,7 +194,7 @@ export async function rotateClientSecret(clientId: string) {
     const updatedData = unwrapUpdatedData(res, translate("adminOAuthClients.toast.rotateFailedTitle"))
     const clientSecret = readString(updatedData, ["clientSecret", "client_secret"]).trim()
     if (!clientSecret) {
-        throw new Error(translate("common.missingUpdatedData", { context: translate("adminOAuthClients.toast.rotateFailedTitle") }))
+        throw new TranslatedError(translate("common.missingUpdatedData", { context: translate("adminOAuthClients.toast.rotateFailedTitle") }))
     }
     return clientSecret
 }

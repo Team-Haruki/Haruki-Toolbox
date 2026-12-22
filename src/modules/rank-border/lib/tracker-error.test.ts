@@ -3,6 +3,7 @@ import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
 import zhCNRank from "@/shared/i18n/messages/zh-CN/zh-CN-rank"
 import { describeTrackerError, isTrackerError } from "./tracker-error"
+import { TranslatedError } from "@/lib/translated-error"
 
 beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNCore)
@@ -53,7 +54,7 @@ describe("describeTrackerError", () => {
 
   test("leaves non-tracker errors to describeError", () => {
     expect(describeTrackerError(new TypeError("Failed to fetch"), "hint")).toEqual({ message: zhCNCore.core.errors.network })
-    expect(describeTrackerError(new Error("already translated"), "hint")).toEqual({ message: "already translated" })
+    expect(describeTrackerError(new TranslatedError("already translated"), "hint")).toEqual({ message: "already translated" })
     expect(describeTrackerError("oops", "hint")).toEqual({ message: "hint", detail: "oops" })
   })
 

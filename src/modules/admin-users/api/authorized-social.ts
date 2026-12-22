@@ -7,6 +7,7 @@ import type { EntityId } from "@/types/common"
 import type { SocialPlatform } from "@/types/social-platform"
 import type { APIResponse } from "@/types/response"
 import type { UnknownRecord } from "@/lib/record-utils"
+import { TranslatedError } from "@/lib/translated-error"
 
 export async function getAuthorizedSocialPlatforms(userId: string) {
   const res = await request<APIResponse<{ total?: number; items?: UnknownRecord[] }>>(
@@ -42,7 +43,7 @@ export async function createAuthorizedSocialPlatform(
 ): Promise<{ created: boolean }> {
   const slot = pickFreeSocialSlot(await getAuthorizedSocialPlatforms(userId))
   if (slot === null) {
-    throw new Error(translate("adminUsers.detail.toast.authSocialFull", { max: MAX_AUTHORIZED_SOCIAL_SLOTS }))
+    throw new TranslatedError(translate("adminUsers.detail.toast.authSocialFull", { max: MAX_AUTHORIZED_SOCIAL_SLOTS }))
   }
   const res = await updateAuthorizedSocialPlatform(userId, slot, data)
   return { created: res.updatedData?.created !== false }

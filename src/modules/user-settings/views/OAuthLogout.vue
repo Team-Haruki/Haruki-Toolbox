@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-vue-next"
 import { extractErrorMessage } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import { endSession, signOutAndLeave } from "@/core/session/end-session"
 import { useUserStore } from "@/shared/stores/user"
 import OAuthAccountRow from "@/modules/user-settings/components/oauth/OAuthAccountRow.vue"
@@ -96,7 +97,7 @@ async function confirmLogout() {
     const response = await acceptOAuthLogoutChallenge(challenge, { skipErrorToast: true })
     const redirectUrl = resolveOAuthRedirectUrl(response.updatedData)
     if (!redirectUrl) {
-      throw new Error(t("oauth.logout.toast.missingRedirect"))
+      throw new TranslatedError(t("oauth.logout.toast.missingRedirect"))
     }
 
     window.location.assign(redirectUrl)

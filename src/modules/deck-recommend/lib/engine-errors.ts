@@ -47,13 +47,7 @@ export function describeDeckRecommendError(error: unknown): ErrorDescription {
     }
   }
 
-  const described = describeError(error, fallback)
-  // `describeError` passes app-code Error messages through as if they were
-  // translated; engine strings are not, so keep them as the detail instead.
-  if (error instanceof Error && described.message === raw) {
-    return { message: fallback, detail: raw }
-  }
-  return described
+  return describeError(error, fallback)
 }
 
 /** The names of every `deckRecommend.errors.*` key the mapper can produce, for locale checks. */

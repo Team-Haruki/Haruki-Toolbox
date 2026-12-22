@@ -200,13 +200,12 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
     } catch (error) {
       if (mine !== seq) return
       const described = describeError(error, options.failedMessage())
-      const raw = error instanceof Error ? error.message : String(error)
       state.value = {
         phase: "error",
         sid,
         reason: "failed",
         message: described.message,
-        detail: described.detail ?? (raw && raw !== described.message ? raw : undefined),
+        detail: described.detail,
       }
     }
   }

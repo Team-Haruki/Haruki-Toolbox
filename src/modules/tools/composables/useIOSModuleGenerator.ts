@@ -6,6 +6,7 @@ import { useUserStore } from "@/shared/stores/user"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { isVerifiedQQBinding } from "@/lib/social-platform"
+import { TranslatedError } from "@/lib/translated-error"
 import { generateIOSUploadCode } from "@/modules/user-settings/api/ios-upload-code"
 import {
   CHUNK_SIZE_MIN,
@@ -174,7 +175,7 @@ export function useIOSModuleGenerator() {
   async function requestUploadCode() {
     const userId = userStore.userId
     if (!userId) {
-      throw new Error(t("tools.iosModules.toast.loginRequired"))
+      throw new TranslatedError(t("tools.iosModules.toast.loginRequired"))
     }
 
     isGeneratingCode.value = true

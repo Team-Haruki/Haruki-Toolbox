@@ -1,4 +1,6 @@
 import { computed, onBeforeUnmount, shallowRef, watch, type ComputedRef, type Ref } from "vue"
+import { TranslatedError } from "@/lib/translated-error"
+import { describeErrorCause } from "@/lib/error-utils"
 import { waitForSession } from "@/core/session/bootstrap"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
@@ -493,7 +495,7 @@ export function useRankBorderDetailPage(
           return
         }
       }
-      throw new Error(translate("rankBorder.result.privateLookupLoginRequired"))
+      throw new TranslatedError(translate("rankBorder.result.privateLookupLoginRequired"))
     }
     const cursor = incremental
       ? playerTrace.value[playerTrace.value.length - 1]?.timestamp ?? null
@@ -700,7 +702,7 @@ export function useRankBorderDetailPage(
         return
       }
       console.error("[rank-border] overview load failed", loadError)
-      overviewError.value = loadError instanceof Error ? loadError.message : String(loadError)
+      overviewError.value = describeErrorCause(loadError)
     }
   }
 

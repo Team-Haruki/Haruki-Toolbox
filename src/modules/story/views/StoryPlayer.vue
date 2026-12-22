@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplate
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { FlaskConical, LucideHistory, LucideLanguages, LucideMic, LucideMusic, LucideVolume2 } from "lucide-vue-next"
+import { describeErrorCause } from "@/lib/error-utils"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -299,7 +300,7 @@ onMounted(async () => {
     runtimeModule = await import("@/modules/story/engine/story-runtime")
     mountRuntime()
   } catch (error) {
-    engineError.value = error instanceof Error ? error.message : String(error)
+    engineError.value = describeErrorCause(error)
   }
 })
 
