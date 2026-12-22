@@ -476,13 +476,13 @@ const { refreshing, refresh } = useSuiteRefresh([
       await Promise.all([reloadMultiLive("check-remote"), reloadHonors("check-remote")])
     }
     await reloadEvents("check-remote")
-    refreshMaster()
+    await refreshMaster()
   },
 ])
 
 function retry() {
   if (masterError.value != null) {
-    refreshMaster()
+    void refreshMaster()
   }
 
   if (sourceStatus.value === "error") {

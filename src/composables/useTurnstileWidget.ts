@@ -170,7 +170,7 @@ export function useTurnstileWidget(options: UseTurnstileWidgetOptions) {
     if (container.value) {
       container.value.replaceChildren()
     }
-    startLoading()
+    void startLoading()
   }
 
   function reset() {
@@ -183,7 +183,7 @@ export function useTurnstileWidget(options: UseTurnstileWidgetOptions) {
         widgetId = null
         if (container.value) {
           container.value.replaceChildren()
-          startLoading()
+          void startLoading()
         }
       }
     } else if (isUnavailable.value) {

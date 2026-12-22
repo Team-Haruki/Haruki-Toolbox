@@ -22,7 +22,7 @@ test("default deck recommendation selects the ongoing official memory event", as
     const url = new URL(route.request().url())
     if (url.host === "127.0.0.1:4173") return route.continue()
     if (url.host !== "sekai-api-cdn.haruki.seiunx.com") return route.abort()
-    let body: unknown = []
+    let body: unknown
     if (url.pathname.endsWith("/current") && url.pathname.includes("/master/")) {
       body = { dataVersion: "7.1.0.12", contentHash: "formal-memory-event", files: Object.entries(hashes).map(([sha256, name]) => ({ name: `${name}.json`, sha256 })) }
     } else {

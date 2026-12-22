@@ -4,9 +4,9 @@ import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
 import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import { assertDashboardPayload, isDashboardPayload } from "./dashboard-payload"
 
-beforeAll(() => {
+beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNCore)
-  setI18nLocale("zh-CN")
+  await setI18nLocale("zh-CN")
 })
 
 const valid = {

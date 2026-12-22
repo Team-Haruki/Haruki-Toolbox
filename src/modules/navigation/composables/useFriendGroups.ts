@@ -23,8 +23,9 @@ export function useFriendGroups() {
       groupData.value = []
       error.value = loadError
     } finally {
-      if (requestId !== latestRequestId) return
-      loading.value = false
+      if (requestId === latestRequestId) {
+        loading.value = false
+      }
     }
   }
 

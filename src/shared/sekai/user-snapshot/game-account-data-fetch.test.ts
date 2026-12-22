@@ -16,10 +16,10 @@ const fetchSuiteMock = mock(async () => ({
   data: { userGamedata: {}, userAreas: [], userCards: [], userCharacters: [], userHonors: [] },
   cacheHit: false, cacheable: true, remoteUploadTime: 1, cacheUpdatedAt: 2,
 }))
-mock.module("@/core/http/call-api", () => ({ ...callApi, request: requestMock }))
+await mock.module("@/core/http/call-api", () => ({ ...callApi, request: requestMock }))
 
-afterAll(() => {
-  mock.module("@/core/http/call-api", () => ({ ...callApi, request: realRequest }))
+afterAll(async () => {
+  await mock.module("@/core/http/call-api", () => ({ ...callApi, request: realRequest }))
 })
 
 const { fetchCachedGameAccountData, DECK_ENGINE_SUITE_KEYS } = await import("./game-account-data")

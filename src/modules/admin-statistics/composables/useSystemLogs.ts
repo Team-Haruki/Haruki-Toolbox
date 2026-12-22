@@ -148,8 +148,9 @@ export function useSystemLogs() {
       detailLog.value = null
       detailError.value = describeError(error, t("adminStatistics.systemLogs.toast.loadFailedFallback"))
     } finally {
-      if (requestId !== latestDetailRequestId) return
-      detailLoading.value = false
+      if (requestId === latestDetailRequestId) {
+        detailLoading.value = false
+      }
     }
   }
 

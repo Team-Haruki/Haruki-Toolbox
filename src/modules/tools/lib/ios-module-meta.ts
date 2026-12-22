@@ -11,7 +11,7 @@ export interface Option<T extends string = string> {
   value: T
 }
 
-export interface DataTypeOption extends Option<IOSUploadDataType> {}
+export type DataTypeOption = Option<IOSUploadDataType>
 
 export const CHUNK_SIZE_MIN = 1
 export const CHUNK_SIZE_MAX = 10

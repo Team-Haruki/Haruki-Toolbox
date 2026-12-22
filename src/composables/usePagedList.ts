@@ -67,7 +67,9 @@ export function usePagedList<TItem, TResponse = PagedData<TItem>>(
       total.value = pagedData.total ?? 0
       if (page.value > totalPages.value) {
         page.value = totalPages.value
-        return await load(loadOptions)
+        // Not awaited: this request is no longer the latest, and what follows would
+        // drop the answer of the one that is.
+        return load(loadOptions)
       }
 
       items.value = pagedData.items ?? []
@@ -85,8 +87,9 @@ export function usePagedList<TItem, TResponse = PagedData<TItem>>(
       }
       return false
     } finally {
-      if (requestId !== latestRequestId) return
-      loading.value = false
+      if (requestId === latestRequestId) {
+        loading.value = false
+      }
     }
   }
 

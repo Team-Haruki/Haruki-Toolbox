@@ -203,9 +203,10 @@ export function useAdminTicketDetail(ticketId: ValueOrGetter<string>) {
         throw error
       }
     } finally {
-      if (requestId !== latestLoadRequestId) return
-      loading.value = false
-      refreshing.value = false
+      if (requestId === latestLoadRequestId) {
+        loading.value = false
+        refreshing.value = false
+      }
     }
   }
 
@@ -232,8 +233,9 @@ export function useAdminTicketDetail(ticketId: ValueOrGetter<string>) {
         description: extractErrorMessage(error, t("tickets.adminDetail.toast.sendFailedFallback")),
       })
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      sending.value = false
+      if (isActiveActionGeneration(generation)) {
+        sending.value = false
+      }
     }
   }
 
@@ -271,8 +273,9 @@ export function useAdminTicketDetail(ticketId: ValueOrGetter<string>) {
         description: extractErrorMessage(error, t("tickets.adminDetail.toast.updateStatusFailedFallback")),
       })
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      actionLoading.value = false
+      if (isActiveActionGeneration(generation)) {
+        actionLoading.value = false
+      }
     }
   }
 
@@ -304,8 +307,9 @@ export function useAdminTicketDetail(ticketId: ValueOrGetter<string>) {
         description: extractErrorMessage(error, t("tickets.adminDetail.toast.assignFailedFallback")),
       })
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      actionLoading.value = false
+      if (isActiveActionGeneration(generation)) {
+        actionLoading.value = false
+      }
     }
   }
 

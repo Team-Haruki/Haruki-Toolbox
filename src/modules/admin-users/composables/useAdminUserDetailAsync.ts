@@ -152,8 +152,9 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
         throw error
       }
     } finally {
-      if (!isActiveLoadRequest(loadRef, requestId, generation)) return
-      loadRef.value = false
+      if (isActiveLoadRequest(loadRef, requestId, generation)) {
+        loadRef.value = false
+      }
     }
   }
 
@@ -168,8 +169,9 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     try {
       await executeTask(errorTitle, task, options, generation)
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      taskLoading.value = false
+      if (isActiveActionGeneration(generation)) {
+        taskLoading.value = false
+      }
     }
   }
 
@@ -184,8 +186,9 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     try {
       await executeTask(errorTitle, task, options, generation)
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      actionLoading.value = false
+      if (isActiveActionGeneration(generation)) {
+        actionLoading.value = false
+      }
     }
   }
 

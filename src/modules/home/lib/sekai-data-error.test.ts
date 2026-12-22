@@ -4,10 +4,10 @@ import zhCNUserSettings from "@/shared/i18n/messages/zh-CN/zh-CN-user-settings"
 import enUSUserSettings from "@/shared/i18n/messages/en-US/en-US-user-settings"
 import { classifySekaiDataError, describeSekaiDataError } from "./sekai-data-error"
 
-beforeAll(() => {
+beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNUserSettings)
   i18n.global.mergeLocaleMessage("en-US", enUSUserSettings)
-  setI18nLocale("zh-CN")
+  await setI18nLocale("zh-CN")
 })
 
 describe("classifySekaiDataError", () => {

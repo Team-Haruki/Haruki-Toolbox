@@ -18,9 +18,9 @@ const realReadMasterFiles = cache.readSekaiMasterFiles
 let stored: Record<string, unknown> = {}
 const readMasterFiles = mock(async (_region: SekaiRegion, names: readonly string[]) =>
   Object.fromEntries(names.filter((name) => name in stored).map((name) => [name, stored[name]])))
-mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: readMasterFiles }))
-afterAll(() => {
-  mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: realReadMasterFiles }))
+await mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: readMasterFiles }))
+afterAll(async () => {
+  await mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: realReadMasterFiles }))
 })
 
 const { rawCacheLimit, useSekaiCatalogStore } = await import("./catalog-store")

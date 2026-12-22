@@ -128,7 +128,7 @@ async function mockApi(page: Page, options: { snapshot?: () => unknown; vault?: 
     const path = url.pathname
     // `signIn` answers it.
     if (path === "/api/user/me") return route.fallback()
-    let body: unknown = null
+    let body: unknown
     try {
       body = request.postDataJSON()
     } catch {
@@ -319,7 +319,7 @@ test.describe("transfer-code upload", () => {
       ws.send(JSON.stringify({ type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
       ws.onMessage(() => {
         if (session === 1) {
-          ws.close({ code: 1011 })
+          void ws.close({ code: 1011 })
         } else {
           ws.send(JSON.stringify({ type: "solved", status: "ok" }))
         }
@@ -635,7 +635,7 @@ test.describe("transfer-code upload", () => {
         ws.send(JSON.stringify({ type: "event", event: { step: "issue_new_code", status: "done", at: new Date().toISOString() }, job: AFTER_CODE() }))
         setTimeout(() => {
           ws.send(JSON.stringify({ type: "event", event: { step: "fetch_suite", status: "failed", error_code: "fetch_failed", at: new Date().toISOString() }, job: FAILED_AFTER_CODE() }))
-          ws.close({ code: 1000 })
+          void ws.close({ code: 1000 })
         }, 300)
       })
     })

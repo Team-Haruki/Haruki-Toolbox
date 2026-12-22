@@ -487,7 +487,7 @@ const { refreshing, refresh } = useSuiteRefresh([
 
 function retry() {
   if (catalogError.value != null) {
-    refreshCatalog()
+    void refreshCatalog()
   }
 
   if (suiteStatus.value === "error") {

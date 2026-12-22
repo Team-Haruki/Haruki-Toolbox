@@ -14,7 +14,7 @@
     "e2e:pwa": "bun run e2e:pwa:build && playwright test -c playwright.pwa.config.ts",
     "e2e:pwa:build": "vite build --mode e2e --outDir node_modules/.tmp/pwa-dist --emptyOutDir",
     "e2e:kratos": "playwright test -c playwright.kratos.config.ts",
-    "lint": "eslint --max-warnings=0 \"src/**/*.{ts,vue}\" \"scripts/**/*.{ts,mjs}\" \"vite.config.ts\"",
+    "lint": "eslint --max-warnings=0 .",
     "check:imports": "bun scripts/check-imports.mjs",
     "check:unused": "knip --no-progress && knip --no-progress --production --include files,exports,types",
     "build": "bun run check:imports && vue-tsc -b && vite build",

@@ -6,66 +6,64 @@ import vueParser from "vue-eslint-parser"
 
 // `describeError` shows only a TranslatedError's message; the text of any other
 // error is taken for developers' English and hidden behind a general one.
-const translatedErrorRule = ["error", {
+const translatedError = {
   selector: "NewExpression[callee.name='Error'] > CallExpression.arguments[callee.name=/^(t|translate)$/]",
   message: "Use TranslatedError (@/lib/translated-error) for a message in the reader's language",
-}]
+}
+
+// Markup in a string is where an unescaped name becomes script. The one helper escapes every value.
+const rawMarkup = {
+  selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML|srcdoc)$/], CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment)$/]",
+  message: "Build markup with html`…` and hand it over with setHtml (src/lib/html.ts).",
+}
+
+/** The compiler's knowledge of a file, from the tsconfig project it belongs to. */
+const typeAware = {
+  projectService: true,
+  tsconfigRootDir: import.meta.dirname,
+  extraFileExtensions: [".vue"],
+}
+
+// A promise nobody waits for hides its error and lets an assertion pass that never ran.
+const asyncRules = {
+  "@typescript-eslint/no-floating-promises": "error",
+  "@typescript-eslint/no-misused-promises": "error",
+}
 
 export default [
   {
-    ignores: ["dist/**", "node_modules/**", "coverage/**", "src/modules/music-library/wasm/**", "src/modules/costumes/vendor/**"],
+    ignores: ["dist/**", "coverage/**", "public/**", "src/modules/music-library/wasm/**", "src/modules/costumes/vendor/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...eslintPluginVue.configs["flat/essential"],
   {
-    files: ["src/**/*.{ts,tsx,mts,cts}", "scripts/**/*.{ts,mjs,js}", "vite.config.ts"],
     languageOptions: {
-      parser: tseslint.parser,
-      parserOptions: {
-        sourceType: "module",
-        ecmaVersion: "latest",
-      },
       globals: {
         ...globals.browser,
         ...globals.node,
       },
     },
     rules: {
-      "no-console": "off",
-      "no-empty": "off",
-      "no-unsafe-finally": "off",
-      "no-unused-vars": "off",
-      "no-restricted-syntax": translatedErrorRule,
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-empty-object-type": "off",
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      "no-unused-vars": "off", // @typescript-eslint/no-unused-vars does it
+      "no-restricted-syntax": ["error", translatedError, rawMarkup],
     },
+  },
+  {
+    files: ["**/*.ts"],
+    languageOptions: { parserOptions: typeAware },
+    rules: asyncRules,
   },
   {
     files: ["src/**/*.vue"],
     languageOptions: {
       parser: vueParser,
-      parserOptions: {
-        parser: tseslint.parser,
-        sourceType: "module",
-        ecmaVersion: "latest",
-        extraFileExtensions: [".vue"],
-      },
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
+      parserOptions: { parser: tseslint.parser, ...typeAware },
     },
     rules: {
-      "no-console": "off",
-      "no-empty": "off",
-      "no-unsafe-finally": "off",
-      "no-unused-vars": "off",
-      "no-restricted-syntax": translatedErrorRule,
-      "@typescript-eslint/no-explicit-any": "off",
-      "@typescript-eslint/no-empty-object-type": "off",
+      ...asyncRules,
       "vue/multi-word-component-names": "off",
-      "vue/no-mutating-props": "off",
       "vue/no-v-html": "error",
       // Without the attribute a picture is asked for with the login cookie, and its answer cannot be read.
       "vue/no-restricted-syntax": ["error", {
@@ -75,16 +73,9 @@ export default [
     },
   },
   {
-    // Markup in a string is where an unescaped name becomes script. The one
-    // helper escapes every value; the chart renderer's own SVG, which is not
-    // built here, goes into its shadow root as it comes.
-    files: ["src/**/*.{ts,vue}"],
-    ignores: ["src/lib/html.ts", "src/modules/music-library/components/ChartPreview.vue"],
-    rules: {
-      "no-restricted-syntax": ["error", {
-        selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML|srcdoc)$/], CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment)$/]",
-        message: "Build markup with html`…` and hand it over with setHtml (src/lib/html.ts).",
-      }],
-    },
+    // html.ts is that helper. The chart renderer's own SVG, which is not built
+    // here, goes into its shadow root as it comes.
+    files: ["src/lib/html.ts", "src/modules/music-library/components/ChartPreview.vue"],
+    rules: { "no-restricted-syntax": ["error", translatedError] },
   },
 ]

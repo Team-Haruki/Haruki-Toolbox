@@ -75,7 +75,7 @@ const resultFields = computed(() => {
 })
 
 onMounted(() => {
-  checkStatus()
+  void checkStatus()
 })
 </script>
 

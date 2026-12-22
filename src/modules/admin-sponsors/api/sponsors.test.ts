@@ -237,7 +237,7 @@ describe("updateAdminSponsorProfile", () => {
         },
       },
     }))
-    mock.module("@/core/http/call-api", () => ({
+    await mock.module("@/core/http/call-api", () => ({
       ...actual,
       request: requestMock,
     }))
@@ -250,7 +250,7 @@ describe("updateAdminSponsorProfile", () => {
     expect(result?.name).toBe("Wrapped")
     expect(result?.isActive).toBe(true)
 
-    mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
+    await mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
   })
 
   it("normalizes a flat sponsor response when no sponsor sub-record exists", async () => {
@@ -268,7 +268,7 @@ describe("updateAdminSponsorProfile", () => {
         name: "Flat",
       },
     }))
-    mock.module("@/core/http/call-api", () => ({
+    await mock.module("@/core/http/call-api", () => ({
       ...actual,
       request: requestMock,
     }))
@@ -279,6 +279,6 @@ describe("updateAdminSponsorProfile", () => {
     expect(result?.id).toBe("flat-1")
     expect(result?.name).toBe("Flat")
 
-    mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
+    await mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
   })
 })

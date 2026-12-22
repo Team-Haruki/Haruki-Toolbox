@@ -33,8 +33,9 @@ export function useSponsors() {
       summary.value = createEmptySummary()
       loadFailed.value = true
     } finally {
-      if (requestId !== latestRequestId) return
-      loading.value = false
+      if (requestId === latestRequestId) {
+        loading.value = false
+      }
     }
   }
 
