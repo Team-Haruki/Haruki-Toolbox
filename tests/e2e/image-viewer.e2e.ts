@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { deflateSync } from "node:zlib"
-import { expect, test, type Download, type Page } from "@playwright/test"
+import { expect, test, type Download, type Page } from "./test"
 
 // The full-screen image viewer over one mocked song: its jacket is a small
 // generated PNG served with cross-origin access, so the viewer can read it

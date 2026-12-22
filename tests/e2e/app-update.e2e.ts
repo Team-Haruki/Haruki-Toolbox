@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // The page-side update flow (src/pwa.ts) against a mocked /build-info.json.
 // The e2e server is Vite dev, so there is no Service Worker here: these cover

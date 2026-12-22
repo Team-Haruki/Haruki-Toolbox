@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn as signInAs, visitSignedOut } from "./session"
 
 const USER_ID = "8532047001"

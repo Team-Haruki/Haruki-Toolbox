@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "./test"
 import { signIn } from "./session"
 
 // The card box on a phone pages its cards. Grouped by character, every

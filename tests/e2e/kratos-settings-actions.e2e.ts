@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Page, type Request } from "@playwright/test"
+import { expect, test, type Page, type Request } from "./test"
 import { signIn } from "./session"
 
 // The identity-settings page draws every group of the Kratos settings flow

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 
 test("settings dialog lays every tab out as titled groups of rows", async ({ page }) => {
   await page.goto("/about")

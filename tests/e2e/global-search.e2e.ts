@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // The search dialog over a small mocked master set: what it offers before
 // anything is typed, how a query is matched and narrowed, and where a hit goes.

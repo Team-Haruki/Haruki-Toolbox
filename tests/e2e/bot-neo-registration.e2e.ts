@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
 import { signIn } from "./session"
 
 // HarukiBot NEO registration against a mocked backend: a three-step form

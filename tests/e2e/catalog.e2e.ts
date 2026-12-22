@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 
 test("music library route renders its list page", async ({ page }) => {
   await page.goto("/music")

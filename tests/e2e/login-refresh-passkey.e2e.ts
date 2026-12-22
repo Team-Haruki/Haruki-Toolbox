@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Page, type Request } from "@playwright/test"
+import { expect, test, type Page, type Request } from "./test"
 
 // A Kratos refresh (re-authentication) flow for a passkey-only account. The
 // flow is the real login-initial fixture with the passkey nodes kept and the
