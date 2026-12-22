@@ -45,6 +45,21 @@ type RawFileEntry = {
   touchedAt: number
 }
 
+/** A builder that cannot read its files fails the load; the console says which data it was. */
+function buildResource<T>(
+  region: SekaiRegion,
+  key: string,
+  loaded: { files: Record<string, unknown>; version: string },
+  build: CatalogResourceBuilder<T>,
+): T {
+  try {
+    return build(loaded.files)
+  } catch (error) {
+    console.error(`[master-data] Cannot build ${key} for ${region} (version ${loaded.version})`, error)
+    throw error
+  }
+}
+
 const GLOBAL_OPTIONAL_FILES = new Set<string>(SEKAI_DATA_OPTIONAL_MASTER_FILES)
 
 /** Built catalogs are kept for at most this many regions (LRU by access). */
@@ -403,7 +418,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
         fresh.touchedAt = tick()
         return { value: fresh.value as T, warning: loaded.warning }
       }
-      const value = build(loaded.files)
+      const value = buildResource(region, key, loaded, build)
       evictStale(region, loaded.version)
       entries.set(key, { version: loaded.version, value, touchedAt: tick() })
       return { value, warning: loaded.warning }

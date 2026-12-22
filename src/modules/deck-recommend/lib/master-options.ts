@@ -1,3 +1,4 @@
+import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { resolveCharacterIconUrl } from "@/shared/sekai/data-sources"
 
 export type SekaiGameCharacter = {
@@ -67,9 +68,9 @@ export type MysekaiGateOption = {
   maxLevel: number
 }
 
-export function buildCharacterOptions(items: SekaiGameCharacter[] | null): CharacterOption[] {
-  return (items ?? [])
-    .map((item) => {
+export function buildCharacterOptions(gameCharacters: unknown): CharacterOption[] {
+  return normalizeCatalogRecords(gameCharacters)
+    .map((item: SekaiGameCharacter) => {
       const id = normalizePositiveNumber(item.id)
       if (!id) {
         return null
@@ -89,7 +90,7 @@ export function buildCharacterOptions(items: SekaiGameCharacter[] | null): Chara
 
 export function buildCharacterRankOptions(masterData: Record<string, unknown> | null): CharacterRankOption[] {
   const maxRankMap = buildCharacterMaxRankMap(masterData?.characterRanks)
-  return buildCharacterOptions(Array.isArray(masterData?.gameCharacters) ? masterData.gameCharacters as SekaiGameCharacter[] : null)
+  return buildCharacterOptions(masterData?.gameCharacters)
     .map((option) => {
       const maxRank = maxRankMap.get(option.id)
       return maxRank

@@ -11,6 +11,7 @@ import {
   type SekaiUnit,
 } from "@/shared/sekai/catalog"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
+import { requireReadableRows } from "@/shared/sekai/master-shape"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
@@ -49,6 +50,7 @@ function isSekaiUnit(value: string): value is SekaiUnit {
 export function buildCharactersIndex(files: Record<string, unknown>): CharactersIndex {
   const characterMap = buildCatalogCharacterMap(files.gameCharacters)
   const characters = [...characterMap.values()].sort((a, b) => a.id - b.id)
+  requireReadableRows("gameCharacters", files.gameCharacters, characters.length)
   const unitColorMap = buildCatalogUnitColorMap(files.gameCharacterUnits)
 
   const characterUnitById = new Map<number, CatalogCharacterUnit>()

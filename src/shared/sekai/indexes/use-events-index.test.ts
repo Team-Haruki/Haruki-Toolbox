@@ -157,8 +157,13 @@ describe("buildEventsIndex", () => {
     expect(index.rankingRewardRangesByEvent.has(3)).toBe(false)
   })
 
-  test("tolerates missing or malformed files", () => {
-    for (const files of [{}, { events: "nope", eventCards: null, eventDeckBonuses: 3 }]) {
+  test("fails on events it cannot read instead of indexing nothing", () => {
+    expect(() => buildEventsIndex({ events: { data: [] } })).toThrow("events is not a list")
+    expect(() => buildEventsIndex({ events: [{ eventId: 1 }] })).toThrow("only 0 of 1 rows")
+  })
+
+  test("tolerates missing files and malformed side files", () => {
+    for (const files of [{}, { events: null, eventCards: null, eventDeckBonuses: 3 }]) {
       const index = buildEventsIndex(files)
       expect(index.list).toEqual([])
       expect(index.byId.size).toBe(0)

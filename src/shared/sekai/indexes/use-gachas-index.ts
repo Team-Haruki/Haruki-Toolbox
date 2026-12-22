@@ -1,6 +1,7 @@
 import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
+import { reportUncoveredFields, requireReadableRows } from "@/shared/sekai/master-shape"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
   buildGachaBannerAliasMap,
@@ -90,6 +91,11 @@ export function buildGachasIndex(files: Record<string, unknown>): GachasIndex {
       list.push(summary)
     }
   }
+  requireReadableRows("gachas", files.gachas, list.length)
+  reportUncoveredFields("gachas", list, {
+    startAt: (gacha) => gacha.startAt != null,
+    gachaPickups: (gacha) => gacha.pickupCardIds.length > 0,
+  })
   list.sort((a, b) => (b.startAt ?? 0) - (a.startAt ?? 0) || b.id - a.id)
 
   const byId = new Map<number, CatalogGachaSummary>()

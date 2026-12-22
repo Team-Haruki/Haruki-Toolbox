@@ -30,6 +30,7 @@ import {
 import type { SekaiMasterCacheState, SekaiMasterVersionInfo, SekaiMusicMetasCacheState } from "./types"
 import type { DedicatedWorkerScope } from "@/lib/worker-scope"
 import { loadSekaiMasterDownload } from "./compact-master"
+import { requireMasterRows } from "./master-shape"
 import { DEFAULT_FETCH_RETRY_POLICY, planFetchRetry } from "./fetch-retry"
 
 const workerScope = globalThis as unknown as DedicatedWorkerScope<SekaiDataWorkerRequest, SekaiDataWorkerEvent>
@@ -191,7 +192,10 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
     postProgress(request.requestId, region, "fetching-music-metas", 72)
     musicMetas = await withStage(
       "music-metas",
-      () => fetchJson(resolveSekaiMusicMetasUrl(region, musicMetasRemoteState.cacheKey ?? Date.now())),
+      async () => requireMasterRows(
+        "music_metas",
+        await fetchJson(resolveSekaiMusicMetasUrl(region, musicMetasRemoteState.cacheKey ?? Date.now())),
+      ),
     )
   }
 
@@ -440,7 +444,12 @@ async function fetchMasterFileJson(
     throw new Error(`Failed to fetch ${url}: ${response.status}`)
   }
 
-  return response.json()
+  const data: unknown = await response.json()
+  if (isOptionalFile && !Array.isArray(data)) {
+    console.error(`[master-data] ${fileName} (${url}) is not a list`)
+    return SKIP_FILE
+  }
+  return requireMasterRows(fileName, data)
 }
 
 async function fetchMasterFilesConcurrently(input: {

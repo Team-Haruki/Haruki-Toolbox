@@ -5,6 +5,7 @@ import type { SekaiRegion } from "@/types"
 import {
   buildEventOptions,
   buildWorldBloomCharacterOptions,
+  readMasterRecords,
   type RankBorderEventOption,
   type RankBorderMasterBondsHonor,
   type RankBorderMasterBondsHonorWord,
@@ -137,9 +138,9 @@ export function useRankBorderMasterData(region: Ref<SekaiRegion>, selectedEventI
       target.error.value = null
       try {
         const files = await catalogStore.readFiles(targetRegion, REQUIRED_FILES, { force, keepRaw: false })
-        target.events.value = asRecords(files.events)
-        target.worldBlooms.value = asRecords(files.worldBlooms)
-        target.gameCharacters.value = asRecords(files.gameCharacters)
+        target.events.value = readMasterRecords(files.events)
+        target.worldBlooms.value = readMasterRecords(files.worldBlooms)
+        target.gameCharacters.value = readMasterRecords(files.gameCharacters)
         target.coreLoadedVersion = version
       } catch (loadError) {
         target.events.value = []
@@ -177,14 +178,14 @@ export function useRankBorderMasterData(region: Ref<SekaiRegion>, selectedEventI
           keepRaw: false,
           optional: PROFILE_CUSTOMIZATION_FILES,
         })
-        target.cards.value = asRecords(files.cards)
-        target.honors.value = asRecords(files.honors)
-        target.honorGroups.value = asRecords(files.honorGroups)
-        target.honorBackgrounds.value = asRecords(files.honorBackgrounds)
-        target.honorWords.value = asRecords(files.honorWords)
-        target.bondsHonors.value = asRecords(files.bondsHonors)
-        target.bondsHonorWords.value = asRecords(files.bondsHonorWords)
-        target.gameCharacterUnits.value = asRecords(files.gameCharacterUnits)
+        target.cards.value = readMasterRecords(files.cards)
+        target.honors.value = readMasterRecords(files.honors)
+        target.honorGroups.value = readMasterRecords(files.honorGroups)
+        target.honorBackgrounds.value = readMasterRecords(files.honorBackgrounds)
+        target.honorWords.value = readMasterRecords(files.honorWords)
+        target.bondsHonors.value = readMasterRecords(files.bondsHonors)
+        target.bondsHonorWords.value = readMasterRecords(files.bondsHonorWords)
+        target.gameCharacterUnits.value = readMasterRecords(files.gameCharacterUnits)
         target.assetsLoadedVersion = version
       } catch {
         target.assetsLoadedVersion = null
@@ -219,7 +220,3 @@ export function useRankBorderMasterData(region: Ref<SekaiRegion>, selectedEventI
 }
 
 export type RankBorderMasterData = ReturnType<typeof useRankBorderMasterData>
-
-function asRecords<T>(value: unknown): T[] {
-  return Array.isArray(value) ? value as T[] : []
-}

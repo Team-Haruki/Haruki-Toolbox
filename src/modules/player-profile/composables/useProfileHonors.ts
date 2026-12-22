@@ -5,6 +5,7 @@ import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { resolveProfileHonorViews, type HonorVisualContext } from "@/modules/rank-border/lib/honor-visuals"
 import {
   buildMasterRecordMap,
+  readMasterRecords,
   type RankBorderMasterBondsHonor,
   type RankBorderMasterBondsHonorWord,
   type RankBorderMasterGameCharacterUnit,
@@ -30,13 +31,13 @@ const PROFILE_HONORS_FILES = [
 
 function buildProfileHonorsIndex(files: Record<string, unknown>) {
   return {
-    honorById: buildMasterRecordMap(asRecords<RankBorderMasterHonor>(files.honors)),
-    honorGroupById: buildMasterRecordMap(asRecords<RankBorderMasterHonorGroup>(files.honorGroups)),
-    honorBackgroundById: buildMasterRecordMap(asRecords<RankBorderMasterHonorBackground>(files.honorBackgrounds)),
-    honorWordById: buildMasterRecordMap(asRecords<RankBorderMasterHonorWord>(files.honorWords)),
-    bondsHonorById: buildMasterRecordMap(asRecords<RankBorderMasterBondsHonor>(files.bondsHonors)),
-    bondsHonorWordById: buildMasterRecordMap(asRecords<RankBorderMasterBondsHonorWord>(files.bondsHonorWords)),
-    gameCharacterUnitById: buildMasterRecordMap(asRecords<RankBorderMasterGameCharacterUnit>(files.gameCharacterUnits)),
+    honorById: buildMasterRecordMap(readMasterRecords<RankBorderMasterHonor>(files.honors)),
+    honorGroupById: buildMasterRecordMap(readMasterRecords<RankBorderMasterHonorGroup>(files.honorGroups)),
+    honorBackgroundById: buildMasterRecordMap(readMasterRecords<RankBorderMasterHonorBackground>(files.honorBackgrounds)),
+    honorWordById: buildMasterRecordMap(readMasterRecords<RankBorderMasterHonorWord>(files.honorWords)),
+    bondsHonorById: buildMasterRecordMap(readMasterRecords<RankBorderMasterBondsHonor>(files.bondsHonors)),
+    bondsHonorWordById: buildMasterRecordMap(readMasterRecords<RankBorderMasterBondsHonorWord>(files.bondsHonorWords)),
+    gameCharacterUnitById: buildMasterRecordMap(readMasterRecords<RankBorderMasterGameCharacterUnit>(files.gameCharacterUnits)),
   }
 }
 
@@ -78,8 +79,4 @@ export function useProfileHonors(
   })
 
   return { honorViews }
-}
-
-function asRecords<T>(value: unknown): T[] {
-  return Array.isArray(value) ? (value as T[]) : []
 }

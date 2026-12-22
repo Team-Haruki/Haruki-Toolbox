@@ -165,6 +165,16 @@ describe("a new master version", () => {
     expect((await storedVersions()).v1).toEqual(["cards", "events", "gachas"])
   })
 
+  test("in a shape that is not a list leaves the former one in place", async () => {
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    blobs[hashOf("d")] = { data: [{ id: 1 }] }
+    const answer = await ensure(["cards", "events"])
+    expect(answer).toMatchObject({ type: "error", stage: "master" })
+    expect(answer).toHaveProperty("message", expect.stringContaining("events is not a list"))
+    expect((await cache.readSekaiRegionCacheMeta("jp"))?.master?.fetchVersion).toBe("v1")
+    expect(await cache.readSekaiMasterFile<unknown[]>("jp", "events", "v1")).toHaveLength(1)
+  })
+
   test("is not mistaken for a leftover while another tab writes it", async () => {
     const release = await holdMasterVersion("jp", "v2")
     await cache.writeSekaiMasterFiles("jp", "v2", { events: [{ id: 2 }] })

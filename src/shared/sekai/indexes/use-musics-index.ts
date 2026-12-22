@@ -1,6 +1,7 @@
 import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
+import { reportUncoveredFields, requireReadableRows } from "@/shared/sekai/master-shape"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { buildMusicLibraryEntries, type MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 
@@ -32,6 +33,12 @@ export function buildMusicsIndex(files: Record<string, unknown>): MusicsIndex {
     files.musicTags,
     files.musicCategories,
   )
+  requireReadableRows("musics", files.musics, entries.length)
+  reportUncoveredFields("musics", entries, {
+    difficulties: (entry) => Object.keys(entry.difficulties).length > 0,
+    categories: (entry) => entry.categories.length > 0,
+    tags: (entry) => entry.tags.length > 0,
+  })
   entries.sort((a, b) => a.id - b.id)
   const byId = new Map<number, MusicLibraryEntry>()
   let hasCategories = false

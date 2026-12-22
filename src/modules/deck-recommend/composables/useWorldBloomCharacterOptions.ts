@@ -1,5 +1,6 @@
 import { computed, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { combineSectionState } from "@/shared/sekai/catalog-section-state"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
@@ -13,7 +14,7 @@ const WORLD_BLOOMS_KEY = "deck-recommend/world-blooms"
 const WORLD_BLOOMS_FILES = ["worldBlooms"] as const
 
 function pickWorldBlooms(files: Record<string, unknown>): SekaiWorldBloom[] {
-  return Array.isArray(files.worldBlooms) ? files.worldBlooms : []
+  return normalizeCatalogRecords(files.worldBlooms)
 }
 
 export function useWorldBloomCharacterOptions(

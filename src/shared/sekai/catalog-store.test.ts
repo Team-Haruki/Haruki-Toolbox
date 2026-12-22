@@ -1,7 +1,8 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import { afterAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { createPinia, setActivePinia } from "pinia"
 import { effectScope, nextTick, ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { requireReadableRows } from "./master-shape"
 
 const storage = {
   length: 0, clear: () => undefined, getItem: () => null, key: () => null,
@@ -73,6 +74,24 @@ describe("catalog store", () => {
     await store.readFiles("jp", ["gachas"])
     await store.readFiles("jp", ["gachas"])
     expect(readMasterFiles).toHaveBeenCalledTimes(3)
+  })
+
+  test("a builder that cannot read the files fails, says which data it was, and is asked again", async () => {
+    useRegionWithFiles(["cards"])
+    stored = { cards: [{ cardId: 1 }] }
+    const report = spyOn(console, "error").mockImplementation(() => {})
+    const store = useSekaiCatalogStore()
+    const build = mock((files: Record<string, unknown>) => {
+      requireReadableRows("cards", files.cards, 0)
+      return []
+    })
+
+    await expect(store.getResource("jp", "test/index", ["cards"], build)).rejects.toThrow("only 0 of 1 rows")
+    expect(report.mock.calls[0][0]).toContain("test/index for jp (version v1)")
+    await expect(store.getResource("jp", "test/index", ["cards"], build)).rejects.toThrow()
+    expect(build).toHaveBeenCalledTimes(2)
+    expect(store.peek("jp", "test/index")).toBeNull()
+    report.mockRestore()
   })
 
   test("a resource can drop its raw files and still serve the built value", async () => {
