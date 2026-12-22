@@ -15,6 +15,15 @@ const packagePattern = (...packages: string[]) =>
 // over HTTP/1.1 (six connections), where every small chunk costs a slot.
 // A group also takes the dependencies of what it matches, and an earlier group
 // wins, so libraries are listed before the app code that uses them.
+const sharedAppCode = /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|sekai\/indexes\/|(?:components|lib)\/admin\/)/
+
+/**
+ * Code this many views load goes into one file per kind. The host speaks
+ * HTTP/1.1, six requests at a time, so forty small files cost a visitor more
+ * than the few kilobytes a page does not use.
+ */
+const SHARED_BY_MOST_PAGES = 11
+
 const chunkGroups: Rolldown.CodeSplittingGroup[] = [
     {
         // '@vue' must be listed: the scoped runtime packages (@vue/runtime-dom
@@ -38,13 +47,20 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
     {
         // The primitives the layout is made of (sidebar, sheet, menus,
         // tooltips), which every page loads. A primitive missing from this
-        // list still works; it only lands in `vendor-ui-more`.
+        // list still works; it only lands in the groups below. The calendar's
+        // helpers in `shared` stay out: they bring the date library along.
         name: 'vendor-ui',
-        test: /node_modules\/(?:reka-ui\/dist\/(?:shared|Avatar|Collapsible|Collection|component|ConfigProvider|Dialog|DismissableLayer|DropdownMenu|FocusScope|Menu|Popper|Presence|Primitive|RovingFocus|Separator|Teleport|Tooltip|VisuallyHidden)\/|@floating-ui\/|aria-hidden\/)/,
+        test: /node_modules\/(?:reka-ui\/dist\/(?:shared\/(?!use(?:Calendar|DateFormatter))|(?:Avatar|Collapsible|Collection|component|ConfigProvider|Dialog|DismissableLayer|DropdownMenu|FocusScope|Label|Menu|Popper|Presence|Primitive|RovingFocus|Separator|Teleport|Tooltip|VisuallyHidden)\/)|@floating-ui\/|aria-hidden\/)/,
     },
     {
         name: 'vendor-icons',
         test: packagePattern('lucide-vue-next'),
+    },
+    {
+        // Selects, switches, popovers: what most pages use on top.
+        name: 'vendor-ui-kit',
+        test: packagePattern('reka-ui'),
+        minShareCount: SHARED_BY_MOST_PAGES,
     },
     {
         // The rest, split by who uses it: a calendar loads with the pages
@@ -67,12 +83,35 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         tags: ['$initial'],
     },
     {
-        // Code several pages share, again split by who uses it. Two parts stay
-        // out, because merging by size would load them with unrelated pages:
-        // the catalog indexes (a page needs one or two of them) and the admin
-        // kit (public pages need none of it).
+        // What a page of nothing but a form uses (login, registration).
+        name: 'app-base',
+        test: /\/src\/(?:shared\/components\/PageHeader\.vue|components\/ui\/(?:input|label)\/)/,
+    },
+    {
+        name: 'app-kit',
+        test: sharedAppCode,
+        minShareCount: SHARED_BY_MOST_PAGES,
+    },
+    {
+        // The three groups below are used together, by the pages about cards,
+        // songs, events and gachas. A file per component would be a round trip
+        // for every six of them.
+        name: 'catalog-list',
+        test: /\/src\/(?:shared\/components\/catalog\/Catalog(?:ResultsBar|PageShell|FilterPanel|CharacterPicker|ChipsField|SearchField|SelectField|Pagination)\.vue|composables\/use(?:RouteQueryState|CatalogScrollMemory|PagedSlice)\.ts|lib\/pagination-window\.ts)/,
+    },
+    {
+        name: 'catalog-common',
+        test: /\/src\/shared\/(?:components\/(?:catalog\/Catalog(?:ZonedTime|TimeZoneHint|StatusBadge|InlineError|SectionError|EntityGrid|RegionSelect|ErrorState|EmptyState|DownloadProgress|DetailShell|DetailSection)|Sekai(?:CardThumbnail|RarityStars|AttrIcon|CharacterAvatar|UnitLogo))\.vue|sekai\/catalog-section-state\.ts)/,
+    },
+    {
+        name: 'sekai-indexes',
+        test: /\/src\/shared\/sekai\/indexes\//,
+    },
+    {
+        // Code only some pages share, again split by who uses it. The admin kit
+        // stays out: merging by size would load it with public pages.
         name: 'app-common',
-        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|sekai\/indexes\/|(?:components|lib)\/admin\/)/,
+        test: sharedAppCode,
         minShareCount: 2,
         entriesAware: true,
         entriesAwareMergeThreshold: 8 * 1024,
