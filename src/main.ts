@@ -8,6 +8,7 @@ import { createPinia } from 'pinia'
 import { createPersistedState } from "pinia-plugin-persistedstate";
 import { useUserStore } from "@/shared/stores/user";
 import { useSettingsStore } from "@/shared/stores/settings";
+import { syncStoresAcrossTabs } from "@/shared/stores/sync-tabs";
 import { setupInterceptors } from "@/core/http/interceptors";
 import { DEFAULT_LOCALE, i18n, isAppLocale, setI18nLocale } from "@/shared/i18n";
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles";
@@ -45,6 +46,7 @@ if (isRestrictedBrowser()) {
     const app = createApp(App)
     const pinia = createPinia()
     pinia.use(createPersistedState())
+    pinia.use(syncStoresAcrossTabs)
     app.use(pinia)
     const userStore = useUserStore()
     const settingsStore = useSettingsStore()
