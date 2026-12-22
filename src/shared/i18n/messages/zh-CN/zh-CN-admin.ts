@@ -1934,6 +1934,7 @@ export default {
       "banSessionsLeft": "已封禁，但登录会话没有注销。被封禁的用户仍然无法使用账号。",
       "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号。",
       "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号。",
+      "retryBan": "再试一次（{count} 个用户）",
       "emailTaken": "该邮箱已被其他账号使用",
       "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。",
       "temporaryPasswordGoneTitle": "密码已重置，但临时密码不再显示",

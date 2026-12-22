@@ -4,8 +4,9 @@ import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 
 /**
  * One item of a batch response. The request answers 200 whatever happened to
- * the items, and `success: true` can still carry a `message`: the change was
- * made, but its follow-up (such as clearing the user's sessions) was not.
+ * the items, and `success: true` can still carry a `code` and a `message`: the
+ * change was made, but its follow-up (such as clearing the user's sessions)
+ * was not.
  */
 export interface AdminBatchItem {
   success: boolean
@@ -32,7 +33,7 @@ export function readBatchOutcome<T extends AdminBatchItem>(payload: unknown, pat
 
   const items = results as T[]
   const failed = items.filter((item) => item.success !== true)
-  const incomplete = items.filter((item) => item.success === true && !!item.message?.trim())
+  const incomplete = items.filter((item) => item.success === true && !!(item.code || item.message?.trim()))
   return { succeeded: items.length - failed.length - incomplete.length, failed, incomplete }
 }
 

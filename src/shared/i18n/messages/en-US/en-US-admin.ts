@@ -1934,6 +1934,7 @@ export default {
       "banSessionsLeft": "Banned, but the sessions were not ended. A banned user still cannot use the account.",
       "banTokensLeft": "Banned, but the grants of third-party apps were not revoked. A banned user still cannot use the account.",
       "banSessionsAndTokensLeft": "Banned, but the sessions were not ended and the grants of third-party apps were not revoked. A banned user still cannot use the account.",
+      "retryBan": "Try again ({count})",
       "emailTaken": "Another account already uses this address",
       "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change.",
       "temporaryPasswordGoneTitle": "Password reset, but the temporary password is no longer shown",
