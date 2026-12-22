@@ -287,8 +287,7 @@ test.describe("admin risk management", () => {
     const calls = await openRisk(page, "admin")
     await expect(eventRow(page, 12)).toBeVisible({ timeout: 30_000 })
 
-    await page.getByRole("tab", { name: /风控规则|Risk rules/ }).click()
-    await expect(page.getByText(/风控规则仅超级管理员可见|only available to super admins/)).toBeVisible()
+    await expect(page.getByRole("tab", { name: /风控规则|Risk rules/ })).toHaveCount(0)
     await expect(page.locator("#risk-rules-editor")).toHaveCount(0)
     expect(calls.filter((call) => call.path === `${BASE_PATH}/rules`)).toEqual([])
   })

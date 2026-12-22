@@ -271,7 +271,6 @@ export default {
     },
     "rules": {
       "title": "风控规则",
-      "description": "查看和编辑风控规则配置（仅超级管理员可编辑）",
       "editorLabel": "规则 JSON",
       "editorHint": "每条规则包含 key（1–64 个字符）、description 和 config。保存只会新增或更新列出的规则。",
       "formatButton": "整理格式",
@@ -283,7 +282,6 @@ export default {
         "saved": "已保存"
       },
       "saveButton": "保存规则",
-      "superAdminOnly": "风控规则仅超级管理员可见",
       "loadError": "加载风控规则失败",
       "retry": "重试",
       "validation": {

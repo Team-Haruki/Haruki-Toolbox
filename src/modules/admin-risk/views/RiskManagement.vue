@@ -74,7 +74,8 @@ const {
 <template>
   <div class="flex w-full flex-col gap-4">
     <Tabs default-value="events">
-      <TabsList>
+      <!-- The backend keeps the rules to super admins; without them there is nothing to switch to. -->
+      <TabsList v-if="userStore.isSuperAdmin">
         <TabsTrigger value="events">{{ t("adminRisk.tabs.events") }}</TabsTrigger>
         <TabsTrigger value="rules">{{ t("adminRisk.tabs.rules") }}</TabsTrigger>
       </TabsList>
@@ -114,10 +115,9 @@ const {
         />
       </TabsContent>
 
-      <TabsContent value="rules">
+      <TabsContent v-if="userStore.isSuperAdmin" value="rules">
         <RiskRulesPanel
           v-model:rules-json="rulesJson"
-          :user-is-super-admin="userStore.isSuperAdmin"
           :rules-loading="rulesLoading"
           :rules-load-error="rulesLoadError"
           :rules-error="rulesError"

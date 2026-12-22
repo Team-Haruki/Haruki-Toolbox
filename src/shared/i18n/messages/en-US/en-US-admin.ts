@@ -271,7 +271,6 @@ export default {
     },
     "rules": {
       "title": "Risk rules",
-      "description": "View and edit risk rules (super admins only)",
       "editorLabel": "Rules JSON",
       "editorHint": "Each rule has a key (1–64 characters), a description and a config. Saving only adds or updates the rules listed.",
       "formatButton": "Tidy JSON",
@@ -283,7 +282,6 @@ export default {
         "saved": "Saved"
       },
       "saveButton": "Save rules",
-      "superAdminOnly": "Risk rules are only available to super admins",
       "loadError": "Failed to load risk rules",
       "retry": "Retry",
       "validation": {
