@@ -19,16 +19,28 @@ const MAGENTA = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADEl
 
 /** Note pictures the global host has; the China host has none. */
 const served = new Set<string>()
+let chinaDown = false
+/** Every host the page asked for anything, its own aside. */
+const hosts = new Set<string>()
+/** The hosts asked for the chart itself, in order. */
+let chartHosts: string[] = []
 
 test.beforeEach(async ({ page, baseURL }) => {
   served.clear()
-  await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" })))
+  chinaDown = false
+  hosts.clear()
+  chartHosts = []
+  // The China route, chosen by hand: otherwise the page measures the hosts and takes the one that answers.
+  await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({
+    locale: "zh-CN", preferredAssetEndpoint: "china_cdn", assetEndpointManuallySelected: true,
+  })))
   const hashes = Object.fromEntries(
     Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]),
   )
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
     if (url.origin === baseURL) return route.continue()
+    hosts.add(url.host)
     if (url.host === "sekai-api-cdn.haruki.seiunx.com") {
       const name = hashes[url.pathname.split("/").at(-1) ?? ""]
       const body = url.pathname.endsWith("/current")
@@ -36,7 +48,8 @@ test.beforeEach(async ({ page, baseURL }) => {
         : name ? files[name] : []
       return route.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify(body) })
     }
-    if (url.host !== CHINA && url.host !== GLOBAL) return route.abort()
+    if (url.pathname.endsWith("/master.txt")) chartHosts.push(url.host)
+    if ((url.host !== CHINA && url.host !== GLOBAL) || (chinaDown && url.host === CHINA)) return route.abort()
     if (url.pathname.endsWith("/master.txt")) return route.fulfill({ contentType: "text/plain", headers: cors, body: CHART })
     const note = /\/live\/note\/custom01\/.*\/(\w+)\.png$/.exec(url.pathname)?.[1]
     return note && url.host === GLOBAL && served.has(note)
@@ -45,12 +58,12 @@ test.beforeEach(async ({ page, baseURL }) => {
   })
 })
 
+test.afterEach(() => {
+  expect([...hosts].filter((host) => !/[.-]haruki\.seiunx\.(com|net)$|^127\.0\.0\.1:/.test(host))).toEqual([])
+})
+
 test("the static chart shows the skin's pictures, shapes for the missing ones, and saves both", async ({ page }) => {
   served.add("notes_2")
-  const hosts = new Set<string>()
-  page.on("request", (request) => {
-    if (request.resourceType() === "image") hosts.add(new URL(request.url()).host)
-  })
 
   await page.goto("/music/1?region=jp")
   await page.getByRole("tab", { name: "静态" }).click({ timeout: 20_000 })
@@ -58,7 +71,6 @@ test("the static chart shows the skin's pictures, shapes for the missing ones, a
   await expect(picture("notes_2")).toHaveAttribute("href", /^data:image\/png;base64,/)
   await expect(picture("notes_1")).toHaveAttribute("href", /^data:image\/svg\+xml,/)
   await expect(picture("jacket")).toHaveAttribute("href", /^data:image\/svg\+xml,/)
-  expect([...hosts].filter((host) => !/haruki\.seiunx\.|^127\.0\.0\.1/.test(host))).toEqual([])
 
   const downloading = page.waitForEvent("download")
   await page.getByRole("button", { name: "保存图片" }).click()
@@ -87,4 +99,15 @@ test("the static chart shows the skin's pictures, shapes for the missing ones, a
   }, saved)
   expect(colors.picture).toBeGreaterThan(100)
   expect(colors.shape).toBeGreaterThan(100)
+})
+
+test("the static chart loads from the global host while the China host is down", async ({ page }) => {
+  served.add("notes_2")
+  chinaDown = true
+  await page.goto("/music/1?region=jp")
+  await page.getByRole("tab", { name: "静态" }).click({ timeout: 20_000 })
+  await expect(page.getByTestId("chart-static").locator('image[data-picture="notes_2"]').first())
+    .toHaveAttribute("href", /^data:image\/png;base64,/)
+  expect(chartHosts[0]).toBe(CHINA)
+  expect(chartHosts).toContain(GLOBAL)
 })
