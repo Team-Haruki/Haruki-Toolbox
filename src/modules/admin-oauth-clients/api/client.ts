@@ -136,6 +136,8 @@ function normalizeOAuthClient(item: UnknownRecord): OAuthClient {
         redirectUris: redirectUris.length > 0 ? redirectUris : (redirectUri ? [redirectUri] : []),
         postLogoutRedirectUris: readStringArray(item, ["postLogoutRedirectUris", "post_logout_redirect_uris"]),
         ...readOAuthClientDeviceFields(item),
+        skipConsent: readBoolean(item, ["skipConsent"]),
+        skipLogoutConsent: readBoolean(item, ["skipLogoutConsent"]),
         active: readBoolean(item, ["active"], true),
         createdAt: readString(item, ["createdAt", "created_at"]),
         updatedAt: readOptionalString(item, ["updatedAt", "updated_at"]),

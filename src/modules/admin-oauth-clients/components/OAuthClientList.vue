@@ -181,6 +181,20 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
               >
                 {{ t("adminOAuthClients.list.deviceBadge") }}
               </span>
+              <span
+                v-if="client.skipConsent"
+                class="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
+                :title="t('adminOAuthClients.list.skipConsentBadgeTitle')"
+              >
+                {{ t("adminOAuthClients.list.skipConsentBadge") }}
+              </span>
+              <span
+                v-if="client.skipLogoutConsent"
+                class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                :title="t('adminOAuthClients.list.skipLogoutConsentBadgeTitle')"
+              >
+                {{ t("adminOAuthClients.list.skipLogoutConsentBadge") }}
+              </span>
             </div>
             <div class="mt-1 flex min-w-0 items-center gap-0.5">
               <code class="min-w-0 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ client.clientId }}</code>

@@ -26,6 +26,10 @@ export interface OAuthClient {
   /** Whether grantTypes include the device code grant. */
   deviceEnabled?: boolean
   devicePolicy?: OAuthClientDevicePolicy
+  /** The client is let through without the authorization page. Set on the server only. */
+  skipConsent?: boolean
+  /** The same for the sign-out confirmation. */
+  skipLogoutConsent?: boolean
   active: boolean
   createdAt: string
   updatedAt?: string

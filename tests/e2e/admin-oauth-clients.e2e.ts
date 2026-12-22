@@ -20,6 +20,8 @@ type MockClient = {
   grantTypes?: string[]
   redirectUris?: string[]
   scopes?: string[]
+  skipConsent?: boolean
+  skipLogoutConsent?: boolean
 }
 
 type ApiCall = {
@@ -59,6 +61,8 @@ function toListItem(client: MockClient) {
     grantTypes,
     deviceEnabled: grantTypes.includes(DEVICE_GRANT),
     devicePolicy: { firstParty: false, allowWrite: false, maxCodesPer10m: 60 },
+    skipConsent: client.skipConsent ?? false,
+    skipLogoutConsent: client.skipLogoutConsent ?? false,
     usage: { totalAuthorizations: 0, activeAuthorizations: 0, last30DaysAuthorizations: 0 },
   }
 }
@@ -456,6 +460,34 @@ test.describe("admin OAuth clients", () => {
     await expect(clientCard(page, DEVICE_CLIENT.clientId).getByText(DEVICE_BADGE)).toBeVisible()
     // A client listed without grantTypes is an authorization code client.
     await expect(clientCard(page, CONFIDENTIAL_CLIENT.clientId).getByText(DEVICE_BADGE)).toHaveCount(0)
+  })
+
+  test("marks clients that skip the consent page or the sign-out prompt", async ({ page }) => {
+    await openOAuthClientAdmin(page, { current: [{ ...PUBLIC_CLIENT, skipConsent: true, skipLogoutConsent: true }, CONFIDENTIAL_CLIENT] }, () => undefined)
+
+    for (const badge of [/^(免授权确认|No consent page)$/, /^(免登出确认|No sign-out prompt)$/]) {
+      await expect(clientCard(page, PUBLIC_CLIENT.clientId).getByText(badge)).toBeVisible()
+      await expect(clientCard(page, CONFIDENTIAL_CLIENT.clientId).getByText(badge)).toHaveCount(0)
+    }
+  })
+
+  test("says that a server without a grant store changed nothing", async ({ page }) => {
+    const disabled = { ...CONFIDENTIAL_CLIENT, active: false }
+    const calls = await openOAuthClientAdmin(page, { current: [PUBLIC_CLIENT, disabled] }, (call) => call.method === "GET"
+      ? undefined
+      : { status: 503, message: "oauth grant store is not configured" })
+    const refusal = /没有配置授权存储，本次没有更改|no OAuth grant store configured, so nothing was changed/
+
+    const menu = await openClientMenu(page, CONFIDENTIAL_CLIENT.clientId)
+    await menu.getByRole("menuitem", { name: /^(启用客户端|Enable client)$/ }).click()
+    await expect(toast(page, "error", refusal)).toBeVisible()
+
+    await (await openClientMenu(page, PUBLIC_CLIENT.clientId)).getByRole("menuitem", { name: REVOKE_ALL_ITEM }).click()
+    const confirm = page.getByRole("alertdialog")
+    await confirm.getByRole("button", { name: /^(全部撤销|撤销全部|撤销|Revoke all|Revoke)$/ }).click()
+    await expect(confirm).toContainText(refusal)
+    // A server setting is missing: nothing is sent twice.
+    expect(calls.filter((call) => call.method !== "GET")).toHaveLength(2)
   })
 
   test("creates a device-only client without redirect URIs", async ({ page }) => {

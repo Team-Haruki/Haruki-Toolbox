@@ -715,6 +715,10 @@ export default {
       "typeConfidential": "Confidential",
       "deviceBadge": "Device code",
       "deviceBadgeTitle": "Device code grant enabled",
+      "skipConsentBadge": "No consent page",
+      "skipConsentBadgeTitle": "Users are authorized right after sign-in, without the consent page",
+      "skipLogoutConsentBadge": "No sign-out prompt",
+      "skipLogoutConsentBadgeTitle": "Users are not asked when they sign out from this app",
       "title": "Clients",
       "columns": {
         "client": "Client",

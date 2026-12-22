@@ -715,6 +715,10 @@ export default {
       "typeConfidential": "Confidential",
       "deviceBadge": "设备码",
       "deviceBadgeTitle": "已开通设备码授权类型",
+      "skipConsentBadge": "免授权确认",
+      "skipConsentBadgeTitle": "用户登录后直接授权，不显示授权页面",
+      "skipLogoutConsentBadge": "免登出确认",
+      "skipLogoutConsentBadgeTitle": "从该应用登出时不再询问用户",
       "title": "客户端",
       "columns": {
         "client": "客户端",
