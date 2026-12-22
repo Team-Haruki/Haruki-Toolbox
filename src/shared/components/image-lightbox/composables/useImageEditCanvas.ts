@@ -1,14 +1,13 @@
 import { computed, onScopeDispose, shallowRef, watch, type Ref } from "vue"
 import {
-  applyImageEditOp,
+  copyImageSource,
   paintImageSource,
-  renderImageEdit,
   resolveEditedImageSize,
   type EditCanvas,
   type ImageEditOp,
   type ImageSize,
-  type ImageSource,
 } from "image-edit-kit"
+import { applyImageEditOps, freeEditCanvas } from "@/lib/image-edit-canvas"
 import { resolveAppendedOps } from "@/lib/image-lightbox"
 
 type EditCanvasOptions = {
@@ -18,6 +17,8 @@ type EditCanvasOptions = {
   source: Readonly<Ref<ImageBitmap | null>>
   /** The committed operations. */
   ops: () => readonly ImageEditOp[]
+  /** The picture could not be drawn (no memory left for its canvases). */
+  onError: (error: unknown) => void
 }
 
 /**
@@ -39,10 +40,14 @@ export function useImageEditCanvas(options: EditCanvasOptions) {
       return
     }
     const appended = bitmap === previousBitmap && base.value ? resolveAppendedOps(baseOps, ops) : null
-    base.value = appended && base.value
-      ? appended.reduce<EditCanvas>((canvas, op) => applyImageEditOp(canvas, op), base.value)
-      : renderImageEdit(bitmap, ops)
-    baseOps = ops
+    try {
+      base.value = appended && base.value
+        ? applyImageEditOps(base.value, appended) ?? base.value
+        : applyImageEditOps(bitmap, ops) ?? copyImageSource(bitmap)
+      baseOps = ops
+    } catch (error) {
+      options.onError(error)
+    }
   })
 
   const baseSize = computed<ImageSize | null>(() => (base.value ? { width: base.value.width, height: base.value.height } : null))
@@ -58,8 +63,15 @@ export function useImageEditCanvas(options: EditCanvasOptions) {
     if (!target || !committed) {
       return
     }
-    const picture = draft.value.reduce<ImageSource>((current, op) => applyImageEditOp(current, op), committed)
-    paintImageSource(target, picture)
+    try {
+      const drafted = applyImageEditOps(committed, draft.value)
+      paintImageSource(target, drafted ?? committed)
+      if (drafted) {
+        freeEditCanvas(drafted)
+      }
+    } catch (error) {
+      options.onError(error)
+    }
   }
 
   function schedulePaint() {

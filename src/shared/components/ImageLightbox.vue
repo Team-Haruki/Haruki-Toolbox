@@ -107,7 +107,18 @@ const region = ref<ImageRect | null>(null)
 const regionRatio = ref<number | null>(null)
 let loading: AbortController | null = null
 
-const { base, baseSize, displaySize, draft } = useImageEditCanvas({ canvas, source, ops: () => history.value.ops })
+const { base, baseSize, displaySize, draft } = useImageEditCanvas({
+  canvas,
+  source,
+  ops: () => history.value.ops,
+  onError: (error) => {
+    console.error("the picture could not be drawn", error)
+    leaveMode()
+    history.value = EMPTY_IMAGE_EDIT_HISTORY
+    releaseSource()
+    state.value = "error"
+  },
+})
 
 const ready = computed(() => state.value === "ready")
 const edited = computed(() => history.value.ops.length > 0)
