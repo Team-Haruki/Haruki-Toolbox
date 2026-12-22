@@ -741,7 +741,8 @@ export class StoryRuntime {
    * Tear down the current scenario and play this one. With `play` it starts
    * as soon as the first models are loaded; otherwise the player shows its
    * start button (browsers need a click before playing audio). `startAt`
-   * continues from that snippet once the episode plays.
+   * is the snippet the reader had reached: the episode continues from the line
+   * that was on screen then.
    */
   async load(sid: string, scn: ScenarioSceneData, episode: StoryEpisodeContext, play: boolean, startAt = 0) {
     const seq = ++this.loadSeq;
@@ -757,7 +758,7 @@ export class StoryRuntime {
 
     const log = new ScriptLog(this.row, scn, icons, (i) => this.jumpTo(i), this.labels.log);
     this.session = { sid, log };
-    this.pending = { scn, startAt: startAt < scn.Snippets.length ? startAt : 0 };
+    this.pending = { scn, startAt: startAt < scn.Snippets.length ? log.lineAt(startAt) : 0 };
     // outside the wide layout: follow the lines once an episode is picked
     if (this.mode !== "wide") this.root.dataset.panel = "log";
     this.syncPanelTabs();

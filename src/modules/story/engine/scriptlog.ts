@@ -137,11 +137,24 @@ export class ScriptLog {
     return e ? { name: e.name, body: e.body } : null;
   }
 
+  /**
+   * The snippet of the line that is on screen once snippet `seq` has started; 0 before the first line.
+   * Snippets that run beside a line (a motion with a delay) start while it is still being read.
+   */
+  lineAt(seq: number): number {
+    return this.entries[this.entryAt(seq)]?.seq ?? 0;
+  }
+
+  private entryAt(seq: number): number {
+    let at = -1;
+    for (let i = 0; i < this.entries.length && this.entries[i].seq <= seq; i++) at = i;
+    return at;
+  }
+
   // Mark the entry at or before snippet `seq` as current; later ones as future.
   setProgress(seq: number) {
     this.lastSeq = seq;
-    let cur = -1;
-    for (let i = 0; i < this.entries.length && this.entries[i].seq <= seq; i++) cur = i;
+    const cur = this.entryAt(seq);
     if (cur === this.current && seq >= 0) return;
     this.current = cur;
     let talkNo = 0;

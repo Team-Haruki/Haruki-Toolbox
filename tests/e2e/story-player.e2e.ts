@@ -5,10 +5,19 @@ const talk = (body: string) => ({
   TalkCharacters: [], WindowDisplayName: "", Body: body, LipSync: 0, MotionChangeFrom: 0, Motions: [], Voices: [],
   Speed: 0, FontSize: 0, WhenFinishCloseWindow: 1, TargetValueScale: 0,
 })
-/** An episode of plain lines: no costumes, voices or pictures to load. */
-const scenario = (line: string) => ({
-  ScenarioId: "unit_01", AppearCharacters: [], FirstLayout: [], FirstBgm: "", FirstBackground: "", FirstCharacterLayoutMode: 0,
-  Snippets: Array.from({ length: LINES }, (_, i) => ({ Index: i, Action: 1, ProgressBehavior: 1, ReferenceIndex: i, Delay: 0 })),
+/**
+ * An episode of plain lines: no costumes, voices or pictures to load. As in most of the game's lines,
+ * a motion with a delay follows each and starts beside it, before the line is over.
+ */
+const scenario = (line: string, costume?: string) => ({
+  ScenarioId: "unit_01",
+  AppearCharacters: costume ? [{ Character2dId: 1, CostumeType: costume }] : [],
+  FirstLayout: costume ? [{ PositionSide: 4, Character2dId: 1, CostumeType: costume, MotionName: "", FacialName: "", OffsetX: 0 }] : [],
+  FirstBgm: "", FirstBackground: "", FirstCharacterLayoutMode: 0,
+  Snippets: Array.from({ length: LINES }, (_, i) => [
+    { Index: 2 * i, Action: 1, ProgressBehavior: 1, ReferenceIndex: i, Delay: 0 },
+    { Index: 2 * i + 1, Action: 4, ProgressBehavior: 0, ReferenceIndex: 0, Delay: 1.5 },
+  ]).flat(),
   TalkData: Array.from({ length: LINES }, (_, i) => talk(`${line} ${i + 1}`)),
   LayoutData: [], SoundData: [], SpecialEffectData: [], ScenarioSnippetCharacterLayoutModes: [],
 })
@@ -23,7 +32,7 @@ const files: Record<string, unknown> = {
 }
 
 /** Answers every host from here; `scripts` collects the addresses the page runs code from. */
-async function serve(page: Page, baseURL: string | undefined) {
+async function serve(page: Page, baseURL: string | undefined, costume?: string) {
   const scripts: string[] = []
   const hashes = Object.fromEntries(Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]))
   await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" })))
@@ -45,21 +54,23 @@ async function serve(page: Page, baseURL: string | undefined) {
     if (url.host === "sekai-api-cdn.haruki.seiunx.com") return json(files[hashes[url.pathname.split("/").at(-1) ?? ""] ?? ""] ?? [])
     if (url.pathname.endsWith("/story-player/index.json")) return json({ version: "1", models: {}, movies: {}, se: {} })
     const region = /^\/(jp|cn)-assets\/.*\/unit_0\d\.json$/.exec(url.pathname)?.[1]
-    if (region) return json(scenario(region === "jp" ? "日本語" : "中文"))
+    if (region) return json(scenario(region === "jp" ? "日本語" : "中文", costume))
     return route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" })
   })
   return scripts
 }
 
-/** Presses the start button where the browser wants a click before sound. */
+/** Presses the start button where the browser wants a click before sound, then waits for the line `first` in the talk window. */
 async function begin(page: Page, first: string) {
   const start = page.locator(".pjsk-start")
   await expect(async () => {
     if (await start.isVisible()) await start.click()
     await expect(line(page)).toHaveText(first, { timeout: 500 })
   }).toPass({ timeout: 20_000 })
+  await expect(talkWindow(page)).toHaveText(first)
 }
 const line = (page: Page) => page.locator(".sp-line span")
+const talkWindow = (page: Page) => page.locator(".pjsk-dialogue:not(.hidden) .pjsk-dlg-body")
 
 test("another text language goes on from the line on screen", async ({ page, baseURL }) => {
   const scripts = await serve(page, baseURL)
@@ -90,6 +101,23 @@ test("another Toolbox language rebuilds the player at the same line", async ({ p
   await page.keyboard.press("Escape")
   await begin(page, "日本語 5")
   await expect(page.locator(".story-player")).toHaveCount(1)
+})
+
+test("a jump goes on without a character whose costume cannot be loaded", async ({ page, baseURL }) => {
+  await serve(page, baseURL, "nowhere")
+  await page.goto("/story?scenario=unit_01")
+  await begin(page, "中文 1")
+  await page.locator(".sl-cell").nth(6).click()
+  await expect(talkWindow(page)).toHaveText("中文 7")
+})
+
+test("continuing a remembered episode shows the line that was on screen", async ({ page, baseURL }) => {
+  await serve(page, baseURL)
+  // saved while line 7 was read: its motion had started as well
+  await page.addInitScript(() => localStorage.setItem("story-player:resume", JSON.stringify({ sid: "unit_01", index: 13, at: Date.now() })))
+  await page.goto("/story")
+  await page.getByRole("button", { name: "继续播放" }).click()
+  await begin(page, "中文 7")
 })
 
 test("leaving while an episode loads leaves no player behind", async ({ page, baseURL }) => {
