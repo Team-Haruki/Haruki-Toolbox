@@ -275,8 +275,7 @@ export default {
       },
       "sections": {
         "software": {
-          "title": "選擇軟體",
-          "placeholder": "請選擇軟體"
+          "title": "選擇軟體"
         },
         "endpoint": {
           "title": "伺服器線路",
@@ -284,8 +283,7 @@ export default {
           "placeholder": "請選擇線路"
         },
         "mode": {
-          "title": "選擇上傳資料方式",
-          "placeholder": "請選擇上傳方式"
+          "title": "選擇上傳資料方式"
         },
         "chunk": {
           "title": "檔案分片大小",
@@ -501,6 +499,7 @@ export default {
         "operationForbiddenDescription": "由於相關法律法規限制，不允許進行此操作",
         "uploadSuccessTitle": "上傳成功",
         "uploadFailedTitle": "上傳失敗",
+        "largeUploadCutOff": "上傳中斷。檔案較大（{size} MB），可能超出伺服器限制，也可能是網路問題。",
         "uploadFailedFallback": "請檢查檔案和帳號後重試；多次失敗請提交工單",
         "inheritIdRequired": "請輸入引繼 ID",
         "inheritPasswordRequired": "請輸入引繼密碼",
@@ -528,6 +527,7 @@ export default {
           "goBind": "去綁定帳號"
         },
         "refreshTargets": "重新整理帳號",
+        "fileTooLarge": "檔案超過 {limit} MB，請確認選擇的是抓包資料檔案",
         "targetsLoading": "正在載入可上傳帳號...",
         "targetsFailedTitle": "無法獲取可上傳帳號列表",
         "targetsFailedDescription": "先顯示你本人的已驗證帳號；他人授權的帳號重新整理後才會出現",
@@ -933,7 +933,7 @@ export default {
         "game_degraded": "遊戲伺服器暫時不穩定，請稍後再試",
         "jp_inherit_paused": "由於日服引入圖形驗證碼，引繼功能暫時無法使用",
         "captcha_required": "遊戲要求完成人機驗證，請完成後重試",
-        "vault_unavailable": "引繼碼上傳暫時不可用，請稍後再試",
+        "vault_unavailable": "引繼功能暫時不可用，請稍後再試",
         "identity_unavailable": "暫時無法核對你的帳號資訊，請稍後再試",
         "store_unavailable": "服務暫時不可用，請稍後再試",
         "job_not_found": "這次引繼的記錄不存在或已過期",
@@ -960,7 +960,7 @@ export default {
         "reissue_login_failed": "儲存的登入資訊已無法登入遊戲，可能已經失效",
         "reissue_rejected": "遊戲伺服器拒絕了這次請求，請稍後再試",
         "client_update_required": "頁面版本過舊，請重新整理頁面",
-        "retryAfter": "{message}（{seconds} 秒後可重試）",
+        "retryAfter": "{message}（{wait}後可重試）",
         "network": "無法連線到伺服器，請檢查網路後重試",
         "unknown": "請求失敗（HTTP {status}），請稍後再試"
       }
@@ -1089,7 +1089,7 @@ export default {
       "mailHint": "驗證碼會發到 {mail}",
       "hintQqPlaceholder": "你的QQ號",
       "sendButton": "傳送驗證碼",
-      "cooldownButton": "{seconds} 秒後可重試"
+      "cooldownButton": "{wait}後可重試"
     },
     "verify": {
       "sentTo": "驗證碼已發到 {mail}，10 分鐘內有效",
@@ -1098,7 +1098,7 @@ export default {
       "changeNumber": "換一個 QQ 號",
       "submit": "完成註冊",
       "resend": "重新發送",
-      "resendCooldown": "{seconds} 秒後可重新發送"
+      "resendCooldown": "{wait}後可重新發送"
     },
     "result": {
       "successTitle": "註冊成功",
@@ -1123,7 +1123,8 @@ export default {
       "missingQQNumber": "請輸入 QQ 號",
       "invalidQQNumber": "請輸入有效的 QQ 號（5–12 位數字）",
       "rateLimitedTitle": "請求過於頻繁",
-      "rateLimitedDescription": "請求次數過多，請在 {seconds} 秒後重試",
+      "rateLimitedDescription": "請求次數過多，請在 {wait}後重試",
+      "numberLimited": "發到這個 QQ 號的驗證碼太多，請核對號碼或稍後再試",
       "alreadyRegisteredTitle": "已註冊",
       "alreadyRegisteredDescription": "該 QQ 號已有註冊的 Bot",
       "registrationDisabledTitle": "註冊已關閉",

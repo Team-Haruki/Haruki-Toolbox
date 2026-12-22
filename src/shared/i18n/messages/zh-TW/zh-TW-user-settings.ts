@@ -101,16 +101,10 @@ export default {
       "harukiBotTitle": "HarukiBot資料授權"
     },
     "sekaiData": {
-      "region": "區服",
-      "masterVersion": "資料庫版本",
-      "displayVersion": "當前",
-      "fetchVersion": "最新",
       "localVersion": "本地版本",
       "remoteVersion": "遠端版本",
-      "updatedAt": "更新時間",
       "fileCount": "{count} 個檔案",
       "progress": "狀態",
-      "actions": "操作",
       "never": "從未更新",
       "summaryTitle": "概覽",
       "regionCacheTitle": "區服快取",
@@ -234,19 +228,15 @@ export default {
       }
     },
     "profileCard": {
-      "title": "個人資料",
-      "description": "頭像、暱稱與信箱綁定"
+      "title": "個人資料"
     },
     "securityCard": {
-      "title": "登入與安全",
-      "description": "密碼、兩步驗證、Google 登入與登入裝置"
+      "title": "登入與安全"
     },
     "account": {
       "title": "頭像設定",
-      "description": "管理您的 Haruki 工具箱頭像",
       "changeAvatar": "更換頭像",
       "uploading": "上傳中...",
-      "autoUploadHint": "選擇頭像後會自動裁剪為方形並壓縮上傳，無需再點選儲存",
       "toast": {
         "previewFailedTitle": "預覽失敗",
         "previewFailedDescription": "頭像檔案讀取失敗，請重試",
@@ -261,13 +251,6 @@ export default {
       }
     },
     "email": {
-      "unbound": "未綁定",
-      "title": "信箱設定",
-      "description": "管理您的信箱綁定資訊",
-      "kratosManagedDescription": "修改信箱、暱稱或密碼",
-      "kratosManagedHint": "點選下方按鈕進入修改頁面，完成後會自動返回",
-      "currentEmailLabel": "當前信箱",
-      "currentNicknameLabel": "當前暱稱",
       "unsetNickname": "未設定",
       "nicknameLabel": "暱稱",
       "changeButton": "管理信箱和暱稱",
@@ -276,21 +259,14 @@ export default {
       "verifyButton": "驗證信箱"
     },
     "password": {
-      "title": "密碼",
-      "description": "管理您的Haruki工具箱帳號的密碼",
-      "kratosManagedHint": "點選下方按鈕進入修改頁面，完成後會自動返回",
-      "changeButton": "更換密碼"
+      "title": "密碼"
     },
     "mfa": {
       "title": "兩步驗證",
-      "description": "驗證器 App、硬體安全密鑰、備用恢復碼和通行密鑰登入",
-      "hint": "點選後進入設定頁面，完成後會自動返回",
-      "manageButton": "管理兩步驗證"
+      "description": "驗證器 App、硬體安全密鑰、備用恢復碼和通行密鑰登入"
     },
     "social": {
-      "title": "第三方帳號登入",
-      "hint": "點選後進入設定頁面，完成後會自動返回",
-      "manageButton": "管理 Google 登入"
+      "title": "第三方帳號登入"
     },
     "sessions": {
       "title": "登入裝置",
@@ -332,8 +308,7 @@ export default {
       "title": "綁定我的 QQ（驗證本人）",
       "fields": {
         "platform": "平台",
-        "account": "帳號",
-        "verificationStatus": "驗證狀態"
+        "account": "帳號"
       },
       "status": {
         "verified": "已驗證",
@@ -419,8 +394,7 @@ export default {
       },
       "deleteDialog": {
         "title": "確認刪除",
-        "description": "確認刪除 {platform} {userId} 嗎？此操作無法撤銷。",
-        "deleting": "刪除中..."
+        "description": "確認刪除 {platform} {userId} 嗎？此操作無法撤銷。"
       },
       "toast": {
         "saveFailedTitle": "儲存失敗",
@@ -430,7 +404,6 @@ export default {
         "accountQQBotLengthDescription": "QQ 官方 Bot 的使用者 ID（QID）長度不對，請從 Bot 返回的訊息完整複製",
         "saveSuccessTitle": "已儲存授權",
         "deleteSuccessTitle": "已刪除授權",
-        "deleteFailedTitle": "刪除失敗",
         "deleteFailedFallback": "授權沒有刪除，請稍後重試"
       }
     },
@@ -459,18 +432,14 @@ export default {
         "title": "撤銷授權",
         "description": "{clientName} 將無法再訪問你的資料",
         "revoke": "撤銷",
-        "revoking": "撤銷中...",
         "devicesNote": "這也會撤銷它在 {count} 台裝置上的授權"
       },
       "toast": {
         "fetchFailedTitle": "獲取授權列表失敗",
         "fetchFailedFallback": "請檢查網路後重試；多次失敗可能是服務暫時不可用",
         "revokeSuccessTitle": "已撤銷授權",
-        "revokeFailedTitle": "撤銷失敗",
-        "revokeFailedFallback": "授權還在，請稍後重試；如果多次失敗，可以重新整理列表確認狀態",
         "deviceRevokeSuccessTitle": "已撤銷裝置",
         "deviceNotFound": "該裝置的授權已不存在，列表已重新整理",
-        "deviceRevokeFailedTitle": "撤銷裝置失敗",
         "deviceRevokeRetry": "暫時無法撤銷，請稍後重試"
       }
     },
@@ -501,8 +470,7 @@ export default {
       },
       "status": {
         "verified": "已驗證",
-        "unverified": "未驗證",
-        "default": "預設"
+        "unverified": "未驗證"
       },
       "actions": {
         "edit": "編輯",
@@ -523,8 +491,7 @@ export default {
         "verifyButton": "驗證",
         "fields": {
           "server": "區服",
-          "userId": "遊戲UID",
-          "verificationStatus": "驗證狀態"
+          "userId": "遊戲UID"
         },
         "suite": {
           "title": "帳號資料（Suite）"

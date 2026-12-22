@@ -13,9 +13,7 @@ export default {
     "uploadedAt": "資料上傳時間：{time}",
     "grantLapsed": "該帳號的授權已過期或被撤銷，請聯絡授權方重新授權",
     "refreshUpToDate": "資料已是最新",
-    "refreshUpdated": "已更新到 {time}",
-    "missingAccounts": "有 {count} 個綁定帳號尚未上傳遊戲資料，請先前往上傳資料頁完成上傳",
-    "otherFailures": "另有 {count} 個帳號讀取失敗，請稍後重試"
+    "refreshUpdated": "已更新到 {time}"
   },
   "app": {
     "name": "Haruki工具箱"
@@ -26,15 +24,13 @@ export default {
     "cancel": "取消",
     "confirm": "確認",
     "close": "關閉",
+    "noConfirmedEmail": "沒有已確認的信箱",
     "back": "返回",
     "showPassword": "顯示密碼",
     "hidePassword": "隱藏密碼",
-    "tip": "提示",
     "actionFailed": "操作失敗，請稍後重試",
     "postSuccessWarningTitle": "操作成功，但有後續異常",
     "postSuccessWarningDescription": "後續重新整理失敗，如頁面資料未更新請手動重新整理",
-    "guest": "未登入",
-    "accountIndex": "帳號 {index}",
     "apiResponse": "請求失敗",
     "missingUpdatedData": "{context}：伺服器返回的資料不完整，請重新整理後重試",
     "selectDateTime": "請選擇時間"
@@ -47,6 +43,9 @@ export default {
     "bindingAccessDenied": "你沒有訪問這個遊戲帳號資料的權限。如果是他人授權的帳號，授權可能已過期或被撤銷，請聯絡授權方重新授權。",
     "invalidServer": "選擇的遊戲伺服器無效。請重新選擇伺服器後再試。",
     "uploadProcessFailed": "上傳的資料無法處理。請確認檔案是完整、未修改的抓包資料，然後重新上傳。",
+    "uploadOwnerBanned": "這個遊戲帳號的所有者已被封禁，無法上傳",
+    "uploadTooLarge": "資料太大，伺服器無法儲存。請確認上傳的是正確的抓包資料檔案。",
+    "uploadsBusy": "正在處理的大檔案太多，這次沒有儲存。請在 {wait}後重試。",
     "mysekaiRetrieveFailed": "無法獲取烤森資料（MySekai），可能是這個遊戲帳號還沒有完成烤森（MySekai）教程。請在遊戲裡完成教程後再試。",
     "suiteRetrieveFailed": "獲取遊戲資料時發生了未知錯誤。請稍後重試；如果持續失敗，請提交工單反饋。",
     "gameDataRetrieveFailed": "無法從遊戲伺服器獲取資料。請確認引繼碼和引繼密碼正確且未過期，稍後再試。",
@@ -85,6 +84,10 @@ export default {
     "adminSecondFactorRequired": "管理後台需要先完成兩步驗證",
     "consentChallengeExpired": "授權請求已過期或無效。請回到發起授權的應用重新開始。",
     "loginChallengeRequired": "缺少授權參數。請回到發起授權的應用重新開始。",
+    "oauthChallengeTooLong": "這個請求的地址太長，無法處理。請回到發起請求的應用重新開始。",
+    "rateLimited": "操作太頻繁，請稍等片刻後再試",
+    "oauthGrantStoreMissing": "伺服器沒有配置授權儲存，本次沒有更改。請聯絡伺服器管理員。",
+    "webhookBearerRequired": "回撥地址的協議、域名或埠變了。請重新輸入 Bearer Token，或將它清空。",
     "inheritFailed": "引繼失敗。請確認引繼碼和引繼密碼正確，並在遊戲內重新生成引繼碼後再試。",
     "inheritFailedWithCode": "引繼失敗（遊戲伺服器返回：{code}）。請確認引繼碼和引繼密碼正確，並在遊戲內重新生成引繼碼後再試。",
     "suiteParseFailed": "遊戲資料解析失敗。請確認上傳的是完整、未修改的抓包資料；如果持續失敗，請提交工單反饋。",
@@ -95,7 +98,6 @@ export default {
     "playlistRevisionConflict": "歌單已在別處修改，請重試。",
     "playlistNotFound": "歌單不存在，可能已被刪除。",
     "playlistNameInvalid": "歌單名稱無效。請輸入 1 到 40 個字的名稱。",
-    "playlistRateLimited": "操作太頻繁，請稍後再試。",
     "playlistResponseIncomplete": "歌單資料不完整，請稍後再試。"
   },
   "turnstile": {
@@ -387,12 +389,6 @@ export default {
       }
     },
     "toast": {
-      "networkError": "網路錯誤，請檢查連線",
-      "loginFailedTitle": "登入失敗",
-      "accountBannedTitle": "帳號已被封禁",
-      "permissionDenied": "權限不足，請檢查帳號狀態",
-      "tryLater": "請稍後再試",
-      "logoutSuccessTitle": "已退出登入",
       "invalidReturnToTitle": "登入流程已重置",
       "invalidReturnToDescription": "檢測到異常跳轉目標，已為您重新發起安全登入流程",
       "invalidRegistrationReturnToTitle": "註冊流程已重置",
@@ -431,12 +427,6 @@ export default {
         "cancelFailed": "退出登入失敗，請重試"
       },
       "toast": {
-        "enterEmail": "請輸入信箱地址",
-        "completeCaptcha": "請先完成人機驗證",
-        "completeLoginCaptcha": "請先完成人機驗證",
-        "resetEmailSentTitle": "重置密碼郵件已傳送",
-        "resetEmailSentDescription": "郵件已傳送到 {email}",
-        "resetFailedTitle": "重置密碼失敗",
         "loginSuccessTitle": "登入成功",
         "loginSuccessDescription": "歡迎回到Haruki工具箱"
       }
@@ -446,11 +436,7 @@ export default {
       "title": "註冊帳號",
       "usernameLabel": "使用者名稱",
       "emailLabel": "信箱",
-      "emailCodeLabel": "信箱驗證碼",
-      "emailCodePlaceholder": "請輸入收到的驗證碼",
       "passwordLabel": "密碼",
-      "sending": "傳送中...",
-      "countdown": "{seconds} 秒後重試",
       "sendCode": "傳送驗證碼",
       "submit": "註冊",
       "hasAccount": "已有帳號？",
@@ -460,10 +446,7 @@ export default {
     "resetPassword": {
       "description": "重置帳號密碼",
       "title": "重置密碼",
-      "emailLabel": "信箱",
       "newPasswordLabel": "新密碼",
-      "confirmPasswordLabel": "確認密碼",
-      "confirmPasswordPlaceholder": "請再次輸入新密碼",
       "submit": "確認重置"
     },
     "verification": {
@@ -503,7 +486,6 @@ export default {
     "guestInitial": "未",
     "guestName": "未登入",
     "accountSettings": "帳號設定",
-    "identitySettings": "登入與安全",
     "gameAccountManagement": "遊戲帳號管理",
     "harukiBotAuthorization": "HarukiBot資料授權",
     "oauthAuthorizations": "已授權的應用",
@@ -526,7 +508,6 @@ export default {
       "needsData": "需要先上傳資料"
     },
     "account": {
-      "label": "當前帳號",
       "guestTitle": "三步用上個人資料功能",
       "steps": {
         "signIn": "註冊並登入",
@@ -601,22 +582,13 @@ export default {
       "badge": "關於 & 贊助",
       "title": "您的幫助是我們繼續下去的動力"
     },
-    "accountAndSettings": "帳號與設定",
     "register": "註冊",
     "login": "登入",
-    "accountSettings": "帳號設定",
     "gameAccountManagement": "遊戲帳號管理",
-    "moreLinks": "更多",
     "accountCard": {
       "dataUpdatedAt": "資料上傳於 {time}",
       "noUploadData": "該帳號還沒有上傳過資料"
-    },
-    "externalLinks": "站外連結",
-    "harukiBotDocs": "HarukiBot NEO幫助文件",
-    "harukiGithub": "Haruki GitHub",
-    "legalLinks": "法律與合規",
-    "privacyPolicy": "隱私政策",
-    "termsOfService": "服務條款"
+    }
   },
   "gameAccountSelect": {
     "placeholder": "選擇遊戲帳號",
@@ -684,9 +656,6 @@ export default {
     "title": "活動記錄",
     "idle": "先選擇或綁定一個遊戲帳號",
     "loading": "正在載入上傳的資料與活動資料…",
-    "missingUserData": "當前帳號還沒有上傳遊戲資料，請先前往上傳資料頁面完成上傳",
-    "missingGrantedData": "該帳號的所有者還沒有上傳遊戲資料，暫時無法檢視",
-    "uploadData": "前往上傳資料",
     "noData": "你上傳的資料裡還沒有活動記錄",
     "noMatches": "當前篩選條件下沒有活動記錄",
     "hiddenByTime": "最近一年沒有活動記錄，共 {count} 場更早的記錄",
@@ -747,7 +716,6 @@ export default {
     "description": "打歌進度與可獲取獎勵",
     "title": "打歌進度",
     "rewards": {
-      "title": "可獲取資源",
       "hint": "未領取的評分與連擊成就獎勵，任意模式均計入",
       "unavailable": "上傳的資料缺少成就領取記錄，重新上傳完整資料後才能統計獎勵",
       "jewel": "水晶",
@@ -787,9 +755,6 @@ export default {
     "retry": "重試",
     "noAccount": "先選擇或綁定一個遊戲帳號",
     "loading": "正在載入上傳的資料與樂曲資料…",
-    "missingUserData": "當前帳號還沒有上傳遊戲資料，請先前往上傳資料頁面完成上傳",
-    "missingGrantedData": "該帳號的所有者還沒有上傳遊戲資料，暫時無法檢視",
-    "uploadData": "前往上傳資料",
     "noResults": "上傳的資料裡沒有遊玩記錄，所有歌曲顯示為未遊玩",
     "suiteError": "打歌進度載入失敗",
     "downloading": "正在下載遊戲資料庫（{progress}%）...",
@@ -906,9 +871,6 @@ export default {
   },
   "gachas": {
     "common": {
-      "region": "區服",
-      "loadError": "卡池資料載入失敗",
-      "retry": "重試",
       "dateFallback": "待定"
     },
     "type": {
@@ -924,33 +886,16 @@ export default {
       "description": "歷屆卡池與出率",
       "title": "卡池圖鑑",
       "searchPlaceholder": "按名稱或 ID 搜尋…",
-      "typeLabel": "類型",
-      "allTypes": "全部類型",
-      "statusLabel": "狀態",
-      "allStatuses": "全部狀態",
-      "yearLabel": "年份",
-      "allYears": "全部年份",
-      "cardLabel": "包含卡牌",
-      "allCards": "全部卡牌",
-      "cardSearchPlaceholder": "搜尋卡牌名或 ID...",
-      "cardEmpty": "沒有找到卡牌",
-      "removeCardFilter": "移除該卡牌篩選",
-      "sortLabel": "排序",
-      "filtersTitle": "篩選",
-      "resetFilters": "重置篩選",
       "total": "共 {total} 個卡池",
       "empty": "沒有符合當前篩選條件的卡池"
     },
     "detail": {
-      "back": "返回卡池一覽",
       "notFound": "當前區服沒有這個卡池（#{gachaId}），可切換區服再試",
       "pickups": "PICK UP 成員",
       "poolCards": "卡池全部卡牌",
       "rates": "提供機率",
       "rarity": "稀有度",
       "cardCount": "卡牌數",
-      "baseRate": "基礎機率",
-      "guaranteedRate": "保底機率",
       "guaranteedNote": "十連第 10 抽保底 {rarity} 及以上",
       "behaviors": "招募方式",
       "behaviorType": "類型",
@@ -958,7 +903,6 @@ export default {
       "cost": "消耗",
       "executeLimit": "次數限制",
       "colorfulPass": "彩色通行證",
-      "ceilItem": "兌換貼紙",
       "summary": "招募說明",
       "description": "注意事項"
     },
@@ -995,13 +939,8 @@ export default {
     "refresh": "重新整理",
     "realtimeAsOf": "即時資料更新時間：{time}",
     "unknownCharacter": "未知角色",
-    "stats": {
-      "title": "遊玩統計"
-    },
     "snapshotNote": "來自上傳的資料 · 上傳時間 {time}",
-    "unitAverage": "各團均值",
     "header": {
-      "title": "基本資訊",
       "rank": "Lv.{rank}",
       "gameId": "遊戲ID",
       "copy": "複製遊戲ID",
@@ -1034,19 +973,12 @@ export default {
       "challenge": "挑戰"
     },
     "multiLive": {
-      "title": "多人 Live",
       "mvp": "MVP 次數",
       "superStar": "SuperStar 次數"
     },
     "characters": {
       "title": "角色等級",
-      "rank": "Rank {rank}",
       "empty": "暫無角色資料"
-    },
-    "challenge": {
-      "title": "挑戰Live",
-      "summary": "最高分數：{name} · {score}",
-      "empty": "暫無挑戰Live記錄"
     },
     "links": {
       "eventRecords": "活動記錄",
@@ -1054,9 +986,7 @@ export default {
       "challengeDetail": "挑戰資訊"
     },
     "collection": {
-      "title": "角色卡牌收集",
-      "summary": "已收集 {owned}/{total} · {percent}%",
-      "empty": "暫無卡牌資料"
+      "title": "角色卡牌收集"
     },
     "partialUpload": {
       "title": "以下模組需要上傳的遊戲資料",
@@ -1082,7 +1012,6 @@ export default {
       "noAccountHint": "綁定並選擇遊戲帳號後檢視挑戰資訊",
       "loadError": "挑戰資料載入失敗",
       "retry": "重試",
-      "refresh": "重新整理",
       "unknownCharacter": "未知角色",
       "summary": "最高:{name} · {score}",
       "charactersWithData": "已挑戰角色:{count} / {total}",
@@ -1101,9 +1030,7 @@ export default {
       "noAccountHint": "綁定並選擇遊戲帳號後檢視加成資訊",
       "loadError": "加成資料載入失敗",
       "retry": "重試",
-      "refresh": "重新整理",
       "unknownCharacter": "未知角色",
-      "sharedAreaTitle": "全形色區域道具",
       "allCharacterBonus": "全形色基礎加成",
       "multiUnitBonus": "多團體條件加成",
       "unresolvedBonus": "未識別的加成目標：{target}",
@@ -1126,10 +1053,8 @@ export default {
       "noAccountHint": "綁定並選擇遊戲帳號後檢視牽絆資訊",
       "loadError": "牽絆資料載入失敗",
       "retry": "重試",
-      "refresh": "重新整理",
       "unknownCharacter": "未知角色",
       "filterLabel": "角色",
-      "filterAll": "全部角色",
       "count": "共 {count} 對",
       "level": "牽絆 Lv.{level}",
       "charaRank": "Rank {rank}",
@@ -1154,7 +1079,6 @@ export default {
     "area": {
       "title": "區域道具",
       "description": "各等級加成與所需材料",
-      "refresh": "重新整理",
       "retry": "重試",
       "loadError": "區域道具資料載入失敗",
       "noAccountHint": "綁定並選擇遊戲帳號後即可檢視區域道具",
@@ -1185,7 +1109,6 @@ export default {
     },
     "leader": {
       "title": "隊長次數",
-      "refresh": "重新整理",
       "retry": "重試",
       "loadError": "隊長統計資料載入失敗",
       "noAccountHint": "綁定並選擇遊戲帳號後即可檢視隊長統計",
@@ -1199,7 +1122,6 @@ export default {
     },
     "missions": {
       "title": "角色任務",
-      "refresh": "重新整理",
       "retry": "重試",
       "loadError": "角色任務資料載入失敗",
       "noAccountHint": "綁定並選擇遊戲帳號後即可檢視角色任務",
@@ -1246,7 +1168,6 @@ export default {
     "unavailable": "別名搜尋暫不可用"
   },
   "sekaiRegion": {
-    "followAccount": "跟隨當前帳號",
     "followAccountResolved": "跟隨當前帳號（{region}）",
     "followBadge": "跟隨帳號",
     "labels": {
@@ -1262,12 +1183,10 @@ export default {
   },
   "navigation": {
     "groups": {
-      "recommendAndAbout": "推薦與關於",
       "friendshipRecommendation": "友情推薦",
       "eventRankingTools": "活動衝榜工具",
       "projectSekai": "Project SEKAI工具",
       "accountManagement": "帳號與管理",
-      "harukiBot": "HarukiBot相關",
       "sekaiCatalog": "Sekai 圖鑑",
       "sekaiPlayer": "我的遊戲資料"
     },
@@ -1282,7 +1201,6 @@ export default {
       "ptCalculator": "控分計算",
       "uploadData": "上傳資料",
       "sekaiStation": "協力車站",
-      "botNeoRegistration": "HarukiBot NEO 註冊",
       "musicLibrary": "歌曲一覽",
       "cards": "卡牌一覽",
       "events": "活動圖鑑",
@@ -1304,11 +1222,9 @@ export default {
   "webLayout": {
     "nav": {
       "home": "首頁",
-      "harukiBotGroup": "HarukiBot相關",
       "admin": "管理後台",
       "myTickets": "我的工單",
-      "pendingTicketReplies": "{total} 個工單等待你回覆",
-      "settings": "設定"
+      "pendingTicketReplies": "{total} 個工單等待你回覆"
     },
     "scrollJump": {
       "top": "回到頂部",
@@ -1446,7 +1362,6 @@ export default {
       "description": "歌曲、難度與收錄資訊",
       "title": "曲庫",
       "filters": {
-        "region": "區服",
         "search": "搜尋",
         "searchPlaceholder": "按標題或別名搜尋...",
         "searchPlaceholderNoAlias": "按標題搜尋...",
@@ -1493,8 +1408,6 @@ export default {
         "empty": "沒有符合當前篩選條件的歌曲",
         "aliasSearching": "正在匹配別名..."
       },
-      "downloading": "正在下載遊戲資料庫... {progress}%",
-      "loadError": "曲庫資料載入失敗：{message}",
       "unknownDate": "未知"
     },
     "difficulty": {
@@ -1531,9 +1444,7 @@ export default {
       "april_fool_2022": "2022 愚人節版"
     },
     "detail": {
-      "back": "返回曲庫",
       "notFound": "當前區服沒有這首歌曲（#{musicId}），可切換區服再試",
-      "loadError": "曲目資料載入失敗：{message}",
       "unknownCharacter": "未知",
       "aliases": {
         "title": "歌曲別名",
@@ -1551,7 +1462,6 @@ export default {
       },
       "difficultiesTitle": "難度資訊",
       "table": {
-        "difficulty": "難度",
         "level": "等級",
         "noteCount": "物量"
       },
@@ -1569,6 +1479,8 @@ export default {
         "speed": "流速",
         "zoomFit": "適應高度",
         "zoom": "縮放比例",
+        "save": "儲存圖片",
+        "saveError": "圖片儲存失敗，請重試",
         "silent": "未找到音訊，靜音播放"
       },
       "eventsTitle": "關聯活動"
@@ -1576,33 +1488,14 @@ export default {
   },
   "cards": {
     "common": {
-      "region": "區服",
-      "loadError": "卡牌資料載入失敗",
-      "retry": "重試"
+      "loadError": "卡牌資料載入失敗"
     },
     "list": {
       "description": "卡牌、技能與卡面",
       "title": "卡牌一覽",
       "searchPlaceholder": "搜尋卡牌稱號…",
-      "sortLabel": "排序",
       "total": "共 {total} 張卡牌",
       "empty": "沒有符合當前篩選條件的卡牌"
-    },
-    "filter": {
-      "title": "篩選",
-      "characters": "角色",
-      "units": "團體",
-      "attrs": "屬性",
-      "rarity": "稀有度",
-      "supply": "供給類型",
-      "year": "年份",
-      "yearAll": "全部年份",
-      "clear": "清除篩選"
-    },
-    "sort": {
-      "releaseDesc": "最新優先",
-      "rarityDesc": "稀有度",
-      "idAsc": "卡牌 ID"
     },
     "unit": {
       "light_sound": "Leo/need",
@@ -1636,31 +1529,7 @@ export default {
       "collaboration_limited": "聯動限定"
     },
     "detail": {
-      "back": "返回圖鑑",
       "notFound": "當前區服沒有這張卡牌（#{cardId}），可切換區服再試",
-      "artNormal": "特訓前",
-      "artTrained": "特訓後",
-      "artLoadFailed": "卡面載入失敗",
-      "info": "卡牌資訊",
-      "character": "角色",
-      "unit": "團體",
-      "supportUnit": "支援團體",
-      "attr": "屬性",
-      "rarity": "稀有度",
-      "supply": "供給類型",
-      "releaseAt": "上線時間",
-      "gachaPhrase": "招募語音",
-      "skill": "技能",
-      "skillLevel": "等級",
-      "skillValue": "數值",
-      "skillDuration": "持續時間",
-      "skillBeforeTraining": "特訓前",
-      "skillAfterTraining": "特訓後",
-      "noSkill": "暫無技能資料",
-      "relatedEvents": "關聯活動",
-      "relatedEventsEmpty": "沒有關聯活動",
-      "relatedGachas": "關聯卡池",
-      "relatedGachasEmpty": "沒有關聯卡池",
       "costumes": "卡牌服裝",
       "costumeDressup": "服裝搭配",
       "costumePreviewHint": "3D 預覽",
@@ -1668,8 +1537,7 @@ export default {
         "body": "服裝",
         "hair": "髮型",
         "head": "頭飾"
-      },
-      "sameCharacter": "該角色的其他卡牌"
+      }
     }
   },
   "events": {
@@ -1699,7 +1567,6 @@ export default {
     "list": {
       "description": "歷屆活動與加成、獎勵",
       "title": "活動圖鑑",
-      "regionLabel": "區服",
       "searchLabel": "搜尋",
       "searchPlaceholder": "按活動名或 ID 搜尋",
       "typeLabel": "活動類型",
@@ -1712,13 +1579,10 @@ export default {
       "resultsCount": "共 {count} 個活動",
       "resetFilters": "重置篩選",
       "loadFailed": "活動資料載入失敗",
-      "retry": "重試",
       "empty": "沒有符合當前篩選條件的活動"
     },
     "detail": {
-      "back": "返回活動圖鑑",
       "loadFailed": "活動資料載入失敗",
-      "retry": "重試",
       "notFound": "當前區服沒有這個活動（#{eventId}），可切換區服再試",
       "timelineTitle": "時間線",
       "timeline": {
@@ -1726,9 +1590,6 @@ export default {
         "aggregate": "結算",
         "closed": "關閉"
       },
-      "countdownToStart": "距開始",
-      "countdownToAggregate": "距結算",
-      "countdownValue": "{days}天 {hours}小時 {minutes}分 {seconds}秒",
       "bonusTitle": "活動加成",
       "bonusEmpty": "該活動暫無加成資料",
       "bonusAttrOnly": "所有{attr}卡片",
@@ -1794,7 +1655,6 @@ export default {
     "error": "音訊載入失敗，請稍後重試",
     "singerSeparator": "、",
     "playSong": "播放 {title}",
-    "nowPlaying": "正在播放",
     "previous": "上一首",
     "next": "下一首",
     "playAll": "播放全部",
@@ -1921,7 +1781,6 @@ export default {
       "dataType": "資料類型",
       "types": {
         "suite": "帳號資料（Suite）",
-        "mysekai": "烤森資料（MySekai）",
         "profile": "個人檔案（Profile）"
       },
       "cacheUpdatedAt": "本地快取",
@@ -1980,8 +1839,6 @@ export default {
       "sessionExpiredDescription": "請重新登入",
       "accountBannedTitle": "帳號已被封禁",
       "permissionDeniedTitle": "權限不足",
-      "loginRequiredTitle": "請先登入",
-      "loginRequiredDescription": "該頁面需要登入後訪問",
       "requireAdminDescription": "需要管理員權限",
       "requireSuperAdminDescription": "需要超級管理員權限",
       "apiRequestFailedTitle": "請求失敗",
@@ -2003,11 +1860,20 @@ export default {
       "network": "網路連線失敗，請檢查網路後重試",
       "timeout": "請求超時，請稍後重試",
       "rateLimited": "操作太頻繁，請稍等片刻後再試",
+      "rateLimitedFor": "操作太頻繁，請在 {wait}後重試",
+      "busyFor": "伺服器正忙，請在 {wait}後重試",
+      "tooLarge": "內容超出大小限制，請縮小後重試",
       "serverUnavailable": "伺服器暫時不可用，請稍後重試（錯誤碼 {status}）",
       "forbidden": "沒有權限訪問此內容。如果你認為這是誤判，請聯絡管理員。",
       "unexpectedPayload": "伺服器返回的資料格式不符合預期，請重新整理重試；如果持續出現，請聯絡管理員",
       "internal": "程式內部錯誤",
       "detail": "詳情：{detail}"
+    },
+    "wait": {
+      "retryIn": "{wait}後可重試",
+      "seconds": "{n} 秒",
+      "minutes": "{n} 分鐘",
+      "hours": "{n} 小時"
     },
     "loadError": {
       "title": "載入失敗",
@@ -2028,19 +1894,15 @@ export default {
       "unexpectedStatusDescription": "雲端設定請求返回了異常狀態（{status}）"
     },
     "suitePrefetch": {
-      "progressTitle": "正在獲取遊戲資料",
-      "progressDescription": "已完成 {completed}/{total} 個綁定帳號",
       "successTitle": "遊戲資料已更新",
       "successDescription": "已更新 {updated}/{total} 個綁定帳號的遊戲資料",
       "partialTitle": "部分帳號的遊戲資料獲取失敗",
-      "partialDescription": "{failed}/{total} 個帳號獲取失敗，進入相關頁面時會自動重試",
-      "failedDescription": "獲取綁定帳號的遊戲資料失敗，進入相關頁面時會自動重試"
+      "partialDescription": "{failed}/{total} 個帳號獲取失敗，進入相關頁面時會自動重試"
     },
     "unsupportedBrowser": {
       "title": "請用瀏覽器開啟",
       "descriptionApp": "{app}自帶的網頁視窗用不了工具箱，換到瀏覽器開啟就好",
       "descriptionGeneric": "App 自帶的網頁視窗用不了工具箱，換到瀏覽器開啟就好",
-      "stepsTitle": "怎麼換到瀏覽器開啟",
       "stepMenu": "點右上角的{icon}按鈕",
       "stepMenuAnywhere": "找到頁面的選單或分享按鈕，圖示多半是{icon}",
       "cornerLabel": "按鈕就在這上面",
@@ -2169,7 +2031,6 @@ export default {
       "breadcrumb": "頁面路徑",
       "notFound": "當前區服沒有這個條目，可切換區服再試",
       "loadError": "詳情資料載入失敗",
-      "assetName": "內部名稱",
       "copyAssetName": "複製內部名稱",
       "assetNameCopied": "已複製內部名稱",
       "period": "期間",
