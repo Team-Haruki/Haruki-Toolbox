@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test"
-import { buildUserBatchReport, describeBanLeftovers } from "./action-outcome"
+import { AxiosError, type InternalAxiosRequestConfig } from "axios"
+import { buildUserBatchReport, describeBanLeftovers, describeEmailUpdateError } from "./action-outcome"
 
 const t = (key: string, params?: Record<string, unknown>) =>
   params ? `${key.replace("adminUsers.outcome.", "")}(${Object.values(params).join(",")})` : key.replace("adminUsers.outcome.", "")
@@ -65,5 +66,17 @@ describe("buildUserBatchReport", () => {
       incomplete: [],
     }, "forceLogout", nameOf, t)
     expect(report?.problems[0]?.reason).toBe("sessionsMaybeLeft")
+  })
+})
+
+describe("describeEmailUpdateError", () => {
+  const refusal = (status: number, message: string) => {
+    const config = {} as InternalAxiosRequestConfig
+    return new AxiosError("request failed", "ERR", config, {}, { data: { status, message }, status, statusText: "", headers: {}, config })
+  }
+
+  it("tells a half-made change from one that was refused", () => {
+    expect(describeEmailUpdateError(refusal(500, "email updated in identity provider but failed to sync local record"), t)).toBe("emailHalfUpdated")
+    expect(describeEmailUpdateError(refusal(409, "email already in use"), t)).toBe("emailTaken")
   })
 })

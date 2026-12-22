@@ -1928,12 +1928,12 @@ export default {
       "permissionDenied": "You may not manage this user",
       "failed": "Action failed",
       "failedWithDetail": "Action failed: {detail}",
-      "sessionsMaybeLeft": "Could not confirm that the sessions were ended, please try again. This also appears when the user was not signed in",
-      "banSessionsLeft": "Banned, but the sessions were not ended. A banned user still cannot use the account",
-      "banTokensLeft": "Banned, but the grants of third-party apps were not revoked. A banned user still cannot use the account",
-      "banSessionsAndTokensLeft": "Banned, but the sessions were not ended and the grants of third-party apps were not revoked. A banned user still cannot use the account",
+      "sessionsMaybeLeft": "Could not confirm that the sessions were ended, please try again. This also appears when the user was not signed in.",
+      "banSessionsLeft": "Banned, but the sessions were not ended. A banned user still cannot use the account.",
+      "banTokensLeft": "Banned, but the grants of third-party apps were not revoked. A banned user still cannot use the account.",
+      "banSessionsAndTokensLeft": "Banned, but the sessions were not ended and the grants of third-party apps were not revoked. A banned user still cannot use the account.",
       "emailTaken": "Another account already uses this address",
-      "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change"
+      "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change."
     },
     "management": {
       "title": "User management",
@@ -2113,7 +2113,7 @@ export default {
         "forceLogoutDialogDescription": "Force logout for user {name}? All of their active sessions will be invalidated and they will need to sign in again.",
         "forceLogoutDialogConfirm": "Confirm logout",
         "resetPasswordDialogTitle": "Confirm password reset",
-        "resetPasswordDialogDescription": "Reset the password of {name}? The current password stops working at once and all sessions end. Passkeys and linked sign-ins keep working",
+        "resetPasswordDialogDescription": "Reset the password of {name}? The current password stops working at once and all sessions end. Passkeys and linked sign-ins keep working.",
         "resetPasswordDialogConfirm": "Confirm reset",
         "roleDialogTitle": "Confirm role change",
         "roleDialogDescription": "Change the role of user {name} to {role}? The new permissions take effect immediately.",
@@ -2225,7 +2225,7 @@ export default {
         },
         "temporaryPassword": {
           "title": "Password reset",
-          "description": "This temporary password for {name} is shown only once. Pass it on through a safe channel and ask them to change it right after signing in",
+          "description": "This temporary password for {name} is shown only once. Pass it on through a safe channel and ask them to change it right after signing in.",
           "copy": "Copy",
           "copied": "Temporary password copied",
           "confirm": "I have saved it"
@@ -2313,7 +2313,7 @@ export default {
         "saveAuthSocialSuccess": "Authorized social platform saved",
         "authSocialFull": "This user has the maximum of {max} authorized accounts, delete one that is no longer used first",
         "authSocialReplacedTitle": "Saved, but an account added just now was replaced",
-        "authSocialReplaced": "Someone added another authorized account for this user at the same moment and this save overwrote it. Check the list and add it again"
+        "authSocialReplaced": "Someone added another authorized account for this user at the same moment and this save overwrote it. Check the list and add it again."
       }
     }
   }

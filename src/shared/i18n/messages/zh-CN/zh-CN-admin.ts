@@ -1928,12 +1928,12 @@ export default {
       "permissionDenied": "你没有管理该用户的权限",
       "failed": "操作失败",
       "failedWithDetail": "操作失败：{detail}",
-      "sessionsMaybeLeft": "没能确认登录会话已注销，请再试一次。用户本来就没有登录时也会出现此提示",
-      "banSessionsLeft": "已封禁，但登录会话没有注销。被封禁的用户仍然无法使用账号",
-      "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号",
-      "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号",
+      "sessionsMaybeLeft": "没能确认登录会话已注销，请再试一次。用户本来就没有登录时也会出现此提示。",
+      "banSessionsLeft": "已封禁，但登录会话没有注销。被封禁的用户仍然无法使用账号。",
+      "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号。",
+      "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号。",
       "emailTaken": "该邮箱已被其他账号使用",
-      "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改"
+      "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。"
     },
     "management": {
       "title": "用户管理",
@@ -2113,7 +2113,7 @@ export default {
         "forceLogoutDialogDescription": "确定要强制登出用户 {name} 吗？该用户的所有活跃会话都将被注销，需要重新登录。",
         "forceLogoutDialogConfirm": "确认登出",
         "resetPasswordDialogTitle": "确认重置密码",
-        "resetPasswordDialogDescription": "确定要重置用户 {name} 的密码吗？当前密码立即失效，所有登录会话都会注销。通行密钥和已关联的第三方登录不受影响",
+        "resetPasswordDialogDescription": "确定要重置用户 {name} 的密码吗？当前密码立即失效，所有登录会话都会注销。通行密钥和已关联的第三方登录不受影响。",
         "resetPasswordDialogConfirm": "确认重置",
         "roleDialogTitle": "确认修改角色",
         "roleDialogDescription": "确定要将用户 {name} 的角色修改为 {role} 吗？新的权限将立即生效。",
@@ -2225,7 +2225,7 @@ export default {
         },
         "temporaryPassword": {
           "title": "密码已重置",
-          "description": "这是用户 {name} 的临时密码，只显示这一次。请用安全的方式交给对方，并提醒登录后立即修改",
+          "description": "这是用户 {name} 的临时密码，只显示这一次。请用安全的方式交给对方，并提醒登录后立即修改。",
           "copy": "复制",
           "copied": "临时密码已复制",
           "confirm": "我已保存"
@@ -2313,7 +2313,7 @@ export default {
         "saveAuthSocialSuccess": "授权社交平台已保存",
         "authSocialFull": "该用户的授权社交账号已达上限（{max} 个），请先删除不用的",
         "authSocialReplacedTitle": "已保存，但替换了一条刚刚添加的授权",
-        "authSocialReplaced": "保存的同时有人为该用户添加了另一条授权，它已被这次保存覆盖。请核对列表后重新添加"
+        "authSocialReplaced": "保存的同时有人为该用户添加了另一条授权，它已被这次保存覆盖。请核对列表后重新添加。"
       }
     }
   }
