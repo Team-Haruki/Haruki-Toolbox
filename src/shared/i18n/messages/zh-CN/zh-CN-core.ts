@@ -603,43 +603,15 @@ export default {
     "gameAccountManagement": "游戏账号管理",
     "moreLinks": "更多",
     "accountCard": {
-      "title": "我的账号",
       "dataUpdatedAt": "数据上传于 {time}",
-      "noUploadData": "该账号还没有上传过数据",
-      "guestDescription": "登录后绑定游戏账号，即可上传数据、查看档案与个性化功能",
-      "onboarding": {
-        "title": "三步开始",
-        "step1": "注册并登录",
-        "step2": "在「{link}」绑定并验证你的游戏账号",
-        "step2Link": "游戏账号管理",
-        "step3": "用 iOS 模块 / HarukiProxy {link}一次游戏数据",
-        "step3Link": "上传",
-        "outro": "之后就能看卡牌、活动记录、组卡推荐等"
-      }
+      "noUploadData": "该账号还没有上传过数据"
     },
     "externalLinks": "站外链接",
     "harukiBotDocs": "HarukiBot NEO帮助文档",
     "harukiGithub": "Haruki GitHub",
     "legalLinks": "法律与合规",
     "privacyPolicy": "隐私政策",
-    "termsOfService": "服务条款",
-    "currentEvent": {
-      "title": "当前活动（{region}）",
-      "optInHint": "加载游戏数据库后可展示当前进行中的活动",
-      "load": "加载当前活动",
-      "none": "当前没有进行中的活动",
-      "error": "活动信息加载失败",
-      "ended": "已结束",
-      "remainingDays": "剩余 {days} 天 {hours} 小时",
-      "remainingHours": "剩余 {hours} 小时 {minutes} 分",
-      "remainingMinutes": "剩余 {minutes} 分钟",
-      "badge": "进行中",
-      "links": {
-        "rankBorder": "榜线",
-        "deckRecommend": "组卡推荐",
-        "detail": "详情"
-      }
-    }
+    "termsOfService": "服务条款"
   },
   "gameAccountSelect": {
     "placeholder": "选择游戏账号",

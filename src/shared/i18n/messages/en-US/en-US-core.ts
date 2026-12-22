@@ -603,43 +603,15 @@ export default {
     "gameAccountManagement": "Game account management",
     "moreLinks": "More",
     "accountCard": {
-      "title": "My account",
       "dataUpdatedAt": "Data uploaded at {time}",
-      "noUploadData": "This account has not uploaded any data yet",
-      "guestDescription": "Sign in and bind a game account to upload data, view your profile and unlock personalized features",
-      "onboarding": {
-        "title": "Three steps to start",
-        "step1": "Register and sign in",
-        "step2": "Bind and verify your game account under “{link}”",
-        "step2Link": "Game account management",
-        "step3": "{link} your game data once with the iOS module / HarukiProxy",
-        "step3Link": "Upload",
-        "outro": "After that you can browse your cards, event records, deck recommendations and more"
-      }
+      "noUploadData": "This account has not uploaded any data yet"
     },
     "externalLinks": "External links",
     "harukiBotDocs": "HarukiBot NEO docs",
     "harukiGithub": "Haruki GitHub",
     "legalLinks": "Legal",
     "privacyPolicy": "Privacy Policy",
-    "termsOfService": "Terms of Service",
-    "currentEvent": {
-      "title": "Current event ({region})",
-      "optInHint": "Load the game database to show the ongoing event",
-      "load": "Load current event",
-      "none": "No event is currently running",
-      "error": "Failed to load event info",
-      "ended": "Ended",
-      "remainingDays": "{days}d {hours}h remaining",
-      "remainingHours": "{hours}h {minutes}m remaining",
-      "remainingMinutes": "{minutes}m remaining",
-      "badge": "Live now",
-      "links": {
-        "rankBorder": "Border lines",
-        "deckRecommend": "Deck",
-        "detail": "Details"
-      }
-    }
+    "termsOfService": "Terms of Service"
   },
   "gameAccountSelect": {
     "placeholder": "Select a game account",

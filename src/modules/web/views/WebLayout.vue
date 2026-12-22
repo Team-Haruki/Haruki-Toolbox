@@ -21,7 +21,7 @@ const HomeSettingsDialog = defineAsyncComponent(loadHomeSettingsDialog)
 // The command palette (and its pinyin/search machinery) stays off the layout's
 // critical path: the chunk loads on first open intent (button or hotkey).
 const GlobalSearchDialog = defineAsyncComponent(() =>
-  import("@/modules/search").then((mod) => mod.GlobalSearchDialog),
+  import("@/modules/search/components/GlobalSearchDialog.vue"),
 )
 
 import {
