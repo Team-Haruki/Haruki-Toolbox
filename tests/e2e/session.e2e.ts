@@ -55,7 +55,10 @@ async function mockServices(page: Page | BrowserContext, answers: Record<string,
     }
   })
   await page.addInitScript(() => {
-    localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
+    // A new tab starts on about:blank, which has no storage.
+    if (location.protocol !== "about:") {
+      localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
+    }
   })
 
   const waiting = new Map<string, Route[]>()
@@ -412,7 +415,7 @@ test.describe("two tabs", () => {
   const SUITE_DATA: Reply = {
     status: 200,
     body: {
-      upload_time: 1_762_300_800, userGamedata: {}, userAreas: [], userCards: [], userCharacters: [], userHonors: [],
+      upload_time: 1_762_300_800, userGamedata: {}, userAreas: [], userCards: [], userChallengeLiveSoloResults: [], userCharacters: [], userDecks: [], userHonors: [],
       userMysekaiCanvases: [], userMysekaiFixtureGameCharacterPerformanceBonuses: [], userMysekaiGates: [],
     },
   }

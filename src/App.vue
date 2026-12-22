@@ -29,6 +29,7 @@ import { consumeLoginSuccessPendingFlag } from "@/modules/auth/lib/login-success
 import {
   computed,
   onBeforeUnmount,
+  onMounted,
   ref,
   watch
 } from "vue"
@@ -36,6 +37,7 @@ import {Toaster} from "@/components/ui/sonner";
 import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import PageErrorState from "@/shared/components/PageErrorState.vue"
 import PointerEffects from "@/shared/components/PointerEffects.vue"
+import { showEarlyToasts } from "@/lib/early-toasts"
 import { useMediaQuery } from "@vueuse/core"
 
 // Toasts sit top-right on desktop, below the 52 px sticky header (sonner's
@@ -55,6 +57,7 @@ const firstPageFailed = ref(false)
 router.isReady().catch(() => {
   firstPageFailed.value = true
 })
+onMounted(showEarlyToasts)
 let syncing = false
 let syncRetryTimer: ReturnType<typeof setTimeout> | null = null
 let syncRetryCount = 0
