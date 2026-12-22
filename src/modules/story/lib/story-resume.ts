@@ -40,6 +40,15 @@ export function isWorthResuming(resume: StoryResume | null, minIndex = 5): resum
   return resume != null && resume.index >= minIndex
 }
 
+/**
+ * Where a load of `sid` starts: the line the reader asked to continue from,
+ * else the one this episode had reached (another language loads it again),
+ * else its first.
+ */
+export function storyStartIndex(sid: string, resumeAt: number | null, reached: { sid: string; index: number } | null): number {
+  return resumeAt ?? (reached?.sid === sid ? reached.index : 0)
+}
+
 /** The stored record (best effort: private mode etc. gives null). */
 export function readStoryResume(now = Date.now()): StoryResume | null {
   try {

@@ -1,4 +1,5 @@
 import { computed, reactive, readonly, type ComputedRef, type DeepReadonly } from "vue"
+import { useAudioExclusive } from "@/composables/useAudioExclusive"
 import {
   toDisplayDuration,
   toDisplayTime,
@@ -14,7 +15,6 @@ import {
   type PlayerTrack,
   type PlayerVocal,
 } from "@/modules/music-library/player/player-track"
-import { useAudioExclusive } from "./useAudioExclusive"
 
 export type GlobalPlayerStatus = "idle" | "loading" | "playing" | "paused" | "error"
 

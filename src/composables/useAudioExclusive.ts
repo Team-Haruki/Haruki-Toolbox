@@ -17,9 +17,9 @@ export type AudioExclusive = {
 }
 
 /**
- * Page-wide "one thing plays at a time" bus shared by the vocal player and
- * the chart preview. Each source registers the callback that pauses it;
- * claiming the slot runs the previous holder's callback.
+ * Page-wide "one thing plays at a time" bus shared by the music player, the
+ * chart preview and the story player. Each source registers the callback that
+ * silences it; claiming the slot runs the previous holder's callback.
  */
 export function useAudioExclusive(onPreempted: () => void): AudioExclusive {
   const token = Symbol("audio-source")

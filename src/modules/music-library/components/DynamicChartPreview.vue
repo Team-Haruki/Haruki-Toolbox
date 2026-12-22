@@ -10,7 +10,7 @@ import {
   type ChartVisTap,
   type DynamicChart,
 } from "../lib/chart-dynamic"
-import { useAudioExclusive } from "@/modules/music-library/composables/useAudioExclusive"
+import { useAudioExclusive } from "@/composables/useAudioExclusive"
 
 const props = defineProps<{
   chart: DynamicChart

@@ -1,8 +1,9 @@
-import { computed, ref, shallowRef, watch, type Ref } from "vue"
+import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { describeError } from "@/lib/error-utils"
 import { getStoryTranslation } from "@/modules/story/api/story"
 import type { StoryCatalog, StoryEpisode } from "@/modules/story/lib/story-catalog"
+import { storyStartIndex } from "@/modules/story/lib/story-resume"
 import { ScenarioCache, fetchScenarioJson, fetchStoryAssetIndex } from "@/modules/story/lib/story-fetch"
 import {
   STORY_LANG_REGIONS,
@@ -70,6 +71,8 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
   let index: Promise<StoryAssetIndex> | null = null
   let seq = 0
   let interacted = false
+  // The line the episode is at: another language loads it again from there.
+  let reached: { sid: string; index: number } | null = null
 
   // When the chosen host fails the asset index, the session plays from the
   // fallback host until the asset route changes.
@@ -151,6 +154,7 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
     const mine = ++seq
     if (!rt) return
     if (!sid) {
+      reached = null
       available.value = []
       state.value = { phase: "idle" }
       rt.showPick()
@@ -170,8 +174,9 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
       state.value = { phase: "error", sid, reason: catalog.unreleased?.has(sid) ? "unreleased" : "notFound" }
       return
     }
-    const startAt = options.resumeAt.value ?? 0
+    const startAt = storyStartIndex(sid, options.resumeAt.value, reached)
     options.resumeAt.value = null
+    reached = { sid, index: startAt }
     state.value = { phase: "loading", sid }
     rt.beginLoad(sid)
     try {
@@ -211,6 +216,11 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
     }
   }
 
+  /** The runtime started snippet `index` of `sid`. */
+  function markProgress(sid: string, index: number) {
+    if (sid === options.sid.value) reached = { sid, index }
+  }
+
   /** The user picked in the page: that click allows sound from now on. */
   function markInteracted() {
     interacted = true
@@ -220,6 +230,10 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
     [runtime, options.sid, () => options.catalog.value != null, () => options.catalogError.value, options.langChain],
     () => void play(options.sid.value),
   )
+  // The page is left while an episode loads: nothing goes on into the runtime.
+  onScopeDispose(() => {
+    seq++
+  })
 
   return {
     runtime,
@@ -229,6 +243,7 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
     available,
     activeRoot,
     activeFallback,
+    markProgress,
     markInteracted,
     replay: () => play(options.sid.value),
   }

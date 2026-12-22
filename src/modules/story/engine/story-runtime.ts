@@ -76,9 +76,13 @@ export interface RuntimeOptions {
   labels: RuntimeLabels;
   /** auto-advance lines from the start (the reader's remembered choice) */
   auto: boolean;
+  /** start without sound */
+  muted: boolean;
   onPick: (sid: string) => void;
   /** a mode changed (auto, mute, fast, hidden UI, fullscreen) */
   onMode?: (modes: PlayerModes) => void;
+  /** the episode's sound started (it plays, not muted) or stopped */
+  onSound?: (sounding: boolean) => void;
   /** snippet `index` of the episode `sid` started */
   onProgress?: (sid: string, index: number) => void;
   /** the story list failed and the reader asked for it again */
@@ -219,6 +223,8 @@ export class StoryRuntime {
   private modes: PlayerModes = { auto: true, fast: false, uiHidden: false, muted: false, voice: true, fullscreen: false };
   // where to continue from once the episode plays (see load)
   private pendingJump?: { sid: string; index: number };
+  private playing = false; // from the first line until the episode is torn down (its BGM outlives the last line)
+  private sounding = false;
   private readonly onViewport = () => this.fit();
   // Space / Enter with nothing focused: same as a tap on the stage
   private readonly onDocKey = (e: KeyboardEvent) => {
@@ -269,6 +275,7 @@ export class StoryRuntime {
       models: () => this.models,
       menu: DEFAULT_MENU,
       auto: opts.auto,
+      muted: opts.muted,
       fonts: false, // registered above (Source Han Sans JP, Han Sans slices)
       // the player loads it itself, from the fallback host when this one fails
       cubismCoreUrl: storyUrls.lib("live2dcubismcore.min.js"),
@@ -305,21 +312,32 @@ export class StoryRuntime {
       if (!s) return;
       s.log.setProgress(e.index);
       this.syncLine();
-      this.opts.onProgress?.(s.sid, e.index);
+      // on its way to the line it continues from: that one is still where the reader is
+      if (!this.pendingJump) this.opts.onProgress?.(s.sid, e.index);
     });
     this.player.on("play", () => {
+      this.playing = true;
+      this.syncSound();
       const jump = this.pendingJump;
-      this.pendingJump = undefined;
       // the timeline is set up right after this event; jump once it is
-      if (jump && this.session?.sid === jump.sid) setTimeout(() => void this.player.jumpTo(jump.index), 0);
+      if (jump)
+        setTimeout(() => {
+          if (this.pendingJump !== jump) return;
+          this.pendingJump = undefined;
+          void this.player.jumpTo(jump.index);
+        }, 0);
     });
     this.player.on("mode", (m) => {
       this.modes = m;
+      this.syncSound();
       this.syncFullscreenButton();
       this.syncControls();
       this.opts.onMode?.(m);
       this.fit();
     });
+
+    // a movie clip starts with its own sound whatever the player's mute says
+    pr.addEventListener("play", () => this.syncMovieSound(), true);
 
     // the control row under a small stage: the ⋯ menu's buttons at page size
     const controlsEl = $(".sp-controls");
@@ -367,6 +385,26 @@ export class StoryRuntime {
   setCatalogError(message: string) {
     const retry = this.opts.onRetryCatalog;
     this.browser.setError(message, retry ? { label: this.labels.retry, onRetry: retry } : undefined);
+  }
+
+  get muted(): boolean {
+    return this.modes.muted;
+  }
+
+  setMuted(on: boolean) {
+    this.player.setMuted(on);
+  }
+
+  private syncSound() {
+    this.syncMovieSound();
+    const sounding = this.playing && !this.modes.muted;
+    if (sounding === this.sounding) return;
+    this.sounding = sounding;
+    this.opts.onSound?.(sounding);
+  }
+
+  private syncMovieSound() {
+    for (const movie of this.player.root.querySelectorAll("video")) movie.muted = this.modes.muted;
   }
 
   /** Play the voices; takes effect from the next line. */
@@ -637,6 +675,8 @@ export class StoryRuntime {
     this.session?.log.destroy();
     this.session = undefined;
     this.player.stop();
+    this.playing = false;
+    this.syncSound();
     this.syncPanelTabs();
     this.syncLog();
     this.syncLine();
@@ -695,6 +735,7 @@ export class StoryRuntime {
     if (this.destroyed) return;
     this.destroyed = true;
     this.loadSeq++;
+    this.pendingJump = undefined;
     this.resizeObserver.disconnect();
     removeEventListener("resize", this.onViewport);
     document.removeEventListener("keydown", this.onDocKey);
@@ -702,6 +743,8 @@ export class StoryRuntime {
     this.session = undefined;
     this.browser.destroy();
     this.player.destroy();
+    this.playing = false;
+    this.syncSound();
     this.root.remove();
   }
 }
