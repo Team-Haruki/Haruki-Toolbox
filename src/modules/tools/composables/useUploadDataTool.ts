@@ -132,7 +132,6 @@ export function useUploadDataTool() {
         (progress) => {
           uploadProgress.value = progress
         },
-        { skipErrorToast: true }
       )
 
       uploadStatus.value = t("tools.uploadData.uploadStatus.success")
