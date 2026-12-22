@@ -176,11 +176,19 @@ export default {
         "oidc": "Linked sign-in accounts"
       },
       "status": {
-        "added": "Added",
-        "notAdded": "Not added",
         "on": "Turned on",
         "pending": "Waiting for confirmation",
         "off": "Not turned on"
+      },
+      "methodHelp": {
+        "passkey": "For signing in without a password. It does not replace the second step.",
+        "webauthn": "For hardware keys such as a YubiKey. If your phone, computer or password manager already holds a passkey for this site, do not add it here again; use an authenticator app instead."
+      },
+      "secondFactor": {
+        "requiredTitle": "Two-step verification is needed to continue",
+        "requiredDescription": "Set up an authenticator app. You return when it is saved. A passkey does not count as the second step.",
+        "readyTitle": "Two-step verification is on",
+        "continue": "Continue"
       },
       "providers": {
         "linked": "Linked"
@@ -219,8 +227,8 @@ export default {
         "profile": "Profile",
         "password": "Password",
         "oidc": "Linked accounts",
-        "passkey": "Passkeys",
-        "webauthn": "Security keys",
+        "passkey": "Passkey sign-in",
+        "webauthn": "Hardware security keys",
         "totp": "Authenticator app",
         "lookupSecret": "Backup recovery codes"
       }
@@ -275,7 +283,7 @@ export default {
     },
     "mfa": {
       "title": "Two-step verification",
-      "description": "Passkeys, security keys, an authenticator app and backup recovery codes",
+      "description": "An authenticator app, hardware security keys, backup recovery codes and passkey sign-in",
       "hint": "Opens the setup page; you will be brought back automatically when done",
       "manageButton": "Manage two-step verification"
     },

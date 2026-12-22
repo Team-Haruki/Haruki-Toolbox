@@ -73,6 +73,8 @@ const KRATOS_STATES: KratosState[] = [
   flowState("login", "login-aal2", /请完成第二步验证/),
   flowState("login", "login-aal2-totp-wrong", /动态验证码不正确/),
   flowState("login", "login-aal2-lookup-wrong", /备用恢复码不正确/),
+  flowState("login", "login-aal2-webauthn", /使用安全密钥验证/),
+  flowState("login", "login-aal2-no-method", /还没有可用的两步验证方式/),
   flowState("registration", "registration-initial", /使用 Google 注册/),
   flowState("registration", "registration-invalid-email", /邮箱格式不正确/),
   flowState("registration", "registration-choose-credentials", /使用通行密钥注册/),

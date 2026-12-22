@@ -176,11 +176,19 @@ export default {
         "oidc": "第三方帳號登入"
       },
       "status": {
-        "added": "已新增",
-        "notAdded": "未新增",
         "on": "已啟用",
         "pending": "等待確認",
         "off": "未啟用"
+      },
+      "methodHelp": {
+        "passkey": "用於免密登入，不能代替第二步驗證",
+        "webauthn": "適用於 YubiKey 這類硬體金鑰。手機、電腦或密碼管理器裡已有通行密鑰時不要在這裡再新增，請改用驗證器 App。"
+      },
+      "secondFactor": {
+        "requiredTitle": "繼續之前需要兩步驗證",
+        "requiredDescription": "設定驗證器 App，儲存後自動返回。通行密鑰不算第二步",
+        "readyTitle": "兩步驗證已啟用",
+        "continue": "繼續"
       },
       "providers": {
         "linked": "已關聯"
@@ -219,8 +227,8 @@ export default {
         "profile": "個人資料",
         "password": "密碼",
         "oidc": "第三方帳號",
-        "passkey": "通行密鑰",
-        "webauthn": "安全密鑰",
+        "passkey": "通行密鑰登入",
+        "webauthn": "硬體安全密鑰",
         "totp": "驗證器 App",
         "lookupSecret": "備用恢復碼"
       }
@@ -275,7 +283,7 @@ export default {
     },
     "mfa": {
       "title": "兩步驗證",
-      "description": "通行密鑰、安全密鑰、驗證器 App 和備用恢復碼",
+      "description": "驗證器 App、硬體安全密鑰、備用恢復碼和通行密鑰登入",
       "hint": "點選後進入設定頁面，完成後會自動返回",
       "manageButton": "管理兩步驗證"
     },

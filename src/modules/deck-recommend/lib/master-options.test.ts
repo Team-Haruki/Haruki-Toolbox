@@ -64,8 +64,10 @@ describe("deck recommend master option helpers", () => {
   it("formats difficulty labels in uppercase with levels", () => {
     expect(resolveMusicDifficultyOptions("74", [
       { musicId: 74, musicDifficulty: "expert", playLevel: 24 },
+      { musicId: 74, musicDifficulty: "master", playLevel: 29, isPlus: true },
     ])).toEqual([
       { value: "expert", label: "EXPERT Lv.24", playLevel: 24 },
+      { value: "master", label: "MASTER Lv.29+", playLevel: 29 },
     ])
   })
 

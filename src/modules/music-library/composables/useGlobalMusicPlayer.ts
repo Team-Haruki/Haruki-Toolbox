@@ -47,6 +47,25 @@ export type GlobalMusicPlayer = {
   toggleMuted: () => void
   close: () => void
   isCurrent: (track: PlayerTrack | null | undefined, vocalId?: number | null) => boolean
+  /**
+   * Shows a song in the bar, paused, without fetching its audio: what a
+   * restored queue or a removed current song leaves behind. Playing it loads
+   * the audio at `mediaSeconds`.
+   */
+  cue: (track: PlayerTrack, vocalId: number, mediaSeconds?: number, mediaDuration?: number | null) => void
+  /** The media clock, read from the element: `state.mediaTime` only moves a few times a second. */
+  currentMediaTime: () => number
+}
+
+/**
+ * What the queue plugs in: the player itself knows one song.
+ * `ended` returns true when it has started what comes next, so the player
+ * does not settle into "paused" in between.
+ */
+export type PlayerQueueHooks = {
+  ended: () => boolean
+  /** The current song's audio could not be loaded. */
+  failed: () => void
 }
 
 const VOLUME_STORAGE_KEY = "haruki-toolbox:music-player:volume"
@@ -82,6 +101,18 @@ let standby: HTMLAudioElement | null = null
 // finds its token stale abandons itself.
 let switchToken = 0
 let fadeFrame: number | null = null
+// Where a cued song starts once it is played; null when the audio is loaded.
+let cuedMediaTime: number | null = null
+let queueHooks: PlayerQueueHooks | null = null
+
+/** One owner at a time: the queue composable registers itself once. */
+export function setPlayerQueueHooks(hooks: PlayerQueueHooks | null) {
+  queueHooks = hooks
+}
+
+function hasSource(element: HTMLAudioElement | null): element is HTMLAudioElement {
+  return element != null && Boolean(element.getAttribute("src"))
+}
 
 const exclusive = useAudioExclusive(() => pause())
 
@@ -92,10 +123,11 @@ function outputVolume(): number {
 function bind(element: HTMLAudioElement) {
   const isActive = () => element === active
   element.addEventListener("timeupdate", () => {
-    if (isActive()) state.mediaTime = element.currentTime
+    // An unloaded element reports 0, which would wipe a cued position.
+    if (isActive() && hasSource(element)) state.mediaTime = element.currentTime
   })
   element.addEventListener("durationchange", () => {
-    if (isActive()) {
+    if (isActive() && hasSource(element)) {
       state.mediaDuration = Number.isFinite(element.duration) && element.duration > 0 ? element.duration : null
     }
   })
@@ -113,6 +145,9 @@ function bind(element: HTMLAudioElement) {
   })
   element.addEventListener("ended", () => {
     if (!isActive()) return
+    // The queue may start the next song (or this one again) right here, in
+    // the same task: a locked phone only lets this element carry on playing.
+    if (queueHooks?.ended()) return
     state.status = "paused"
     state.mediaTime = element.duration || state.mediaTime
     exclusive.release()
@@ -122,6 +157,7 @@ function bind(element: HTMLAudioElement) {
     if (!isActive() || !element.getAttribute("src")) return
     state.status = "error"
     exclusive.release()
+    queueHooks?.failed()
   })
 }
 
@@ -165,6 +201,7 @@ function startPlayback(element: HTMLAudioElement, vocalId: number) {
 function loadInto(vocal: PlayerVocal, mediaSeconds: number, autoplay: boolean) {
   active ??= createElement()
   const element = active
+  cuedMediaTime = null
   element.src = vocal.url
   element.volume = outputVolume()
   // Setting currentTime before metadata records the default start position.
@@ -187,7 +224,14 @@ function play(track: PlayerTrack, vocalId: number) {
   if (isSameTrack(state.track, track)) {
     // Labels may have been resolved since (another locale, late master data).
     state.track = track
+    if (state.vocalId === vocalId && !hasSource(active)) {
+      // Cued: the audio was never fetched.
+      loadInto(target, cuedMediaTime ?? track.fillerSec, true)
+      return
+    }
     if (state.vocalId === vocalId && active) {
+      // Already sounding: a second "play" gets no `playing` event to settle on.
+      if (!active.paused && !active.ended) return
       if (active.ended || (state.mediaDuration != null && active.currentTime >= state.mediaDuration)) {
         active.currentTime = track.fillerSec
       }
@@ -220,9 +264,14 @@ function toggle() {
 }
 
 function seek(displaySeconds: number) {
-  if (!active || !state.track) return
+  if (!state.track) return
   cancelSwitch()
   const target = toMediaTime(displaySeconds, state.track.fillerSec, state.mediaDuration)
+  if (!hasSource(active)) {
+    cuedMediaTime = target
+    state.mediaTime = target
+    return
+  }
   active.currentTime = target
   state.mediaTime = target
 }
@@ -379,7 +428,8 @@ function switchVocal(vocalId: number, autoplay = false) {
 
   // Nothing is sounding: keep the position, change the source.
   cancelSwitch()
-  const position = element && state.vocalId != null ? Math.max(element.currentTime, track.fillerSec) : track.fillerSec
+  const heldAt = cuedMediaTime ?? (element && state.vocalId != null ? element.currentTime : 0)
+  const position = Math.max(heldAt, track.fillerSec)
   const ended = element != null && (element.ended || (state.mediaDuration != null && position >= state.mediaDuration))
   loadInto(target, ended ? track.fillerSec : position, autoplay)
 }
@@ -400,10 +450,31 @@ function toggleMuted() {
   if (active && state.switchingTo == null) active.volume = outputVolume()
 }
 
+function cue(track: PlayerTrack, vocalId: number, mediaSeconds?: number, mediaDuration: number | null = null) {
+  if (!findPlayerVocal(track, vocalId)) return
+  cancelSwitch()
+  unload(active)
+  exclusive.release()
+  const position = Math.max(mediaSeconds != null && Number.isFinite(mediaSeconds) ? mediaSeconds : 0, track.fillerSec)
+  cuedMediaTime = position
+  state.track = track
+  state.vocalId = vocalId
+  state.status = "paused"
+  state.mediaTime = position
+  state.mediaDuration = mediaDuration != null && Number.isFinite(mediaDuration) && mediaDuration > 0 ? mediaDuration : null
+  syncMediaSessionMetadata()
+  syncMediaSessionState()
+}
+
+function currentMediaTime(): number {
+  return hasSource(active) ? active.currentTime : state.mediaTime
+}
+
 function close() {
   cancelSwitch()
   unload(active)
   exclusive.release()
+  cuedMediaTime = null
   state.track = null
   state.vocalId = null
   state.status = "idle"
@@ -492,5 +563,7 @@ export function useGlobalMusicPlayer(): GlobalMusicPlayer {
     toggleMuted,
     close,
     isCurrent,
+    cue,
+    currentMediaTime,
   }
 }

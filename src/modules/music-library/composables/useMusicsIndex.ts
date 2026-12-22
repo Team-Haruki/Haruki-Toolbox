@@ -1,5 +1,6 @@
 import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { buildMusicLibraryEntries, type MusicLibraryEntry } from "@/modules/music-library/lib/music-data"
 
@@ -47,4 +48,17 @@ export function useMusicsIndex(region: Ref<SekaiRegion>): CatalogResource<Musics
   return useCatalogResource(region, MUSICS_INDEX_KEY, MUSICS_INDEX_FILES, buildMusicsIndex, {
     optional: MUSICS_INDEX_OPTIONAL,
   })
+}
+
+/** The same resource for code that runs outside a component (the play queue). */
+export async function loadMusicsIndex(region: SekaiRegion): Promise<MusicsIndex> {
+  const result = await useSekaiCatalogStore().getResource(region, MUSICS_INDEX_KEY, MUSICS_INDEX_FILES, buildMusicsIndex, {
+    optional: MUSICS_INDEX_OPTIONAL,
+  })
+  return result.value
+}
+
+/** The index when it is already in memory for the region's current master version. */
+export function peekMusicsIndex(region: SekaiRegion): MusicsIndex | null {
+  return useSekaiCatalogStore().peek<MusicsIndex>(region, MUSICS_INDEX_KEY)
 }

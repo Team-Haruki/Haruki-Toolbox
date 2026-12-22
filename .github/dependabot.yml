@@ -15,6 +15,9 @@ updates:
     ignore:
       - dependency-name: typescript
         versions: [">=7"]
+      # pjsk-scenario-player needs pixi.js ^7.4.3 and is the only user of it here.
+      - dependency-name: pixi.js
+        versions: [">=8"]
     groups:
       bun-minor-patch:
         update-types: ["minor", "patch"]

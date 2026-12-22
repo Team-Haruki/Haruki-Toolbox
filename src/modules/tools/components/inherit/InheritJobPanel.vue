@@ -10,6 +10,7 @@ import {
   LucideAlertTriangle,
   RefreshCw,
   ServerCog,
+  ShieldCheck,
   Vault,
   Wifi,
   WifiOff,
@@ -59,6 +60,7 @@ const emit = defineEmits<{
   (event: "refresh"): void
   (event: "go-vault"): void
   (event: "reset-vault"): void
+  (event: "open-captcha"): void
 }>()
 
 const { t } = useI18n()
@@ -66,6 +68,8 @@ const { t } = useI18n()
 const STATUS_VARIANT = {
   running: "sky",
   awaiting_confirm: "amber",
+  solving_captcha: "sky",
+  awaiting_captcha: "amber",
   succeeded: "emerald",
   failed: "destructive",
   cancelled: "muted",
@@ -75,7 +79,10 @@ const STATUS_VARIANT = {
 const terminal = computed(() => isTerminalJobStatus(props.job.status))
 // An expired record is not "in progress" any more, whatever its last snapshot said.
 const statusKey = computed<keyof typeof STATUS_VARIANT>(() => props.expired && !terminal.value ? "expired" : props.job.status)
-const showCancel = computed(() => props.job.status === "running" && canCancelJob(props.job))
+const awaitingCaptcha = computed(() => props.job.status === "awaiting_captcha" && !props.expired)
+// A job waiting for the CAPTCHA has not sent the call it waits for, so it can
+// still be stopped, even after the confirmation.
+const showCancel = computed(() => awaitingCaptcha.value || ((props.job.status === "running" || props.job.status === "solving_captcha") && canCancelJob(props.job)))
 const codeUnsaved = computed(() => isNewCodeUnsaved(props.job))
 const codeInVault = computed(() => findJobStep(props.job, "vault_store_code")?.status === "done")
 const issueFailed = computed(() => hasJobWarning(props.job, "issue_code_failed"))
@@ -203,6 +210,22 @@ function dismiss() {
         :on-cancel="cancelFromConfirm"
         @reset-vault="emit('reset-vault')"
       />
+
+      <Alert
+        v-if="awaitingCaptcha"
+        class="border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100"
+        data-testid="inherit-captcha-pending"
+      >
+        <ShieldCheck />
+        <AlertTitle>{{ t("tools.uploadData.inheritTab.captcha.pendingTitle") }}</AlertTitle>
+        <AlertDescription class="space-y-2 text-current">
+          <p>{{ t("tools.uploadData.inheritTab.captcha.pendingDescription") }}</p>
+          <Button type="button" size="sm" data-testid="inherit-captcha-open" @click="emit('open-captcha')">
+            <ShieldCheck class="size-4" />
+            {{ t("tools.uploadData.inheritTab.captcha.open") }}
+          </Button>
+        </AlertDescription>
+      </Alert>
 
       <Alert v-if="job.status === 'succeeded'" class="border-emerald-500/40 bg-emerald-500/5 text-emerald-900 dark:text-emerald-100">
         <CircleCheck />

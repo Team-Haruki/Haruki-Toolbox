@@ -11,8 +11,10 @@ import { asRecord } from "@/lib/record-utils"
 
 export const INHERIT_JOB_STEPS = [
   "bootstrap",
+  "preview_captcha",
   "preview",
   "awaiting_confirm",
+  "execute_captcha",
   "execute",
   "vault_store_credential",
   "login",
@@ -25,7 +27,7 @@ export const INHERIT_JOB_STEPS = [
 ] as const
 
 export type InheritJobStepName = (typeof INHERIT_JOB_STEPS)[number]
-export type InheritJobStatus = "running" | "awaiting_confirm" | "succeeded" | "failed" | "cancelled"
+export type InheritJobStatus = "running" | "awaiting_confirm" | "solving_captcha" | "awaiting_captcha" | "succeeded" | "failed" | "cancelled"
 export type InheritStepStatus = "pending" | "running" | "done" | "failed" | "skipped"
 export type InheritSubstepStatus = "running" | "done" | "warning" | "failed"
 export type InheritNewPasswordMode = "reuse" | "random"
@@ -100,7 +102,7 @@ export interface InheritJob {
   finishedAt: string | null
 }
 
-const JOB_STATUSES: readonly InheritJobStatus[] = ["running", "awaiting_confirm", "succeeded", "failed", "cancelled"]
+const JOB_STATUSES: readonly InheritJobStatus[] = ["running", "awaiting_confirm", "solving_captcha", "awaiting_captcha", "succeeded", "failed", "cancelled"]
 const STEP_STATUSES: readonly InheritStepStatus[] = ["pending", "running", "done", "failed", "skipped"]
 const SUBSTEP_STATUSES: readonly InheritSubstepStatus[] = ["running", "done", "warning", "failed"]
 
@@ -189,13 +191,18 @@ function normalizeNewCode(value: unknown): InheritNewCode | null {
 
 /**
  * Every step in contract order. A snapshot lists them all, but a missing one
- * (an older backend, a truncated frame) still renders as pending.
+ * (an older backend, a truncated frame) still renders. CAPTCHA steps absent
+ * from an older backend count as skipped once the following step started.
  */
 function completeSteps(steps: InheritJobStep[]): InheritJobStep[] {
   const byName = new Map(steps.map((step) => [step.name, step]))
-  const ordered: InheritJobStep[] = INHERIT_JOB_STEPS.map((name) =>
-    byName.get(name) ?? { name, status: "pending", startedAt: null, finishedAt: null, errorCode: "", substeps: [] },
-  )
+  const ordered: InheritJobStep[] = INHERIT_JOB_STEPS.map((name) => {
+    const existing = byName.get(name)
+    if (existing) return existing
+    const following = name === "preview_captcha" ? byName.get("preview") : name === "execute_captcha" ? byName.get("execute") : null
+    const status = following && following.status !== "pending" ? "skipped" : "pending"
+    return { name, status, startedAt: null, finishedAt: null, errorCode: "", substeps: [] }
+  })
   // Steps a newer backend added go last instead of disappearing.
   for (const step of steps) {
     if (!(INHERIT_JOB_STEPS as readonly string[]).includes(step.name)) ordered.push(step)
@@ -357,13 +364,13 @@ export function splitUnreachedSteps(job: InheritJob): { shown: InheritJobStep[];
 }
 
 /**
- * The four things a transfer does, as the owner sees them. The twelve backend
+ * The four things a transfer does, as the owner sees them. The backend
  * steps stay available as the detailed log; this is the "where am I" summary.
  */
 export const INHERIT_JOB_PHASES = [
-  { key: "read", steps: ["bootstrap", "preview"] },
+  { key: "read", steps: ["bootstrap", "preview_captcha", "preview"] },
   { key: "confirm", steps: ["awaiting_confirm"] },
-  { key: "transfer", steps: ["execute", "vault_store_credential", "login", "issue_new_code", "vault_store_code"] },
+  { key: "transfer", steps: ["execute_captcha", "execute", "vault_store_credential", "login", "issue_new_code", "vault_store_code"] },
   { key: "data", steps: ["fetch_suite", "fetch_mysekai", "upload", "done"] },
 ] as const satisfies readonly { key: string; steps: readonly InheritJobStepName[] }[]
 
@@ -477,6 +484,8 @@ export const KNOWN_API_ERROR_CODES = [
   "rate_limited",
   "server_busy",
   "game_degraded",
+  "jp_inherit_paused",
+  "captcha_required",
   "vault_unavailable",
   "identity_unavailable",
   "store_unavailable",

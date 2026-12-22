@@ -2,6 +2,7 @@ import { matchesCommandSearch } from "@/lib/search-match"
 import { isUnreleasedContent } from "@/shared/sekai/unreleased"
 import type { EventBoxInfo } from "./event-box"
 import type { MusicDifficulty } from "./music-difficulties"
+import { musicLevelOrder } from "./music-level"
 import type { MusicDifficultyStat, MusicLibraryEntry, MusicVocalCharacterSummary } from "./music-data"
 
 export const MUSIC_SORT_KEYS = ["publishedAt", "level", "noteCount", "title"] as const
@@ -159,11 +160,17 @@ export function filterMusicEntries(
       return false
     }
 
-    if (!matchesLevelRange(candidateStats, filter.levelMin, filter.levelMax)) {
-      return false
+    if (filter.levelMin == null && filter.levelMax == null) {
+      return matchesNoteCount(candidateStats, filter)
     }
 
-    return matchesNoteCount(candidateStats, filter)
+    // When no difficulty is selected the level and note count still belong to the same chart.
+    const inRange = candidateStats.filter((stat) => {
+      const level = musicLevelOrder(stat)
+      return level != null && (filter.levelMin == null || level >= filter.levelMin)
+        && (filter.levelMax == null || level <= filter.levelMax)
+    })
+    return inRange.length > 0 && matchesNoteCount(inRange, filter)
   })
 }
 
@@ -246,21 +253,18 @@ export function listMusicYearOptions(entries: readonly MusicLibraryEntry[]): num
   return [...years].sort((a, b) => b - a)
 }
 
-/** Lowest and highest `playLevel` across every chart (slider bounds); null when no level is known. */
-export function resolveMusicLevelBounds(entries: readonly MusicLibraryEntry[]): { min: number; max: number } | null {
-  let min = Number.POSITIVE_INFINITY
-  let max = Number.NEGATIVE_INFINITY
+/** A slider stop for each available level, including pluses only where this region has them. */
+export function listMusicLevelOptions(entries: readonly MusicLibraryEntry[]): number[] {
+  const levels = new Set<number>()
   for (const entry of entries) {
     for (const stat of Object.values(entry.difficulties)) {
-      const level = stat?.playLevel
-      if (level == null || !Number.isFinite(level)) {
-        continue
+      const level = musicLevelOrder(stat)
+      if (level != null) {
+        levels.add(level)
       }
-      min = Math.min(min, level)
-      max = Math.max(max, level)
     }
   }
-  return Number.isFinite(min) && Number.isFinite(max) ? { min, max } : null
+  return [...levels].sort((a, b) => a - b)
 }
 
 function matchesCharacter(
@@ -306,25 +310,6 @@ function resolveCandidateStats(
   return Object.values(entry.difficulties).filter((stat): stat is MusicDifficultyStat => stat != null)
 }
 
-function matchesLevelRange(
-  candidateStats: readonly MusicDifficultyStat[],
-  levelMin: number | null,
-  levelMax: number | null,
-): boolean {
-  if (levelMin == null && levelMax == null) {
-    return true
-  }
-
-  return candidateStats.some((stat) => {
-    if (stat.playLevel == null) {
-      return false
-    }
-
-    return (levelMin == null || stat.playLevel >= levelMin)
-      && (levelMax == null || stat.playLevel <= levelMax)
-  })
-}
-
 function matchesNoteCount(
   candidateStats: readonly MusicDifficultyStat[],
   filter: MusicLibraryFilter,
@@ -365,5 +350,5 @@ function resolveSortValue(
     return null
   }
 
-  return sortKey === "level" ? stat.playLevel : stat.totalNoteCount
+  return sortKey === "level" ? musicLevelOrder(stat) : stat.totalNoteCount
 }

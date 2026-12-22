@@ -78,7 +78,7 @@ function chipStyle(status: MusicProgressStatus): Record<string, string> {
         :class="expanded ? '' : '-rotate-90'"
       />
       <span
-        class="inline-flex w-14 shrink-0 items-center justify-center rounded px-2 py-0.5 text-xs font-semibold text-white"
+        class="inline-flex w-14 shrink-0 items-center justify-center rounded px-1 py-0.5 text-xs font-semibold whitespace-nowrap text-white"
         :style="{ backgroundColor: color }"
       >
         {{ label }}

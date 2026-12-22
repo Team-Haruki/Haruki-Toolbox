@@ -78,13 +78,21 @@ export default {
     "captchaFailed": "The CAPTCHA check failed. Complete it again and retry.",
     "invalidVerificationCode": "The verification code is incorrect. Check it and enter it again.",
     "reauthRequired": "Re-enter your password to continue",
+    "adminSecondFactorRequired": "The admin area needs two-step verification first",
     "consentChallengeExpired": "The authorization request has expired or is invalid. Go back to the app that started it and try again.",
     "loginChallengeRequired": "The authorization parameters are missing. Go back to the app that started it and try again.",
     "inheritFailed": "Transfer failed. Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "inheritFailedWithCode": "Transfer failed (game server replied: {code}). Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "suiteParseFailed": "The game data could not be parsed. Make sure you uploaded complete, unmodified capture data; if it keeps failing, open a support ticket.",
     "playerDataNotFound": "No data was found for this player. Upload game data first and try again.",
-    "otpIncorrect": "The one-time password is incorrect. Check it and enter it again."
+    "otpIncorrect": "The one-time password is incorrect. Check it and enter it again.",
+    "playlistLimitReached": "You have reached the playlist limit. Delete a playlist you no longer use and try again.",
+    "playlistItemLimitReached": "This playlist is full. No more songs can be added.",
+    "playlistRevisionConflict": "The playlist was changed elsewhere. Try again.",
+    "playlistNotFound": "This playlist does not exist. It may have been deleted.",
+    "playlistNameInvalid": "The playlist name is not valid. Use 1 to 40 characters.",
+    "playlistRateLimited": "Too many changes at once. Try again in a moment.",
+    "playlistResponseIncomplete": "The playlist data was incomplete. Try again later."
   },
   "turnstile": {
     "loading": "Loading CAPTCHA widget...",
@@ -130,7 +138,7 @@ export default {
         "1010005": "Verify",
         "1010006": "Authenticator code",
         "1010007": "Backup recovery code",
-        "1010008": "Sign in with a security key",
+        "1010008": "Verify with a security key",
         "1010009": "Use authenticator app",
         "1010010": "Use a backup recovery code",
         "1010011": "Sign in with a security key",
@@ -409,7 +417,14 @@ export default {
       "reasons": {
         "authRequired": "That page needs you to sign in. You return to it afterwards.",
         "adminRequired": "That page needs an administrator account. You return to it after signing in.",
-        "sessionExpired": "Your session has expired. Sign in again to return to where you were."
+        "sessionExpired": "Your session has expired. Sign in again to return to where you were.",
+        "secondFactorRequired": "That page needs two-step verification. You return to it after verifying."
+      },
+      "secondFactor": {
+        "missingTitle": "No two-step verification method yet",
+        "missingDescription": "Set up an authenticator app under “Sign-in & security” first. You return here when it is saved.",
+        "setUp": "Go to settings",
+        "cancelFailed": "Sign-out failed. Please try again."
       },
       "toast": {
         "enterEmail": "Please enter your email",
@@ -1470,7 +1485,9 @@ export default {
     "musicLibrary": {
       "list": "Music library",
       "detail": "Music detail",
-      "progress": "Music progress"
+      "progress": "Music progress",
+      "playlists": "My playlists",
+      "playlistDetail": "Playlist"
     },
     "cards": {
       "list": "Card catalog",
@@ -1825,6 +1842,41 @@ export default {
       }
     }
   },
+  "musicPlaylists": {
+    "title": "My playlists",
+    "favorites": "Favorites",
+    "favorite": "Favorite",
+    "favorited": "Favorited",
+    "unfavorite": "Remove from favorites",
+    "loginRequired": "Sign in to use playlists",
+    "login": "Sign in",
+    "create": "New playlist",
+    "createSubmit": "Create",
+    "rename": "Rename",
+    "delete": "Delete playlist",
+    "deleteConfirm": "Delete “{name}”?",
+    "saveQueue": "Save as playlist",
+    "songCount": "{count} songs",
+    "name": {
+      "placeholder": "Playlist name",
+      "empty": "Enter a playlist name",
+      "tooLong": "Use at most {max} characters"
+    },
+    "add": {
+      "title": "Add to playlist",
+      "added": "Added {count} songs to “{name}”",
+      "addedPartial": "Added {count} songs to “{name}”. {left} did not fit.",
+      "done": "Done"
+    },
+    "detail": {
+      "shuffle": "Shuffle",
+      "more": "More actions",
+      "empty": "No songs in this playlist yet",
+      "notFound": "This playlist does not exist",
+      "remove": "Remove {title} from the playlist",
+      "removeShort": "Remove"
+    }
+  },
   "musicPlayer": {
     "label": "Music player",
     "play": "Play",
@@ -1840,7 +1892,38 @@ export default {
     "error": "The audio failed to load. Please try again later.",
     "singerSeparator": ", ",
     "playSong": "Play {title}",
-    "nowPlaying": "Now playing"
+    "nowPlaying": "Now playing",
+    "previous": "Previous",
+    "next": "Next",
+    "playAll": "Play all",
+    "queue": {
+      "title": "Queue",
+      "repeat": {
+        "off": "Repeat: off",
+        "all": "Repeat all",
+        "one": "Repeat one"
+      },
+      "shuffle": "Shuffle what comes next",
+      "move": "Move {title}",
+      "remove": "Remove {title} from the queue",
+      "removeShort": "Remove from the queue",
+      "unplayable": "Several songs in a row could not be played. Playback stopped.",
+      "count": "{count} songs",
+      "playNext": "Play next",
+      "add": "Add to queue",
+      "addedNext": "Playing next",
+      "added": "Added to the queue"
+    },
+    "lyrics": {
+      "title": "Lyrics",
+      "none": "No lyrics for this song",
+      "error": "The lyrics failed to load",
+      "retry": "Retry",
+      "translation": "Chinese translation",
+      "credit": {
+        "translation": "Translation: {name}"
+      }
+    }
   },
   "homeSettings": {
     "title": "Haruki Toolbox Settings",
@@ -2003,7 +2086,11 @@ export default {
       "permissionDeniedDescription": "You do not have permission to do this. If you think that is a mistake, contact an administrator.",
       "accountBannedDescription": "Your account has been banned and can no longer be used. Contact an administrator if you have questions.",
       "accountBannedWithReason": "Your account has been banned and can no longer be used. Reason: {reason}",
-      "reauthRequired": "Password re-verification required"
+      "reauthRequired": "Password re-verification required",
+      "secondFactorRequiredTitle": "Two-step verification required",
+      "secondFactorRequiredDescription": "Repeat the action after you verify",
+      "secondFactorIncompleteTitle": "Two-step verification did not complete",
+      "secondFactorIncompleteDescription": "Open the page again to retry"
     },
     "errors": {
       "network": "Network connection failed. Check your connection and try again.",

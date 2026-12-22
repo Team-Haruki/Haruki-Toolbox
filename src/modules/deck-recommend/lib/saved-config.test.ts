@@ -2,10 +2,11 @@ import { describe, expect, it } from "bun:test"
 import {
   isDeckRecommendMode,
   isDeckRecommendSimulatedEventUnit,
-  isLegacyDefaultAlgorithmSelection,
   normalizeDeckRecommendSavedConfig,
   normalizePersistedAlgorithms,
   resolveInitialAlgorithmSelectionIsManual,
+  resolveStoredDeckRecommendPreferences,
+  resolveStoredDeckRecommendSavedConfig,
 } from "./saved-config"
 
 describe("validators", () => {
@@ -69,22 +70,59 @@ describe("normalizeDeckRecommendSavedConfig", () => {
   })
 })
 
-describe("algorithm selection migration", () => {
-  it("treats the legacy default trio as not customized", () => {
-    expect(isLegacyDefaultAlgorithmSelection(["dfs_ga", "ga", "rl"])).toBe(true)
-    expect(isLegacyDefaultAlgorithmSelection(["dfs_ga", "dfs"])).toBe(false)
-  })
-
+describe("algorithm selection", () => {
   it("resolves manual selection from saved config first, then preferences", () => {
     expect(resolveInitialAlgorithmSelectionIsManual({ algorithmSelectionMode: "manual" }, {})).toBe(true)
-    expect(resolveInitialAlgorithmSelectionIsManual({ selectedAlgorithms: ["dfs_ga", "ga", "rl"] }, {})).toBe(false)
+    expect(resolveInitialAlgorithmSelectionIsManual({ algorithmSelectionMode: "auto" }, { algorithms: ["dfs"] })).toBe(false)
     expect(resolveInitialAlgorithmSelectionIsManual({ selectedAlgorithms: ["dfs"] }, {})).toBe(true)
     expect(resolveInitialAlgorithmSelectionIsManual({}, { algorithms: ["dfs"] })).toBe(true)
     expect(resolveInitialAlgorithmSelectionIsManual({}, {})).toBe(false)
   })
 
   it("filters persisted algorithms to the known set in canonical order", () => {
-    expect(normalizePersistedAlgorithms(["rl", "dfs_ga", "nope"])).toEqual(["dfs_ga", "rl"])
+    expect(normalizePersistedAlgorithms(["rl", "dfs_ga", "nope", "xbb"])).toEqual(["xbb", "dfs_ga", "rl"])
     expect(normalizePersistedAlgorithms("junk")).toBeUndefined()
+  })
+})
+
+describe("stored selections from before XBB", () => {
+  it("drops the algorithms of older preferences and keeps a v3 execution mode", () => {
+    expect(resolveStoredDeckRecommendPreferences({
+      version: 3, algorithms: ["dfs_ga", "ga"], algorithmsAuto: false, executionMode: "sequential",
+    })).toEqual({ executionMode: "sequential" })
+    expect(resolveStoredDeckRecommendPreferences({
+      version: 2, algorithms: ["dfs"], executionMode: "sequential",
+    })).toEqual({ executionMode: undefined })
+    expect(resolveStoredDeckRecommendPreferences({ algorithms: ["dfs_ga", "ga", "rl"] })).toEqual({ executionMode: undefined })
+  })
+
+  it("keeps a selection made in the current preferences version", () => {
+    expect(resolveStoredDeckRecommendPreferences({
+      version: 4, algorithms: ["ga", "xbb"], algorithmsAuto: false, executionMode: "parallel",
+    })).toEqual({ algorithms: ["xbb", "ga"], executionMode: "parallel" })
+    expect(resolveStoredDeckRecommendPreferences({
+      version: 4, algorithms: ["xbb"], algorithmsAuto: true, executionMode: "parallel",
+    })).toEqual({ algorithms: undefined, executionMode: "parallel" })
+    expect(resolveStoredDeckRecommendPreferences({ version: 4, algorithms: [], algorithmsAuto: false }).algorithms).toBeUndefined()
+  })
+
+  it("drops only the algorithm selection of a v1 saved config", () => {
+    const config = resolveStoredDeckRecommendSavedConfig({
+      version: 1,
+      config: { recommendMode: "challenge", selectedAlgorithms: ["dfs_ga", "ga"], algorithmSelectionMode: "manual", executionMode: "sequential" },
+    })
+    expect(config.recommendMode).toBe("challenge")
+    expect(config.executionMode).toBe("sequential")
+    expect(config.selectedAlgorithms).toBeUndefined()
+    expect(config.algorithmSelectionMode).toBeUndefined()
+  })
+
+  it("keeps the selection of a v2 saved config and rejects unknown envelopes", () => {
+    expect(resolveStoredDeckRecommendSavedConfig({
+      version: 2, config: { selectedAlgorithms: ["xbb", "dfs"], algorithmSelectionMode: "manual" },
+    })).toMatchObject({ selectedAlgorithms: ["xbb", "dfs"], algorithmSelectionMode: "manual" })
+    expect(resolveStoredDeckRecommendSavedConfig({ version: 3, config: { recommendMode: "max" } })).toEqual({})
+    expect(resolveStoredDeckRecommendSavedConfig({ version: 2 })).toEqual({})
+    expect(resolveStoredDeckRecommendSavedConfig("junk")).toEqual({})
   })
 })

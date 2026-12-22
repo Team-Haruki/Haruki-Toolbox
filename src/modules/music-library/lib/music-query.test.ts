@@ -47,6 +47,13 @@ function fullState(): MusicQueryState {
 }
 
 describe("musicQueryCodec", () => {
+  it("round-trips plus bounds and displays them on the filter chip", () => {
+    const state = musicQueryCodec.parse({ lvmin: "31＋", lvmax: "29+" })
+    expect(musicQueryCodec.serialize(state)).toMatchObject({ lvmin: "29+", lvmax: "31+" })
+    expect(buildMusicActiveChips(state, chipContext, t)).toEqual([{ key: "lv", label: "musicCatalog.chips.level:29+–31+" }])
+    expect(musicQueryCodec.parse({ lvmin: "30++", lvmax: "30.5" })).toMatchObject({ lvmin: null, lvmax: null })
+  })
+
   it("round-trips a fully populated state", () => {
     const state = fullState()
     const record = musicQueryCodec.serialize(state)

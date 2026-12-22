@@ -1,5 +1,5 @@
 // AUTO-GENERATED zh-TW locale bundle (OpenCC s2twp from zh-CN).
-// Namespaces: uploadedGameData, app, common, backendMessages, turnstile, auth, sidebar, sidebarUser, home, gameAccountSelect, cardBox, eventRecords, musicProgress, globalSearch, costumes, gachas, playerProfile, training, searchAlias, sekaiRegion, sekaiUnreleased, navigation, webLayout, route, musicLibrary, cards, events, musicPlayer, homeSettings, core, catalog
+// Namespaces: uploadedGameData, app, common, backendMessages, turnstile, auth, sidebar, sidebarUser, home, gameAccountSelect, cardBox, eventRecords, musicProgress, globalSearch, costumes, gachas, playerProfile, training, searchAlias, sekaiRegion, sekaiUnreleased, navigation, webLayout, route, musicLibrary, cards, events, musicPlaylists, musicPlayer, homeSettings, core, catalog
 export default {
   "uploadedGameData": {
     "missingTitle": "尚未上傳遊戲資料",
@@ -78,13 +78,21 @@ export default {
     "captchaFailed": "人機驗證未通過。請重新完成驗證後再試。",
     "invalidVerificationCode": "驗證碼不正確。請檢查後重新輸入。",
     "reauthRequired": "需要重新驗證密碼後才能繼續",
+    "adminSecondFactorRequired": "管理後台需要先完成兩步驗證",
     "consentChallengeExpired": "授權請求已過期或無效。請回到發起授權的應用重新開始。",
     "loginChallengeRequired": "缺少授權參數。請回到發起授權的應用重新開始。",
     "inheritFailed": "引繼失敗。請確認引繼碼和引繼密碼正確，並在遊戲內重新生成引繼碼後再試。",
     "inheritFailedWithCode": "引繼失敗（遊戲伺服器返回：{code}）。請確認引繼碼和引繼密碼正確，並在遊戲內重新生成引繼碼後再試。",
     "suiteParseFailed": "遊戲資料解析失敗。請確認上傳的是完整、未修改的抓包資料；如果持續失敗，請提交工單反饋。",
     "playerDataNotFound": "沒有找到這個玩家的資料。請先上傳遊戲資料後再試。",
-    "otpIncorrect": "一次性密碼不正確。請檢查後重新輸入。"
+    "otpIncorrect": "一次性密碼不正確。請檢查後重新輸入。",
+    "playlistLimitReached": "歌單數量已達上限。請刪除不用的歌單後再試。",
+    "playlistItemLimitReached": "這個歌單已滿，無法再新增歌曲。",
+    "playlistRevisionConflict": "歌單已在別處修改，請重試。",
+    "playlistNotFound": "歌單不存在，可能已被刪除。",
+    "playlistNameInvalid": "歌單名稱無效。請輸入 1 到 40 個字的名稱。",
+    "playlistRateLimited": "操作太頻繁，請稍後再試。",
+    "playlistResponseIncomplete": "歌單資料不完整，請稍後再試。"
   },
   "turnstile": {
     "loading": "正在載入驗證碼元件...",
@@ -130,7 +138,7 @@ export default {
         "1010005": "驗證",
         "1010006": "動態驗證碼",
         "1010007": "備用恢復碼",
-        "1010008": "使用安全密鑰登入",
+        "1010008": "使用安全密鑰驗證",
         "1010009": "使用驗證器 App 驗證",
         "1010010": "使用備用恢復碼驗證",
         "1010011": "使用安全密鑰登入",
@@ -409,7 +417,14 @@ export default {
       "reasons": {
         "authRequired": "該頁面需要登入，登入後自動返回",
         "adminRequired": "該頁面需要管理員帳號，登入後自動返回",
-        "sessionExpired": "登入狀態已過期，重新登入後自動返回"
+        "sessionExpired": "登入狀態已過期，重新登入後自動返回",
+        "secondFactorRequired": "該頁面需要兩步驗證，驗證後自動返回"
+      },
+      "secondFactor": {
+        "missingTitle": "還沒有可用的兩步驗證方式",
+        "missingDescription": "先在「登入與安全」設定驗證器 App，完成後自動返回",
+        "setUp": "前往設定",
+        "cancelFailed": "退出登入失敗，請重試"
       },
       "toast": {
         "enterEmail": "請輸入信箱地址",
@@ -1470,7 +1485,9 @@ export default {
     "musicLibrary": {
       "list": "曲庫",
       "detail": "歌曲詳情",
-      "progress": "打歌進度"
+      "progress": "打歌進度",
+      "playlists": "我的歌單",
+      "playlistDetail": "歌單"
     },
     "cards": {
       "list": "卡牌一覽",
@@ -1825,6 +1842,41 @@ export default {
       }
     }
   },
+  "musicPlaylists": {
+    "title": "我的歌單",
+    "favorites": "我喜歡的",
+    "favorite": "收藏",
+    "favorited": "已收藏",
+    "unfavorite": "取消收藏",
+    "loginRequired": "登入後可使用歌單",
+    "login": "登入",
+    "create": "新建歌單",
+    "createSubmit": "建立",
+    "rename": "重新命名",
+    "delete": "刪除歌單",
+    "deleteConfirm": "刪除「{name}」？",
+    "saveQueue": "儲存為歌單",
+    "songCount": "{count} 首",
+    "name": {
+      "placeholder": "歌單名稱",
+      "empty": "請輸入歌單名稱",
+      "tooLong": "名稱最多 {max} 個字"
+    },
+    "add": {
+      "title": "加入歌單",
+      "added": "已新增 {count} 首到「{name}」",
+      "addedPartial": "已新增 {count} 首到「{name}」，{left} 首超出上限未新增",
+      "done": "完成"
+    },
+    "detail": {
+      "shuffle": "隨機播放",
+      "more": "更多操作",
+      "empty": "歌單裡還沒有歌曲",
+      "notFound": "歌單不存在",
+      "remove": "從歌單移除 {title}",
+      "removeShort": "移除"
+    }
+  },
   "musicPlayer": {
     "label": "音樂播放器",
     "play": "播放",
@@ -1840,7 +1892,38 @@ export default {
     "error": "音訊載入失敗，請稍後重試",
     "singerSeparator": "、",
     "playSong": "播放 {title}",
-    "nowPlaying": "正在播放"
+    "nowPlaying": "正在播放",
+    "previous": "上一首",
+    "next": "下一首",
+    "playAll": "播放全部",
+    "queue": {
+      "title": "播放佇列",
+      "repeat": {
+        "off": "循環：關",
+        "all": "列表循環",
+        "one": "單曲循環"
+      },
+      "shuffle": "打亂後續歌曲",
+      "move": "移動 {title}",
+      "remove": "將 {title} 移出佇列",
+      "removeShort": "移出佇列",
+      "unplayable": "連續多首歌曲無法播放，已停止",
+      "count": "{count} 首",
+      "playNext": "下一首播放",
+      "add": "加入佇列",
+      "addedNext": "已設為下一首播放",
+      "added": "已加入播放佇列"
+    },
+    "lyrics": {
+      "title": "歌詞",
+      "none": "暫無歌詞",
+      "error": "歌詞載入失敗",
+      "retry": "重試",
+      "translation": "中文翻譯",
+      "credit": {
+        "translation": "翻譯：{name}"
+      }
+    }
   },
   "homeSettings": {
     "title": "Haruki工具箱設定",
@@ -2003,7 +2086,11 @@ export default {
       "permissionDeniedDescription": "你沒有執行這個操作的權限。如果你認為這是誤判，請聯絡管理員。",
       "accountBannedDescription": "你的帳號已被封禁，無法繼續使用。如有疑問請聯絡管理員。",
       "accountBannedWithReason": "你的帳號已被封禁，無法繼續使用。封禁原因：{reason}",
-      "reauthRequired": "需要重新驗證密碼"
+      "reauthRequired": "需要重新驗證密碼",
+      "secondFactorRequiredTitle": "需要兩步驗證",
+      "secondFactorRequiredDescription": "完成驗證後請重新操作",
+      "secondFactorIncompleteTitle": "兩步驗證未完成",
+      "secondFactorIncompleteDescription": "重新開啟該頁面可再試一次"
     },
     "errors": {
       "network": "網路連線失敗，請檢查網路後重試",

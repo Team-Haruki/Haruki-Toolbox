@@ -9,6 +9,7 @@ import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveSekaiVocalTypeLabel } from "@/shared/sekai/labels"
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
+import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
 import type { MusicVocalCharacter, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
 import { formatPlayerClock } from "@/modules/music-library/lib/music-player"
 import { findPlayerVocal, type PlayerTrack } from "@/modules/music-library/player/player-track"
@@ -29,6 +30,7 @@ const props = defineProps<{
 
 const { t, te } = useI18n()
 const player = useGlobalMusicPlayer()
+const queue = useMusicQueue()
 const { state, displayTime, displayDuration } = player
 
 // While the thumb is dragged the bar follows the pointer, not the clock.
@@ -74,7 +76,14 @@ function toggle(vocal: MusicVocalEntry) {
     player.pause()
     return
   }
-  player.play(props.track, vocal.id)
+  const item = { region: props.track.region, musicId: props.track.musicId, vocalId: null }
+  if (player.isCurrent(props.track) && queue.isSettledOn(item)) {
+    // Already loaded: resume, or change singers without stopping.
+    player.play(props.track, vocal.id)
+    return
+  }
+  // Also when the queue is on its way to another song: this choice replaces that one.
+  queue.playNow(item, { track: props.track, vocalId: vocal.id })
 }
 
 function vocalTypeLabel(vocal: MusicVocalEntry): string {

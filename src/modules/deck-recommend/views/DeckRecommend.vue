@@ -35,7 +35,12 @@ import DeckExpertSheet from "../components/DeckExpertSheet.vue"
 import DeckResultPanel from "../components/DeckResultPanel.vue"
 import { buildMasterCardOptions } from "../lib/card-options"
 import { buildDeckResultViews } from "../lib/card-thumbnail"
+import { algorithmLabel } from "../lib/deck-result-metrics"
 import {
+  DEFAULT_DECK_RECOMMEND_ALGORITHMS,
+  DEFAULT_DECK_RECOMMEND_TIMEOUT_MS,
+  MULTI_LIVE_TEAMMATE_POWER_MAX,
+  MULTI_LIVE_TEAMMATE_SCORE_UP_MAX,
   type DeckRecommendAlgorithm,
   type DeckRecommendEventAttr,
   type DeckRecommendEventSimulationInput,
@@ -50,6 +55,7 @@ import {
   parseDeckBonusTargetsInput,
   parseDeckSkillOrderInput,
 } from "../lib/recommend-options"
+import { didDeckRecommendSearchTimeOut } from "../lib/recommend-results"
 import {
   allowedRecommendTargets,
   defaultRecommendTarget,
@@ -145,8 +151,12 @@ const dataRegion = ref<SekaiRegion>(initialSavedConfig.dataRegion ?? "jp")
 const recommendMode = ref<DeckRecommendMode>(initialSavedConfig.recommendMode ?? "event")
 const recommendTarget = ref<DeckRecommendTarget>(initialSavedConfig.recommendTarget ?? "score")
 const liveType = ref<DeckRecommendLiveType>(initialSavedConfig.liveType ?? "multi")
-const algorithmSelectionIsManual = ref(resolveInitialAlgorithmSelectionIsManual(initialSavedConfig, initialPreferences))
-const selectedAlgorithms = ref<DeckRecommendAlgorithm[]>(initialSavedConfig.selectedAlgorithms ?? initialPreferences.algorithms ?? [])
+const initialAlgorithms = initialSavedConfig.selectedAlgorithms ?? initialPreferences.algorithms ?? []
+// A stored selection only counts while it names an algorithm; otherwise the default applies.
+const algorithmSelectionIsManual = ref(
+  initialAlgorithms.length > 0 && resolveInitialAlgorithmSelectionIsManual(initialSavedConfig, initialPreferences),
+)
+const selectedAlgorithms = ref<DeckRecommendAlgorithm[]>(initialAlgorithms)
 const executionMode = ref<DeckRecommendExecutionMode>(initialSavedConfig.executionMode ?? initialPreferences.executionMode ?? DEFAULT_EXECUTION_MODE)
 const selectedEventId = ref<string | null>(initialSavedConfig.selectedEventId ?? null)
 const selectedEventType = ref<string | null>(null)
@@ -370,6 +380,12 @@ const eventRuleWarnings = computed(() => {
 
   return warnings
 })
+const resultWarnings = computed(() => {
+  const timeoutMs = engineTimeoutMs.value.value ?? DEFAULT_DECK_RECOMMEND_TIMEOUT_MS
+  return didDeckRecommendSearchTimeOut(runner.algorithmTimings.value, timeoutMs)
+    ? [{ key: "search-timeout", message: t("deckRecommend.result.searchTimeoutWarning") }, ...eventRuleWarnings.value]
+    : eventRuleWarnings.value
+})
 const isMemoryEventSimulation = computed(() => simulatedEventMode.value === "memory_event")
 const isWorldBloomSimulation = computed(() => simulatedEventMode.value === "world_bloom")
 const isCustomBonusSimulation = computed(() =>
@@ -451,20 +467,6 @@ const activeForcedLeaderCharacterId = computed(() =>
 const activeAlgorithms = computed<DeckRecommendAlgorithm[]>(() =>
   recommendMode.value === "bonus" ? ["dfs"] : selectedAlgorithms.value,
 )
-// v0.3.0 引擎下按场景选默认算法：活动组卡默认全算法并行互补；
-// 挑战/加成走 DFS 精确搜索；烤森走 RL；其余目标暂保持 DFS-GA
-const scenarioDefaultAlgorithms = computed<DeckRecommendAlgorithm[]>(() => {
-  if (recommendMode.value === "challenge" || recommendMode.value === "bonus") {
-    return ["dfs"]
-  }
-  if (recommendMode.value === "mysekai") {
-    return ["rl"]
-  }
-  if (recommendMode.value === "event") {
-    return [...DECK_RECOMMEND_ALGORITHMS]
-  }
-  return activeRecommendTarget.value === "score" ? ["dfs"] : ["dfs_ga"]
-})
 const showLiveTypeSelect = computed(() => recommendMode.value !== "mysekai")
 const isLiveTypeLockedMode = (mode: DeckRecommendMode) => mode === "bonus" || mode === "challenge"
 const isLiveTypeLocked = computed(() => isLiveTypeLockedMode(recommendMode.value))
@@ -487,13 +489,13 @@ const boostOptions = computed(() =>
 )
 const characterFilterMaxCount = computed(() => Math.max(characterOptions.options.value.length, 26))
 const multiLiveTeammatePower = computed(() =>
-  parseOptionalNumberInput(multiLiveTeammatePowerInput.value),
+  parseOptionalNumberInput(multiLiveTeammatePowerInput.value, { min: 0, max: MULTI_LIVE_TEAMMATE_POWER_MAX }),
 )
 const multiLiveTeammateScoreUp = computed(() =>
-  parseOptionalNumberInput(multiLiveTeammateScoreUpInput.value),
+  parseOptionalNumberInput(multiLiveTeammateScoreUpInput.value, { min: 0, max: MULTI_LIVE_TEAMMATE_SCORE_UP_MAX }),
 )
 const multiLiveScoreUpLowerBound = computed(() =>
-  parseOptionalNumberInput(multiLiveScoreUpLowerBoundInput.value),
+  parseOptionalNumberInput(multiLiveScoreUpLowerBoundInput.value, { min: 0 }),
 )
 const boost = computed(() => parseOptionalNumberInput(boostInput.value, { min: 0, max: 10, integer: true }))
 const hasCharacterFilterError = computed(() =>
@@ -662,12 +664,9 @@ const liveTypeOptions = computed<Array<{ value: DeckRecommendLiveType; label: st
   { value: "auto", label: t("deckRecommend.liveTypes.auto") },
 ])
 
-const algorithmOptions = computed<Array<{ value: DeckRecommendAlgorithm; label: string }>>(() => [
-  { value: "dfs_ga", label: t("deckRecommend.algorithms.dfsGa") },
-  { value: "dfs", label: t("deckRecommend.algorithms.dfs") },
-  { value: "ga", label: t("deckRecommend.algorithms.ga") },
-  { value: "rl", label: t("deckRecommend.algorithms.rl") },
-])
+const algorithmOptions = computed<Array<{ value: DeckRecommendAlgorithm; label: string }>>(() =>
+  DECK_RECOMMEND_ALGORITHMS.map((value) => ({ value, label: algorithmLabel(t, value) })),
+)
 
 const executionModeOptions = computed<Array<{ value: DeckRecommendExecutionMode; label: string }>>(() => [
   { value: "sequential", label: t("deckRecommend.executionModes.sequential") },
@@ -698,11 +697,9 @@ const configSummaryItems = computed<string[]>(() => {
       items.push(live.label)
     }
   }
-  const algorithmLabels = activeAlgorithms.value
-    .map((value) => algorithmOptions.value.find((option) => option.value === value)?.label)
-    .filter((label): label is string => Boolean(label))
-  if (algorithmLabels.length > 0) {
-    items.push(algorithmLabels.join(" + "))
+  // The default search needs no mention; a hand-picked set does.
+  if (recommendMode.value !== "bonus" && selectedAlgorithms.value.join(",") !== DEFAULT_DECK_RECOMMEND_ALGORITHMS.join(",")) {
+    items.push(selectedAlgorithms.value.map((value) => algorithmLabel(t, value)).join(" + "))
   }
   return items.filter((item) => item.length > 0)
 })
@@ -939,10 +936,10 @@ watch(
 )
 
 watch(
-  [scenarioDefaultAlgorithms, algorithmSelectionIsManual],
-  () => {
-    if (!algorithmSelectionIsManual.value) {
-      selectedAlgorithms.value = [...scenarioDefaultAlgorithms.value]
+  algorithmSelectionIsManual,
+  (manual) => {
+    if (!manual) {
+      selectedAlgorithms.value = [...DEFAULT_DECK_RECOMMEND_ALGORITHMS]
     }
   },
   { immediate: true },
@@ -1240,14 +1237,19 @@ function updateLiveType(value: AcceptableValue) {
 }
 
 function toggleAlgorithm(value: DeckRecommendAlgorithm, checked: boolean) {
-  algorithmSelectionIsManual.value = true
   const next = new Set(selectedAlgorithms.value)
   if (checked) {
     next.add(value)
   } else {
     next.delete(value)
   }
+  // The selector sits in the expert sheet, away from the run button: never
+  // leave a selection that cannot run.
+  if (next.size === 0) {
+    return
+  }
 
+  algorithmSelectionIsManual.value = true
   selectedAlgorithms.value = algorithmOptions.value
     .map((option) => option.value)
     .filter((optionValue) => next.has(optionValue))
@@ -1500,7 +1502,7 @@ function resetDeckRecommendConfig() {
   liveTypeBeforeLock = null
   liveType.value = "multi"
   algorithmSelectionIsManual.value = false
-  selectedAlgorithms.value = [...scenarioDefaultAlgorithms.value]
+  selectedAlgorithms.value = [...DEFAULT_DECK_RECOMMEND_ALGORITHMS]
   executionMode.value = DEFAULT_EXECUTION_MODE
   selectedEventId.value = null
   selectedEventType.value = null
@@ -1830,7 +1832,7 @@ provideDeckRecommendFormContext({
           <DeckResultPanel
             :runner="runner"
             :result-decks="resultDecks"
-            :warnings="eventRuleWarnings"
+            :warnings="resultWarnings"
             :mode="recommendMode"
             :target="activeRecommendTarget"
             :assume-world-bloom="assumeWorldBloomResult"

@@ -13,6 +13,17 @@ describe("readPlannerDeckConfig", () => {
       .toEqual(createDefaultPlannerDeckConfig())
   })
 
+  it("reads the config the deck page saves now, not only the older envelope", () => {
+    for (const version of [1, 2]) {
+      const config = readPlannerDeckConfig(storageWith({
+        version, config: { fixedCardIds: [10, 20], multiLiveTeammatePowerInput: "250000.4", multiLiveTeammateScoreUpInput: "1001" },
+      }))
+      expect(config.fixedCards).toEqual([10, 20])
+      expect(config.multiLiveTeammatePower).toBe(250000)
+      expect(config.multiLiveTeammateScoreUp).toBeNull()
+    }
+  })
+
   it("maps saved deck-page settings onto planner runner inputs", () => {
     const config = readPlannerDeckConfig(storageWith({
       version: 1,

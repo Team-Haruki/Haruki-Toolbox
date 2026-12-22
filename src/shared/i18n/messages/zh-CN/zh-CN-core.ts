@@ -78,13 +78,21 @@ export default {
     "captchaFailed": "人机验证未通过。请重新完成验证后再试。",
     "invalidVerificationCode": "验证码不正确。请检查后重新输入。",
     "reauthRequired": "需要重新验证密码后才能继续",
+    "adminSecondFactorRequired": "管理后台需要先完成两步验证",
     "consentChallengeExpired": "授权请求已过期或无效。请回到发起授权的应用重新开始。",
     "loginChallengeRequired": "缺少授权参数。请回到发起授权的应用重新开始。",
     "inheritFailed": "引继失败。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "inheritFailedWithCode": "引继失败（游戏服务器返回：{code}）。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "suiteParseFailed": "游戏数据解析失败。请确认上传的是完整、未修改的抓包数据；如果持续失败，请提交工单反馈。",
     "playerDataNotFound": "没有找到这个玩家的数据。请先上传游戏数据后再试。",
-    "otpIncorrect": "一次性密码不正确。请检查后重新输入。"
+    "otpIncorrect": "一次性密码不正确。请检查后重新输入。",
+    "playlistLimitReached": "歌单数量已达上限。请删除不用的歌单后再试。",
+    "playlistItemLimitReached": "这个歌单已满，无法再添加歌曲。",
+    "playlistRevisionConflict": "歌单已在别处修改，请重试。",
+    "playlistNotFound": "歌单不存在，可能已被删除。",
+    "playlistNameInvalid": "歌单名称无效。请输入 1 到 40 个字的名称。",
+    "playlistRateLimited": "操作太频繁，请稍后再试。",
+    "playlistResponseIncomplete": "歌单数据不完整，请稍后再试。"
   },
   "turnstile": {
     "loading": "正在加载验证码组件...",
@@ -130,7 +138,7 @@ export default {
         "1010005": "验证",
         "1010006": "动态验证码",
         "1010007": "备用恢复码",
-        "1010008": "使用安全密钥登录",
+        "1010008": "使用安全密钥验证",
         "1010009": "使用验证器 App 验证",
         "1010010": "使用备用恢复码验证",
         "1010011": "使用安全密钥登录",
@@ -409,7 +417,14 @@ export default {
       "reasons": {
         "authRequired": "该页面需要登录，登录后自动返回",
         "adminRequired": "该页面需要管理员账号，登录后自动返回",
-        "sessionExpired": "登录状态已过期，重新登录后自动返回"
+        "sessionExpired": "登录状态已过期，重新登录后自动返回",
+        "secondFactorRequired": "该页面需要两步验证，验证后自动返回"
+      },
+      "secondFactor": {
+        "missingTitle": "还没有可用的两步验证方式",
+        "missingDescription": "先在「登录与安全」设置验证器 App，完成后自动返回",
+        "setUp": "前往设置",
+        "cancelFailed": "退出登录失败，请重试"
       },
       "toast": {
         "enterEmail": "请输入邮箱地址",
@@ -1470,7 +1485,9 @@ export default {
     "musicLibrary": {
       "list": "曲库",
       "detail": "歌曲详情",
-      "progress": "打歌进度"
+      "progress": "打歌进度",
+      "playlists": "我的歌单",
+      "playlistDetail": "歌单"
     },
     "cards": {
       "list": "卡牌一览",
@@ -1825,6 +1842,41 @@ export default {
       }
     }
   },
+  "musicPlaylists": {
+    "title": "我的歌单",
+    "favorites": "我喜欢的",
+    "favorite": "收藏",
+    "favorited": "已收藏",
+    "unfavorite": "取消收藏",
+    "loginRequired": "登录后可使用歌单",
+    "login": "登录",
+    "create": "新建歌单",
+    "createSubmit": "创建",
+    "rename": "重命名",
+    "delete": "删除歌单",
+    "deleteConfirm": "删除「{name}」？",
+    "saveQueue": "保存为歌单",
+    "songCount": "{count} 首",
+    "name": {
+      "placeholder": "歌单名称",
+      "empty": "请输入歌单名称",
+      "tooLong": "名称最多 {max} 个字"
+    },
+    "add": {
+      "title": "加入歌单",
+      "added": "已添加 {count} 首到「{name}」",
+      "addedPartial": "已添加 {count} 首到「{name}」，{left} 首超出上限未添加",
+      "done": "完成"
+    },
+    "detail": {
+      "shuffle": "随机播放",
+      "more": "更多操作",
+      "empty": "歌单里还没有歌曲",
+      "notFound": "歌单不存在",
+      "remove": "从歌单移除 {title}",
+      "removeShort": "移除"
+    }
+  },
   "musicPlayer": {
     "label": "音乐播放器",
     "play": "播放",
@@ -1840,7 +1892,38 @@ export default {
     "error": "音频加载失败，请稍后重试",
     "singerSeparator": "、",
     "playSong": "播放 {title}",
-    "nowPlaying": "正在播放"
+    "nowPlaying": "正在播放",
+    "previous": "上一首",
+    "next": "下一首",
+    "playAll": "播放全部",
+    "queue": {
+      "title": "播放队列",
+      "repeat": {
+        "off": "循环：关",
+        "all": "列表循环",
+        "one": "单曲循环"
+      },
+      "shuffle": "打乱后续歌曲",
+      "move": "移动 {title}",
+      "remove": "将 {title} 移出队列",
+      "removeShort": "移出队列",
+      "unplayable": "连续多首歌曲无法播放，已停止",
+      "count": "{count} 首",
+      "playNext": "下一首播放",
+      "add": "加入队列",
+      "addedNext": "已设为下一首播放",
+      "added": "已加入播放队列"
+    },
+    "lyrics": {
+      "title": "歌词",
+      "none": "暂无歌词",
+      "error": "歌词加载失败",
+      "retry": "重试",
+      "translation": "中文翻译",
+      "credit": {
+        "translation": "翻译：{name}"
+      }
+    }
   },
   "homeSettings": {
     "title": "Haruki工具箱设置",
@@ -2003,7 +2086,11 @@ export default {
       "permissionDeniedDescription": "你没有执行这个操作的权限。如果你认为这是误判，请联系管理员。",
       "accountBannedDescription": "你的账号已被封禁，无法继续使用。如有疑问请联系管理员。",
       "accountBannedWithReason": "你的账号已被封禁，无法继续使用。封禁原因：{reason}",
-      "reauthRequired": "需要重新验证密码"
+      "reauthRequired": "需要重新验证密码",
+      "secondFactorRequiredTitle": "需要两步验证",
+      "secondFactorRequiredDescription": "完成验证后请重新操作",
+      "secondFactorIncompleteTitle": "两步验证未完成",
+      "secondFactorIncompleteDescription": "重新打开该页面可再试一次"
     },
     "errors": {
       "network": "网络连接失败，请检查网络后重试",

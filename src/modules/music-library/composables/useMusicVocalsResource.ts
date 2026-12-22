@@ -1,5 +1,6 @@
 import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
   buildMusicVocalCharacterMap,
@@ -30,4 +31,14 @@ export function buildMusicVocalsIndex(files: Record<string, unknown>): MusicVoca
 
 export function useMusicVocalsResource(region: Ref<SekaiRegion>): CatalogResource<MusicVocalsIndex> {
   return useCatalogResource(region, MUSIC_VOCALS_KEY, MUSIC_VOCALS_FILES, buildMusicVocalsIndex)
+}
+
+/** The same resource for code that runs outside a component (the play queue). */
+export async function loadMusicVocalsIndex(region: SekaiRegion): Promise<MusicVocalsIndex> {
+  const result = await useSekaiCatalogStore().getResource(region, MUSIC_VOCALS_KEY, MUSIC_VOCALS_FILES, buildMusicVocalsIndex)
+  return result.value
+}
+
+export function peekMusicVocalsIndex(region: SekaiRegion): MusicVocalsIndex | null {
+  return useSekaiCatalogStore().peek<MusicVocalsIndex>(region, MUSIC_VOCALS_KEY)
 }
