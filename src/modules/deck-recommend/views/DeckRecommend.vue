@@ -110,6 +110,7 @@ import {
 import { useCharacterOptions } from "../composables/useCharacterOptions"
 import { useDeckRecommendDataOverrides } from "../composables/useDeckRecommendDataOverrides"
 import { useDeckRecommendDataPreload } from "../composables/useDeckRecommendDataPreload"
+import { DeckRecommendEngineReleasedError } from "../lib/recommend-worker-client"
 import { isDeckRecommendParallelLimited } from "../lib/worker-pool-policy"
 import { useDeckRecommendRouteQuery } from "../composables/useDeckRecommendRouteQuery"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
@@ -1404,8 +1405,8 @@ async function runRecommend() {
     await runner.run(createDeckRecommendRunnerInput())
     toast.success(t("deckRecommend.toast.runSuccessTitle"))
   } catch (error) {
-    if (runner.userDataMissing.value) {
-      // The result panel's inline card carries the upload guidance; no toast on top of it.
+    // The result panel's inline card carries the upload guidance; no toast on top of it.
+    if (runner.userDataMissing.value || error instanceof DeckRecommendEngineReleasedError) {
       return
     }
 
