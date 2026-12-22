@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideLoaderCircle, LucideRefreshCcw } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
-import type { Haruki3DKernel } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
-import { costumeLoadTracker, loadCostumeContent, loadCostumeEngine, resolveCostumeContentBaseUrl } from "../lib/costume-content"
+import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
+import {
+  acquireCostumeContent,
+  resolveCostumeContentBaseUrl,
+  showArchiveBackdrop,
+  type CostumeContentLease,
+} from "../lib/costume-content"
 import { formatMegabytes, type CostumeLoadProgress } from "../lib/costume-load-progress"
 import type { CostumeMotionType } from "../lib/costume-motions"
 
@@ -43,7 +48,6 @@ export type CostumeViewerRecipe = {
 /** "archive": the game's backdrop (the character archive costume viewer's); "transparent": the frame's plain color. */
 export type CostumeViewerBackground = "archive" | "transparent"
 
-
 const props = withDefaults(defineProps<{
   region: SekaiRegion
   recipe: CostumeViewerRecipe | null
@@ -55,25 +59,48 @@ const props = withDefaults(defineProps<{
    * the exposed `zoomBy` keep working.
    */
   wheelZoom?: boolean
+  /** The zoom to start and reset to: 1 is the game's nearest view (head and shoulders), 0.5 the whole character. */
+  startZoom?: number
   background?: CostumeViewerBackground
+  /** Without a recipe: the caller is still preparing one. */
+  pending?: boolean
+  /** Without a recipe: why the caller has none. */
+  error?: string | null
 }>(), {
   class: "aspect-[7/5]",
   wheelZoom: true,
+  startZoom: 1,
   background: "archive",
+  pending: false,
+  error: null,
 })
+
+const emit = defineEmits<{
+  /** Retry was pressed: the caller reloads what it failed to load. */
+  retry: []
+}>()
 
 const { t } = useI18n()
 
-const canvasRef = ref<HTMLCanvasElement | null>(null)
-const hostRef = ref<HTMLDivElement | null>(null)
-const status = ref<"idle" | "loading" | "ready" | "error">("idle")
+const canvasRef = useTemplateRef<HTMLCanvasElement>("canvasRef")
+const hostRef = useTemplateRef<HTMLDivElement>("hostRef")
+/** The current recipe's load; without one the caller's state shows. */
+const loadStatus = ref<"idle" | "loading" | "ready" | "error">("idle")
+const status = computed(() => {
+  if (props.recipe != null) {
+    return loadStatus.value
+  }
+  if (props.pending) {
+    return "loading"
+  }
+  return props.error ? "error" : "idle"
+})
 /** The current load's bundle downloads; null until the kernel asks for its first bundle. */
 const loadProgress = ref<CostumeLoadProgress | null>(null)
 let stopLoadProgress: (() => void) | null = null
 
-function watchLoadProgress() {
+function watchLoadProgress({ tracker }: CostumeContentLease) {
   stopLoadProgress?.()
-  const tracker = costumeLoadTracker(contentBaseUrl.value)
   const start = tracker.mark()
   loadProgress.value = null
   stopLoadProgress = tracker.subscribe(() => {
@@ -87,55 +114,86 @@ function endLoadProgress() {
   stopLoadProgress = null
   loadProgress.value = null
 }
-const errorMessage = ref<string | null>(null)
+const loadError = ref<string | null>(null)
+const errorMessage = computed(() => (props.recipe != null ? loadError.value : props.error))
 
 const settingsStore = useSettingsStore()
 // The region's raw-bundle mirror on the asset CDN (AssetBundleInfo, original bundles, master rows).
 const contentBaseUrl = computed(() => resolveCostumeContentBaseUrl(settingsStore.currentAssetEndpoint, props.region))
 
 let kernel: Haruki3DKernel | null = null
-let kernelBaseUrl: string | null = null
+let kernelContent: HarukiCostumeShopContent | null = null
+/** The content the kernel reads (or will read), held until the kernel is gone. */
+let lease: CostumeContentLease | null = null
+let closing: Promise<void> = Promise.resolve()
 let resizeObserver: ResizeObserver | null = null
 let loadGeneration = 0
 
-/**
- * The kernel for the current content root, created when the root changed. `generation` is the load asking: a newer
- * load started while this one waited takes over, so a stale call neither creates nor replaces the kernel.
- */
-async function ensureKernel(generation: number): Promise<Haruki3DKernel | null> {
-  const canvas = canvasRef.value
-  if (canvas == null) {
-    return null
+/** The current content root's content; the kernel on another one is closed first. */
+function holdContent(): CostumeContentLease {
+  if (lease?.baseUrl !== contentBaseUrl.value) {
+    const next = acquireCostumeContent(contentBaseUrl.value)
+    closeKernel()
+    lease = next
   }
+  return lease!
+}
 
-  const baseUrl = contentBaseUrl.value
-  if (kernel != null && kernelBaseUrl === baseUrl) {
+/** `renew`: the next kernel reads the mirror's current version instead of what this one's content kept. */
+function closeKernel(renew = false) {
+  const current = kernel
+  const held = lease
+  kernel = null
+  kernelContent = null
+  lease = null
+  closing = closing.then(async () => {
+    await current?.destroy().catch(() => {})
+    if (renew && current != null) {
+      held?.renew()
+    }
+    held?.release()
+  })
+}
+
+/**
+ * The kernel on `held`, created by the first load. `generation` is the load asking: a newer load started while this
+ * one waited takes over, so a stale call neither creates nor replaces the kernel.
+ */
+async function ensureKernel(held: CostumeContentLease, generation: number): Promise<Haruki3DKernel | null> {
+  if (kernel != null) {
     return kernel
   }
-
-  await disposeKernel()
+  await closing
   if (generation !== loadGeneration) {
     return null
   }
-  const [engine, content] = await Promise.all([loadCostumeEngine(), loadCostumeContent(baseUrl)])
-  if (generation !== loadGeneration || canvasRef.value !== canvas) {
+  const { engine, content } = await held.open()
+  const canvas = canvasRef.value
+  if (generation !== loadGeneration || canvas == null) {
     return null
   }
-  // The game's own backdrop (the character archive costume viewer's) unless the caller asks for the plain frame.
-  kernel = engine.createHaruki3DKernel({ canvas, content, background: props.background })
+  kernel = engine.createHaruki3DKernel({ canvas, content, background: "transparent" })
+  kernelContent = content
   frameHeightAt = engine.studioViewFrameHeight
-  kernelBaseUrl = baseUrl
+  applyBackground()
   applySize()
   return kernel
 }
 
-async function disposeKernel() {
-  const current = kernel
-  kernel = null
-  kernelBaseUrl = null
-  if (current != null) {
-    await current.destroy().catch(() => {})
+/** Never in the way of the model: a backdrop that cannot be read leaves the plain frame. */
+function applyBackground() {
+  const target = kernel
+  if (target == null || kernelContent == null || lease == null) {
+    return
   }
+  const shown = props.background === "archive"
+    ? showArchiveBackdrop(target, kernelContent, lease.baseUrl)
+    : target.setBackground(props.background)
+  shown.catch((error) => {
+    if (target === kernel) {
+      console.error("3D background:", error)
+    }
+  })
 }
 
 function applySize() {
@@ -156,15 +214,17 @@ async function loadRecipe() {
   const recipe = props.recipe
   const generation = ++loadGeneration
   if (recipe == null) {
-    status.value = "idle"
+    loadStatus.value = "idle"
+    endLoadProgress()
     return
   }
 
-  status.value = "loading"
-  errorMessage.value = null
-  watchLoadProgress()
+  loadStatus.value = "loading"
+  loadError.value = null
+  const held = holdContent()
+  watchLoadProgress(held)
   try {
-    const activeKernel = await ensureKernel(generation)
+    const activeKernel = await ensureKernel(held, generation)
     if (activeKernel == null || generation !== loadGeneration) {
       return
     }
@@ -196,18 +256,25 @@ async function loadRecipe() {
     // Loading resets CameraRoot; restore the user's view without moving the model.
     applyView(activeKernel)
     activeKernel.play()
-    status.value = "ready"
-  } catch (loadError) {
+    loadStatus.value = "ready"
+  } catch (error) {
     if (generation !== loadGeneration) {
       return
     }
-    errorMessage.value = loadError instanceof Error ? loadError.message : String(loadError)
-    status.value = "error"
+    loadError.value = error instanceof Error ? error.message : String(error)
+    loadStatus.value = "error"
   } finally {
     if (generation === loadGeneration) {
       endLoadProgress()
     }
   }
+}
+
+/** Starts over with a new kernel: the old one may be what failed. */
+function retry() {
+  closeKernel(true)
+  emit("retry")
+  void loadRecipe()
 }
 
 // --- View: drag to orbit / pan, wheel or pinch to zoom -----------------------
@@ -218,7 +285,7 @@ const ZOOM_MIN = 0.5
 const ZOOM_MAX = 3
 
 let yawDegrees = 0
-let zoom = 1
+let zoom = props.startZoom
 // The height offset the kernel applied: it keeps the view within the game's camera limits at the zoom (from the head
 // down to the feet) and re-clamps it on a zoom change.
 let heightOffset = 0
@@ -327,7 +394,7 @@ function rotateBy(degrees: number) {
 
 function resetView() {
   yawDegrees = 0
-  zoom = 1
+  zoom = props.startZoom
   heightOffset = 0
   applyView()
 }
@@ -358,9 +425,7 @@ watch([() => props.recipe, contentBaseUrl], () => {
 })
 
 // The backdrop changes in place; the model stays loaded.
-watch(() => props.background, (background) => {
-  kernel?.setBackground(background).catch((error) => console.error("3D background:", error))
-})
+watch(() => props.background, applyBackground)
 
 onMounted(() => {
   if (hostRef.value != null) {
@@ -376,7 +441,7 @@ onBeforeUnmount(() => {
   loadGeneration += 1
   document.removeEventListener("visibilitychange", handleVisibilityChange)
   resizeObserver?.disconnect()
-  void disposeKernel()
+  closeKernel()
 })
 </script>
 
@@ -428,7 +493,7 @@ onBeforeUnmount(() => {
       <p v-if="errorMessage" class="max-w-full truncate font-mono text-xs text-white/60" :title="errorMessage">
         {{ errorMessage }}
       </p>
-      <Button variant="secondary" size="sm" @click="loadRecipe">
+      <Button variant="secondary" size="sm" @click="retry">
         <LucideRefreshCcw class="mr-1 size-4" /> {{ t("costumes.viewer.retry") }}
       </Button>
     </div>

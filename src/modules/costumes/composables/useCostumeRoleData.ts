@@ -1,6 +1,5 @@
 import { computed, ref, shallowRef, watch, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import { useSettingsStore } from "@/shared/stores/settings"
 import {
   buildRuntimeCostumeNameMap,
   listRuntimeCostumeOptions,
@@ -9,9 +8,15 @@ import {
   type CostumeSlot,
   type RuntimeCostumeOption,
 } from "../lib/costume-options"
-import { loadCostumeContent, loadCostumeEngine, resolveCostumeContentBaseUrl } from "../lib/costume-content"
+import type { CostumeContentLease } from "../lib/costume-content"
 import { indexCostumeSources, isCostumeReleased } from "../lib/costume-filters"
-import type { HarukiCostumeSource, HarukiMotionEntry } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
+import { RecentPromises } from "../lib/recent-promises"
+import type {
+  HarukiCostumeShopContent,
+  HarukiCostumeSource,
+  HarukiMotionEntry,
+} from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
+import { useCostumeContent } from "./useCostumeContent"
 
 export type CostumeRoleData = {
   options: Record<CostumeSlot, RuntimeCostumeOption[]>
@@ -30,109 +35,93 @@ export type CostumeRoleData = {
   sourceById: Map<number, HarukiCostumeSource>
 }
 
-const roleDataCache = new Map<string, Promise<CostumeRoleData>>()
+/** Roles kept per content (thousands of parts each), for going back to one: they go with the content. */
+const KEPT_ROLES = 8
+const rolesByContent = new WeakMap<HarukiCostumeShopContent, RecentPromises<CostumeRoleData>>()
 
-function fetchCostumeRoleData(
-  baseUrl: string,
-  characterId: number,
-  unit: string,
-): Promise<CostumeRoleData> {
-  const cacheKey = `${baseUrl}|${characterId}:${unit}`
-  const cached = roleDataCache.get(cacheKey)
-  if (cached) {
-    return cached
-  }
-
-  const request = (async (): Promise<CostumeRoleData> => {
-    const [engine, content] = await Promise.all([loadCostumeEngine(), loadCostumeContent(baseUrl)])
-    // The parts the kernel builds this role from (master rows checked against the AssetBundleInfo).
-    const { role, parts, units, notAvailablePatterns, defaultHairs, motions, sources } = await engine.listRoleParts(
-      content,
-      `${characterId}:${unit}`,
-    )
-    const sourceById = indexCostumeSources(sources)
-    // A costume the region has not released yet stays off the rack (and out of the counts) until its date.
-    const now = Date.now()
-    const released = (options: RuntimeCostumeOption[]) => options.filter((option) => isCostumeReleased(sourceById.get(option.id), now))
-    return {
-      options: {
-        body: released(listRuntimeCostumeOptions(parts, characterId, "body")),
-        hair: released(listRuntimeCostumeOptions(parts, characterId, "hair")),
-        head: released(listRuntimeCostumeOptions(parts, characterId, "head")),
-      },
-      defaults: resolveRoleDefaults([role], characterId, unit),
-      nameById: buildRuntimeCostumeNameMap(parts, characterId),
-      units,
-      notAvailable: new Set(notAvailablePatterns.map((p) => `${p.headCostume3dId}|${p.hairCostume3dId}`)),
-      motions,
-      defaultHairs: new Map((defaultHairs ?? []).map((pair) => [pair.headCostume3dId, pair.hairCostume3dId])),
-      sourceById,
-    }
-  })()
-  request.catch(() => {
-    // Failed fetches must not be cached, or the role stays broken until reload.
-    roleDataCache.delete(cacheKey)
+function fetchCostumeRoleData(lease: CostumeContentLease, characterId: number, unit: string): Promise<CostumeRoleData> {
+  return lease.read(({ engine, content }) => {
+    const roles = rolesByContent.get(content) ?? new RecentPromises<CostumeRoleData>(KEPT_ROLES)
+    rolesByContent.set(content, roles)
+    return roles.get(`${characterId}:${unit}`, async (): Promise<CostumeRoleData> => {
+      // The parts the kernel builds this role from (master rows checked against the AssetBundleInfo).
+      const { role, parts, units, notAvailablePatterns, defaultHairs, motions, sources } = await engine.listRoleParts(
+        content,
+        `${characterId}:${unit}`,
+      )
+      const sourceById = indexCostumeSources(sources)
+      // A costume the region has not released yet stays off the rack (and out of the counts) until its date.
+      const now = Date.now()
+      const released = (options: RuntimeCostumeOption[]) => options.filter((option) => isCostumeReleased(sourceById.get(option.id), now))
+      return {
+        options: {
+          body: released(listRuntimeCostumeOptions(parts, characterId, "body")),
+          hair: released(listRuntimeCostumeOptions(parts, characterId, "hair")),
+          head: released(listRuntimeCostumeOptions(parts, characterId, "head")),
+        },
+        defaults: resolveRoleDefaults([role], characterId, unit),
+        nameById: buildRuntimeCostumeNameMap(parts, characterId),
+        units,
+        notAvailable: new Set(notAvailablePatterns.map((p) => `${p.headCostume3dId}|${p.hairCostume3dId}`)),
+        motions,
+        defaultHairs: new Map((defaultHairs ?? []).map((pair) => [pair.headCostume3dId, pair.hairCostume3dId])),
+        sourceById,
+      }
+    })
   })
-  roleDataCache.set(cacheKey, request)
-  return request
 }
 
 /**
  * Loads the selectable costume parts and stock defaults of one `<characterId>:<unit>` role, as the 3D kernel
- * builds them from the raw-bundle mirror on the asset CDN.
+ * builds them from the raw-bundle mirror on the asset CDN. `data` is the asked role's or null, never the previous
+ * role's while the new one loads.
  */
 export function useCostumeRoleData(
   region: Ref<SekaiRegion>,
   characterId: Ref<number | null>,
   unit: Ref<string | null>,
 ) {
-  const settingsStore = useSettingsStore()
-  const baseUrl = computed(() => resolveCostumeContentBaseUrl(settingsStore.currentAssetEndpoint, region.value))
-  const data = shallowRef<CostumeRoleData | null>(null)
-  const loading = ref(false)
-  const error = ref<string | null>(null)
+  const { baseUrl, lease } = useCostumeContent(region)
+  const target = computed(() => characterId.value != null && unit.value != null
+    ? { key: `${baseUrl.value}|${characterId.value}:${unit.value}`, characterId: characterId.value, unit: unit.value }
+    : null)
+  const loaded = shallowRef<{ key: string; data: CostumeRoleData } | null>(null)
+  const failure = shallowRef<{ key: string; message: string } | null>(null)
+  const reloading = ref(false)
+
+  const data = computed(() => (loaded.value != null && loaded.value.key === target.value?.key ? loaded.value.data : null))
+  const error = computed(() => (failure.value != null && failure.value.key === target.value?.key ? failure.value.message : null))
+  const loading = computed(() => reloading.value || (target.value != null && data.value == null && error.value == null))
 
   let loadToken = 0
 
   async function load() {
-    const targetCharacterId = characterId.value
-    const targetUnit = unit.value
+    const asked = target.value
     const token = ++loadToken
-    if (targetCharacterId == null || targetUnit == null) {
-      data.value = null
-      loading.value = false
-      error.value = null
+    failure.value = null
+    reloading.value = asked != null
+    if (asked == null) {
       return
     }
-
-    loading.value = true
-    error.value = null
     try {
-      const result = await fetchCostumeRoleData(baseUrl.value, targetCharacterId, targetUnit)
-      if (token !== loadToken) {
-        return
+      const result = await fetchCostumeRoleData(lease(), asked.characterId, asked.unit)
+      if (token === loadToken) {
+        loaded.value = { key: asked.key, data: result }
       }
-
-      data.value = result
     } catch (loadError) {
       if (token === loadToken) {
-        data.value = null
-        error.value = loadError instanceof Error ? loadError.message : String(loadError)
+        failure.value = { key: asked.key, message: loadError instanceof Error ? loadError.message : String(loadError) }
       }
     } finally {
       if (token === loadToken) {
-        loading.value = false
+        reloading.value = false
       }
     }
   }
 
-  watch(
-    () => [baseUrl.value, characterId.value, unit.value] as const,
-    () => {
-      void load()
-    },
-    { immediate: true },
-  )
+  watch(() => target.value?.key, () => {
+    void load()
+  }, { immediate: true })
 
   return { data, loading, error, reload: load }
 }

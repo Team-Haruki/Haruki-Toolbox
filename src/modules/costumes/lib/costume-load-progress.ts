@@ -1,9 +1,9 @@
-import { markAssetHostDown, preferAssetHost, resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
 import type {
   HarukiCostumeShopContent,
   HarukiOriginalAssetBundleElement,
   HarukiOriginalBytesSource,
 } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
+import { fetchMirrorFile, type FetchMirrorFile } from "./costume-mirror-files"
 
 type Listener = () => void
 
@@ -72,9 +72,6 @@ export class BundleLoadTracker {
   }
 }
 
-/** The fetch the wrapper downloads bundles with. */
-export type FetchBundle = (input: string | URL, init?: RequestInit) => Promise<Response>
-
 function isLocation(source: HarukiOriginalBytesSource): source is string | URL {
   return typeof source === "string" || source instanceof URL
 }
@@ -86,7 +83,7 @@ function isLocation(source: HarukiOriginalBytesSource): source is string | URL {
 export function trackBundleLoads(
   content: HarukiCostumeShopContent,
   tracker: BundleLoadTracker,
-  fetchBundle: FetchBundle = (input, init) => fetch(input, init),
+  fetchBundle?: FetchMirrorFile,
 ): HarukiCostumeShopContent {
   return {
     ...content,
@@ -98,45 +95,12 @@ export function trackBundleLoads(
       const bytes = Math.max(0, bundle.fileSize || 0)
       const request = tracker.begin(bytes)
       try {
-        const response = await fetchWithHostFallback(String(source), context.signal, fetchBundle)
-        if (!response.ok) {
-          throw new Error(`${response.url || String(source)}: HTTP ${response.status}`)
-        }
-        return await response.arrayBuffer()
+        return await fetchMirrorFile(String(source), context.signal, fetchBundle)
       } finally {
         tracker.finish(request)
       }
     },
   }
-}
-
-/**
- * Fetches an asset-CDN file on its route, or on the fallback route (the same path on `global`, see
- * asset-image-fallback) when the route fails: a network error or a 5xx marks the host down and asks the twin; a 4xx
- * (the file is missing there) does not. A host already marked down is skipped. URLs outside the asset hosts are
- * fetched as they are.
- */
-export async function fetchWithHostFallback(url: string, signal: AbortSignal | undefined, fetchImpl: FetchBundle) {
-  const first = preferAssetHost(url)
-  const twin = first === url ? resolveAssetHostTwinUrl(url) : null
-  if (!twin) {
-    return fetchImpl(first, { signal })
-  }
-  let response: Response
-  try {
-    response = await fetchImpl(first, { signal })
-  } catch (error) {
-    if (signal?.aborted) {
-      throw error
-    }
-    markAssetHostDown(first)
-    return fetchImpl(twin, { signal })
-  }
-  if (response.status < 500) {
-    return response
-  }
-  markAssetHostDown(first)
-  return fetchImpl(twin, { signal })
 }
 
 /** One load's downloads. */

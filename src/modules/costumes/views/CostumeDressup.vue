@@ -54,13 +54,24 @@ import { downloadFile } from "@/lib/download-file"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
 import CostumeViewer, { type CostumeViewerBackground, type CostumeViewerRecipe } from "../components/CostumeViewer.vue"
-import { useCostumeRoleData } from "../composables/useCostumeRoleData"
+import { useCostumeRoleData, type CostumeRoleData } from "../composables/useCostumeRoleData"
 import { useDefaultOutfits } from "../composables/useDefaultOutfits"
-import { COSTUME_SLOTS, pickDefaultOptionId, type CostumeSlot, type RuntimeCostumeOption } from "../lib/costume-options"
+import { COSTUME_SLOTS, type CostumeSlot, type RuntimeCostumeOption } from "../lib/costume-options"
+import {
+  defaultOutfit,
+  NOTHING_BORROWED,
+  partLender,
+  settleHeadUnderBorrowedHair,
+  settleLenders,
+  settleLentBody,
+  settleLentParts,
+  settleOwnParts,
+  type CostumeOutfit,
+} from "../lib/costume-outfit"
 import { isSameSetCell, NONE_HEAD_COSTUME3D_IDS, orderBySeries, type SeriesContext, type WornPart } from "../lib/costume-series-order"
 import { fitsWornHair, hairForHead, headForHair, type HeadHairRules } from "../lib/costume-head-hair"
 import { hairDonors, MULTI_TONE_HAIR_CHARACTER_IDS } from "../lib/costume-borrowed-hair"
-import { MOTION_FOLLOW, motionValue, orderMotions, parseMotionValue } from "../lib/costume-motions"
+import { availableMotion, MOTION_FOLLOW, motionValue, orderMotions, parseMotionValue } from "../lib/costume-motions"
 import {
   CARD_SUPPLIES,
   COSTUME_SOURCES,
@@ -153,30 +164,74 @@ function queryNumber(name: string): number | null {
   return Number.isInteger(value) && value > 0 ? value : null
 }
 
+/** The outfit a link names, not checked yet (settleOutfit does, once the lists are there). */
+function queryOutfit(): CostumeOutfit {
+  return {
+    body: queryNumber("body"),
+    head: queryNumber("head"),
+    hair: queryNumber("hair"),
+    hairFrom: queryNumber("hairFrom"),
+    hairFromHair: queryNumber("hairFromHair"),
+    headFrom: queryNumber("headFrom"),
+    headFromHead: queryNumber("headFromHead"),
+    bodyFrom: queryNumber("bodyFrom"),
+    bodyFromUnit: queryUnit("bodyFromUnit"),
+    bodyFromBody: queryNumber("bodyFromBody"),
+  }
+}
+
+const linkedOutfit = queryOutfit()
 const characterId = ref<number>(queryNumber("characterId") ?? 1)
-const bodyId = ref<number | null>(queryNumber("body"))
-const headId = ref<number | null>(queryNumber("head"))
-const hairId = ref<number | null>(queryNumber("hair"))
+const bodyId = ref(linkedOutfit.body)
+const headId = ref(linkedOutfit.head)
+const hairId = ref(linkedOutfit.hair)
 /**
  * Experimental (the toolbar's experiments menu): another character's default hairstyle, recoloured by the engine with
  * this character's own default hair colours (`hairFrom`, the lending character; `hairFromHair`, which of its hairs,
  * absent: its default). Overrides the hair while set.
  */
-const hairFrom = ref<number | null>(queryNumber("hairFrom"))
-const hairFromHair = ref<number | null>(queryNumber("hairFromHair"))
+const hairFrom = ref(linkedOutfit.hairFrom)
+const hairFromHair = ref(linkedOutfit.hairFromHair)
 /** Experimental too: another character's exclusive head (a full head set, `headFrom` / `headFromHead`). */
-const headFrom = ref<number | null>(queryNumber("headFrom"))
-const headFromHead = ref<number | null>(queryNumber("headFromHead"))
+const headFrom = ref(linkedOutfit.headFrom)
+const headFromHead = ref(linkedOutfit.headFromHead)
 /**
  * Experimental too: another character's default outfit (`bodyFrom`, in that character's figure; `bodyFromUnit`, which
  * unit's: Miku has one per unit; absent: the lender's own unit; `bodyFromBody`, which of the unit's default outfits: the
  * second ones; absent: the unit's first).
  */
-const bodyFrom = ref<number | null>(queryNumber("bodyFrom"))
-// Read only with bodyFrom set.
-const bodyFromUnit = ref<string | null>(queryUnit("bodyFromUnit"))
-const bodyFromBody = ref<number | null>(queryNumber("bodyFromBody"))
+const bodyFrom = ref(linkedOutfit.bodyFrom)
+const bodyFromUnit = ref(linkedOutfit.bodyFromUnit)
+const bodyFromBody = ref(linkedOutfit.bodyFromBody)
 const borrowHairEnabled = ref(hairFrom.value != null || headFrom.value != null || bodyFrom.value != null)
+
+/** All of the above as one outfit, for the rules in costume-outfit.ts. */
+const outfit = computed<CostumeOutfit>({
+  get: () => ({
+    body: bodyId.value,
+    head: headId.value,
+    hair: hairId.value,
+    hairFrom: hairFrom.value,
+    hairFromHair: hairFromHair.value,
+    headFrom: headFrom.value,
+    headFromHead: headFromHead.value,
+    bodyFrom: bodyFrom.value,
+    bodyFromUnit: bodyFromUnit.value,
+    bodyFromBody: bodyFromBody.value,
+  }),
+  set: (next) => {
+    bodyId.value = next.body
+    headId.value = next.head
+    hairId.value = next.hair
+    hairFrom.value = next.hairFrom
+    hairFromHair.value = next.hairFromHair
+    headFrom.value = next.headFrom
+    headFromHead.value = next.headFromHead
+    bodyFrom.value = next.bodyFrom
+    bodyFromUnit.value = next.bodyFromUnit
+    bodyFromBody.value = next.bodyFromBody
+  },
+})
 
 function queryUnit(key = "unit"): string | null {
   const raw = route.query[key]
@@ -233,41 +288,61 @@ const {
   reload: reloadRole,
 } = useCostumeRoleData(region, roleCharacterId, roleUnit)
 
-/** Fill empty/foreign selections with the role's stock parts. */
+/** The last role that loaded: the unit and motion pickers keep their lists while the next one loads. */
+const lastRole = shallowRef<{ characterId: number; data: CostumeRoleData } | null>(null)
 watch(roleData, (data) => {
-  if (data == null) {
-    return
-  }
-  const slots: Array<[typeof bodyId, CostumeSlot, number | undefined]> = [
-    [bodyId, "body", data.defaults?.bodyCostume3dId],
-    [headId, "head", data.defaults?.headCostume3dId],
-    [hairId, "hair", data.defaults?.hairCostume3dId],
-  ]
-  for (const [selection, slot, defaultId] of slots) {
-    const options = data.options[slot]
-    if (options.length === 0) {
-      selection.value = null
-      continue
-    }
-    if (selection.value == null || !options.some((option) => option.id === selection.value)) {
-      selection.value = pickDefaultOptionId(options, defaultId)
-    }
+  if (data != null) {
+    lastRole.value = { characterId: characterId.value, data }
   }
 }, { immediate: true })
 
-function resetToDefaults() {
-  const data = roleData.value
-  if (data == null) {
+const hairDonorIds = computed(() => hairDonors(characterId.value, genderById.value))
+
+// The worn borrowed parts are checked against their lenders' lists: a link or another server can name a part the
+// lender does not have.
+const wornLender = computed(() => partLender(outfit.value))
+const wornLenderUnit = computed(() => (wornLender.value != null ? characterMap.value.get(wornLender.value)?.unit ?? null : null))
+const {
+  data: wornLenderData,
+  loading: wornLenderLoading,
+  error: wornLenderError,
+  reload: reloadWornLender,
+} = useCostumeRoleData(region, wornLender, wornLenderUnit)
+const wornBodyLenders = computed(() => (bodyFrom.value != null ? [bodyFrom.value] : []))
+const { outfits: lentOutfits, loading: lentOutfitsLoading, reload: reloadLentOutfits } =
+  useDefaultOutfits(region, wornBodyLenders, computed(() => bodyFrom.value != null))
+const checkingBorrowed = computed(() => wornLenderLoading.value || lentOutfitsLoading.value.size > 0)
+
+/** Brings the outfit and the motion to what the role, the server and the lenders have. */
+function settleOutfit() {
+  const role = roleData.value
+  if (role == null) {
     return
   }
-  bodyId.value = pickDefaultOptionId(data.options.body, data.defaults?.bodyCostume3dId)
-  headId.value = pickDefaultOptionId(data.options.head, data.defaults?.headCostume3dId)
-  hairId.value = pickDefaultOptionId(data.options.hair, data.defaults?.hairCostume3dId)
+  let next = settleLenders(settleOwnParts(outfit.value, role), hairDonorIds.value)
+  next = settleHeadUnderBorrowedHair(next, role)
+  if (wornLenderData.value != null && partLender(next) === wornLender.value) {
+    next = settleLentParts(next, wornLenderData.value)
+  }
+  const lent = next.bodyFrom != null ? lentOutfits.value.get(next.bodyFrom) : undefined
+  if (lent) {
+    next = settleLentBody(next, lent)
+  }
+  outfit.value = next
+  motionChoice.value = availableMotion(motionChoice.value, role.motions)
+}
+
+watch([roleData, outfit, motionChoice, hairDonorIds, wornLenderData, lentOutfits], settleOutfit, { immediate: true })
+
+function resetToDefaults() {
+  if (roleData.value != null) {
+    outfit.value = defaultOutfit(roleData.value)
+  }
 }
 
 /** The unit versions the stage offers: the character's units, when it has more than one. */
 const unitOptions = computed<string[]>(() => {
-  const units = roleData.value?.units ?? []
+  const units = lastRole.value?.characterId === characterId.value ? lastRole.value.data.units : []
   return units.length > 1 ? units : []
 })
 
@@ -291,7 +366,7 @@ const motionOptions = computed<ComboboxOption[]>(() => {
     label: t("costumes.dressup.motions.follow"),
     description: t("costumes.dressup.motions.followHint"),
   }]
-  for (const motion of orderMotions(roleData.value?.motions ?? [])) {
+  for (const motion of orderMotions(lastRole.value?.data.motions ?? [])) {
     if (motion.characterId == null) {
       options.push({
         value: motionValue(motion),
@@ -320,6 +395,13 @@ const characters = computed<CatalogCharacter[]>(() =>
 )
 const characterOptions = characters
 const currentCharacter = computed(() => characterMap.value.get(characterId.value) ?? null)
+
+// A link can name a character the server does not have.
+watch([characters, characterId], ([list, id]) => {
+  if (list.length > 0 && !characterMap.value.has(id)) {
+    selectCharacter(list[0]!.id)
+  }
+})
 
 // --- The rack: one slot at a time, thumbnails, a search box ---------------
 
@@ -557,13 +639,14 @@ function activeOption(group: RackGroup): RuntimeCostumeOption {
   return group.options.find((option) => option.id === selectedId.value) ?? group.options[0]
 }
 
-function isGroupSelected(group: RackGroup): boolean {
+function isOptionWorn(option: RuntimeCostumeOption): boolean {
   // A borrowed part stands in for the slot while set: none of the character's own is worn there.
-  const borrowed = { hair: hairFrom.value, head: headFrom.value, body: bodyFrom.value }[activeSlot.value]
-  if (borrowed != null) {
-    return false
-  }
-  return group.options.some((option) => option.id === selectedId.value)
+  const borrowed = { hair: hairFrom.value ?? headFrom.value, head: headFrom.value, body: bodyFrom.value }[activeSlot.value]
+  return borrowed == null && option.id === selectedId.value
+}
+
+function isGroupSelected(group: RackGroup): boolean {
+  return group.options.some(isOptionWorn)
 }
 
 watch([query, effectiveFilters, hairFitActive], () => {
@@ -618,7 +701,6 @@ function selectOption(id: number) {
 
 // --- Experimental: borrowed hair ------------------------------------------
 
-const hairDonorIds = computed(() => hairDonors(characterId.value, genderById.value))
 /** The lending character whose hairs the experimental section lists (the worn one, or the first). */
 const browsedDonor = ref<number | null>(null)
 const shownDonor = computed<number | null>(() => {
@@ -634,7 +716,7 @@ const shownDonor = computed<number | null>(() => {
   return donors[0] ?? null
 })
 const shownDonorUnit = computed<string | null>(() => (shownDonor.value != null ? characterMap.value.get(shownDonor.value)?.unit ?? null : null))
-const { data: donorData, loading: donorLoading } = useCostumeRoleData(region, shownDonor, shownDonorUnit)
+const { data: donorData, loading: donorLoading, error: donorError, reload: reloadDonor } = useCostumeRoleData(region, shownDonor, shownDonorUnit)
 const donorHairs = computed(() => donorData.value?.options.hair ?? [])
 /** The shown character's exclusive heads: its full head sets (its hair with its accessories). */
 const donorHeads = computed(() => (donorData.value?.options.head ?? []).filter((option) => option.includesHair))
@@ -784,9 +866,7 @@ function setBorrowHair(enabled: boolean) {
   if (enabled) {
     activeSlot.value = "hair"
   } else {
-    hairFrom.value = null
-    headFrom.value = null
-    bodyFrom.value = null
+    outfit.value = { ...outfit.value, ...NOTHING_BORROWED }
   }
 }
 
@@ -820,16 +900,13 @@ const currentOutfit = computed(() => {
   const names = roleData.value?.nameById
   const label = (id: number | null) => (id != null ? names?.get(id)?.name ?? `#${id}` : null)
   const donorName = hairFrom.value != null ? characterMap.value.get(hairFrom.value)?.name ?? `#${hairFrom.value}` : null
-  const borrowedHairName = hairFromHair.value != null && shownDonor.value === hairFrom.value
-    ? donorData.value?.nameById.get(hairFromHair.value)?.name ?? null
-    : null
+  const lentName = (id: number | null) => (id != null ? wornLenderData.value?.nameById.get(id)?.name ?? null : null)
+  const borrowedHairName = lentName(hairFromHair.value)
   const borrowed = donorName != null
     ? t("costumes.dressup.experimental.borrowedHairCaption", { name: borrowedHairName ? `${donorName}「${borrowedHairName}」` : donorName })
     : null
   const characterName = (id: number) => characterMap.value.get(id)?.name ?? `#${id}`
-  const borrowedHeadName = headFromHead.value != null && shownDonor.value === headFrom.value
-    ? donorData.value?.nameById.get(headFromHead.value)?.name ?? null
-    : null
+  const borrowedHeadName = lentName(headFromHead.value)
   const head = headFrom.value != null
     ? t("costumes.dressup.experimental.borrowedHeadCaption", {
         name: borrowedHeadName ? `${characterName(headFrom.value)}「${borrowedHeadName}」` : characterName(headFrom.value),
@@ -880,24 +957,20 @@ async function saveImage() {
 function selectCharacter(id: number) {
   if (id !== characterId.value && characterMap.value.has(id)) {
     characterId.value = id
-    hairFrom.value = null
-    headFrom.value = null
-    bodyFrom.value = null
     unitOverride.value = null
-    bodyId.value = null
-    headId.value = null
-    hairId.value = null
+    outfit.value = { body: null, head: null, hair: null, ...NOTHING_BORROWED }
     query.value = ""
   }
 }
 
-// Full head sets ship their own hairstyle, so the hair slot has no effect
-// while one is selected (in-game behavior).
 /**
- * The head slot holds an accessory of its own. A full head set has none to show alone: its head piece is part of the
- * set's Hair mesh.
+ * The head slot holds an accessory of its own. A full head set, a borrowed one too, has none to show alone: its head
+ * piece is part of the set's Hair mesh.
  */
 const hasStandaloneAccessory = computed(() => {
+  if (headFrom.value != null) {
+    return false
+  }
   const option = roleData.value?.options.head.find((candidate) => candidate.id === headId.value)
   return option != null && !option.includesHair && !NONE_HEAD_COSTUME3D_IDS.has(option.id)
 })
@@ -956,9 +1029,11 @@ const hairLocked = computed(() =>
   headFrom.value != null || roleData.value?.options.head.find((option) => option.id === headId.value)?.includesHair === true,
 )
 
+/** Held back until every part in it is known to exist (settleOutfit). */
 const recipe = computed<CostumeViewerRecipe | null>(() => {
   const unit = roleUnit.value
-  if (unit == null || bodyId.value == null || headId.value == null || hairId.value == null) {
+  if (unit == null || roleData.value == null || checkingBorrowed.value
+    || bodyId.value == null || headId.value == null || hairId.value == null) {
     return null
   }
 
@@ -970,16 +1045,33 @@ const recipe = computed<CostumeViewerRecipe | null>(() => {
     hairCostume3dId: hairId.value,
     ...parseMotionValue(motionChoice.value),
     accessoryOnly: showingAccessoryOnly.value,
-    hairFromCharacterId: borrowHairEnabled.value ? hairFrom.value : null,
-    hairFromCostume3dId: borrowHairEnabled.value && hairFrom.value != null ? hairFromHair.value : null,
-    ...(borrowHairEnabled.value && headFrom.value != null && headFromHead.value != null
+    hairFromCharacterId: hairFrom.value,
+    hairFromCostume3dId: hairFromHair.value,
+    ...(headFrom.value != null && headFromHead.value != null
       ? { headCostume3dId: headFromHead.value, headFromCharacterId: headFrom.value }
       : {}),
-    bodyFromCharacterId: borrowHairEnabled.value ? bodyFrom.value : null,
-    bodyFromUnit: borrowHairEnabled.value && bodyFrom.value != null ? bodyFromUnit.value : null,
-    bodyFromCostume3dId: borrowHairEnabled.value && bodyFrom.value != null ? bodyFromBody.value : null,
+    bodyFromCharacterId: bodyFrom.value,
+    bodyFromUnit: bodyFromUnit.value,
+    bodyFromCostume3dId: bodyFromBody.value,
   }
 })
+const recipePending = computed(() => roleLoading.value || checkingBorrowed.value)
+
+/** The viewer's Retry also reloads the lists that failed. */
+function reloadFailedLists() {
+  if (roleError.value != null) {
+    void reloadRole()
+  }
+  if (wornLenderError.value != null) {
+    void reloadWornLender()
+  }
+  if (donorError.value != null) {
+    void reloadDonor()
+  }
+  if (bodyFrom.value != null && !lentOutfits.value.has(bodyFrom.value)) {
+    void reloadLentOutfits()
+  }
+}
 
 // Keep the URL shareable without polluting history.
 watch([characterId, bodyId, headId, hairId, unitOverride, motionChoice, background, accessoryOnly, hairFrom, hairFromHair, headFrom, headFromHead, bodyFrom, bodyFromUnit, bodyFromBody], ([nextCharacter, nextBody, nextHead, nextHair, nextUnit, nextMotion, nextBackground, nextAccessoryOnly, nextHairFrom, nextHairFromHair, nextHeadFrom, nextHeadFromHead, nextBodyFrom, nextBodyFromUnit, nextBodyFromBody]) => {
@@ -1007,74 +1099,17 @@ watch([characterId, bodyId, headId, hairId, unitOverride, motionChoice, backgrou
 
 // URL → state: the layout no longer remounts on query-only navigations, so
 // deep links and back/forward through the replace-written URLs resync here.
-// Same-value writes are skipped, which also breaks the loop with the
-// state → URL watcher above.
+// Same-value writes change nothing, which also breaks the loop with the
+// state → URL watcher above; settleOutfit fills in what the URL leaves out.
 watch(() => route.query, () => {
-  const nextCharacter = queryNumber("characterId") ?? characterId.value
-  const nextBody = queryNumber("body")
-  const nextHead = queryNumber("head")
-  const nextHair = queryNumber("hair")
-  const nextHairFrom = queryNumber("hairFrom")
-  const nextHairFromHair = queryNumber("hairFromHair")
-  if (hairFromHair.value !== nextHairFromHair) {
-    hairFromHair.value = nextHairFromHair
-  }
-  const nextHeadFrom = queryNumber("headFrom")
-  const nextHeadFromHead = queryNumber("headFromHead")
-  const nextBodyFrom = queryNumber("bodyFrom")
-  if (headFromHead.value !== nextHeadFromHead) {
-    headFromHead.value = nextHeadFromHead
-  }
-  if (headFrom.value !== nextHeadFrom) {
-    headFrom.value = nextHeadFrom
-  }
-  if (bodyFrom.value !== nextBodyFrom) {
-    bodyFrom.value = nextBodyFrom
-  }
-  const nextBodyFromUnit = queryUnit("bodyFromUnit")
-  if (bodyFromUnit.value !== nextBodyFromUnit) {
-    bodyFromUnit.value = nextBodyFromUnit
-  }
-  const nextBodyFromBody = queryNumber("bodyFromBody")
-  if (bodyFromBody.value !== nextBodyFromBody) {
-    bodyFromBody.value = nextBodyFromBody
-  }
-  if (nextHeadFrom != null || nextBodyFrom != null) {
+  characterId.value = queryNumber("characterId") ?? characterId.value
+  unitOverride.value = queryUnit()
+  motionChoice.value = queryMotion()
+  background.value = queryBackground()
+  accessoryOnly.value = route.query.part === "accessory"
+  outfit.value = queryOutfit()
+  if (hairFrom.value != null || headFrom.value != null || bodyFrom.value != null) {
     borrowHairEnabled.value = true
-  }
-  if (hairFrom.value !== nextHairFrom) {
-    hairFrom.value = nextHairFrom
-    if (nextHairFrom != null) {
-      borrowHairEnabled.value = true
-    }
-  }
-  const nextUnit = queryUnit()
-  const nextMotion = queryMotion()
-  if (characterId.value !== nextCharacter) {
-    characterId.value = nextCharacter
-  }
-  if (unitOverride.value !== nextUnit) {
-    unitOverride.value = nextUnit
-  }
-  if (motionChoice.value !== nextMotion) {
-    motionChoice.value = nextMotion
-  }
-  const nextBackground = queryBackground()
-  if (background.value !== nextBackground) {
-    background.value = nextBackground
-  }
-  const nextAccessoryOnly = route.query.part === "accessory"
-  if (accessoryOnly.value !== nextAccessoryOnly) {
-    accessoryOnly.value = nextAccessoryOnly
-  }
-  if (bodyId.value !== nextBody) {
-    bodyId.value = nextBody
-  }
-  if (headId.value !== nextHead) {
-    headId.value = nextHead
-  }
-  if (hairId.value !== nextHair) {
-    hairId.value = nextHair
   }
 })
 </script>
@@ -1146,8 +1181,11 @@ watch(() => route.query, () => {
             ref="viewerRef"
             :region="region"
             :recipe="recipe"
+            :pending="recipePending"
+            :error="roleError"
             :background="background"
             class="aspect-[4/5] sm:aspect-[7/5] lg:aspect-auto lg:h-[calc(100vh-11rem)] lg:min-h-96"
+            @retry="reloadFailedLists"
           />
           <div class="flex flex-wrap items-center gap-1.5">
             <Button variant="outline" size="sm" :title="t('costumes.dressup.rotateLeft')" @click="viewerRef?.rotateBy(-45)">
@@ -1275,7 +1313,7 @@ watch(() => route.query, () => {
                 <LucideRefreshCcw class="mr-1 size-4" /> {{ t("costumes.dressup.retry") }}
               </Button>
             </div>
-            <template v-else-if="roleLoading && roleData == null">
+            <template v-else-if="roleData == null">
               <Skeleton class="h-9 w-full rounded-md" />
               <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 <Skeleton v-for="index in 8" :key="index" class="aspect-square w-full rounded-md" />
@@ -1426,7 +1464,13 @@ watch(() => route.query, () => {
                     <span v-if="(activeSlot === 'head' ? headFrom : hairFrom) === donorId" class="absolute -right-0.5 -bottom-0.5 size-2 rounded-full bg-primary ring-2 ring-card" />
                   </button>
                 </div>
-                <p v-if="donorLoading && donorItems.length === 0" class="py-3 text-center text-xs text-muted-foreground">
+                <div v-if="donorError" class="flex flex-col items-center gap-2 py-3 text-center text-xs text-muted-foreground">
+                  <p>{{ t("costumes.dressup.roleLoadError") }}</p>
+                  <Button variant="outline" size="sm" @click="reloadDonor">
+                    <LucideRefreshCcw class="size-4" /> {{ t("costumes.dressup.retry") }}
+                  </Button>
+                </div>
+                <p v-else-if="donorLoading && donorItems.length === 0" class="py-3 text-center text-xs text-muted-foreground">
                   {{ t("costumes.dressup.experimental.loadingHairs") }}
                 </p>
                 <p v-else-if="donorItems.length === 0" class="py-3 text-center text-xs text-muted-foreground">
@@ -1605,11 +1649,11 @@ watch(() => route.query, () => {
                       :key="option.id"
                       type="button"
                       role="radio"
-                      :aria-checked="option.id === selectedId"
-                        :title="option.colorName || option.name"
+                      :aria-checked="isOptionWorn(option)"
+                      :title="option.colorName || option.name"
                       :class="[
                         'relative size-6 shrink-0 overflow-hidden rounded bg-muted/40 ring-2 transition disabled:cursor-not-allowed',
-                        option.id === selectedId ? 'ring-primary' : 'ring-transparent hover:ring-border',
+                        isOptionWorn(option) ? 'ring-primary' : 'ring-transparent hover:ring-border',
                       ]"
                       @click="selectOption(option.id)"
                     >

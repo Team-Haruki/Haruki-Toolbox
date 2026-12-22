@@ -44,3 +44,8 @@ export function orderMotions(motions: readonly HarukiMotionEntry[]): HarukiMotio
     })
     .map((entry) => entry.motion)
 }
+
+/** `value`, or the default for a motion the content does not have (a link from another server). */
+export function availableMotion(value: string, motions: readonly HarukiMotionEntry[]): string {
+  return motions.some((motion) => motionValue(motion) === value) ? value : MOTION_FOLLOW
+}
