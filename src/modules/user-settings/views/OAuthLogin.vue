@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-vue-next"
+import { formatWait } from "@/lib/retry-after"
 import { useUserStore } from "@/shared/stores/user"
 import { useOAuthLogin } from "@/modules/oauth-provider/composables/useOAuthLogin"
 import { readClientName } from "@/modules/oauth-provider/lib/authorize-request"
@@ -86,7 +87,7 @@ const loginRoute = computed(() => ({
           <Button
             size="lg"
             class="w-full @min-[22rem]:flex-1"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || retryWaitSeconds > 0"
             @click="needsFreshLogin ? signInAgain() : continueLogin()"
           >
             <Loader2
@@ -94,13 +95,14 @@ const loginRoute = computed(() => ({
               class="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
-            {{ needsFreshLogin ? t("oauth.login.signInAgain") : t("oauth.login.continueButton") }}
+            <template v-if="retryWaitSeconds > 0">{{ t("core.wait.retryIn", { wait: formatWait(retryWaitSeconds) }) }}</template>
+            <template v-else>{{ needsFreshLogin ? t("oauth.login.signInAgain") : t("oauth.login.continueButton") }}</template>
           </Button>
           <Button
             variant="outline"
             size="lg"
             class="w-full @min-[22rem]:w-auto @min-[22rem]:min-w-28"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || retryWaitSeconds > 0"
             @click="cancelLogin"
           >
             <Loader2

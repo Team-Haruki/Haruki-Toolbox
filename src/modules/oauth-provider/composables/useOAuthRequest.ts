@@ -38,6 +38,7 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
   const canRetryLoad = computed(() =>
     loadError.value !== "" && (loadErrorStatus.value === null || loadErrorStatus.value === 429 || loadErrorStatus.value >= 500)
   )
+  /** Until the service takes the refused load or answer again. */
   const { seconds: retryWaitSeconds, start: startRetryWait } = useRetryWait()
 
   async function load() {
@@ -48,6 +49,7 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
     actionError.value = ""
     pending.value = null
     isLeaving.value = false
+    startRetryWait(0)
     // The shell shows none of this in a frame. Without the request the page decides nothing by itself either.
     const readable = current !== "" && !isFramedWindow(window)
     isLoading.value = readable
@@ -100,6 +102,7 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
       }
     } catch (error: unknown) {
       actionError.value = extractErrorMessage(error, t(`oauth.${kind}.toast.retry`))
+      startRetryWait(readRetryAfter(error) ?? 0)
     }
     pending.value = null
   }

@@ -343,6 +343,26 @@ test.describe("an app asks for permissions", () => {
   })
 })
 
+for (const { name, url, load, answer, request, press, other } of [
+  { name: "sign-in", url: LOGIN_PAGE, load: "/api/oauth2/login", answer: "/api/oauth2/login/accept", request: LOGIN_REQUEST, press: null, other: "取消授权" },
+  { name: "consent", url: CONSENT_PAGE, load: "/api/oauth2/consent", answer: "/api/oauth2/consent/accept", request: CONSENT_REQUEST, press: "授权", other: "拒绝" },
+]) {
+  test(`the ${name} page sends no other answer before the wait is over`, async ({ page }) => {
+    const services = await openAs(page, {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      [load]: data(request),
+      [answer]: refusal(429, "too many requests", null, { "retry-after": "48", "access-control-expose-headers": "Retry-After" }),
+    })
+    await page.goto(url)
+    // The sign-in page passes a signed-in person on by itself.
+    if (press) await page.getByRole("button", { name: press }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "请在 48 秒后重试" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /秒后可重试/ })).toBeDisabled()
+    await expect(page.getByRole("button", { name: other })).toBeDisabled()
+    expect(services.callsTo(answer)).toHaveLength(1)
+  })
+}
+
 test.describe("an app asks for a sign-out", () => {
   const LOGOUT_PAGE = "/logout?logout_challenge=logout-1"
   const LOGOUT_REQUEST = { challenge: "logout-1", subject: "e2e-identity", client: { client_id: "web-client", client_name: "E2E App" } }
@@ -379,6 +399,29 @@ test.describe("an app asks for a sign-out", () => {
     await page.getByRole("button", { name: "重试" }).click()
     await expect(page.getByText(/操作太频繁，请在 48 秒后重试/)).toBeVisible()
     await expect(page.getByRole("button", { name: /秒后可重试/ })).toBeDisabled()
+  })
+
+  test("an answer that named its wait is held until then", async ({ page }) => {
+    const replies: Replies = {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      "/api/oauth2/logout": data(LOGOUT_REQUEST),
+      "/api/oauth2/logout/accept": refusal(429, "too many requests", { code: "rate_limited" }, {
+        "retry-after": "3", "access-control-expose-headers": "Retry-After",
+      }),
+      "/self-service/logout/browser": { status: 401, body: { error: { code: 401 } } },
+    }
+    await openAs(page, replies)
+
+    await page.goto(LOGOUT_PAGE)
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "请在 3 秒后重试" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /秒后可重试/ })).toBeDisabled()
+    // Staying signed in needs nothing from the service.
+    await expect(page.getByRole("button", { name: "取消" })).toBeEnabled()
+
+    replies["/api/oauth2/logout/accept"] = data({ redirect_to: DONE })
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await page.waitForURL(DONE)
   })
 
   test("a refused answer can be given again", async ({ page }) => {

@@ -4,6 +4,7 @@ import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { CircleAlert, Loader2 } from "lucide-vue-next"
+import { formatWait } from "@/lib/retry-after"
 import { useUserStore } from "@/shared/stores/user"
 import { useOAuthConsent } from "@/modules/oauth-provider/composables/useOAuthConsent"
 import { isPublicClient, readClientName, readReturnTarget } from "@/modules/oauth-provider/lib/authorize-request"
@@ -133,7 +134,7 @@ const returnText = computed(() => {
           <Button
             size="lg"
             class="w-full @min-[22rem]:flex-1"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || retryWaitSeconds > 0"
             @click="allow"
           >
             <Loader2
@@ -141,13 +142,14 @@ const returnText = computed(() => {
               class="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
-            {{ pending === "allow" ? t("oauth.consent.authorizing") : t("oauth.consent.authorize") }}
+            <template v-if="retryWaitSeconds > 0">{{ t("core.wait.retryIn", { wait: formatWait(retryWaitSeconds) }) }}</template>
+            <template v-else>{{ pending === "allow" ? t("oauth.consent.authorizing") : t("oauth.consent.authorize") }}</template>
           </Button>
           <Button
             variant="outline"
             size="lg"
             class="w-full @min-[22rem]:w-auto @min-[22rem]:min-w-28"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || retryWaitSeconds > 0"
             @click="deny"
           >
             <Loader2

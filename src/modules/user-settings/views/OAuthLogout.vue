@@ -4,6 +4,7 @@ import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-vue-next"
+import { formatWait } from "@/lib/retry-after"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { loadKratosSessionState } from "@/core/session/assurance"
 import { signOutAndLeave } from "@/core/session/end-session"
@@ -91,7 +92,7 @@ async function confirmPlainLogout() {
           <Button
             size="lg"
             class="w-full @min-[22rem]:flex-1"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || retryWaitSeconds > 0"
             @click="confirm"
           >
             <Loader2
@@ -99,7 +100,8 @@ async function confirmPlainLogout() {
               class="size-4 animate-spin motion-reduce:animate-none"
               aria-hidden="true"
             />
-            {{ pending === "confirm" ? t("oauth.logout.loggingOut") : t("oauth.logout.confirm") }}
+            <template v-if="retryWaitSeconds > 0">{{ t("core.wait.retryIn", { wait: formatWait(retryWaitSeconds) }) }}</template>
+            <template v-else>{{ pending === "confirm" ? t("oauth.logout.loggingOut") : t("oauth.logout.confirm") }}</template>
           </Button>
           <Button
             variant="outline"
