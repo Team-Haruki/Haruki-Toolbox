@@ -22,6 +22,7 @@ import { useI18n } from "vue-i18n"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import AdminWebhookStatusBadge from "./AdminWebhookStatusBadge.vue"
+import { normalizeExternalHttpUrl } from "@/lib/external-url"
 import { formatNumberCN } from "@/lib/number-format"
 import type { ErrorDescription } from "@/lib/error-utils"
 import type { AdminWebhookEndpoint } from "@/types/admin"
@@ -145,7 +146,7 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
           <div class="min-w-0 basis-full pl-11 @min-[52rem]:flex-1 @min-[52rem]:basis-0 @min-[52rem]:pl-0">
             <!-- The icon sits beside the text block, so a wrapped URL never leaves it alone on a line. -->
             <a
-              :href="webhook.callbackUrl"
+              :href="normalizeExternalHttpUrl(webhook.callbackUrl) ?? undefined"
               target="_blank"
               rel="noreferrer"
               class="inline-flex max-w-full items-start gap-1 text-sm text-primary underline-offset-4 hover:underline"
