@@ -3,9 +3,6 @@ import type {SidebarProps} from '@/components/ui/sidebar'
 import { useI18n } from "vue-i18n"
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, provide } from "vue"
 import { OPEN_GLOBAL_SEARCH_KEY } from "@/lib/global-search"
-import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
-import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
-import { usePlaylists } from "@/modules/music-library/composables/usePlaylists"
 import { useRoute, useRouter } from "vue-router"
 import SidebarUser from "@/modules/user/components/SidebarUser.vue";
 import { useWebLayout } from "@/modules/web/composables/useWebLayout"
@@ -14,10 +11,7 @@ import { WEB_NAV_SECTIONS } from "@/config/navigation"
 import SidebarRouteSync from "@/modules/web/components/SidebarRouteSync.vue"
 import TopBarBrand from "@/modules/web/components/TopBarBrand.vue"
 import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
-import { isChunkLoadError } from "@/lib/app-update-policy"
-import { translate } from "@/shared/i18n"
-import { toast } from "vue-sonner"
-import { reportChunkLoadError } from "@/pwa"
+import { reportLazyPartError } from "@/pwa"
 
 // The button below stays in the layout; the dialog loads once somebody reaches for it.
 const loadHomeSettingsDialog = () => import("@/modules/home/components/HomeSettingsDialog.vue")
@@ -103,13 +97,9 @@ function openGlobalSearch() {
 }
 
 /** A dialog that did not come (its chunk, or an error in it): the next click asks for it again. */
-function handleDialogFailure(error: unknown, forget: () => void) {
+function handleDialogFailure(error: unknown, forget: () => void = () => {}) {
   forget()
-  if (isChunkLoadError(error)) {
-    reportChunkLoadError()
-  } else {
-    toast.error(translate("core.pwa.chunkErrorTitle"))
-  }
+  reportLazyPartError(error)
 }
 
 function forgetHomeSettingsDialog() {
@@ -117,17 +107,13 @@ function forgetHomeSettingsDialog() {
   homeSettingsDialogOpen.value = false
 }
 
-// The music player bar is loaded the first time something is played.
-const GlobalMusicPlayer = defineAsyncComponent(() => import("@/modules/music-library/components/GlobalMusicPlayer.vue"))
-const musicPlayer = useGlobalMusicPlayer()
-// Brings back the queue this tab had before a reload (the bar then shows it, paused).
-useMusicQueue()
-// "Add to playlist" can be asked for from any page; its dialog loads on the first request.
-const MusicPlaylistAddDialog = defineAsyncComponent(() => import("@/modules/music-library/components/MusicPlaylistAddDialog.vue"))
-const playlistAddRequest = usePlaylists().addRequest
-const playlistDialogRequested = ref(false)
-watch(playlistAddRequest, (request) => {
-  if (request) playlistDialogRequested.value = true
+// The player, its queue and the playlists come after the page: asked for once
+// the layout is on screen, so they hold up nobody's first view.
+const MusicDock = defineAsyncComponent(() => import("@/modules/music-library/components/MusicDock.vue"))
+const musicDockRequested = ref(false)
+const musicBarVisible = ref(false)
+onMounted(() => {
+  musicDockRequested.value = true
 })
 
 // Pages can offer their own search entry point (the home page does).
@@ -327,9 +313,6 @@ watch(
           <ErrorBoundary v-if="searchRequested" name="global search" fallback="none" @failed="handleDialogFailure($event, () => searchRequested = false)">
             <GlobalSearchDialog ref="globalSearchDialog" />
           </ErrorBoundary>
-          <ErrorBoundary v-if="playlistDialogRequested" name="add to playlist" fallback="none" @failed="handleDialogFailure($event, () => playlistDialogRequested = false)">
-            <MusicPlaylistAddDialog />
-          </ErrorBoundary>
           <Button
             type="button"
             variant="ghost"
@@ -378,12 +361,12 @@ watch(
         <ScrollJumpButtons
           :class="[
             'absolute right-3 bottom-full sm:right-4',
-            musicPlayer.state.track ? 'mb-3' : 'mb-[calc(0.75rem+env(safe-area-inset-bottom))]',
+            musicBarVisible ? 'mb-3' : 'mb-[calc(0.75rem+env(safe-area-inset-bottom))]',
             'max-xl:[body:has([data-page-bottom-bar])_&]:mb-20',
           ]"
         />
-        <ErrorBoundary v-if="musicPlayer.state.track" name="music player" fallback="bar">
-          <GlobalMusicPlayer class="pointer-events-auto" />
+        <ErrorBoundary v-if="musicDockRequested" name="music" fallback="none" @failed="handleDialogFailure($event)">
+          <MusicDock v-model:bar-visible="musicBarVisible" @dialog-failed="handleDialogFailure($event)" />
         </ErrorBoundary>
       </div>
 

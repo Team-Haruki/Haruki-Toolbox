@@ -614,6 +614,18 @@ export function reportChunkLoadError(target?: string) {
   }
 }
 
+/**
+ * For a part of a page that loads when it is asked for: `error` kept it from
+ * appearing, be it a chunk that did not come or an error in it.
+ */
+export function reportLazyPartError(error: unknown) {
+  if (isChunkLoadError(error)) {
+    reportChunkLoadError()
+  } else {
+    toast.error(translate("core.pwa.chunkErrorTitle"))
+  }
+}
+
 export function installChunkLoadRecovery(router: Router) {
   // In development Vite reloads the page itself when dependencies change.
   if (!import.meta.env.PROD) {
