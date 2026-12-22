@@ -79,6 +79,8 @@ type MirrorState = {
   version: string
   /** Holds a character's slice back until it resolves. */
   hold: Map<number, Promise<void>>
+  /** The characters whose slices are missing. */
+  missing: Set<number>
   /** Where costumes come from, and when they do. */
   sources: { costume3dId: number; source: string; releaseAt?: number }[]
   forbidden: { head: number; hair: number }[]
@@ -95,7 +97,7 @@ type Setup = Partial<MirrorState> & { region?: string; endpoint?: string; master
 
 /** Serves the app, its master data (`master`) and the mirror on both routes; everything else fails. */
 async function open(page: Page, path: string, { region = "jp", endpoint = "global", master = {}, ...setup }: Setup = {}) {
-  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), sources: [], forbidden: [], workerDrops: 0, backdrop: null, ...setup }
+  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), missing: new Set(), sources: [], forbidden: [], workerDrops: 0, backdrop: null, ...setup }
   const files: Record<string, unknown> = { gameCharacters, gameCharacterUnits, ...master }
   const hashes = Object.fromEntries(Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]))
   await page.addInitScript(([server, route]) => {
@@ -137,7 +139,7 @@ async function open(page: Page, path: string, { region = "jp", endpoint = "globa
         return json(route, catalog)
       }
       const id = Number(/^master\/characters\/(\d+)\.json$/.exec(file)?.[1])
-      if (CHARACTERS.some((character) => character.id === id)) {
+      if (CHARACTERS.some((character) => character.id === id) && !state.missing.has(id)) {
         await state.hold.get(id)
         return json(route, characterSlice(id, state)).catch(() => undefined)
       }
@@ -221,6 +223,55 @@ test("a link's parts that are not there, or cannot be worn together, are correct
   state.forbidden = [{ head: 112, hair: 121 }]
   await page.goto("/costumes?characterId=1&head=112&hair=121")
   await dressed(page, { head: "112", hair: "122" })
+})
+
+/** The stage's Retry. */
+const retryStage = (page: Page) => page.getByText("3D 模型加载失败").locator("..").getByRole("button").click()
+
+test("a borrowed part waits for its lender's list, which retry reads again", async ({ page }) => {
+  const state = await open(page, "/costumes?characterId=1&hairFrom=2&hairFromHair=999&bodyFrom=3&bodyFromBody=999", { missing: new Set([2, 3]) })
+  // The model asks for the backdrop when it starts to load.
+  const started = () => state.requested.some((url) => url.includes("/ui/archive-background/"))
+  await expect(page.getByText(/characters\/2\.json: HTTP 404/)).toBeVisible({ timeout: 30_000 })
+  expect(started()).toBe(false)
+
+  state.missing.delete(2)
+  await retryStage(page)
+  await expect(page.getByText(/characters\/3\.json: HTTP 404/)).toBeVisible()
+  await expect.poll(() => query(page).hairFrom).toBeUndefined()
+  expect(query(page).bodyFrom).toBe("3")
+  expect(started()).toBe(false)
+
+  state.missing.clear()
+  await retryStage(page)
+  await expect.poll(() => Object.keys(query(page)).filter((name) => name.includes("From"))).toEqual([])
+  await expect.poll(started).toBe(true)
+})
+
+const outfits = (page: Page) => page.getByRole("radiogroup", { name: "其他角色的初始服装" })
+
+test("lenders' outfits that could not be read are asked for again by retry", async ({ page }) => {
+  const state = await open(page, "/costumes?characterId=1&hairFrom=2&hairFromHair=222", { missing: new Set([3]) })
+  const failed = page.getByText("部分初始服装加载失败")
+  await expect(failed).toBeVisible({ timeout: 30_000 })
+  await expect(outfits(page).getByRole("radio")).toHaveCount(2)
+
+  state.missing.clear()
+  await failed.locator("..").getByRole("button", { name: "重试" }).click()
+  await expect(failed).toHaveCount(0)
+  await expect.poll(() => state.requested.filter((url) => url.endsWith("/3.json")).length).toBeGreaterThan(1)
+  await expect(outfits(page).getByRole("radio")).toHaveCount(2)
+  expect(query(page)).toMatchObject({ hairFrom: "2", hairFromHair: "222" })
+})
+
+test("a link naming the lender's own unit and first outfit wears the same tile as one that does not", async ({ page }) => {
+  await open(page, "/costumes?characterId=1&bodyFrom=3&bodyFromUnit=light_sound&bodyFromBody=301")
+  const worn = outfits(page).getByRole("radio", { name: "望月穂波" })
+  await expect(worn).toHaveAttribute("aria-checked", "true", { timeout: 30_000 })
+  await expect.poll(() => Object.keys(query(page)).filter((name) => name.includes("From"))).toEqual(["bodyFrom"])
+  await worn.click()
+  await expect(worn).toHaveAttribute("aria-checked", "false")
+  await expect.poll(() => query(page).bodyFrom).toBeUndefined()
 })
 
 test("a costume comes out at its release time, also for a character seen before", async ({ page }) => {

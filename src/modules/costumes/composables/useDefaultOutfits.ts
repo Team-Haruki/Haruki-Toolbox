@@ -22,20 +22,23 @@ function fetchDefaultOutfits(lease: CostumeContentLease, characterId: number): P
 /**
  * The default outfits other characters lend (the experimental borrowed outfit): per character, its own unit first, each
  * unit's preset body and then its other default outfits (the second default outfits). Loaded in the given order while
- * `enabled`, each character's as it arrives; `loading` holds the characters still to come, one that failed is in
- * neither. Always the current region's.
+ * `enabled`, each character's as it arrives; `loading` holds the characters still to come, `errors` the ones that
+ * failed. Always the current region's.
  */
 export function useDefaultOutfits(region: Ref<SekaiRegion>, characterIds: Ref<readonly number[]>, enabled: Ref<boolean>) {
   const { baseUrl, lease } = useCostumeContent(region)
-  const state = shallowRef<{ baseUrl: string; outfits: ReadonlyMap<number, HarukiDefaultOutfit[]>; failed: ReadonlySet<number> }>({
+  const state = shallowRef<{ baseUrl: string; outfits: ReadonlyMap<number, HarukiDefaultOutfit[]>; errors: ReadonlyMap<number, string> }>({
     baseUrl: baseUrl.value,
     outfits: new Map(),
-    failed: new Set(),
+    errors: new Map(),
   })
   const current = computed(() => (state.value.baseUrl === baseUrl.value ? state.value : null))
   const outfits = computed<ReadonlyMap<number, HarukiDefaultOutfit[]>>(() => current.value?.outfits ?? new Map())
+  const errors = computed<ReadonlyMap<number, string>>(() => new Map(enabled.value
+    ? [...(current.value?.errors ?? [])].filter(([id]) => characterIds.value.includes(id))
+    : []))
   const loading = computed<ReadonlySet<number>>(() => new Set(enabled.value
-    ? characterIds.value.filter((id) => !outfits.value.has(id) && !current.value?.failed.has(id))
+    ? characterIds.value.filter((id) => !outfits.value.has(id) && !errors.value.has(id))
     : []))
   let loadToken = 0
 
@@ -45,24 +48,25 @@ export function useDefaultOutfits(region: Ref<SekaiRegion>, characterIds: Ref<re
     if (!enabled.value) {
       return
     }
-    state.value = { baseUrl: url, outfits: outfits.value, failed: new Set() }
+    state.value = { baseUrl: url, outfits: outfits.value, errors: new Map() }
     const waiting = characterIds.value.filter((id) => !outfits.value.has(id))
     await Promise.all(Array.from({ length: PARALLEL_LOADS }, async () => {
       for (let id = waiting.shift(); id != null; id = waiting.shift()) {
-        const list = await fetchDefaultOutfits(lease(), id).catch(() => null)
+        const result = await fetchDefaultOutfits(lease(), id)
+          .catch((error: unknown) => (error instanceof Error ? error.message : String(error)))
         if (token !== loadToken) {
           return
         }
-        state.value = list
-          ? { ...state.value, outfits: new Map(state.value.outfits).set(id, list) }
-          : { ...state.value, failed: new Set(state.value.failed).add(id) }
+        state.value = typeof result === "string"
+          ? { ...state.value, errors: new Map(state.value.errors).set(id, result) }
+          : { ...state.value, outfits: new Map(state.value.outfits).set(id, result) }
       }
     }))
   }
 
   /** Loads the missing ones again; after an error from the mirror's current version. */
   function reload() {
-    if (current.value != null && current.value.failed.size > 0) {
+    if (errors.value.size > 0) {
       lease().renew()
     }
     return load()
@@ -75,5 +79,5 @@ export function useDefaultOutfits(region: Ref<SekaiRegion>, characterIds: Ref<re
     loadToken += 1
   })
 
-  return { outfits, loading, reload }
+  return { outfits, loading, errors, reload }
 }

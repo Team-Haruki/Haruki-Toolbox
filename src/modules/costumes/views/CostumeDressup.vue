@@ -309,9 +309,15 @@ const {
   reload: reloadWornLender,
 } = useCostumeRoleData(region, wornLender, wornLenderUnit)
 const wornBodyLenders = computed(() => (bodyFrom.value != null ? [bodyFrom.value] : []))
-const { outfits: lentOutfits, loading: lentOutfitsLoading, reload: reloadLentOutfits } =
+const { outfits: lentOutfits, loading: lentOutfitsLoading, errors: lentOutfitErrors, reload: reloadLentOutfits } =
   useDefaultOutfits(region, wornBodyLenders, computed(() => bodyFrom.value != null))
 const checkingBorrowed = computed(() => wornLenderLoading.value || lentOutfitsLoading.value.size > 0)
+/** Whether the lists of everyone who lends a worn part are there: without one, its part is not known to exist. */
+const borrowedChecked = computed(() => !checkingBorrowed.value
+  && (wornLender.value == null || wornLenderData.value != null)
+  && (bodyFrom.value == null || lentOutfits.value.has(bodyFrom.value)))
+/** Why the worn borrowed parts could not be checked. */
+const lenderError = computed(() => wornLenderError.value ?? [...lentOutfitErrors.value.values()][0] ?? null)
 
 /** Brings the outfit and the motion to what the role, the server and the lenders have. */
 function settleOutfit() {
@@ -760,7 +766,8 @@ const outfitDonorIds = computed(() => {
   return [...hairDonorIds.value].sort((a, b) => rank(a) - rank(b) || a - b)
 })
 const showOutfitDonors = computed(() => activeSlot.value === "body" && borrowHairEnabled.value)
-const { outfits: donorOutfits } = useDefaultOutfits(region, outfitDonorIds, showOutfitDonors)
+const { outfits: donorOutfits, errors: donorOutfitErrors, reload: reloadDonorOutfits } =
+  useDefaultOutfits(region, outfitDonorIds, showOutfitDonors)
 
 type OutfitTile = {
   donorId: number
@@ -776,7 +783,7 @@ type OutfitTile = {
 
 /**
  * Each lender's default outfits, its own unit's first: per unit the first (Miku has one per unit) and the second ones;
- * one plain tile while they load.
+ * one plain tile while they load, and when they could not be.
  */
 const outfitTiles = computed<OutfitTile[]>(() =>
   outfitDonorIds.value.flatMap((donorId): OutfitTile[] => {
@@ -1032,7 +1039,7 @@ const hairLocked = computed(() =>
 /** Held back until every part in it is known to exist (settleOutfit). */
 const recipe = computed<CostumeViewerRecipe | null>(() => {
   const unit = roleUnit.value
-  if (unit == null || roleData.value == null || checkingBorrowed.value
+  if (unit == null || roleData.value == null || !borrowedChecked.value
     || bodyId.value == null || headId.value == null || hairId.value == null) {
     return null
   }
@@ -1057,7 +1064,7 @@ const recipe = computed<CostumeViewerRecipe | null>(() => {
 })
 const recipePending = computed(() => roleLoading.value || checkingBorrowed.value)
 
-/** The viewer's Retry also reloads the lists that failed. */
+/** For the viewer's Retry and the borrowing sections': a lender can fail in several lists at once. */
 function reloadFailedLists() {
   if (roleError.value != null) {
     void reloadRole()
@@ -1068,8 +1075,11 @@ function reloadFailedLists() {
   if (donorError.value != null) {
     void reloadDonor()
   }
-  if (bodyFrom.value != null && !lentOutfits.value.has(bodyFrom.value)) {
+  if (lentOutfitErrors.value.size > 0) {
     void reloadLentOutfits()
+  }
+  if (donorOutfitErrors.value.size > 0) {
+    void reloadDonorOutfits()
   }
 }
 
@@ -1182,7 +1192,7 @@ watch(() => route.query, () => {
             :region="region"
             :recipe="recipe"
             :pending="recipePending"
-            :error="roleError"
+            :error="roleError ?? lenderError"
             :background="background"
             class="aspect-[4/5] sm:aspect-[7/5] lg:aspect-auto lg:h-[calc(100vh-11rem)] lg:min-h-96"
             @retry="reloadFailedLists"
@@ -1466,7 +1476,7 @@ watch(() => route.query, () => {
                 </div>
                 <div v-if="donorError" class="flex flex-col items-center gap-2 py-3 text-center text-xs text-muted-foreground">
                   <p>{{ t("costumes.dressup.roleLoadError") }}</p>
-                  <Button variant="outline" size="sm" @click="reloadDonor">
+                  <Button variant="outline" size="sm" @click="reloadFailedLists">
                     <LucideRefreshCcw class="size-4" /> {{ t("costumes.dressup.retry") }}
                   </Button>
                 </div>
@@ -1553,6 +1563,15 @@ watch(() => route.query, () => {
                   />
                   <span class="sr-only">{{ borrowCollapsed.body ? t("catalog.detail.showMore") : t("catalog.detail.showLess") }}</span>
                 </button>
+                <div
+                  v-if="!borrowCollapsed.body && donorOutfitErrors.size > 0"
+                  class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"
+                >
+                  <p>{{ t("costumes.dressup.experimental.outfitsLoadError") }}</p>
+                  <Button variant="outline" size="sm" @click="reloadFailedLists">
+                    <LucideRefreshCcw class="size-4" /> {{ t("costumes.dressup.retry") }}
+                  </Button>
+                </div>
                 <div v-if="!borrowCollapsed.body" class="grid grid-cols-4 gap-1.5 sm:grid-cols-5" role="radiogroup" :aria-label="t('costumes.dressup.experimental.borrowBodyTitle')">
                   <button
                     v-for="tile in outfitTiles"

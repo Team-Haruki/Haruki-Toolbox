@@ -950,7 +950,8 @@ export default {
         "borrowedHeadCaption": "{name}'s head (borrowed)",
         "borrowBodyTitle": "Other characters' default outfits",
         "borrowBodyHint": "in that character's figure",
-        "borrowedBodyCaption": "{name}'s default outfit (borrowed)"
+        "borrowedBodyCaption": "{name}'s default outfit (borrowed)",
+        "outfitsLoadError": "Failed to load some default outfits"
       },
       "filters": {
         "count": "{count} costumes",

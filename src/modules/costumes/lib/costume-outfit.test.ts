@@ -131,6 +131,10 @@ describe("borrowed parts", () => {
     ]) {
       expect(settleLentBody(worn, outfits)).toEqual(worn)
     }
+    // Named explicitly, the lender's own unit and a unit's first outfit are the implicit ones.
+    expect(settleLentBody(outfit({ bodyFrom: 21, bodyFromUnit: "piapro", bodyFromBody: 1 }), outfits)).toEqual(outfit({ bodyFrom: 21 }))
+    expect(settleLentBody(outfit({ bodyFrom: 21, bodyFromUnit: "piapro", bodyFromBody: 2 }), outfits)).toEqual(outfit({ bodyFrom: 21, bodyFromBody: 2 }))
+    expect(settleLentBody(outfit({ bodyFrom: 21, bodyFromUnit: "idol", bodyFromBody: 3 }), outfits)).toEqual(outfit({ bodyFrom: 21, bodyFromUnit: "idol" }))
     expect(settleLentBody(outfit({ bodyFrom: 21, bodyFromUnit: "street" }), outfits)).toEqual(outfit())
     expect(settleLentBody(outfit({ bodyFrom: 21, bodyFromUnit: "idol", bodyFromBody: 2 }), outfits)).toEqual(outfit())
     expect(settleLentBody(outfit({ bodyFrom: 21 }), [])).toEqual(outfit())

@@ -146,15 +146,21 @@ export function settleLentParts(outfit: CostumeOutfit, lender: Pick<RoleParts, "
   return outfit
 }
 
-/** The same for a borrowed default outfit. `outfits`: the lender's, its own unit's first. */
+/**
+ * The same for a borrowed default outfit; the lender's own unit and a unit's first outfit, when a link names them, become
+ * the implicit ones. `outfits`: the lender's, its own unit's first.
+ */
 export function settleLentBody(outfit: CostumeOutfit, outfits: readonly HarukiDefaultOutfit[]): CostumeOutfit {
   if (outfit.bodyFrom == null) {
     return outfit
   }
-  const unit = outfit.bodyFromUnit ?? outfits[0]?.unit
-  const has = outfits.some((entry) =>
+  const ownUnit = outfits[0]?.unit
+  const unit = outfit.bodyFromUnit ?? ownUnit
+  const worn = outfits.find((entry) =>
     entry.unit === unit && (outfit.bodyFromBody == null ? entry.preset : entry.bodyCostume3dId === outfit.bodyFromBody))
-  return has ? outfit : { ...outfit, bodyFrom: null, bodyFromUnit: null, bodyFromBody: null }
+  return worn != null
+    ? { ...outfit, bodyFromUnit: worn.unit === ownUnit ? null : worn.unit, bodyFromBody: worn.preset ? null : worn.bodyCostume3dId }
+    : { ...outfit, bodyFrom: null, bodyFromUnit: null, bodyFromBody: null }
 }
 
 /** A full head set brings its own hairstyle: under a borrowed hair it comes off. */

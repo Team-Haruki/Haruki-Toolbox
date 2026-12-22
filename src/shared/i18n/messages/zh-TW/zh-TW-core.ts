@@ -950,7 +950,8 @@ export default {
         "borrowedHeadCaption": "{name}的頭飾（借用）",
         "borrowBodyTitle": "其他角色的初始服裝",
         "borrowBodyHint": "按原角色的體型",
-        "borrowedBodyCaption": "{name}的初始服裝（借用）"
+        "borrowedBodyCaption": "{name}的初始服裝（借用）",
+        "outfitsLoadError": "部分初始服裝載入失敗"
       },
       "filters": {
         "count": "{count} 件",
