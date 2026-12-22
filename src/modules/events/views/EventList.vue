@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue"
+import { computed, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideLayoutGrid, LucideList } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
@@ -8,7 +8,6 @@ import { useCatalogScrollMemory } from "@/composables/useCatalogScrollMemory"
 import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
@@ -55,10 +54,6 @@ const { pageItems, totalPages } = usePagedSlice(list.events, toRef(state, "page"
 
 const resultsEl = ref<HTMLElement | null>(null)
 useCatalogScrollMemory(list.eventsIndex.ready)
-
-onMounted(() => {
-  void preloadSearchPinyin()
-})
 
 const characters = computed(() => list.charactersIndex.data.value?.characters ?? NO_CHARACTERS)
 const unitColorMap = computed(() => list.charactersIndex.data.value?.unitColorMap ?? null)

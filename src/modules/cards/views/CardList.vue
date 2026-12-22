@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue"
+import { computed, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
 import type { AcceptableValue } from "reka-ui"
 import { LucidePackageOpen } from "lucide-vue-next"
@@ -11,7 +11,6 @@ import { isNarrowViewport, useCatalogViewPreference } from "@/composables/useCat
 import { useNowTick } from "@/composables/useNowTick"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogEntityGrid from "@/shared/components/catalog/CatalogEntityGrid.vue"
@@ -123,10 +122,6 @@ const showSkeleton = computed(() => !showError.value && list.loading.value)
 const resultsRef = ref<HTMLElement | null>(null)
 
 useCatalogScrollMemory(ready)
-
-onMounted(() => {
-  void preloadSearchPinyin()
-})
 
 function setSort(value: string) {
   if (isCardSort(value)) {

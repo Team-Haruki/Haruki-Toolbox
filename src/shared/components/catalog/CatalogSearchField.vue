@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { LucideSearch, LucideX } from "lucide-vue-next"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { preloadSearchPinyin } from "@/lib/search-match"
 import { cn } from "@/lib/utils"
 
 const props = withDefaults(defineProps<{
@@ -36,6 +37,7 @@ const { t } = useI18n()
         type="search"
         autocomplete="off"
         :placeholder="placeholder"
+        @focus="preloadSearchPinyin()"
       >
       </Input>
       <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center px-2">

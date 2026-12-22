@@ -12,6 +12,7 @@ import { resolveSekaiRegionLabel } from "@/lib/sekai-region"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import ImageLightbox from "@/shared/components/ImageLightbox.vue"
+import { sponsorFramePreviewUrl } from "@/modules/user-settings/lib/sponsor-frame-preview"
 import { useSponsorFrames } from "@/modules/user-settings/composables/useSponsorFrames"
 
 const { t } = useI18n()
@@ -108,7 +109,7 @@ function accountLabel(entry: { server: string; gameUserId: string; verified: boo
             <div class="grid max-h-[28rem] grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-2" role="group" :aria-label="t('userSettings.frames.choose')">
               <button type="button" :disabled="saving" :aria-pressed="selectedId === ''" class="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border-2 p-2 text-xs transition hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary" :class="selectedId === '' ? 'border-primary bg-primary/5' : 'border-transparent bg-muted/30'" @click="selectedId = ''"><Image class="size-9 text-muted-foreground" />{{ t("userSettings.frames.default") }}</button>
               <button v-for="frame in frames" :key="frame.id" type="button" :disabled="saving" :aria-pressed="selectedId === frame.id" :aria-label="frameName(frame)" :data-frame-id="frame.id" class="relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border-2 p-2 text-xs transition hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary" :class="selectedId === frame.id ? 'border-primary bg-primary/5' : 'border-transparent bg-muted/30'" @click="selectedId = frame.id">
-                <div class="relative aspect-[3/1] w-full"><SekaiAssetImage :sources="[frame.thumbnail]" :alt="frameName(frame)" fit="contain" /></div>
+                <div class="relative aspect-[3/1] w-full"><SekaiAssetImage :sources="[sponsorFramePreviewUrl(frame.thumbnail)]" :alt="frameName(frame)" fit="contain" /></div>
                 <span class="text-center leading-snug">{{ frameName(frame) }}</span><Check v-if="selectedId === frame.id" class="absolute right-1 top-1 size-4 text-primary" aria-hidden="true" />
               </button>
             </div>

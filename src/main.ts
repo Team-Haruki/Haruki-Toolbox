@@ -10,6 +10,8 @@ import { useUserStore } from "@/shared/stores/user";
 import { useSettingsStore } from "@/shared/stores/settings";
 import { setupInterceptors } from "@/core/http/call-api";
 import { DEFAULT_LOCALE, i18n, isAppLocale, setI18nLocale } from "@/shared/i18n";
+import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles";
+import { preloadInitialRoute } from "@/core/router/preload";
 import { resolvePreMountDark, resolvePreMountLocale } from "@/lib/pre-mount-preferences";
 import { bootstrapUserSettingsFromKratosSession } from "@/modules/auth/lib/kratos";
 import { currentKratosSessionGeneration, rememberKratosSessionState } from "@/modules/auth/lib/session-assurance";
@@ -47,9 +49,18 @@ if (isRestrictedBrowser()) {
     settingsStore.initTheme()
     settingsStore.initVisualEffects()
     void settingsStore.initAssetEndpointPreference()
-    // Locales are lazy chunks; the active one must be loaded before mount so
-    // no raw translation keys ever flash on screen.
-    await setI18nLocale(isAppLocale(settingsStore.locale) ? settingsStore.locale : DEFAULT_LOCALE)
+    setupInterceptors(router)
+    installChunkLoadRecovery(router)
+    userStore.checkExpiration()
+    // The locale, the first page's chunks and the session do not depend on
+    // each other: they start together, and the splash lasts as long as the
+    // slowest instead of their sum. Locales are lazy chunks; the active one
+    // must be loaded before mount so no raw translation keys ever flash.
+    const localeReady = setI18nLocale(
+        isAppLocale(settingsStore.locale) ? settingsStore.locale : DEFAULT_LOCALE,
+        resolveI18nBundlesForPath(window.location.pathname),
+    )
+    preloadInitialRoute(router, userStore.isLoggedIn)
     watch(
         () => settingsStore.locale,
         (locale) => {
@@ -59,9 +70,6 @@ if (isRestrictedBrowser()) {
         },
         { immediate: false }
     )
-    setupInterceptors(router)
-    installChunkLoadRecovery(router)
-    userStore.checkExpiration()
     const hadCachedUserContext = userStore.isLoggedIn || !!userStore.userId
     const bootstrapSessionGeneration = currentKratosSessionGeneration()
     const sessionBootstrap = bootstrapUserSettingsFromKratosSession().then(
@@ -102,6 +110,7 @@ if (isRestrictedBrowser()) {
     // mounts with whatever context is cached and the result is applied when
     // it lands (App.vue reacts to the store), so an unreachable backend costs
     // a late sync rather than a blank splash for minutes.
+    await localeReady
     await Promise.race([
         sessionBootstrap,
         new Promise<void>((resolve) => setTimeout(resolve, SESSION_BOOTSTRAP_WAIT_MS)),

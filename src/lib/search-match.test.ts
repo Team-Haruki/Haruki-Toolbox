@@ -44,3 +44,10 @@ describe("command search", () => {
     expect(matchesCommandSearch(parts, "envy")).toBe(true)
   })
 })
+
+describe("matchesCommandSearch with a blank search", () => {
+  it("matches every row", () => {
+    expect(matchesCommandSearch(["组卡推荐"], "")).toBe(true)
+    expect(matchesCommandSearch([], "  ")).toBe(true)
+  })
+})

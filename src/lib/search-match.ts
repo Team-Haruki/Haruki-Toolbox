@@ -1,3 +1,5 @@
+import { shallowRef } from "vue"
+
 const HAN_PATTERN = /\p{Script=Han}/u
 const KANA_PATTERN = /[\u3041-\u30ff]/u
 const DIACRITIC_PATTERN = /\p{Diacritic}/gu
@@ -146,6 +148,10 @@ const KANA_ROMAJI: Readonly<Record<string, string>> = {
 }
 
 export function matchesCommandSearch(parts: readonly string[], search: string): boolean {
+  // Nothing typed: do not build variants (or fetch the pinyin dictionary) for every row.
+  if (!search.trim()) {
+    return true
+  }
   return matchesCommandSearchEntries(buildCommandSearchEntries(parts), search)
 }
 
@@ -262,8 +268,10 @@ function addRomajiVariants(variants: Set<string>, value: string | null) {
 // pinyin-pro ships a ~100KB CJK dictionary; loading it lazily on the first
 // Han-text lookup keeps it off every page's critical path. Until it resolves,
 // Han entries simply match without pinyin variants (base text still works).
+// It is a ref so that a computed filter that ran without the dictionary runs
+// again by itself when it arrives.
 type PinyinFn = (typeof import("pinyin-pro"))["pinyin"]
-let pinyinFn: PinyinFn | null = null
+const pinyinFn = shallowRef<PinyinFn | null>(null)
 let pinyinReady: Promise<void> | null = null
 
 /** Kicks off (and memoizes) the dictionary load; awaitable for tests. */
@@ -271,7 +279,7 @@ export function preloadSearchPinyin(): Promise<void> {
   if (!pinyinReady) {
     pinyinReady = import("pinyin-pro")
       .then((mod) => {
-        pinyinFn = mod.pinyin
+        pinyinFn.value = mod.pinyin
       })
       .catch(() => {
         // Retry on the next Han lookup; pinyin is only a search aid.
@@ -287,13 +295,14 @@ export function preloadSearchPinyin(): Promise<void> {
  * skip caching the incomplete variant set.
  */
 function addPinyinVariants(variants: Set<string>, value: string): boolean {
-  if (!pinyinFn) {
+  const toPinyin = pinyinFn.value
+  if (!toPinyin) {
     void preloadSearchPinyin()
     return false
   }
 
   try {
-    const words = pinyinFn(value, { toneType: "none", type: "array" })
+    const words = toPinyin(value, { toneType: "none", type: "array" })
       .map((item) => normalizeSearchText(item))
       .filter(Boolean)
     addNormalizedVariant(variants, words.join(" "))

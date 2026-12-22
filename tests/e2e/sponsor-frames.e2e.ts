@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 import { readFileSync, existsSync } from "node:fs"
 import path from "node:path"
+import { sponsorFramePreviewUrl } from "../../src/modules/user-settings/lib/sponsor-frame-preview"
 
 const frames = JSON.parse(readFileSync(path.resolve("public/sponsor-frames/catalog.json"), "utf8")) as { id: string; name: Record<string, string>; thumbnail: string; panelPreview: string; profilePreview: string }[]
 const FRAME = frames.find((f) => f.id === "dragon_bubble_20261027")!
@@ -64,7 +65,7 @@ test.describe("Sponsor game profile frames", () => {
 
   test("all catalog examples are shipped with the frontend", () => {
     expect(frames.map((frame) => frame.id)).toEqual(["rgb_coiled_dragon", "rgb_thunder", "gif_laughing_yellow_20261001", "night_heron_20261026", "dragon_bubble_20261027"])
-    for (const f of frames) for (const asset of [f.thumbnail, f.panelPreview, f.profilePreview]) expect(existsSync(path.resolve(`public${asset}`))).toBe(true)
+    for (const f of frames) for (const asset of [f.thumbnail, f.panelPreview, f.profilePreview]) expect(existsSync(path.resolve(`public${sponsorFramePreviewUrl(asset)}`))).toBe(true)
   })
 
   test("a former sponsor selects, previews, saves, reloads and resets a frame", async ({ page }, testInfo) => {
@@ -73,10 +74,10 @@ test.describe("Sponsor game profile frames", () => {
     await page.goto("/user/sponsor-frames")
     await expect(page.getByText("头像框已永久解锁")).toBeVisible()
     await page.getByRole("button", { name: FRAME.name["zh-CN"], exact: true }).click()
-    await expect(page.locator(`img[src="${FRAME.panelPreview}"]`).last()).toBeVisible()
+    await expect(page.locator(`img[src="${sponsorFramePreviewUrl(FRAME.panelPreview)}"]`).last()).toBeVisible()
     await page.getByRole("button", { name: "个人信息", exact: true }).click()
-    await expect(page.locator(`img[src="${FRAME.profilePreview}"]`)).toBeVisible()
-    await page.locator(`img[src="${FRAME.profilePreview}"]`).evaluate(async (image: HTMLImageElement) => { await image.decode() })
+    await expect(page.locator(`img[src="${sponsorFramePreviewUrl(FRAME.profilePreview)}"]`)).toBeVisible()
+    await page.locator(`img[src="${sponsorFramePreviewUrl(FRAME.profilePreview)}"]`).evaluate(async (image: HTMLImageElement) => { await image.decode() })
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: testInfo.outputPath("sponsor-frames-desktop.png"), fullPage: true })
     await page.getByRole("button", { name: "放大查看示例" }).click()
@@ -105,7 +106,7 @@ test.describe("Sponsor game profile frames", () => {
     await expect(page.getByText("头像框已永久解锁")).toHaveCount(0)
     await expect(page.locator("[data-frame-id]")).toHaveCount(frames.length)
     await page.getByRole("button", { name: FRAME.name["zh-CN"], exact: true }).click()
-    await expect(page.locator(`img[src="${FRAME.panelPreview}"]`).last()).toBeVisible()
+    await expect(page.locator(`img[src="${sponsorFramePreviewUrl(FRAME.panelPreview)}"]`).last()).toBeVisible()
     await expect(page.getByTestId("save-frame")).toBeDisabled()
     await expect(page.getByText("仅预览", { exact: true }).first()).toBeVisible()
     expect(env.writes).toHaveLength(0)
@@ -140,7 +141,7 @@ test.describe("Sponsor game profile frames", () => {
     await expect(saveBar).toBeDisabled()
     await expect(saveBar).toBeInViewport()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-    await page.locator(`img[src="${FRAME.panelPreview}"]`).last().evaluate(async (image: HTMLImageElement) => { await image.decode() })
+    await page.locator(`img[src="${sponsorFramePreviewUrl(FRAME.panelPreview)}"]`).last().evaluate(async (image: HTMLImageElement) => { await image.decode() })
     await page.evaluate(() => window.scrollTo(0, 0))
     await page.screenshot({ path: testInfo.outputPath("sponsor-frames-mobile.png"), fullPage: true })
   })

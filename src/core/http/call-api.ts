@@ -8,7 +8,7 @@ import { isAccountBannedMessage, readAccountBanReason } from "@/lib/account-stat
 import { createRequestId } from "@/lib/request-id"
 import type { Router } from "vue-router"
 import type { APIResponse } from "@/types/response"
-import { translate } from "@/shared/i18n"
+import { translate, whenI18nSettled } from "@/shared/i18n"
 import { isAdminReauthRequiredError, withAdminReauthRetry } from "@/lib/admin-reauth"
 import { isAdminSecondFactorRequiredError } from "@/lib/admin-second-factor"
 import { requestAdminReauth } from "@/core/http/admin-reauth"
@@ -228,6 +228,9 @@ function handleOtherResponseError(error: AxiosError): void {
 }
 
 async function handleResponseError(error: AxiosError, router: Router): Promise<void> {
+    // The session bootstrap runs beside the locale download: a refusal that
+    // arrives first must not be reported with raw translation keys.
+    await whenI18nSettled()
     const userStore = useUserStore()
     const status = error.response?.status
     if (status === 401) {

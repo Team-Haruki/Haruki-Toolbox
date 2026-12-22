@@ -35,7 +35,6 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import {
   Select,
@@ -220,12 +219,6 @@ const updateStatus = computed<{ icon: Component; tone: SettingsRowTone; label: s
 
 <template>
   <Dialog v-model:open="settingsDialogOpen">
-    <DialogTrigger as-child>
-      <Button type="button" variant="ghost" size="sm" class="gap-2" :aria-label="t('homeSettings.trigger')">
-        <Settings class="size-4" />
-        <span class="hidden sm:inline">{{ t("homeSettings.trigger") }}</span>
-      </Button>
-    </DialogTrigger>
     <DialogContent
       class="h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[calc(100vw-1.5rem)] sm:h-[min(85dvh,44rem)] sm:w-full sm:max-w-4xl"
     >

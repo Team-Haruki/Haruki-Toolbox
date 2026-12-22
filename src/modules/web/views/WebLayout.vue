@@ -14,7 +14,9 @@ import { WEB_NAV_SECTIONS } from "@/config/navigation"
 import SidebarRouteSync from "@/modules/web/components/SidebarRouteSync.vue"
 import TopBarBrand from "@/modules/web/components/TopBarBrand.vue"
 
-import HomeSettingsDialog from "@/modules/home/components/HomeSettingsDialog.vue"
+// The button below stays in the layout; the dialog loads once somebody reaches for it.
+const loadHomeSettingsDialog = () => import("@/modules/home/components/HomeSettingsDialog.vue")
+const HomeSettingsDialog = defineAsyncComponent(loadHomeSettingsDialog)
 
 // The command palette (and its pinyin/search machinery) stays off the layout's
 // critical path: the chunk loads on first open intent (button or hotkey).
@@ -27,9 +29,11 @@ import {
   LucideChevronRight,
   LucideInfo,
   LucideSearch,
+  LucideSettings,
   LucideShieldCheck,
   LucideTicket,
 } from 'lucide-vue-next'
+import { Button } from "@/components/ui/button"
 import {
   Avatar,
   AvatarImage,
@@ -75,6 +79,10 @@ const {
   isNavGroupActive,
 } = useWebLayout()
 const homeSettingsDialogOpen = ref(false)
+const homeSettingsDialogRequested = ref(false)
+watch(homeSettingsDialogOpen, (open) => {
+  if (open) homeSettingsDialogRequested.value = true
+})
 const homeSettingsDialogTab = ref("preferences")
 const searchRequested = ref(false)
 const globalSearchDialog = ref<{ open: () => void } | null>(null)
@@ -124,6 +132,11 @@ function onSearchHotkey(event: KeyboardEvent) {
 
 onMounted(() => window.addEventListener("keydown", onSearchHotkey))
 onBeforeUnmount(() => window.removeEventListener("keydown", onSearchHotkey))
+
+// A failed early load is left to the click, which reports it.
+function preloadHomeSettingsDialog() {
+  void loadHomeSettingsDialog().catch(() => undefined)
+}
 
 function openAppSettings() {
   homeSettingsDialogTab.value = "app"
@@ -298,7 +311,22 @@ watch(
           </button>
           <GlobalSearchDialog v-if="searchRequested" ref="globalSearchDialog" />
           <MusicPlaylistAddDialog v-if="playlistDialogRequested" />
-          <HomeSettingsDialog v-model:open="homeSettingsDialogOpen" v-model:tab="homeSettingsDialogTab" />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="gap-2"
+            aria-haspopup="dialog"
+            :aria-expanded="homeSettingsDialogOpen"
+            :aria-label="t('homeSettings.trigger')"
+            @pointerenter="preloadHomeSettingsDialog"
+            @focus="preloadHomeSettingsDialog"
+            @click="homeSettingsDialogOpen = true"
+          >
+            <LucideSettings class="size-4" />
+            <span class="hidden sm:inline">{{ t("homeSettings.trigger") }}</span>
+          </Button>
+          <HomeSettingsDialog v-if="homeSettingsDialogRequested" v-model:open="homeSettingsDialogOpen" v-model:tab="homeSettingsDialogTab" />
         </div>
       </header>
 

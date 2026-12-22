@@ -136,10 +136,24 @@ export async function ensureI18nBundles(bundles: readonly I18nBundle[]): Promise
   }
 }
 
-export async function setI18nLocale(locale: AppLocale) {
+let localeLoad: Promise<void> = Promise.resolve()
+
+/** Settles once the locale being loaded is in (or failed), so `translate` never yields a raw key at boot. */
+export function whenI18nSettled(): Promise<void> {
+  return localeLoad
+}
+
+/** `bundles` load in the same wait as the locale, for a caller that knows which page comes next. */
+export function setI18nLocale(locale: AppLocale, bundles: readonly I18nBundle[] = []): Promise<void> {
+  const load = loadI18nLocale(locale, bundles)
+  localeLoad = load.catch(() => undefined)
+  return load
+}
+
+async function loadI18nLocale(locale: AppLocale, bundles: readonly I18nBundle[]) {
   // Carry over every bundle any locale has loaded so the switched-to locale
   // renders all currently visible strings.
-  const needed = new Set<I18nBundle>(["core"])
+  const needed = new Set<I18nBundle>(["core", ...bundles])
   for (const supported of SUPPORTED_LOCALES) {
     for (const bundle of loadedBundles[supported]) {
       needed.add(bundle)

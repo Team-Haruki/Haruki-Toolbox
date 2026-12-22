@@ -210,7 +210,7 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
   font-display: swap;
   font-style: normal;
   font-weight: 700;
-  src: url("/rank-border/fonts/SourceHanSansSC-Bold.ttf") format("truetype");
+  src: url("/rank-border/fonts/SourceHanSansSC-Bold.woff2") format("woff2");
 }
 
 .rank-border-honor {

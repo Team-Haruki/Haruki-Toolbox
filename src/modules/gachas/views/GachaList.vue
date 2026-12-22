@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue"
+import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideLayoutGrid, LucideList } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
@@ -7,7 +7,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useCatalogScrollMemory } from "@/composables/useCatalogScrollMemory"
 import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
@@ -76,10 +75,6 @@ const {
 
 const view = useCatalogViewPreference<GachaListView>("gachas", "view", () => "grid", ["grid", "list"])
 const resultsAnchor = ref<HTMLElement | null>(null)
-
-onMounted(() => {
-  void preloadSearchPinyin()
-})
 
 useCatalogScrollMemory(computed(() => ready.value && !loading.value && !error.value))
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue"
+import { computed, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
 import { LayoutGrid, List, ListMusic, Play } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
@@ -8,7 +8,6 @@ import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference
 import { useNowTick } from "@/composables/useNowTick"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
@@ -187,10 +186,6 @@ const emptyMessage = computed(() => (
 const resultsEl = ref<HTMLElement | null>(null)
 const ready = computed(() => !showSkeleton.value && !showError.value && (rows.value.length > 0 || listReady.value))
 useCatalogScrollMemory(ready)
-
-onMounted(() => {
-  void preloadSearchPinyin()
-})
 
 function handleSortUpdate(value: string) {
   if ((MUSIC_QUERY_SORTS as readonly string[]).includes(value)) {
