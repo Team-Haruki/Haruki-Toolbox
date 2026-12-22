@@ -12,7 +12,8 @@ import type {
   TicketMessageRequest,
   TicketStatusUpdateRequest,
 } from "@/types/ticket"
-import { normalizeMessage, normalizeTicket } from "./normalize"
+import { readAllTicketMessages } from "./message-pages"
+import { normalizeTicket } from "./normalize"
 
 const ADMIN_BASE = "/api/admin/tickets"
 const ADMIN_ME_BASE = "/api/admin/me"
@@ -30,24 +31,20 @@ export async function getAdminTickets(params?: QueryParams) {
   }
 }
 
+async function readAdminTicketDetail(ticketId: string, params?: QueryParams): Promise<UnknownRecord> {
+  const res = await request<APIResponse<UnknownRecord>>(`${ADMIN_BASE}/${encodePathSegment(ticketId)}`, { method: "GET", params })
+  return asRecord(unwrapUpdatedData(res, translate("tickets.adminDetail.toast.loadFailedTitle"))) ?? {}
+}
+
+/** One ticket with its whole conversation; the figures beside it are counted from all messages. */
 export async function getAdminTicketDetail(ticketId: string) {
-  const encodedTicketId = encodePathSegment(ticketId)
-  const res = await request<APIResponse<UnknownRecord>>(`${ADMIN_BASE}/${encodedTicketId}`, { method: "GET" })
-  const updatedData = asRecord(unwrapUpdatedData(res, translate("tickets.adminDetail.toast.loadFailedTitle"))) ?? {}
+  const updatedData = await readAdminTicketDetail(ticketId)
   const raw = asRecord(updatedData.ticket) ?? updatedData
   const ticket = normalizeTicket(raw)
-  const rawMessagesSource = Array.isArray(raw.messages)
-    ? raw.messages
-    : Array.isArray(updatedData.messages)
-      ? updatedData.messages
-      : []
-  const rawMessages = rawMessagesSource
-    .map((item) => asRecord(item))
-    .filter((item): item is UnknownRecord => item !== null)
 
   const detail: TicketDetail = {
     ...ticket,
-    messages: rawMessages.map(normalizeMessage),
+    messages: await readAllTicketMessages(updatedData, (before) => readAdminTicketDetail(ticketId, { before_message_id: before })),
     metadata: asRecord(raw.metadata ?? updatedData.metadata) ?? undefined,
   }
   return detail

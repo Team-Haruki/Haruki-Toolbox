@@ -31,10 +31,20 @@ function normalizeFriendLink(value: unknown): AdminFriendLink | null {
   }
 }
 
+/** Every friend link. The backend answers in pages of 100 and names the next one in `nextPage`. */
 export async function getFriendLinks() {
-  const res = await request<APIResponse<{ items: AdminFriendLink[] }>>(`${BASE}/friend-links`, { method: "GET" })
-  const updatedData = unwrapUpdatedData(res, translate("adminContent.toast.loadLinksFailedTitle"))
-  const items = Array.isArray(updatedData.items) ? updatedData.items : []
+  const items: unknown[] = []
+  let page: number | undefined
+  do {
+    const res = await request<APIResponse<{ items?: unknown[]; nextPage?: number }>>(`${BASE}/friend-links`, {
+      method: "GET",
+      params: page ? { page } : undefined,
+    })
+    const updatedData = unwrapUpdatedData(res, translate("adminContent.toast.loadLinksFailedTitle"))
+    if (Array.isArray(updatedData.items)) items.push(...updatedData.items)
+    const next = Number(updatedData.nextPage)
+    page = next > (page ?? 1) ? next : undefined
+  } while (page)
   return items
     .map((item) => normalizeFriendLink(item))
     .filter((item): item is AdminFriendLink => item !== null)
