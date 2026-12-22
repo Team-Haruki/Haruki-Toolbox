@@ -413,6 +413,43 @@ test.describe("admin OAuth clients", () => {
     await expect(refreshedMenu.getByRole("menuitem", { name: ROTATE_ITEM })).toHaveCount(0)
   })
 
+  test("asks for a client webhook's bearer token when its address moves to another site", async ({ page }) => {
+    const webhook = {
+      id: "wh_1", clientId: CONFIDENTIAL_CLIENT.clientId, callbackUrl: "https://bot.example/hook",
+      bearerSet: true, enabled: true, createdAt: "2026-10-01T00:00:00Z",
+    }
+    const webhooksPath = `${CLIENTS_PATH}/${CONFIDENTIAL_CLIENT.clientId}/webhooks`
+    const calls = await openOAuthClientAdmin(page, { current: [CONFIDENTIAL_CLIENT] }, (call) => {
+      if (call.method === "GET" && call.path === webhooksPath) {
+        return { status: 200, message: "success", updatedData: { clientId: webhook.clientId, total: 1, items: [webhook] } }
+      }
+      return call.method === "PUT"
+        ? { status: 200, message: "oauth client webhook updated", updatedData: { webhook } }
+        : undefined
+    })
+
+    await clientCard(page, CONFIDENTIAL_CLIENT.clientId).getByRole("button", { name: "Webhook endpoints" }).click()
+    await page.getByTestId("oauth-client-webhook-row").getByRole("button", { name: /^(编辑|Edit)$/ }).click()
+    const bearer = page.locator("#oauth-webhook-bearer")
+    const form = page.getByRole("dialog").filter({ has: bearer })
+    const save = form.getByRole("button", { name: /^(保存|Save)$/ })
+
+    await form.locator("#oauth-webhook-callback-url").fill("https://bot.example:8443/hook")
+    await save.click()
+    await expect(bearer).toHaveAttribute("aria-invalid", "true")
+    await expect(form.getByRole("alert")).toContainText(/重新输入 Bearer Token|Enter the bearer token again/)
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0)
+
+    // Clearing it is an answer as well.
+    await form.locator("#oauth-webhook-clear-bearer").click()
+    await expect(form.getByRole("alert")).toHaveCount(0)
+    await save.click()
+    await expect(form).toHaveCount(0)
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({
+      callbackUrl: "https://bot.example:8443/hook", enabled: true, clearBearer: true,
+    })
+  })
+
   test("marks device clients in the list", async ({ page }) => {
     await openOAuthClientAdmin(page, { current: [DEVICE_CLIENT, CONFIDENTIAL_CLIENT] }, () => undefined)
 

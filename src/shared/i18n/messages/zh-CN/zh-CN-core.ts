@@ -91,7 +91,7 @@ export default {
     "oauthChallengeTooLong": "这个请求的地址太长，无法处理。请回到发起请求的应用重新开始。",
     "rateLimited": "操作太频繁，请稍等片刻后再试",
     "oauthGrantStoreMissing": "服务器没有配置授权存储，本次没有更改。请联系服务器管理员。",
-    "webhookBearerRequired": "回调地址的协议、域名或端口变了，请重新输入 Bearer Token",
+    "webhookBearerRequired": "回调地址的协议、域名或端口变了。请重新输入 Bearer Token，或将它清空。",
     "inheritFailed": "引继失败。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "inheritFailedWithCode": "引继失败（游戏服务器返回：{code}）。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "suiteParseFailed": "游戏数据解析失败。请确认上传的是完整、未修改的抓包数据；如果持续失败，请提交工单反馈。",

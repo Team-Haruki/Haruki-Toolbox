@@ -91,7 +91,7 @@ export default {
     "oauthChallengeTooLong": "The address of this request is too long. Go back to the app that sent you here and start again.",
     "rateLimited": "Too many requests. Wait a moment and try again.",
     "oauthGrantStoreMissing": "The server has no OAuth grant store configured, so nothing was changed. Contact the server administrator.",
-    "webhookBearerRequired": "The callback URL has a new protocol, host or port. Enter the bearer token again.",
+    "webhookBearerRequired": "The callback URL has a new protocol, host or port. Enter the bearer token again, or clear it.",
     "inheritFailed": "Transfer failed. Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "inheritFailedWithCode": "Transfer failed (game server replied: {code}). Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "suiteParseFailed": "The game data could not be parsed. Make sure you uploaded complete, unmodified capture data; if it keeps failing, open a support ticket.",

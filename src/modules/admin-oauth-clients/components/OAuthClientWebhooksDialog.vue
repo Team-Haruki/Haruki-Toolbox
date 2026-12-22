@@ -27,9 +27,11 @@ import {
   LucideRefreshCw,
   LucideTrash2,
 } from "lucide-vue-next"
+import FieldError from "@/shared/components/FieldError.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
 import { formatLocalizedDate } from "@/lib/date-time"
+import { OAUTH_WEBHOOK_BEARER_FIELD_ID } from "@/modules/admin-oauth-clients/composables/useOAuthClientWebhooks"
 import type { OAuthClientWebhook } from "@/types/admin"
 
 const props = defineProps<{
@@ -45,6 +47,10 @@ const props = defineProps<{
   bearer: string
   enabled: boolean
   clearBearer: boolean
+  /** The stored bearer token cannot be kept for the address in the form. */
+  bearerRequired: boolean
+  /** The save was tried without the bearer token it needs. */
+  bearerMissing: boolean
 }>()
 
 const emit = defineEmits<{
@@ -62,6 +68,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const BEARER_NOTE_ID = `${OAUTH_WEBHOOK_BEARER_FIELD_ID}-note`
 const formTitle = computed(() =>
   props.editingWebhook
     ? t("adminOAuthClients.webhooks.form.editTitle")
@@ -208,17 +215,23 @@ function formatDate(value: string | undefined) {
             />
           </div>
           <div class="grid gap-1.5 px-4 py-3">
-            <Label for="oauth-webhook-bearer">{{ t("adminOAuthClients.webhooks.form.bearer") }}</Label>
+            <Label :for="OAUTH_WEBHOOK_BEARER_FIELD_ID">{{ t("adminOAuthClients.webhooks.form.bearer") }}</Label>
             <Input
-              id="oauth-webhook-bearer"
+              :id="OAUTH_WEBHOOK_BEARER_FIELD_ID"
               type="password"
               class="bg-background"
               :model-value="props.bearer"
               :disabled="props.saving || props.clearBearer"
-              :placeholder="props.editingWebhook?.bearerSet ? t('adminOAuthClients.webhooks.form.bearerReplacePlaceholder') : t('adminOAuthClients.webhooks.form.bearerPlaceholder')"
+              :placeholder="props.editingWebhook?.bearerSet && !props.bearerRequired ? t('adminOAuthClients.webhooks.form.bearerReplacePlaceholder') : t('adminOAuthClients.webhooks.form.bearerPlaceholder')"
+              :aria-invalid="props.bearerMissing || undefined"
+              :aria-describedby="props.bearerRequired ? BEARER_NOTE_ID : undefined"
               @update:model-value="emit('update:bearer', String($event ?? ''))"
             />
-            <p class="text-xs text-muted-foreground">
+            <FieldError v-if="props.bearerMissing" :id="BEARER_NOTE_ID" :message="t('backendMessages.webhookBearerRequired')" />
+            <p v-else-if="props.bearerRequired" :id="BEARER_NOTE_ID" class="text-xs text-foreground" role="status">
+              {{ t("backendMessages.webhookBearerRequired") }}
+            </p>
+            <p v-else class="text-xs text-muted-foreground">
               {{ t("adminOAuthClients.webhooks.form.bearerHelp") }}
             </p>
           </div>

@@ -8,6 +8,7 @@ import { normalizeSekaiRegion } from "@/lib/sekai-region"
 import { toastErrorWithExtractedMessage } from "@/lib/toast-utils"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { normalizeExternalHttpUrl } from "@/lib/external-url"
+import { needsBearerAgain } from "@/shared/lib/admin/webhook-bearer"
 import { buildWebhookUpdate, type WebhookFormValues } from "@/modules/admin-webhooks/lib/webhook-form"
 import {
   createAdminWebhookEndpoint,
@@ -28,13 +29,14 @@ import type {
 
 type WebhookFormMode = "create" | "edit"
 
-export type WebhookFormField = "id" | "callbackUrl" | "credential"
+export type WebhookFormField = "id" | "callbackUrl" | "credential" | "bearer"
 export type WebhookFormErrors = Partial<Record<WebhookFormField, string>>
 
 export const WEBHOOK_FIELD_IDS: Record<WebhookFormField, string> = {
   id: "webhook-id",
   callbackUrl: "webhook-callback-url",
   credential: "webhook-credential",
+  bearer: "webhook-bearer",
 }
 export const WEBHOOK_JWT_SECRET_FIELD_ID = "admin-webhooks-jwt-secret"
 
@@ -111,6 +113,10 @@ export function useAdminWebhookManagement() {
   }
 
   const formHasBearer = computed(() => formTarget.value?.hasBearer === true)
+  /** The new address is another site: the stored bearer token does not go there by itself. */
+  const formBearerRequired = computed(() =>
+    formTarget.value !== null && needsBearerAgain(formTarget.value, readForm())
+  )
   const formDirty = computed(() =>
     !formTarget.value || Object.keys(buildWebhookUpdate(formTarget.value, readForm())).length > 0
   )
@@ -205,8 +211,12 @@ export function useAdminWebhookManagement() {
       errors.credential = t("adminWebhooks.toast.validation.credentialInvalid")
     }
 
+    if (formBearerRequired.value) {
+      errors.bearer = t("backendMessages.webhookBearerRequired")
+    }
+
     formErrors.value = errors
-    const firstInvalid = (["id", "callbackUrl", "credential"] as const).find((field) => errors[field])
+    const firstInvalid = (["id", "callbackUrl", "credential", "bearer"] as const).find((field) => errors[field])
     if (firstInvalid) {
       focusInvalidField(WEBHOOK_FIELD_IDS[firstInvalid])
       return false
@@ -502,6 +512,7 @@ export function useAdminWebhookManagement() {
     formErrors,
     formDirty,
     formHasBearer,
+    formBearerRequired,
     deleteOpen,
     deleting,
     deleteTarget,

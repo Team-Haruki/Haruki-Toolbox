@@ -41,6 +41,8 @@ const props = defineProps<{
   formDirty: boolean
   /** The edited endpoint has a bearer token stored. */
   hasBearer: boolean
+  /** The stored bearer token cannot be kept for the address in the form. */
+  bearerRequired: boolean
 }>()
 
 const emit = defineEmits<{
@@ -152,16 +154,22 @@ function errorId(field: WebhookFormField) {
             </div>
 
             <div class="grid gap-1.5 px-4 py-3">
-              <Label for="webhook-bearer">{{ t("adminWebhooks.form.bearerLabel") }}</Label>
+              <Label :for="WEBHOOK_FIELD_IDS.bearer">{{ t("adminWebhooks.form.bearerLabel") }}</Label>
               <InputWithToggle
-                id="webhook-bearer"
+                :id="WEBHOOK_FIELD_IDS.bearer"
                 :model-value="props.formBearer"
                 type="password"
-                :placeholder="t(props.hasBearer ? 'adminWebhooks.form.keepPlaceholder' : 'adminWebhooks.form.bearerPlaceholder')"
+                :placeholder="t(props.hasBearer && !props.bearerRequired ? 'adminWebhooks.form.keepPlaceholder' : 'adminWebhooks.form.bearerPlaceholder')"
                 :disabled="props.formSaving || props.formClearBearer"
-                @update:model-value="emit('update:formBearer', String($event ?? ''))"
+                :aria-invalid="(props.bearerRequired && !!props.formErrors.bearer) || undefined"
+                :aria-describedby="props.bearerRequired ? errorId('bearer') : undefined"
+                @update:model-value="emit('update:formBearer', String($event ?? '')); emit('clearError', 'bearer')"
               />
-              <p class="text-xs text-muted-foreground">{{ t("adminWebhooks.form.bearerHelp") }}</p>
+              <FieldError v-if="props.bearerRequired && props.formErrors.bearer" :id="errorId('bearer')" :message="props.formErrors.bearer" />
+              <p v-else-if="props.bearerRequired" :id="errorId('bearer')" class="text-xs text-foreground" role="status">
+                {{ t("backendMessages.webhookBearerRequired") }}
+              </p>
+              <p v-else class="text-xs text-muted-foreground">{{ t("adminWebhooks.form.bearerHelp") }}</p>
             </div>
 
             <SettingsRow

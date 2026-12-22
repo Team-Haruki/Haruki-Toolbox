@@ -315,7 +315,7 @@ test.describe("admin webhooks", () => {
     // Neither secret is filled in: blank keeps the stored one.
     await expect(dialog.getByLabel("凭证", { exact: true })).toHaveValue("")
     await expect(dialog.getByLabel("Bearer Token", { exact: true })).toHaveValue("")
-    await dialog.getByLabel("回调地址").fill("https://moved.example/hook")
+    await dialog.getByLabel("回调地址").fill("http://10.0.0.8:8080/moved")
     await save.click()
     await expect(dialog).toHaveCount(0)
     // No token came back, and none was due.
@@ -326,9 +326,40 @@ test.describe("admin webhooks", () => {
     await save.click()
     await expect(page.getByRole("alertdialog", { name: "Webhook Token" })).toContainText("new.webhook.token")
     expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
-      { callbackUrl: "https://moved.example/hook" },
+      { callbackUrl: "http://10.0.0.8:8080/moved" },
       { credential: "replacement" },
     ])
+  })
+
+  test("asks for the bearer token when the address moves to another site", async ({ page }) => {
+    const masked = { ...ENDPOINTS[3]!, credential: "cred••••••••", bearerSet: true }
+    const calls = await openWebhookAdmin(page, { endpoints: [masked], settings: { enabled: true, jwtSecretConfigured: true } }, (call) => {
+      if (call.method !== "PUT") return undefined
+      const { bearer, clearBearer } = call.body as { bearer?: string; clearBearer?: boolean }
+      return bearer || clearBearer
+        ? { status: 200, message: "webhook updated", updatedData: { webhook: masked } }
+        : { status: 400, message: "bearer must be entered again when the callback origin changes" }
+    })
+    const row = endpointRow(page, "4")
+    await row.getByRole("button", { name: /^(编辑|Edit)$/ }).click({ timeout: 30_000 })
+    const dialog = page.getByRole("dialog", { name: /编辑 webhook endpoint/ })
+    const bearer = dialog.getByLabel("Bearer Token", { exact: true })
+    const save = dialog.getByRole("button", { name: /^(保存|Save)$/ })
+
+    // Asked as soon as the address changes, and again at the field when saving without it.
+    await dialog.getByLabel("回调地址").fill("https://moved.example/hook")
+    await expect(dialog.getByText("回调地址的协议、域名或端口变了。请重新输入 Bearer Token，或将它清空。")).toBeVisible()
+    await expect(bearer).not.toHaveAttribute("aria-invalid", "true")
+    await save.click()
+    await expect(bearer).toHaveAttribute("aria-invalid", "true")
+    await expect(bearer).toBeFocused()
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(0)
+
+    await bearer.fill("fresh-token")
+    await expect(dialog.getByRole("alert")).toHaveCount(0)
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ callbackUrl: "https://moved.example/hook", bearer: "fresh-token" })
   })
 
   test("is not offered to a plain admin", async ({ page }) => {
