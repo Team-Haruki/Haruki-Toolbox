@@ -43,6 +43,20 @@ function cachedType(page: Page, path: string) {
   return page.evaluate(async (url) => (await caches.match(url))?.headers.get("content-type") ?? null, path)
 }
 
+/** The pages the workers keep for starting without a connection. */
+function storedShells(page: Page) {
+  return page.evaluate(async () => {
+    const texts: string[] = []
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name)
+      for (const response of await cache.matchAll("/index.html", { ignoreSearch: true })) {
+        texts.push(await response.text())
+      }
+    }
+    return texts.join("\n")
+  })
+}
+
 test("opens without a connection once it has been used", async ({ page, site }) => {
   await openControlled(page)
   // The first visit loaded its files before there was a worker to keep them.
@@ -104,9 +118,9 @@ test("offers a new build and changes to it", async ({ page, site }) => {
   await page.getByRole("button", { name: UPDATE_ACTION }).click()
   await expect.poll(() => entryScript(page).catch(() => before)).not.toBe(before)
   await expect(page.getByRole("heading", { name: HOME })).toBeVisible()
-  // The new worker is there as well, and keeps the new page for the next time without a connection.
-  await expect.poll(() => page.evaluate(async () => (await caches.match("/index.html", { ignoreSearch: true }))?.text()))
-    .toContain(await entryScript(page))
+  // The new worker is installed as well, with the new page for the next time without a connection.
+  // (Chromium lets it take over only once the old one has nothing left to do, which can take a while.)
+  await expect.poll(() => storedShells(page)).toContain(await entryScript(page))
 })
 
 test("opens a page whose chunk went with the previous build", async ({ page, site }) => {
