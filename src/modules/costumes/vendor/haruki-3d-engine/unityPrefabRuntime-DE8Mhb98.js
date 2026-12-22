@@ -4197,7 +4197,7 @@ function ma(e, t) {
 function ha(e, t) {
 	let n = [];
 	for (let r of t.lengthLimitTargets ?? []) {
-		let i = ra(e, r.nodePath, r.runtimePartIndex ?? t.runtimePartIndex);
+		let i = ra(e, r.nodePath ?? r.path, r.runtimePartIndex ?? t.runtimePartIndex);
 		i && n.push({
 			node: i,
 			initialLength: 0

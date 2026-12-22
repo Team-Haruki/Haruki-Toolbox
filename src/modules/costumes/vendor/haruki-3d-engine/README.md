@@ -6,8 +6,9 @@ chunks it loads. The kernel reads original game content supplied by the host (se
 asset CDN, `<asset root>/raw-bundles/<region>/android/` (with `master/characters/<id>.json` cut by the mirror sync), through
 `createMirrorContent(base, { masterLayout: "characters", fetch })`; see `../../lib/costume-content.ts`.
 
-Built from Prsk-3D `09ee7993` (branch `fix/toolbox-costume-shop`: `00086dd5` with bounded caches, the restart of a
-part worker that failed to load, and `releaseCostumeShopContent`).
+Built from Prsk-3D `90977a55` (branch `fix/toolbox-costume-shop`: `00086dd5` with bounded caches, the restart of a
+part worker that failed to load, `releaseCostumeShopContent`, the spring bones' length limits, and the motion of a
+load that was superseded or failed).
 
 Files:
 
