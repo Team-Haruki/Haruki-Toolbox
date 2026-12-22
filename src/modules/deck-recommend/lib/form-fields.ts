@@ -1,4 +1,5 @@
-import { SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
+import { isPositiveInteger, isRecord } from "@/lib/record-utils"
+import { isSekaiRegion } from "@/lib/sekai-region"
 import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
 import {
@@ -39,10 +40,6 @@ export type DeckRecommendSimulatedEventUnitValue = DeckRecommendUnitType | typeo
 export type NumericInputValue = string | number
 
 // --- Value validators shared by the form, its stored copies and the route query ---
-
-export function isSekaiRegionValue(value: string): value is SekaiRegion {
-  return SEKAI_REGION_OPTIONS.some((option) => option.value === value)
-}
 
 export function isDeckRecommendMode(value: string): value is DeckRecommendMode {
   return (DECK_RECOMMEND_MODES as readonly string[]).includes(value)
@@ -110,7 +107,7 @@ type DeckFormField<T> = {
  */
 const DECK_FORM_FIELDS = {
   selectedAccountKey: text(""),
-  dataRegion: { ...choice<SekaiRegion>("jp", isSekaiRegionValue), keepsResult: true },
+  dataRegion: { ...choice<SekaiRegion>("jp", isSekaiRegion), keepsResult: true },
   recommendMode: choice<DeckRecommendMode>("event", isDeckRecommendMode),
   recommendTarget: choice<DeckRecommendTarget>("score", isDeckRecommendTarget),
   liveType: choice<DeckRecommendLiveType>("multi", isDeckRecommendLiveType),
@@ -244,14 +241,6 @@ function inputsById(): DeckFormField<Record<string, string>> {
 }
 
 // --- Reading stored values ---
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function isPositiveInteger(value: number): boolean {
-  return Number.isInteger(value) && value > 0
-}
 
 function readString(value: unknown): string | undefined {
   return typeof value === "string" ? value : undefined

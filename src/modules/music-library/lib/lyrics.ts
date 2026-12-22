@@ -8,6 +8,7 @@
  * subtract `fillerSec`. Every vocal version of a song shares that timeline.
  */
 import { normalizeExternalHttpUrl } from "@/lib/external-url"
+import { isRecord } from "@/lib/record-utils"
 
 export type LyricLine = {
   /** Seconds on the media clock. */
@@ -37,10 +38,6 @@ export type SongLyrics = {
 
 /** How long a line stays lit when nothing says where it ends. */
 const FALLBACK_LINE_SECONDS = 6
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === "object" && !Array.isArray(value)
-}
 
 function finite(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null

@@ -1,3 +1,4 @@
+import { asPositiveInteger } from "@/lib/record-utils"
 import { resolveCardAttrRoundIconUrl, resolveSekaiCardThumbnailUrl } from "@/shared/sekai/data-sources"
 import { readSekaiCardAttr } from "@/shared/sekai/rules/attributes"
 import { readCardRarityCaps } from "@/shared/sekai/rules/rarity-caps"
@@ -118,7 +119,7 @@ export function buildMasterCardOptions(
 
   return cards
     .map((card): DeckRecommendMasterCardOption | null => {
-      const id = normalizePositiveInteger(card.id)
+      const id = asPositiveInteger(card.id)
       if (!id) {
         return null
       }
@@ -127,8 +128,8 @@ export function buildMasterCardOptions(
       const attr = readSekaiCardAttr(card.attr)
       const caps = rarity ? capsByRarity.get(rarity) : undefined
       const canSpecialTrain = caps?.trainingMaxLevel != null
-      const seq = normalizePositiveInteger(card.seq)
-      const characterId = normalizePositiveInteger(card.characterId)
+      const seq = asPositiveInteger(card.seq)
+      const characterId = asPositiveInteger(card.characterId)
       const characterInfo = characterId ? characterInfoMap.get(characterId) ?? null : null
       const characterName = characterInfo?.name ?? null
       const characterColorCode = characterInfo?.colorCode ?? null
@@ -225,7 +226,7 @@ function buildCharacterInfoMap(rawCharacters: unknown, rawCharacterUnits: unknow
   }
 
   for (const item of rawCharacters as RawGameCharacter[]) {
-    const id = normalizePositiveInteger(item.id)
+    const id = asPositiveInteger(item.id)
     const unit = normalizeUnitName(item.unit)
     const name = id ? resolveCharacterName(item, id) : null
     if (id) {
@@ -247,7 +248,7 @@ function buildCharacterColorMap(rawCharacterUnits: unknown): Map<number, string>
   }
 
   for (const item of rawCharacterUnits as RawGameCharacterUnit[]) {
-    const characterId = normalizePositiveInteger(item.gameCharacterId)
+    const characterId = asPositiveInteger(item.gameCharacterId)
     const colorCode = normalizeColorCode(item.colorCode)
     if (characterId && colorCode && !map.has(characterId)) {
       map.set(characterId, colorCode)
@@ -303,14 +304,6 @@ function joinText(parts: readonly (string | null | undefined)[], separator: stri
 
 function uniqueKeywords(values: readonly (string | null | undefined)[]): string[] {
   return [...new Set(values.map((value) => normalizeText(value)).filter((value): value is string => Boolean(value)))]
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-    return null
-  }
-
-  return value
 }
 
 function normalizeText(value: unknown): string | null {

@@ -1,4 +1,5 @@
 import type { SingleCardConfig } from "haruki-sekai-deck-recommend-cpp"
+import { isRecord, parsePositiveInteger } from "@/lib/record-utils"
 import { readCardRarityCaps, type CardRarityCaps } from "@/shared/sekai/rules/rarity-caps"
 import { normalizeUnitName, resolveCardUnits } from "@/shared/sekai/rules/units"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
@@ -242,7 +243,7 @@ function prepareUserCards(input: {
       continue
     }
 
-    const cardId = normalizePositiveInteger(rawCard.cardId)
+    const cardId = parsePositiveInteger(rawCard.cardId)
     if (!cardId) {
       continue
     }
@@ -260,7 +261,7 @@ function prepareUserCards(input: {
     preparedCards.push(applySingleCardOverride(rawCard, masterCard, input.rarityCaps, input.episodeMap, override))
   }
 
-  const existingIds = new Set(preparedCards.map((card) => normalizePositiveInteger(card.cardId)).filter(Boolean))
+  const existingIds = new Set(preparedCards.map((card) => parsePositiveInteger(card.cardId)).filter(Boolean))
   for (const override of overrides.values()) {
     if (override.disabled || existingIds.has(override.cardId)) {
       continue
@@ -290,7 +291,7 @@ function matchesFilters(
   if (unitFilters.size === 0 && attrFilters.size === 0 && characterFilters.size === 0) {
     return true
   }
-  if (characterFilters.size > 0 && !characterFilters.has(normalizePositiveInteger(masterCard.characterId) ?? 0)) {
+  if (characterFilters.size > 0 && !characterFilters.has(parsePositiveInteger(masterCard.characterId) ?? 0)) {
     return false
   }
   if (attrFilters.size > 0 && !attrFilters.has(masterCard.attr as DeckRecommendEventAttr)) {
@@ -466,7 +467,7 @@ export function resolveMaxAreaItemLevel(areaItemLevels: unknown): number | null 
       continue
     }
 
-    const level = normalizePositiveInteger(item.level)
+    const level = parsePositiveInteger(item.level)
     if (level && level > maxLevel) {
       maxLevel = level
     }
@@ -486,8 +487,8 @@ function buildAreaItemMaxLevelMap(areaItemLevels: unknown): Map<number, number> 
       continue
     }
 
-    const itemId = normalizePositiveInteger(item.areaItemId)
-    const level = normalizePositiveInteger(item.level)
+    const itemId = parsePositiveInteger(item.areaItemId)
+    const level = parsePositiveInteger(item.level)
     if (itemId && level && level > (levels.get(itemId) ?? 0)) {
       levels.set(itemId, level)
     }
@@ -508,8 +509,8 @@ function buildAreaItemAreaMap(areaItems: unknown): Map<number, number> {
     }
 
     const areaItem = item as MasterAreaItemRecord
-    const itemId = normalizePositiveInteger(areaItem.id)
-    const areaId = normalizePositiveInteger(areaItem.areaId)
+    const itemId = parsePositiveInteger(areaItem.id)
+    const areaId = parsePositiveInteger(areaItem.areaId)
     if (itemId && areaId) {
       areaMap.set(itemId, areaId)
     }
@@ -527,8 +528,8 @@ function collectExistingAreaItemLevels(sourceAreas: readonly UserAreaRecord[]): 
         continue
       }
 
-      const itemId = normalizePositiveInteger(item.areaItemId)
-      const level = normalizePositiveInteger(item.level) ?? 0
+      const itemId = parsePositiveInteger(item.areaItemId)
+      const level = parsePositiveInteger(item.level) ?? 0
       if (itemId && level > (levels.get(itemId) ?? 0)) {
         levels.set(itemId, level)
       }
@@ -551,7 +552,7 @@ function addAvailableAreaItems(
       continue
     }
 
-    const itemId = normalizePositiveInteger(item.id)
+    const itemId = parsePositiveInteger(item.id)
     if (itemId && maxLevels.has(itemId) && !targetLevels.has(itemId)) {
       targetLevels.set(itemId, 0)
     }
@@ -581,7 +582,7 @@ function prepareUniformAreaItems(
         continue
       }
 
-      const itemId = normalizePositiveInteger(item.areaItemId)
+      const itemId = parsePositiveInteger(item.areaItemId)
       if (!itemId || emittedAreaItemIds.has(itemId) || !targetLevels.has(itemId)) {
         continue
       }
@@ -603,7 +604,7 @@ function prepareUniformAreaItems(
 function indexAreasById(areas: readonly UserAreaRecord[]): Map<number, UserAreaRecord> {
   const areaById = new Map<number, UserAreaRecord>()
   for (const area of areas) {
-    const areaId = normalizePositiveInteger(area.areaId)
+    const areaId = parsePositiveInteger(area.areaId)
     if (areaId) {
       areaById.set(areaId, area)
     }
@@ -684,8 +685,8 @@ function applyAreaItemLevelOverrides(
   const sourceAreas = Array.isArray(userAreas) ? userAreas.filter(isRecord) as UserAreaRecord[] : []
 
   for (const override of overrides) {
-    const areaItemId = normalizePositiveInteger(override.areaItemId)
-    const level = normalizePositiveInteger(override.level)
+    const areaItemId = parsePositiveInteger(override.areaItemId)
+    const level = parsePositiveInteger(override.level)
     if (!areaItemId || !level || !maxLevels.has(areaItemId)) {
       continue
     }
@@ -706,7 +707,7 @@ function applyAreaItemLevelOverrides(
         continue
       }
 
-      const itemId = normalizePositiveInteger(item.areaItemId)
+      const itemId = parsePositiveInteger(item.areaItemId)
       if (!itemId || emittedAreaItemIds.has(itemId)) {
         continue
       }
@@ -743,7 +744,7 @@ function applyCharacterRankOverrides(
   const sourceCharacters = Array.isArray(userCharacters) ? userCharacters.filter(isRecord) as UserCharacterRecord[] : []
   const maxRankMap = buildCharacterMaxRankMap(gameCharacters, characterRanks)
   const targetRanks = new Map<number, number>()
-  const normalizedUniformRank = normalizePositiveInteger(uniformRank)
+  const normalizedUniformRank = parsePositiveInteger(uniformRank)
   const normalizedOverrides = normalizeCharacterRankOverrides(overrides, maxRankMap)
 
   if (normalizedUniformRank) {
@@ -763,7 +764,7 @@ function applyCharacterRankOverrides(
   const emittedCharacterIds = new Set<number>()
   const preparedCharacters: UserCharacterRecord[] = []
   for (const character of sourceCharacters) {
-    const characterId = normalizePositiveInteger(character.characterId)
+    const characterId = parsePositiveInteger(character.characterId)
     if (!characterId || emittedCharacterIds.has(characterId)) {
       continue
     }
@@ -799,7 +800,7 @@ function applyMysekaiGateLevelOverrides(
   const sourceGates = Array.isArray(userMysekaiGates) ? userMysekaiGates.filter(isRecord) as UserMysekaiGateRecord[] : []
   const maxLevelMap = buildMysekaiGateMaxLevelMap(mysekaiGates, mysekaiGateLevels)
   const targetLevels = new Map<number, number>()
-  const normalizedUniformLevel = normalizePositiveInteger(uniformLevel)
+  const normalizedUniformLevel = parsePositiveInteger(uniformLevel)
   const normalizedOverrides = normalizeMysekaiGateLevelOverrides(overrides, maxLevelMap)
 
   if (normalizedUniformLevel) {
@@ -819,7 +820,7 @@ function applyMysekaiGateLevelOverrides(
   const emittedGateIds = new Set<number>()
   const preparedGates: UserMysekaiGateRecord[] = []
   for (const gate of sourceGates) {
-    const gateId = normalizePositiveInteger(gate.mysekaiGateId)
+    const gateId = parsePositiveInteger(gate.mysekaiGateId)
     if (!gateId || emittedGateIds.has(gateId)) {
       continue
     }
@@ -879,7 +880,7 @@ function applyMysekaiFixtureBonusRateOverrides(
   const emittedCharacterIds = new Set<number>()
   const preparedBonuses: UserMysekaiFixtureBonusRecord[] = []
   for (const bonus of sourceBonuses) {
-    const characterId = normalizePositiveInteger(bonus.gameCharacterId)
+    const characterId = parsePositiveInteger(bonus.gameCharacterId)
     if (!characterId || emittedCharacterIds.has(characterId)) {
       continue
     }
@@ -929,7 +930,7 @@ function seedCharacterMaxRanks(map: Map<number, number>, gameCharacters: unknown
       continue
     }
 
-    const characterId = normalizePositiveInteger(item.id)
+    const characterId = parsePositiveInteger(item.id)
     if (characterId) {
       map.set(characterId, 0)
     }
@@ -947,8 +948,8 @@ function applyCharacterMaxRanks(map: Map<number, number>, characterRanks: unknow
     }
 
     const rankItem = item as MasterCharacterRankRecord
-    const characterId = normalizePositiveInteger(rankItem.characterId) ?? normalizePositiveInteger(rankItem.gameCharacterId)
-    const rank = normalizePositiveInteger(rankItem.characterRank) ?? normalizePositiveInteger(rankItem.rank)
+    const characterId = parsePositiveInteger(rankItem.characterId) ?? parsePositiveInteger(rankItem.gameCharacterId)
+    const rank = parsePositiveInteger(rankItem.characterRank) ?? parsePositiveInteger(rankItem.rank)
     if (characterId && rank) {
       map.set(characterId, Math.max(map.get(characterId) ?? 0, rank))
     }
@@ -965,7 +966,7 @@ function seedMysekaiGateMaxLevels(map: Map<number, number>, mysekaiGates: unknow
       continue
     }
 
-    const gateId = normalizePositiveInteger((item as MasterMysekaiGateRecord).id)
+    const gateId = parsePositiveInteger((item as MasterMysekaiGateRecord).id)
     if (gateId) {
       map.set(gateId, 0)
     }
@@ -983,8 +984,8 @@ function applyMysekaiGateMaxLevels(map: Map<number, number>, mysekaiGateLevels: 
     }
 
     const levelItem = item as MasterMysekaiGateLevelRecord
-    const gateId = normalizePositiveInteger(levelItem.mysekaiGateId)
-    const level = normalizePositiveInteger(levelItem.mysekaiGateLevel) ?? normalizePositiveInteger(levelItem.level)
+    const gateId = parsePositiveInteger(levelItem.mysekaiGateId)
+    const level = parsePositiveInteger(levelItem.mysekaiGateLevel) ?? parsePositiveInteger(levelItem.level)
     if (gateId && level) {
       map.set(gateId, Math.max(map.get(gateId) ?? 0, level))
     }
@@ -1006,7 +1007,7 @@ function buildGameCharacterIdSet(gameCharacters: unknown): Set<number> {
       continue
     }
 
-    const characterId = normalizePositiveInteger(item.id)
+    const characterId = parsePositiveInteger(item.id)
     if (characterId) {
       set.add(characterId)
     }
@@ -1021,8 +1022,8 @@ function normalizeCharacterRankOverrides(
 ): Map<number, number> {
   const map = new Map<number, number>()
   for (const override of overrides ?? []) {
-    const characterId = normalizePositiveInteger(override.characterId)
-    const rank = normalizePositiveInteger(override.rank)
+    const characterId = parsePositiveInteger(override.characterId)
+    const rank = parsePositiveInteger(override.rank)
     if (!characterId || !rank || !maxRankMap.has(characterId)) {
       continue
     }
@@ -1038,8 +1039,8 @@ function normalizeMysekaiGateLevelOverrides(
 ): Map<number, number> {
   const map = new Map<number, number>()
   for (const override of overrides ?? []) {
-    const gateId = normalizePositiveInteger(override.mysekaiGateId)
-    const level = normalizePositiveInteger(override.level)
+    const gateId = parsePositiveInteger(override.mysekaiGateId)
+    const level = parsePositiveInteger(override.level)
     if (!gateId || !level || !maxLevelMap.has(gateId)) {
       continue
     }
@@ -1055,7 +1056,7 @@ function normalizeMysekaiFixtureBonusRateOverrides(
 ): Map<number, number> {
   const map = new Map<number, number>()
   for (const override of overrides ?? []) {
-    const characterId = normalizePositiveInteger(override.characterId)
+    const characterId = parsePositiveInteger(override.characterId)
     const totalBonusRate = normalizeFixtureBonusRate(override.totalBonusRate)
     if (!characterId || totalBonusRate == null || !characterIds.has(characterId)) {
       continue
@@ -1092,7 +1093,7 @@ function resolveChallengeHighScore(userData: unknown, characterId: string | numb
     if (!isRecord(item)) {
       continue
     }
-    const itemCharacterId = normalizePositiveInteger(item.characterId)
+    const itemCharacterId = parsePositiveInteger(item.characterId)
     const highScore = normalizeNonNegativeInteger(item.highScore)
     if (itemCharacterId === targetCharacterId && highScore != null) {
       return highScore
@@ -1119,13 +1120,13 @@ function buildMasterCardMap(rawCards: unknown): Map<number, MasterCardRecord> {
     if (!isRecord(rawCard)) {
       continue
     }
-    const id = normalizePositiveInteger(rawCard.id)
+    const id = parsePositiveInteger(rawCard.id)
     if (!id) {
       continue
     }
     map.set(id, {
       id,
-      characterId: normalizePositiveInteger(rawCard.characterId) ?? undefined,
+      characterId: parsePositiveInteger(rawCard.characterId) ?? undefined,
       cardRarityType: normalizeText(rawCard.cardRarityType) ?? undefined,
       attr: normalizeText(rawCard.attr) ?? undefined,
       supportUnit: normalizeText(rawCard.supportUnit) ?? undefined,
@@ -1143,7 +1144,7 @@ function buildCharacterUnitMap(rawCharacters: unknown): Map<number, string> {
     if (!isRecord(rawCharacter)) {
       continue
     }
-    const id = normalizePositiveInteger(rawCharacter.id)
+    const id = parsePositiveInteger(rawCharacter.id)
     const unit = normalizeUnitName(rawCharacter.unit)
     if (id && unit) {
       map.set(id, unit)
@@ -1161,8 +1162,8 @@ function buildCardEpisodeMap(rawEpisodes: unknown): Map<number, MasterCardEpisod
     if (!isRecord(rawEpisode)) {
       continue
     }
-    const id = normalizePositiveInteger(rawEpisode.id)
-    const cardId = normalizePositiveInteger(rawEpisode.cardId)
+    const id = parsePositiveInteger(rawEpisode.id)
+    const cardId = parsePositiveInteger(rawEpisode.cardId)
     if (!id || !cardId) {
       continue
     }
@@ -1217,15 +1218,6 @@ function hasSingleCardConfigOverride(value: SingleCardConfig): boolean {
     || value.episode_read_count != null
 }
 
-function normalizePositiveInteger(value: unknown): number | null {
-  const numericValue = typeof value === "string" ? Number(value) : value
-  return typeof numericValue === "number" && Number.isInteger(numericValue) && numericValue > 0 ? numericValue : null
-}
-
 function normalizeText(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }

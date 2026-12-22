@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import { currentSessionEpoch } from "@/core/session/local-session"
 import { getMissingUploadDataType } from "./missing-data"
 import { markUploadedDataAvailable, markUploadedDataMissing } from "./upload-availability"
@@ -313,10 +314,6 @@ function isCompleteSuiteUserData(value: unknown): boolean {
     && Array.isArray(value.userCharacters)
     && Array.isArray(value.userHonors)
   )
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function makeProfileRequestKey(params: GameProfileCacheKeyParams): string {

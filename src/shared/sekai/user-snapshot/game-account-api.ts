@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import { buildUserApiPath } from "@/core/http/path"
 import { request } from "@/core/http/call-api"
 import type { SekaiRegion } from "@/types"
@@ -100,10 +101,6 @@ export function unwrapGameAccountDataResponse(value: unknown): Record<string, un
   }
 
   return data
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function unwrapGameAccountDataValue(value: unknown): Record<string, unknown> | null {

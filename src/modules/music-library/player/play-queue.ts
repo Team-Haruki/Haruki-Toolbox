@@ -7,6 +7,7 @@
  * a stable key and makes "play next" a move rather than a duplicate.
  */
 import { isSekaiRegion } from "@/lib/sekai-region"
+import { isPositiveInteger } from "@/lib/record-utils"
 import type { SekaiRegion } from "@/types"
 
 export type QueueItem = {
@@ -237,10 +238,6 @@ export type StoredPlayQueue = {
 }
 
 const STORED_QUEUE_VERSION = 1
-
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0
-}
 
 /** Items as `[region, musicId, vocalId | 0]` tuples: a full list stays small. */
 export function serializePlayQueue(queue: PlayQueue, repeat: RepeatMode): string {

@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import type { SekaiRegion } from "@/types"
 import type { SekaiMasterVersionInfo } from "./types"
 import { manifestListsSekaiMasterFile, normalizeSekaiMasterFileName } from "./data-sources"
@@ -25,10 +26,6 @@ export async function loadSekaiMasterDownload(
     }
   }
   return fetchFile(fileName)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
 }
 
 function restoreColumn(values: unknown, dictionary: unknown, rowCount: number): unknown[] {

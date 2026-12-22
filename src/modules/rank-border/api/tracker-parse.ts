@@ -1,4 +1,4 @@
-import { asRecord } from "@/lib/record-utils"
+import { asRecord, parsePositiveInteger } from "@/lib/record-utils"
 import { normalizeSekaiRegion } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types"
 
@@ -33,7 +33,7 @@ export type RankBorderRealtimeEvent =
 /** A push of the tracker socket; null for messages this app does not know. */
 export function parseRealtimeEvent(message: Record<string, unknown>): Exclude<RankBorderRealtimeEvent, { type: "closed" }> | null {
   const server = normalizeSekaiRegion(message.server)
-  const eventId = normalizeOptionalPositiveInteger(message.eventId)
+  const eventId = parsePositiveInteger(message.eventId)
   if (!server || eventId == null) {
     return null
   }
@@ -42,7 +42,7 @@ export function parseRealtimeEvent(message: Record<string, unknown>): Exclude<Ra
       type: "updated",
       server,
       eventId,
-      timestamp: normalizeOptionalPositiveInteger(message.timestamp),
+      timestamp: parsePositiveInteger(message.timestamp),
       version: normalizeTrackerVersion(message.version),
     }
   }
@@ -73,16 +73,11 @@ export function normalizeTrackerVersion(value: unknown): number | null {
 }
 
 export function normalizePositiveInteger(value: unknown): number {
-  const parsed = normalizeOptionalPositiveInteger(value)
+  const parsed = parsePositiveInteger(value)
   if (parsed == null) {
     throw new Error("Positive integer is required")
   }
   return parsed
-}
-
-export function normalizeOptionalPositiveInteger(value: unknown): number | null {
-  const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }
 
 export function createTrackerError(message: string, status: number | undefined): RankBorderTrackerError {

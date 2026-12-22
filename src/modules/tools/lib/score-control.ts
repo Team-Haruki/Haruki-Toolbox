@@ -1,3 +1,4 @@
+import { parsePositiveInteger } from "@/lib/record-utils"
 import { SEKAI_LIVE_BOOST_MULTIPLIERS } from "@/shared/sekai/live-boost"
 
 export const SCORE_CONTROL_DEFAULT_MUSIC_ID = 74
@@ -58,8 +59,8 @@ export function calculateScoreControlPoints(
 }
 
 export function findScoreControlRanges(input: FindScoreControlRangesInput): ScoreControlRange[] {
-  const targetPoint = normalizePositiveInteger(input.targetPoint)
-  const basicPoint = normalizePositiveInteger(input.basicPoint)
+  const targetPoint = parsePositiveInteger(input.targetPoint)
+  const basicPoint = parsePositiveInteger(input.basicPoint)
   if (!targetPoint || !basicPoint) {
     return []
   }
@@ -110,7 +111,7 @@ export function selectScoreControlBasicPoint(
   musicId: string | number | null | undefined,
   metas: readonly ScoreControlMusicMeta[] | null | undefined,
 ): ScoreControlBasicPoint | null {
-  const targetMusicId = normalizePositiveInteger(musicId)
+  const targetMusicId = parsePositiveInteger(musicId)
   if (!targetMusicId) {
     return null
   }
@@ -183,9 +184,9 @@ function findMinMatchingScore(
 }
 
 function normalizeMusicMeta(targetMusicId: number, item: ScoreControlMusicMeta): ScoreControlBasicPoint | null {
-  const musicId = normalizePositiveInteger(item.music_id ?? item.musicId)
+  const musicId = parsePositiveInteger(item.music_id ?? item.musicId)
   const difficulty = normalizeText(item.difficulty ?? item.musicDifficulty)?.toLowerCase()
-  const basicPoint = normalizePositiveInteger(item.event_rate ?? item.eventRate)
+  const basicPoint = parsePositiveInteger(item.event_rate ?? item.eventRate)
   if (musicId !== targetMusicId || !difficulty || !basicPoint) {
     return null
   }
@@ -208,11 +209,6 @@ function normalizeBoostValues(boost: number | null | undefined): number[] {
   }
 
   return [normalized]
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  const parsed = typeof value === "string" && value.trim() !== "" ? Number(value) : value
-  return typeof parsed === "number" && Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }
 
 function normalizeNonNegativeInteger(value: unknown): number | null {

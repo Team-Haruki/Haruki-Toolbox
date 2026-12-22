@@ -1,6 +1,7 @@
 import type { AcceptableValue } from "reka-ui"
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
+import { isSekaiRegion } from "@/lib/sekai-region"
 import { fetchGameAccountDataWithCache } from "@/shared/sekai/user-snapshot/game-account-data"
 import { isUploadedDataKnownMissing } from "@/shared/sekai/user-snapshot/upload-availability"
 import { SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES } from "@/shared/sekai/worker-protocol"
@@ -21,7 +22,6 @@ import {
   isDeckRecommendSkillOrderStrategy,
   isDeckRecommendSkillReferenceStrategy,
   isDeckRecommendTarget,
-  isSekaiRegionValue,
 } from "../lib/form-fields"
 import {
   hasRequiredFiles,
@@ -639,7 +639,7 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
 
     // Changes
     updateAccount,
-    updateDataRegion: choose(isSekaiRegionValue, (value: SekaiRegion) => {
+    updateDataRegion: choose(isSekaiRegion, (value: SekaiRegion) => {
       regionLocked = false
       dataRegion.value = value
     }),

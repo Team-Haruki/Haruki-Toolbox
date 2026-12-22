@@ -4,6 +4,7 @@
  * of its own and keeps working after the page that started it is gone.
  */
 import { isSekaiRegion } from "@/lib/sekai-region"
+import { isRecord } from "@/lib/record-utils"
 import type { SekaiRegion } from "@/types"
 import type { MusicVocalCharacter, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import { resolveFillerSeconds } from "@/modules/music-library/lib/music-player"
@@ -210,10 +211,6 @@ export type StoredNowPlaying = {
   /** Media time (filler included). */
   time: number
   duration: number | null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === "object" && !Array.isArray(value)
 }
 
 function readStoredVocal(value: unknown): PlayerVocal | null {

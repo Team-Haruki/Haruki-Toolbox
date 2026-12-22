@@ -1,4 +1,4 @@
-import { isSekaiRegion, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
+import { SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types/store"
 
 export type ClientSoftware = "surge" | "shadowrocket" | "loon" | "qx" | "stash"
@@ -78,10 +78,6 @@ export function normalizeChunkSize(value: number) {
   if (intValue > CHUNK_SIZE_MAX) return CHUNK_SIZE_MAX
 
   return intValue
-}
-
-export function isRegionType(value: unknown): value is RegionType {
-  return isSekaiRegion(value)
 }
 
 /**

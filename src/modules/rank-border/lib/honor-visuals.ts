@@ -10,6 +10,7 @@ import {
 import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
+import { normalizePositiveNumber } from "./master-data-types"
 import type {
   RankBorderMasterBondsHonor,
   RankBorderMasterBondsHonorWord,
@@ -780,11 +781,6 @@ export function honorLevelStars(honor: RankBorderHonorView): RankBorderHonorLeve
     }
   }
   return stars
-}
-
-function normalizePositiveNumber(value: unknown): number | null {
-  const parsed = Number(value)
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }
 
 function normalizeTextValue(value: unknown) {

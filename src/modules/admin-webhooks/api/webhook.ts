@@ -1,6 +1,6 @@
 import { request, unwrapUpdatedData } from "@/core/http/call-api"
 import { encodePathSegment } from "@/core/http/url"
-import { asRecord, readBoolean, readRecord, readString } from "@/lib/record-utils"
+import { asRecord, readBoolean, readNumber, readRecord, readString } from "@/lib/record-utils"
 import { translate } from "@/shared/i18n"
 import type { APIResponse } from "@/types/response"
 import type {
@@ -15,23 +15,6 @@ import type {
 } from "@/types/admin"
 
 const BASE = "/api/admin/webhooks"
-
-function readNumber(record: Record<string, unknown>, keys: readonly string[], fallback = 0): number {
-  for (const key of keys) {
-    const value = record[key]
-    if (typeof value === "number" && Number.isFinite(value)) {
-      return value
-    }
-    if (typeof value === "string" && value.trim() !== "") {
-      const parsed = Number(value)
-      if (Number.isFinite(parsed)) {
-        return parsed
-      }
-    }
-  }
-
-  return fallback
-}
 
 function normalizeWebhookEndpoint(value: unknown): AdminWebhookEndpoint | null {
   const record = asRecord(value)
@@ -53,7 +36,7 @@ function normalizeWebhookEndpoint(value: unknown): AdminWebhookEndpoint | null {
     // Up to v9.8.1 the backend sent the token itself instead of `bearerSet`.
     hasBearer: readBoolean(record, ["bearerSet"], false) || readString(record, ["bearer"]).trim() !== "",
     enabled: readBoolean(record, ["enabled"], true),
-    subscriptionCount: readNumber(record, ["subscriptionCount", "subscription_count"]),
+    subscriptionCount: readNumber(record, ["subscriptionCount", "subscription_count"]) ?? 0,
     createdAt: readString(record, ["createdAt", "created_at"]).trim(),
   }
 }
@@ -134,7 +117,7 @@ export async function listAdminWebhookEndpoints(): Promise<AdminWebhookListRespo
 
   return {
     generatedAt: record ? readString(record, ["generatedAt", "generated_at"]).trim() : "",
-    total: record ? readNumber(record, ["total"], rawItems.length) : rawItems.length,
+    total: readNumber(record, ["total"]) ?? rawItems.length,
     items: rawItems
       .map((item) => normalizeWebhookEndpoint(item))
       .filter((item): item is AdminWebhookEndpoint => item !== null),
@@ -176,10 +159,10 @@ export async function getAdminWebhookSubscribers(webhookId: string, beforeId?: n
   return {
     generatedAt: record ? readString(record, ["generatedAt", "generated_at"]).trim() : "",
     webhookId: record ? readString(record, ["webhookId", "webhook_id"]).trim() : webhookId,
-    total: record ? readNumber(record, ["total"], rawItems.length) : rawItems.length,
+    total: readNumber(record, ["total"]) ?? rawItems.length,
     items: rawItems
       .map((item) => normalizeWebhookSubscriber(item))
       .filter((item): item is AdminWebhookSubscriber => item !== null),
-    nextBeforeId: (record && readNumber(record, ["nextBeforeId"])) || null,
+    nextBeforeId: readNumber(record, ["nextBeforeId"]) || null,
   }
 }

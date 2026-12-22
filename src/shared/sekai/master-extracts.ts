@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/record-utils"
+
 /**
  * `cards` and `gachas` are tens of megabytes on jp, and nearly all of it is
  * what only the deck engine or a single gacha's page reads. Reading them on
@@ -33,7 +35,7 @@ export const CARDS_SLIM: MasterExtract = {
 export const GACHAS_SLIM: MasterExtract = {
   file: "gachas",
   name: "gachas__slim",
-  make: (gachas) => gachas.map((gacha) => isRow(gacha) ? omit(gacha, GACHA_DETAIL_FIELDS) : gacha),
+  make: (gachas) => gachas.map((gacha) => isRecord(gacha) ? omit(gacha, GACHA_DETAIL_FIELDS) : gacha),
 }
 
 /** The extract with the row of one gacha. */
@@ -43,7 +45,7 @@ export function gachaRowsExtract(gachaId: number): MasterExtract {
     file: "gachas",
     name: `gachas__rows-${record}`,
     make: (gachas) => gachas
-      .filter((gacha): gacha is Row => isRow(gacha) && Math.floor(Number(gacha.id) / GACHAS_PER_RECORD) === record)
+      .filter((gacha): gacha is Row => isRecord(gacha) && Math.floor(Number(gacha.id) / GACHAS_PER_RECORD) === record)
       .map((gacha) => ({ ...gacha, gachaDetails: slimGachaPool(gacha.gachaDetails) })),
   }
 }
@@ -57,10 +59,6 @@ export function isExtractName(name: string): boolean {
   return name.includes(SEPARATOR)
 }
 
-function isRow(value: unknown): value is Row {
-  return value !== null && typeof value === "object" && !Array.isArray(value)
-}
-
 function omit(row: Row, fields: ReadonlySet<string>): Row {
   return Object.fromEntries(Object.entries(row).filter(([field]) => !fields.has(field)))
 }
@@ -72,7 +70,7 @@ function collectPowerLists(parameters: unknown): unknown {
   }
   const lists: Record<string, unknown[]> = {}
   for (const entry of parameters) {
-    if (isRow(entry) && typeof entry.cardParameterType === "string" && Number.isInteger(entry.cardLevel) && Number(entry.cardLevel) > 0) {
+    if (isRecord(entry) && typeof entry.cardParameterType === "string" && Number.isInteger(entry.cardLevel) && Number(entry.cardLevel) > 0) {
       const list = lists[entry.cardParameterType] ??= []
       list[Number(entry.cardLevel) - 1] = entry.power
     }
@@ -83,7 +81,7 @@ function collectPowerLists(parameters: unknown): unknown {
 const CARD_COST_FIELDS = new Set(["specialTrainingCosts", "masterLessonAchieveResources"])
 
 function slimCard(card: unknown): unknown {
-  return isRow(card)
+  return isRecord(card)
     ? { ...omit(card, CARD_COST_FIELDS), cardParameters: collectPowerLists(card.cardParameters) }
     : card
 }
@@ -91,7 +89,7 @@ function slimCard(card: unknown): unknown {
 /** A pool of a thousand cards is most of a gacha: `{ cardId, weight }`, and `isWish` where it is set. */
 function slimGachaPool(details: unknown): unknown {
   return Array.isArray(details)
-    ? details.map((entry: unknown) => isRow(entry)
+    ? details.map((entry: unknown) => isRecord(entry)
         ? { cardId: entry.cardId, weight: entry.weight, ...(entry.isWish === true && { isWish: true }) }
         : entry)
     : details
@@ -111,7 +109,7 @@ export function buildMasterExtracts(file: string, data: unknown): Record<string,
   const extracts = { [main.name]: main.make(data) }
   if (main === GACHAS_SLIM) {
     for (const gacha of data) {
-      if (isRow(gacha) && typeof gacha.id === "number") {
+      if (isRecord(gacha) && typeof gacha.id === "number") {
         const rows = gachaRowsExtract(gacha.id)
         extracts[rows.name] ??= rows.make(data)
       }

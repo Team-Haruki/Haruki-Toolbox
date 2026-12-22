@@ -8,6 +8,7 @@ import type {
   SingleCardConfig,
   UnitType,
 } from "haruki-sekai-deck-recommend-cpp"
+import { isRecord, parsePositiveInteger } from "@/lib/record-utils"
 import { isKnownCharacterId, KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
 import { SEKAI_UNITS, VIRTUAL_SINGER_UNIT } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
@@ -158,9 +159,9 @@ function applyEventContextOptions(
   if (input.mode !== "event" && input.mode !== "bonus" && input.mode !== "mysekai") {
     return
   }
-  const eventId = normalizePositiveInteger(input.eventId)
-  const worldBloomCharacterId = normalizePositiveInteger(input.characterId)
-  const forcedLeaderCharacterId = normalizePositiveInteger(input.forcedLeaderCharacterId)
+  const eventId = parsePositiveInteger(input.eventId)
+  const worldBloomCharacterId = parsePositiveInteger(input.characterId)
+  const forcedLeaderCharacterId = parsePositiveInteger(input.forcedLeaderCharacterId)
   if (eventId) options.event_id = eventId
   if (worldBloomCharacterId) options.world_bloom_character_id = worldBloomCharacterId
   if (forcedLeaderCharacterId) options.forcedLeaderCharacterId = forcedLeaderCharacterId
@@ -245,7 +246,7 @@ function applyMultiLiveOptions(
 }
 
 export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput): RecommendOptions {
-  const musicId = normalizePositiveInteger(input.musicId)
+  const musicId = parsePositiveInteger(input.musicId)
   const musicDiff = normalizeMusicDifficulty(input.musicDifficulty)
   if (!musicId) {
     throw new Error("music_id is required")
@@ -284,8 +285,8 @@ export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput)
   if (input.mode === "challenge") {
     // A forced leader is an event-mode concept; if a caller hands one over in
     // challenge mode it is the challenge character, never a reason to omit it.
-    const characterId = normalizePositiveInteger(input.characterId)
-      ?? normalizePositiveInteger(input.forcedLeaderCharacterId)
+    const characterId = parsePositiveInteger(input.characterId)
+      ?? parsePositiveInteger(input.forcedLeaderCharacterId)
     if (characterId) {
       options.challenge_live_character_id = characterId
     }
@@ -450,26 +451,26 @@ export function resolveCurrentDeckCards(userData: unknown): number[] {
   }
 
   const userGamedata = root.userGamedata
-  const activeDeckId = isRecord(userGamedata) ? normalizePositiveInteger(userGamedata.deck) : null
+  const activeDeckId = isRecord(userGamedata) ? parsePositiveInteger(userGamedata.deck) : null
   if (!activeDeckId) {
     return []
   }
 
   const userDecks = Array.isArray(root.userDecks) ? root.userDecks : []
   const deck = userDecks.find((item) =>
-    isRecord(item) && normalizePositiveInteger(item.deckId) === activeDeckId,
+    isRecord(item) && parsePositiveInteger(item.deckId) === activeDeckId,
   )
   if (!isRecord(deck)) {
     return []
   }
 
   return normalizeCurrentDeckCards([
-    normalizePositiveInteger(deck.member1),
-    normalizePositiveInteger(deck.member2),
-    normalizePositiveInteger(deck.member3),
-    normalizePositiveInteger(deck.member4),
-    normalizePositiveInteger(deck.member5),
-  ], normalizePositiveInteger(deck.leader))
+    parsePositiveInteger(deck.member1),
+    parsePositiveInteger(deck.member2),
+    parsePositiveInteger(deck.member3),
+    parsePositiveInteger(deck.member4),
+    parsePositiveInteger(deck.member5),
+  ], parsePositiveInteger(deck.leader))
 }
 
 /** Where the player's current team came from: the game just now, or the last upload. */
@@ -565,7 +566,7 @@ function buildSimulatedEventOptions(
   }
 
   if (worldBloomTurn) {
-    const worldBloomCharacterId = normalizePositiveInteger(input.worldBloomCharacterId)
+    const worldBloomCharacterId = parsePositiveInteger(input.worldBloomCharacterId)
     if (!worldBloomCharacterId) {
       throw new Error("world_bloom_character_id is required")
     }
@@ -791,16 +792,12 @@ function normalizeCurrentDeckCards(values: readonly (number | null)[], leader: n
 
 function normalizeCurrentDeckCardsFromRecord(deck: Record<string, unknown>): number[] {
   return normalizeCurrentDeckCards([
-    normalizePositiveInteger(deck.member1),
-    normalizePositiveInteger(deck.member2),
-    normalizePositiveInteger(deck.member3),
-    normalizePositiveInteger(deck.member4),
-    normalizePositiveInteger(deck.member5),
-  ], normalizePositiveInteger(deck.leader))
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value != null && !Array.isArray(value)
+    parsePositiveInteger(deck.member1),
+    parsePositiveInteger(deck.member2),
+    parsePositiveInteger(deck.member3),
+    parsePositiveInteger(deck.member4),
+    parsePositiveInteger(deck.member5),
+  ], parsePositiveInteger(deck.leader))
 }
 
 function normalizeNumber(value: number | null | undefined): number | null {
@@ -817,15 +814,6 @@ function normalizeWorldBloomTurn(value: number | null): number | null {
   }
 
   return value
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  const raw = typeof value === "string" ? Number(value) : value
-  if (typeof raw !== "number" || !Number.isInteger(raw) || raw <= 0) {
-    return null
-  }
-
-  return raw
 }
 
 function normalizeMusicDifficulty(value: string | null): MusicDifficulty | null {

@@ -1,3 +1,5 @@
+import { isRecord } from "@/lib/record-utils"
+
 /**
  * Client of the public HarukiBot alias API (Haruki-Cloud): the community
  * nicknames the bot resolves songs and characters with. Every page goes
@@ -93,8 +95,4 @@ async function requestAliasData(path: string): Promise<Record<string, unknown>> 
 
 function pickList<T>(value: unknown, isItem: (item: unknown) => item is T): T[] {
   return Array.isArray(value) ? value.filter(isItem) : []
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null
 }

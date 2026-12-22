@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { resolveCharacterIconUrl } from "@/shared/sekai/data-sources"
 
@@ -310,10 +311,6 @@ function normalizePositiveNumber(value: unknown): number | null {
   }
 
   return value
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function isWorldBloomEvent(eventId: number, events: readonly WorldBloomEvent[]): boolean {

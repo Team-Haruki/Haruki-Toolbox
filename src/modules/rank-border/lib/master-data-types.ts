@@ -257,7 +257,7 @@ export function buildMasterRecordMap<T extends { id?: number }>(items: T[]) {
   return map
 }
 
-function normalizePositiveNumber(value: unknown): number | null {
+export function normalizePositiveNumber(value: unknown): number | null {
   const parsed = Number(value)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null
 }

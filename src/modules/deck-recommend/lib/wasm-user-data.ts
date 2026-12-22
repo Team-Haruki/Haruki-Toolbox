@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import { unwrapGameAccountDataResponse } from "@/shared/sekai/user-snapshot/game-account-api"
 
 const USER_GAMEDATA_FIELDS = [
@@ -152,8 +153,4 @@ function pickRecord<K extends string>(value: unknown, fields: readonly K[]): Rec
   }
 
   return picked
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }

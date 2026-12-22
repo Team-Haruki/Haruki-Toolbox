@@ -1,5 +1,6 @@
 import { nextTick, watch, type Ref } from "vue"
 import { useRoute } from "vue-router"
+import { isSekaiRegion } from "@/lib/sekai-region"
 import {
   parseDeckCustomBonusCharacterIdsInput,
   parseDeckCustomBonusSupportUnitsInput,
@@ -15,7 +16,6 @@ import {
   isDeckRecommendMode,
   isDeckRecommendSimulatedEventUnit,
   isDeckRecommendTarget,
-  isSekaiRegionValue,
 } from "../lib/form-fields"
 import type { DeckFormState } from "./useDeckFormState"
 
@@ -34,7 +34,7 @@ export function useDeckRecommendRouteQuery(input: {
 
   function applyRegionQuery() {
     const queryRegion = readRouteQueryString("dataRegion") ?? readRouteQueryString("region")
-    if (queryRegion && isSekaiRegionValue(queryRegion)) {
+    if (isSekaiRegion(queryRegion)) {
       input.lockRegion()
       form.dataRegion.value = queryRegion
     }

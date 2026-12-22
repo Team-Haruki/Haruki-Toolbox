@@ -1,5 +1,6 @@
 import { computed, ref, watch } from "vue"
 import type { AcceptableValue } from "reka-ui"
+import { parsePositiveInteger } from "@/lib/record-utils"
 import { isSekaiRegion } from "@/lib/sekai-region"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
@@ -80,11 +81,9 @@ export function useRankBorderSelection() {
     ?? selectedEvent.value?.closedAt
     ?? null,
   )
-  const selectedIntervalSeconds = computed(() => normalizePositiveInteger(intervalSeconds.value, Number(DEFAULT_INTERVAL_SECONDS)))
-  const selectedEventIdNumber = computed(() => normalizePositiveInteger(selectedEventId.value, 0))
-  const selectedWorldBloomCharacterIdNumber = computed(() =>
-    normalizePositiveInteger(selectedWorldBloomCharacterId.value, 0),
-  )
+  const selectedIntervalSeconds = computed(() => parsePositiveInteger(intervalSeconds.value) ?? Number(DEFAULT_INTERVAL_SECONDS))
+  const selectedEventIdNumber = computed(() => parsePositiveInteger(selectedEventId.value) ?? 0)
+  const selectedWorldBloomCharacterIdNumber = computed(() => parsePositiveInteger(selectedWorldBloomCharacterId.value) ?? 0)
 
   // Chapters exist only for a World Link event with started chapters; the
   // chapter switch is hidden (and total mode forced) for every other event.
@@ -174,7 +173,7 @@ export function useRankBorderSelection() {
   }
 
   function updateInterval(value: AcceptableValue) {
-    if (typeof value === "string" && normalizePositiveInteger(value, 0) > 0) {
+    if (typeof value === "string" && parsePositiveInteger(value) != null) {
       intervalSeconds.value = value
     }
   }
@@ -260,11 +259,6 @@ export function useRankBorderSelection() {
 
   function pickedEventId(): string | null {
     return pickedEvent?.region === selectedRegion.value ? pickedEvent.eventId : null
-  }
-
-  function normalizePositiveInteger(value: unknown, fallback: number): number {
-    const parsed = Number(value)
-    return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback
   }
 
   return {

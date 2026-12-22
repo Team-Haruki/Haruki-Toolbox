@@ -1,4 +1,4 @@
-import { asRecord, readBoolean, readDateString, readRecord, readString } from "@/lib/record-utils"
+import { asRecord, readBoolean, readDateString, readNumber, readRecord, readString } from "@/lib/record-utils"
 import { readSponsorCategory } from "@/modules/sponsor/lib/categories"
 import type { SponsorPageData, SponsorSummary, SponsorSupporter } from "@/modules/sponsor/types"
 
@@ -11,27 +11,6 @@ function unwrapData(payload: unknown): unknown {
   }
 
   return record.updatedData ?? record.data ?? payload
-}
-
-function readNumber(record: Record<string, unknown> | null, keys: readonly string[]): number | null {
-  if (!record) {
-    return null
-  }
-
-  for (const key of keys) {
-    const value = record[key]
-    if (typeof value === "number" && Number.isFinite(value)) {
-      return value
-    }
-    if (typeof value === "string") {
-      const parsed = Number(value.trim())
-      if (Number.isFinite(parsed)) {
-        return parsed
-      }
-    }
-  }
-
-  return null
 }
 
 function readFirstString(record: Record<string, unknown> | null, keys: readonly string[]): string {

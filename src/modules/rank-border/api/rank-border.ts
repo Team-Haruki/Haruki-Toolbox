@@ -1,5 +1,5 @@
 import { isTimeoutError } from "@/lib/fetch-with-timeout"
-import { asRecord } from "@/lib/record-utils"
+import { asRecord, parsePositiveInteger } from "@/lib/record-utils"
 import {
   formatRankBorderPathSegment,
   normalizeRankBorderOverview,
@@ -12,7 +12,7 @@ import {
   type RankBorderWebUserDetail,
 } from "../lib/rank-border"
 import { TRACE_PAGE_LIMIT } from "../lib/rank-border-constants"
-import { normalizeOptionalPositiveInteger, normalizePositiveInteger, normalizeTrackerVersion } from "./tracker-parse"
+import { normalizePositiveInteger, normalizeTrackerVersion } from "./tracker-parse"
 import {
   buildWebLeaderboardV2Path,
   fetchPrivateTrackerJson,
@@ -100,7 +100,7 @@ export async function fetchRankBorderOverview(params: FetchRankBorderOverviewPar
   const search = new URLSearchParams({ interval: String(normalizePositiveInteger(params.intervalSeconds)) })
   // Live reads use the split parts (versioned when the push carried a
   // version, short-cached otherwise); replay keeps the monolithic overview.
-  return normalizeOptionalPositiveInteger(params.playbackAt) == null
+  return parsePositiveInteger(params.playbackAt) == null
     ? fetchLiveOverview({ ...params, version: normalizeTrackerVersion(params.version) }, search)
     : fetchMonolithicOverview(params, search)
 }
@@ -268,7 +268,7 @@ function buildDetailQuery(
   if (params.includeTrace || params.includePlayerTrace) {
     search.set("traceFormat", TRACE_FORMAT)
   }
-  const cursor = normalizeOptionalPositiveInteger(params.cursor)
+  const cursor = parsePositiveInteger(params.cursor)
   if (cursor != null) {
     search.set("cursor", String(cursor))
   }
@@ -277,7 +277,7 @@ function buildDetailQuery(
 }
 
 function resolveTracePageLimit(params: FetchRankBorderWebDetailParams): number {
-  return Math.min(normalizeOptionalPositiveInteger(params.limit) ?? TRACE_PAGE_LIMIT, TRACE_PAGE_LIMIT)
+  return Math.min(parsePositiveInteger(params.limit) ?? TRACE_PAGE_LIMIT, TRACE_PAGE_LIMIT)
 }
 
 /**

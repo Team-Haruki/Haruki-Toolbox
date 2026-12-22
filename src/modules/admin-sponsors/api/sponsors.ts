@@ -1,6 +1,6 @@
 import { request, unwrapUpdatedData } from "@/core/http/call-api"
 import { encodePathSegment } from "@/core/http/url"
-import { asRecord, readBoolean, readDateString, readRecord, readString } from "@/lib/record-utils"
+import { asRecord, readBoolean, readDateString, readNumber, readRecord, readString } from "@/lib/record-utils"
 import { TranslatedError } from "@/lib/translated-error"
 import { readSponsorCategory } from "@/modules/sponsor/lib/categories"
 import { translate } from "@/shared/i18n"
@@ -18,27 +18,6 @@ import type {
 import type { APIResponse } from "@/types/response"
 
 const BASE = "/api/admin/sponsors"
-
-function readNumber(record: Record<string, unknown> | null, keys: readonly string[]): number | null {
-  if (!record) {
-    return null
-  }
-
-  for (const key of keys) {
-    const value = record[key]
-    if (typeof value === "number" && Number.isFinite(value)) {
-      return value
-    }
-    if (typeof value === "string" && value.trim() !== "") {
-      const parsed = Number(value)
-      if (Number.isFinite(parsed)) {
-        return parsed
-      }
-    }
-  }
-
-  return null
-}
 
 function readFirstString(record: Record<string, unknown> | null, keys: readonly string[]): string {
   if (!record) {

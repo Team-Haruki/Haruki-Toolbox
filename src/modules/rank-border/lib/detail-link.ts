@@ -1,5 +1,6 @@
 import type { LocationQueryRaw, LocationQuery } from "vue-router"
 import { isSekaiRegion } from "@/lib/sekai-region"
+import { parsePositiveInteger } from "@/lib/record-utils"
 import type { SekaiRegion } from "@/types"
 import type { RankBorderMode } from "./rank-border"
 
@@ -66,7 +67,7 @@ export function buildRankBorderDetailQuery(
 
 export function parseRankBorderDetailQuery(query: LocationQuery): RankBorderDetailParams | null {
   const region = firstQueryValue(query.region)
-  const eventId = parsePositiveInt(firstQueryValue(query.event))
+  const eventId = parsePositiveInteger(firstQueryValue(query.event))
   if (!isSekaiRegion(region) || !eventId) {
     return null
   }
@@ -74,9 +75,9 @@ export function parseRankBorderDetailQuery(query: LocationQuery): RankBorderDeta
   // `mode=world_bloom` without a usable `wl` still parses: the page resolves
   // the chapter (current / latest started, or total) once master data loads.
   const mode: RankBorderMode = firstQueryValue(query.mode) === "world_bloom" ? "world_bloom" : "normal"
-  const worldBloomCharacterId = parsePositiveInt(firstQueryValue(query.wl))
+  const worldBloomCharacterId = parsePositiveInteger(firstQueryValue(query.wl))
 
-  const interval = parsePositiveInt(firstQueryValue(query.interval)) ?? 3600
+  const interval = parsePositiveInteger(firstQueryValue(query.interval)) ?? 3600
   const target = parseTarget(firstQueryValue(query.target), firstQueryValue(query.own) === "1")
   if (!target) {
     return null
@@ -108,7 +109,7 @@ function parseTarget(raw: string | null, own: boolean): RankBorderDetailTargetIn
     return value ? { kind: "user", userId: value, own } : null
   }
 
-  const rank = parsePositiveInt(value)
+  const rank = parsePositiveInteger(value)
   if (!rank) {
     return null
   }
@@ -123,13 +124,4 @@ function firstQueryValue(value: LocationQuery[string] | undefined): string | nul
     return typeof value[0] === "string" ? value[0] : null
   }
   return typeof value === "string" ? value : null
-}
-
-function parsePositiveInt(value: string | null): number | null {
-  if (value == null) {
-    return null
-  }
-
-  const parsed = Number(value)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }

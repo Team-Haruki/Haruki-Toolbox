@@ -6,6 +6,7 @@ import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { extractErrorMessage } from "@/lib/error-utils"
+import { isSekaiRegion } from "@/lib/sekai-region"
 import { isVerifiedQQBinding } from "@/lib/social-platform"
 import { TranslatedError } from "@/lib/translated-error"
 import { generateIOSUploadCode } from "@/modules/user-settings/api/ios-upload-code"
@@ -20,7 +21,6 @@ import {
   isApplePlatform,
   isIOSUploadDataType,
   isMySekaiUploadType,
-  isRegionType,
   normalizeChunkSize,
   type ClientSoftware,
   type EndpointType,
@@ -249,7 +249,7 @@ export function useIOSModuleGenerator() {
   }
 
   function toggleRegion(region: string) {
-    if (!isRegionType(region)) return
+    if (!isSekaiRegion(region)) return
 
     if (selectedRegions.value.includes(region)) {
       selectedRegions.value = selectedRegions.value.filter((item) => item !== region)

@@ -1,8 +1,8 @@
 import { fetchWithTimeout } from "@/lib/fetch-with-timeout"
+import { parsePositiveInteger } from "@/lib/record-utils"
 import type { SekaiRegion } from "@/types"
 import { normalizeTrackerEndpoint, type RankBorderMode } from "../lib/rank-border"
 import {
-  normalizeOptionalPositiveInteger,
   normalizePositiveInteger,
   normalizeTrackerVersion,
   readTrackerError,
@@ -62,7 +62,7 @@ const trackerWsFailures = new Map<string, { until: number; error: Error }>()
  */
 export async function fetchPublicTrackerJson(path: string, search: URLSearchParams, scope: RankBorderTrackerScope): Promise<unknown> {
   const baseUrl = requireTrackerEndpoint(scope.endpoint)
-  const version = normalizeOptionalPositiveInteger(scope.playbackAt) == null ? normalizeTrackerVersion(scope.version) : null
+  const version = parsePositiveInteger(scope.playbackAt) == null ? normalizeTrackerVersion(scope.version) : null
   const query = withPlayback(search, scope.playbackAt)
   if (version != null) {
     query.set("v", String(version))
@@ -178,7 +178,7 @@ function shouldAllowTrackerRestFallback(endpoint: string): boolean {
 
 function withPlayback(search: URLSearchParams, playbackAt: number | null | undefined): URLSearchParams {
   const query = new URLSearchParams(search)
-  const timestamp = normalizeOptionalPositiveInteger(playbackAt)
+  const timestamp = parsePositiveInteger(playbackAt)
   if (timestamp != null) {
     query.set("at", String(timestamp))
     query.set("timestamp", String(timestamp))

@@ -1,3 +1,4 @@
+import { asPositiveInteger } from "@/lib/record-utils"
 import {
   resolveCardAttrRoundIconUrl,
   resolveCharacterIconUrl,
@@ -84,8 +85,8 @@ export function buildDeckRecommendAreaItemOptions(masterData: Record<string, unk
 
   return areaItems
     .map((item) => {
-      const id = normalizePositiveInteger(item.id)
-      const areaId = normalizePositiveInteger(item.areaId)
+      const id = asPositiveInteger(item.id)
+      const areaId = asPositiveInteger(item.areaId)
       if (!id || !areaId) {
         return null
       }
@@ -170,7 +171,7 @@ function buildAreaInfoMap(areas: unknown): Map<number, AreaInfo> {
   }
 
   for (const item of areas as RawArea[]) {
-    const id = normalizePositiveInteger(item.id)
+    const id = asPositiveInteger(item.id)
     if (id) {
       map.set(id, {
         name: normalizeText(item.name),
@@ -189,7 +190,7 @@ function buildCharacterNameMap(characters: unknown): Map<number, string> {
   }
 
   for (const item of characters as RawGameCharacter[]) {
-    const id = normalizePositiveInteger(item.id)
+    const id = asPositiveInteger(item.id)
     if (id) {
       map.set(id, resolveCharacterName(item, id))
     }
@@ -280,10 +281,6 @@ function resolveCharacterName(character: RawGameCharacter, id: number): string {
     .filter((part): part is string => Boolean(part))
     .join(" ")
   return english || `#${id}`
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null
 }
 
 function normalizeText(value: unknown): string | null {
