@@ -53,7 +53,7 @@ export function useRankBorderSelection() {
   const masterOptions = useRankBorderMasterData(selectedRegion, selectedEventId)
 
   const accounts = computed(() =>
-    (userStore.gameAccountBindings ?? []).map((account, index) => ({
+    (userStore.activeGameAccountBindings ?? []).map((account, index) => ({
       key: `${account.server}:${account.userId}:${index}`,
       server: account.server,
       userId: String(account.userId),
@@ -248,7 +248,7 @@ export function useRankBorderSelection() {
 
   /** The remembered server, else the one the catalog pages open on. */
   function resolveStartRegion(): SekaiRegion {
-    const bindings = userStore.gameAccountBindings ?? []
+    const bindings = userStore.activeGameAccountBindings ?? []
     const defaultBinding = bindings.find((account) => account.isDefault === true) ?? bindings[0]
     return resolveInitialRankBorderRegion({
       persisted: persistedState.region,

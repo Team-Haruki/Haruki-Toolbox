@@ -164,6 +164,40 @@ test.describe("while the backend does not say who is signed in", () => {
     expect(services.calls.filter((path) => path.includes(old.userId))).toEqual([])
   })
 
+  for (const { path, open } of [
+    {
+      path: "/about",
+      open: async (page: Page) => {
+        await page.getByRole("button", { name: "设置", exact: true }).click()
+        await page.getByRole("dialog").locator("nav:visible").getByRole("button", { name: "用户数据", exact: true }).click()
+        await expect(page.locator("#user-data-account-label")).toBeVisible()
+      },
+    },
+    {
+      path: "/rank-border",
+      open: async (page: Page) => {
+        await page.getByRole("button", { name: "定位", exact: true }).click()
+        await expect(page.locator("#rank-toolbar-account-label")).toBeVisible()
+      },
+    },
+  ]) {
+    test(`the game accounts this tab remembers are not offered on ${path}`, async ({ page }) => {
+      const bindings = (userId: string) => [{ server: "jp", userId, verified: true, isDefault: true }]
+      const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
+      await page.addInitScript((user) => sessionStorage.setItem("user", JSON.stringify(user)), { userId: "old-account", name: "Mafuyu", gameAccountBindings: bindings("7000000000000001") })
+      await page.goto(path)
+      await expect(accountButton(page, CHECKING)).toBeDisabled()
+      await open(page)
+      await expect(page.getByText("7000000000000001")).toHaveCount(0)
+      // Nor does it say that the person has none.
+      await expect(page.getByText("还没有绑定游戏账号")).toHaveCount(0)
+
+      await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: USER_ID, name: "Kanade", role: "user", gameAccountBindings: bindings("7000000000000002") } } })
+      await expect(page.getByText("7000000000000002").first()).toBeVisible()
+      expect(services.calls.filter((call) => call.includes("old-account"))).toEqual([])
+    })
+  }
+
   test("a public page is there at once, and a page that needs an account is held back, not sent to sign in", async ({ page }) => {
     const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
     await page.goto("/")

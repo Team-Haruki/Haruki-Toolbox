@@ -11,6 +11,7 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import SettingsFacts, { type SettingsFact } from "@/shared/components/settings/SettingsFacts.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select,
   SelectContent,
@@ -74,13 +75,13 @@ watch(
 )
 
 const accountOptions = computed<BoundAccountOption[]>(() => {
-  // Hold until the post-login sync hydrates bindings (see selector race),
-  // and only offer granted accounts holding at least one data type this
-  // panel can manage a cache for (suite or profile).
-  if (!Array.isArray(userStore.gameAccountBindings)) {
+  // Hold until the session is known and the post-login sync hydrates bindings
+  // (see selector race), and only offer granted accounts holding at least one
+  // data type this panel can manage a cache for (suite or profile).
+  if (!Array.isArray(userStore.activeGameAccountBindings)) {
     return []
   }
-  return buildSelectableGameAccounts(userStore.gameAccountBindings, accessibleAccounts.value)
+  return buildSelectableGameAccounts(userStore.activeGameAccountBindings, accessibleAccounts.value)
     .filter((account) =>
       account.ownership === "own" || account.capabilities.has("suite") || account.capabilities.has("profile"))
     .map((account) => ({
@@ -100,16 +101,16 @@ const selectedAccount = computed(() =>
 )
 
 const canRefresh = computed(() =>
-  Boolean(userStore.userId && selectedAccount.value) && !refreshing.value && !clearing.value,
+  Boolean(userStore.activeUserId && selectedAccount.value) && !refreshing.value && !clearing.value,
 )
 
 const canClear = computed(() =>
-  Boolean(userStore.userId) && !refreshing.value && !clearing.value,
+  Boolean(userStore.activeUserId) && !refreshing.value && !clearing.value,
 )
 
 // A profile is a live view of the game server, not an upload to keep a copy of.
 const canExport = computed(() =>
-  Boolean(userStore.userId && selectedAccount.value) && selectedDataMode.value === "suite",
+  Boolean(userStore.activeUserId && selectedAccount.value) && selectedDataMode.value === "suite",
 )
 
 const dataModeOptions = computed<Array<{ value: DeckRecommendUserCacheDataType; label: string }>>(() => {
@@ -171,7 +172,7 @@ onMounted(() => {
 
 async function refreshUserData() {
   const account = selectedAccount.value
-  if (!userStore.userId || !account) {
+  if (!userStore.activeUserId || !account) {
     return
   }
 
@@ -181,7 +182,7 @@ async function refreshUserData() {
   try {
     if (selectedDataMode.value === "profile") {
       const result = await fetchGameProfileWithCache({
-        toolboxUserId: userStore.userId,
+        toolboxUserId: userStore.activeUserId,
         server: account.server,
         gameUserId: account.uid,
       }, { strategy: "refresh" })
@@ -193,7 +194,7 @@ async function refreshUserData() {
     }
 
     const result = await fetchGameAccountDataWithCache({
-      toolboxUserId: userStore.userId,
+      toolboxUserId: userStore.activeUserId,
       server: account.server,
       gameUserId: account.uid,
       mode: selectedDataMode.value,
@@ -216,7 +217,7 @@ async function refreshUserData() {
 
 async function exportSuite() {
   const account = selectedAccount.value
-  if (!userStore.userId || !account || exporting.value) {
+  if (!userStore.activeUserId || !account || exporting.value) {
     return
   }
 
@@ -224,7 +225,7 @@ async function exportSuite() {
   exporting.value = true
   try {
     const file = await fetchUserSuiteExport({
-      toolboxUserId: userStore.userId,
+      toolboxUserId: userStore.activeUserId,
       server: account.server,
       gameUserId: account.uid,
     })
@@ -247,7 +248,7 @@ const clearDialogOpen = ref(false)
 async function clearUserDataCache() {
   clearing.value = true
   try {
-    await clearGameAccountCaches(userStore.userId)
+    await clearGameAccountCaches(userStore.activeUserId)
     cacheUpdatedAt.value = null
     cacheUploadTime.value = null
     lastCacheHit.value = null
@@ -263,7 +264,7 @@ async function clearUserDataCache() {
 
 async function loadCacheStatus() {
   const account = selectedAccount.value
-  if (!userStore.userId || !account) {
+  if (!userStore.activeUserId || !account) {
     cacheUpdatedAt.value = null
     cacheUploadTime.value = null
     lastCacheHit.value = null
@@ -273,7 +274,7 @@ async function loadCacheStatus() {
   try {
     if (selectedDataMode.value === "profile") {
       const record = await readGameProfileCache({
-        toolboxUserId: userStore.userId,
+        toolboxUserId: userStore.activeUserId,
         server: account.server,
         gameUserId: account.uid,
       })
@@ -288,7 +289,7 @@ async function loadCacheStatus() {
     // fetch different subsets (deck-recommend vs the profile page's snapshot
     // source) and all of them count as cached.
     const record = await summarizeUserSuiteSubsetCache({
-      toolboxUserId: userStore.userId,
+      toolboxUserId: userStore.activeUserId,
       server: account.server,
       gameUserId: account.uid,
     })
@@ -345,10 +346,11 @@ const cacheFacts = computed<SettingsFact[]>(() => [
         label-id="user-data-account-label"
         stack
       >
-        <template v-if="accountOptions.length === 0" #note>
+        <template v-if="accountOptions.length === 0 && !userStore.isAccountPending" #note>
           <p class="mt-0.5 text-xs text-muted-foreground">{{ t("homeSettings.userData.noAccount") }}</p>
         </template>
-        <Select id="user-data-account" v-model="selectedAccountKey" :aria-label="t('homeSettings.userData.account')" :disabled="accountOptions.length === 0 || refreshing || clearing">
+        <Skeleton v-if="accountOptions.length === 0 && userStore.isAccountPending" class="h-9 w-full @min-[28rem]:w-56" />
+        <Select v-else id="user-data-account" v-model="selectedAccountKey" :aria-label="t('homeSettings.userData.account')" :disabled="accountOptions.length === 0 || refreshing || clearing">
           <SelectTrigger class="w-full @min-[28rem]:w-56" aria-labelledby="user-data-account-label">
             <GameAccountOption
               v-if="selectedAccount"

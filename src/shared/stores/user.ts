@@ -52,13 +52,15 @@ export const useUserStore = defineStore("user", () => {
         || (isLoggedIn.value && settingsSyncState.value !== "synced" && settingsSyncState.value !== "failed")
     )
     /**
-     * Whose data a page may ask for: null while it is not known if the cached
-     * account is still the one that is signed in. An account nobody could
-     * confirm keeps its data, so that the pages work without a connection.
+     * False until somebody has said who is signed in: the cached account of a
+     * reload may be another person's. One that nobody could confirm is used,
+     * also while it is asked again, so that the pages work without a connection.
      */
-    const activeUserId = computed(() =>
-        isLoggedIn.value || sessionStatus.value === "unknown" ? userId.value : null
-    )
+    const isAccountUsable = ref(false)
+    /** Whose data a page may ask for; null while that is not known. */
+    const activeUserId = computed(() => (isAccountUsable.value ? userId.value : null))
+    /** The game accounts of `activeUserId`: what a page shows or offers to choose from. */
+    const activeGameAccountBindings = computed(() => (activeUserId.value ? gameAccountBindings.value : null))
     const isAdmin = computed(() => role.value === 'admin' || role.value === 'super_admin')
     const isSuperAdmin = computed(() => role.value === 'super_admin')
 
@@ -99,6 +101,9 @@ export const useUserStore = defineStore("user", () => {
 
     function setSessionStatus(status: UserSessionStatus) {
         sessionStatus.value = status
+        if (status !== "checking") {
+            isAccountUsable.value = status !== "signed-out"
+        }
     }
 
     function setSettingsSyncState(state: UserSettingsSyncState) {
@@ -109,7 +114,7 @@ export const useUserStore = defineStore("user", () => {
     function clearUser() {
         replaceUser({})
         kratosIdentityId.value = null
-        sessionStatus.value = "signed-out"
+        setSessionStatus("signed-out")
         settingsSyncState.value = "idle"
     }
 
@@ -135,6 +140,7 @@ export const useUserStore = defineStore("user", () => {
         isSessionPending,
         isAccountPending,
         activeUserId,
+        activeGameAccountBindings,
         isAdmin,
         isSuperAdmin,
         setUser,

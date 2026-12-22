@@ -35,6 +35,7 @@ async function answerAccount(servers: SekaiRegion[]) {
   const user = useUserStore()
   user.setSessionStatus("signed-in")
   user.replaceUser({
+    userId: "user-1",
     gameAccountBindings: servers.map((server, index) => ({ server, userId: String(1000 + index), verified: true, isDefault: index === 0 })),
   } as Parameters<typeof user.replaceUser>[0])
   user.setSettingsSyncState("synced")
@@ -141,6 +142,19 @@ describe("the server the page opens on", () => {
     expect(page.selectedRegion.value).toBe(start)
     expect(saved()?.region).toBe(start)
   })
+})
+
+test("the accounts this tab remembers are offered only once the session is known", async () => {
+  remember({ region: "jp", accountKey: "tw:1000:0" })
+  const user = useUserStore()
+  user.setUser({ userId: "somebody-else", gameAccountBindings: [{ server: "tw", userId: "1000", verified: true }] })
+  user.setSessionStatus("checking")
+  const page = openPage()
+  expect([page.accounts.value, page.selectedAccount.value]).toEqual([[], null])
+
+  await answerAccount(["en"])
+  expect(page.accounts.value.map((account) => account.server)).toEqual(["en"])
+  expect(page.selectedAccount.value?.server).toBe("en")
 })
 
 describe("the event the page opens on", () => {

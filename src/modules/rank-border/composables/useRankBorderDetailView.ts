@@ -241,7 +241,7 @@ export function useRankBorderDetailView(
     }
 
     const { userId } = value.target
-    const isBound = userStore.gameAccountBindings
+    const isBound = userStore.activeGameAccountBindings
       ?.some((binding) => String(binding.userId) === userId && binding.server === value.region)
     const plan = isBound
       ? plannerStore.getPlan(buildPlannerPlanKey(`${value.region}:${userId}`, value.region, String(value.eventId)))

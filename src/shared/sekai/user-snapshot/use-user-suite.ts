@@ -73,7 +73,7 @@ export function useAccountUploadTime(
 export function useGameAccountSelection(options: UseGameAccountSelectionOptions = {}): UseGameAccountSelectionResult {
   const userStore = useUserStore()
   const settingsStore = useSettingsStore()
-  const { gameAccountBindings, activeUserId } = storeToRefs(userStore)
+  const { activeGameAccountBindings, activeUserId } = storeToRefs(userStore)
   const { selectedGameAccountKey } = storeToRefs(settingsStore)
   const accessibleAccounts = getAccessibleGameAccountsRef()
   const accessibleAccountsSettled = getAccessibleGameAccountsSettledRef()
@@ -85,12 +85,12 @@ export function useGameAccountSelection(options: UseGameAccountSelectionOptions 
   )
 
   const accounts = computed<SelectableGameAccount[]>(() => {
-    const bindings = gameAccountBindings.value
+    const bindings = activeGameAccountBindings.value
     // Bindings are null until the post-login profile sync hydrates them.
     // Merging grants before that could momentarily elect a granted account
     // (and fire its data fetch) that an own default is about to displace.
     // The cached ones may be somebody else's until the session is known.
-    if (!Array.isArray(bindings) || !activeUserId.value) {
+    if (!Array.isArray(bindings)) {
       return []
     }
     return buildSelectableGameAccounts(bindings, accessibleAccounts.value, options.capability)

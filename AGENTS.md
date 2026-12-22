@@ -141,7 +141,7 @@ Imports between modules:
 
 ## State and Persistence
 
-- `useUserStore()` is the source of truth for current user/session state. `sessionStatus` is `checking` until the backend or Kratos has answered and `unknown` when neither did: show a neutral placeholder (`isSessionPending`), and treat only `signed-out` as signed out. Key requests on `activeUserId`, not on `userId`: the account a tab remembers may not be the one that is signed in, and is `null` there until that is known.
+- `useUserStore()` is the source of truth for current user/session state. `sessionStatus` is `checking` until the backend or Kratos has answered and `unknown` when neither did: show a neutral placeholder (`isSessionPending`), and treat only `signed-out` as signed out. Key requests on `activeUserId`, not on `userId`, and list game accounts from `activeGameAccountBindings` on a page that opens without a session: the account a tab remembers may not be the one that is signed in, and both are `null` until that is known.
 - `settingsSyncState` is meaningful. If you change bootstrap or sync flows, verify how it affects `App.vue`.
 - `useSettingsStore()` owns endpoint selection, theme, and locale.
 - Theme and locale are persisted (`pinia-plugin-persistedstate`); do not add duplicate persistence elsewhere without a strong reason.
