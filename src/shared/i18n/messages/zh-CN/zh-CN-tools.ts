@@ -275,8 +275,7 @@ export default {
       },
       "sections": {
         "software": {
-          "title": "选择软件",
-          "placeholder": "请选择软件"
+          "title": "选择软件"
         },
         "endpoint": {
           "title": "服务器线路",
@@ -284,8 +283,7 @@ export default {
           "placeholder": "请选择线路"
         },
         "mode": {
-          "title": "选择上传数据方式",
-          "placeholder": "请选择上传方式"
+          "title": "选择上传数据方式"
         },
         "chunk": {
           "title": "文件分片大小",

@@ -13,9 +13,7 @@ export default {
     "uploadedAt": "Data uploaded at {time}",
     "grantLapsed": "Access to this account has expired or been revoked. Ask the owner to grant it again.",
     "refreshUpToDate": "Data is already up to date",
-    "refreshUpdated": "Updated to {time}",
-    "missingAccounts": "{count} bound accounts have no uploaded game data. Go to the Upload data page to upload it.",
-    "otherFailures": "Another {count} accounts could not be loaded. Try again later."
+    "refreshUpdated": "Updated to {time}"
   },
   "app": {
     "name": "Haruki Toolbox"
@@ -30,12 +28,9 @@ export default {
     "back": "Back",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "tip": "Tip",
     "actionFailed": "The action failed. Try again later.",
     "postSuccessWarningTitle": "Operation succeeded with warnings",
     "postSuccessWarningDescription": "Follow-up refresh failed. Please reload the page if data looks outdated.",
-    "guest": "Guest",
-    "accountIndex": "Account {index}",
     "apiResponse": "Request failed",
     "missingUpdatedData": "{context}: the server returned incomplete data. Refresh the page and try again.",
     "selectDateTime": "Pick a date and time"
@@ -394,12 +389,6 @@ export default {
       }
     },
     "toast": {
-      "networkError": "Network error, please check your connection",
-      "loginFailedTitle": "Sign-in failed",
-      "accountBannedTitle": "Account banned",
-      "permissionDenied": "Permission denied, please check account status",
-      "tryLater": "Please try again later",
-      "logoutSuccessTitle": "Signed out",
       "invalidReturnToTitle": "Sign-in flow restarted",
       "invalidReturnToDescription": "An unexpected return target was detected. A safe sign-in flow has been started.",
       "invalidRegistrationReturnToTitle": "Registration flow restarted",
@@ -438,12 +427,6 @@ export default {
         "cancelFailed": "Sign-out failed. Please try again."
       },
       "toast": {
-        "enterEmail": "Please enter your email",
-        "completeCaptcha": "Please complete CAPTCHA first",
-        "completeLoginCaptcha": "Please complete CAPTCHA first",
-        "resetEmailSentTitle": "Reset email sent",
-        "resetEmailSentDescription": "Email has been sent to {email}",
-        "resetFailedTitle": "Reset password failed",
         "loginSuccessTitle": "Sign-in successful",
         "loginSuccessDescription": "Welcome back to Haruki Toolbox"
       }
@@ -453,11 +436,7 @@ export default {
       "title": "Register account",
       "usernameLabel": "Username",
       "emailLabel": "Email",
-      "emailCodeLabel": "Email verification code",
-      "emailCodePlaceholder": "Enter the code from your email",
       "passwordLabel": "Password",
-      "sending": "Sending...",
-      "countdown": "Retry in {seconds}s",
       "sendCode": "Send code",
       "submit": "Register",
       "hasAccount": "Already have an account?",
@@ -467,10 +446,7 @@ export default {
     "resetPassword": {
       "description": "Reset your account password",
       "title": "Reset password",
-      "emailLabel": "Email",
       "newPasswordLabel": "New password",
-      "confirmPasswordLabel": "Confirm password",
-      "confirmPasswordPlaceholder": "Enter new password again",
       "submit": "Confirm reset"
     },
     "verification": {
@@ -510,7 +486,6 @@ export default {
     "guestInitial": "?",
     "guestName": "Not signed in",
     "accountSettings": "Account settings",
-    "identitySettings": "Sign-in & security",
     "gameAccountManagement": "Game account management",
     "harukiBotAuthorization": "HarukiBot data authorization",
     "oauthAuthorizations": "Authorized apps",
@@ -533,7 +508,6 @@ export default {
       "needsData": "Upload your data first"
     },
     "account": {
-      "label": "Current account",
       "guestTitle": "Three steps to your personal data tools",
       "steps": {
         "signIn": "Register and sign in",
@@ -608,22 +582,13 @@ export default {
       "badge": "About & Support",
       "title": "Your support is our motivation to keep going"
     },
-    "accountAndSettings": "Account & Settings",
     "register": "Register",
     "login": "Sign in",
-    "accountSettings": "Account settings",
     "gameAccountManagement": "Game account management",
-    "moreLinks": "More",
     "accountCard": {
       "dataUpdatedAt": "Data uploaded at {time}",
       "noUploadData": "This account has not uploaded any data yet"
-    },
-    "externalLinks": "External links",
-    "harukiBotDocs": "HarukiBot NEO docs",
-    "harukiGithub": "Haruki GitHub",
-    "legalLinks": "Legal",
-    "privacyPolicy": "Privacy Policy",
-    "termsOfService": "Terms of Service"
+    }
   },
   "gameAccountSelect": {
     "placeholder": "Select a game account",
@@ -691,9 +656,6 @@ export default {
     "title": "Event records",
     "idle": "Select or bind a game account first",
     "loading": "Loading uploaded data and event data…",
-    "missingUserData": "No game data has been uploaded for this account yet. Upload it first to view event records.",
-    "missingGrantedData": "The account owner has not uploaded game data yet, so there is nothing to view for now",
-    "uploadData": "Upload game data",
     "noData": "Your uploaded data has no event records yet",
     "noMatches": "No event records match the current filters",
     "hiddenByTime": "No event records in the last year; {count} older records are hidden",
@@ -754,7 +716,6 @@ export default {
     "description": "Song clears and rewards still available",
     "title": "Music progress",
     "rewards": {
-      "title": "Obtainable rewards",
       "hint": "Unclaimed score-rank and combo achievement rewards; any live mode counts",
       "unavailable": "Your upload has no achievement claim records; upload a complete data set to count rewards",
       "jewel": "Crystals",
@@ -794,9 +755,6 @@ export default {
     "retry": "Retry",
     "noAccount": "Select or bind a game account first",
     "loading": "Loading uploaded data and music data…",
-    "missingUserData": "No game data has been uploaded for this account yet. Upload it first to view music progress.",
-    "missingGrantedData": "The account owner has not uploaded game data yet, so there is nothing to view for now",
-    "uploadData": "Upload game data",
     "noResults": "Your upload has no play results; every song shows as unplayed",
     "suiteError": "Failed to load music progress",
     "downloading": "Downloading game database ({progress}%)...",
@@ -913,9 +871,6 @@ export default {
   },
   "gachas": {
     "common": {
-      "region": "Region",
-      "loadError": "Failed to load gacha data",
-      "retry": "Retry",
       "dateFallback": "TBA"
     },
     "type": {
@@ -931,33 +886,16 @@ export default {
       "description": "Gacha banners and their rates",
       "title": "Gacha catalog",
       "searchPlaceholder": "Search by name or ID...",
-      "typeLabel": "Type",
-      "allTypes": "All types",
-      "statusLabel": "Status",
-      "allStatuses": "All statuses",
-      "yearLabel": "Year",
-      "allYears": "All years",
-      "cardLabel": "Featuring card",
-      "allCards": "All cards",
-      "cardSearchPlaceholder": "Search by card name or ID...",
-      "cardEmpty": "No cards found",
-      "removeCardFilter": "Remove card filter",
-      "sortLabel": "Sort",
-      "filtersTitle": "Filters",
-      "resetFilters": "Reset filters",
       "total": "{total} gachas",
       "empty": "No gachas match the current filters"
     },
     "detail": {
-      "back": "Back to gachas",
       "notFound": "This gacha (#{gachaId}) is not on the current server; try another server",
       "pickups": "Pickup members",
       "poolCards": "All cards in pool",
       "rates": "Rates",
       "rarity": "Rarity",
       "cardCount": "Cards",
-      "baseRate": "Base rate",
-      "guaranteedRate": "Guaranteed slot",
       "guaranteedNote": "The 10th pull of a 10-pull guarantees {rarity} or higher",
       "behaviors": "Pull options",
       "behaviorType": "Type",
@@ -965,7 +903,6 @@ export default {
       "cost": "Cost",
       "executeLimit": "Limit",
       "colorfulPass": "Colorful Pass",
-      "ceilItem": "Exchange sticker",
       "summary": "Summary",
       "description": "Details"
     },
@@ -1002,13 +939,8 @@ export default {
     "refresh": "Refresh",
     "realtimeAsOf": "Live data updated at {time}",
     "unknownCharacter": "Unknown character",
-    "stats": {
-      "title": "Play stats"
-    },
     "snapshotNote": "From uploaded data · uploaded at {time}",
-    "unitAverage": "Unit averages",
     "header": {
-      "title": "Basic Info",
       "rank": "Lv.{rank}",
       "gameId": "Game ID",
       "copy": "Copy game ID",
@@ -1041,19 +973,12 @@ export default {
       "challenge": "Challenge"
     },
     "multiLive": {
-      "title": "Multi Live",
       "mvp": "MVP count",
       "superStar": "Super Star count"
     },
     "characters": {
       "title": "Character Levels",
-      "rank": "Rank {rank}",
       "empty": "No character data"
-    },
-    "challenge": {
-      "title": "Challenge Live",
-      "summary": "Best score: {name} · {score}",
-      "empty": "No challenge live records yet"
     },
     "links": {
       "eventRecords": "Event records",
@@ -1061,9 +986,7 @@ export default {
       "challengeDetail": "Challenge details"
     },
     "collection": {
-      "title": "Card Collection by Character",
-      "summary": "{owned}/{total} collected · {percent}%",
-      "empty": "No card data yet"
+      "title": "Card Collection by Character"
     },
     "partialUpload": {
       "title": "These sections need uploaded game data",
@@ -1089,7 +1012,6 @@ export default {
       "noAccountHint": "Bind and select a game account to view challenge live info",
       "loadError": "Failed to load challenge live data",
       "retry": "Retry",
-      "refresh": "Refresh",
       "unknownCharacter": "Unknown character",
       "summary": "Best: {name} · {score}",
       "charactersWithData": "Characters played: {count} / {total}",
@@ -1108,9 +1030,7 @@ export default {
       "noAccountHint": "Bind and select a game account to view power bonuses",
       "loadError": "Failed to load power bonus data",
       "retry": "Retry",
-      "refresh": "Refresh",
       "unknownCharacter": "Unknown character",
-      "sharedAreaTitle": "Area items for all characters",
       "allCharacterBonus": "All-character base bonus",
       "multiUnitBonus": "Conditional multi-unit bonus",
       "unresolvedBonus": "Unrecognized bonus target: {target}",
@@ -1133,10 +1053,8 @@ export default {
       "noAccountHint": "Bind and select a game account to view bonds",
       "loadError": "Failed to load bond data",
       "retry": "Retry",
-      "refresh": "Refresh",
       "unknownCharacter": "Unknown character",
       "filterLabel": "Character",
-      "filterAll": "All characters",
       "count": "{count} pairs",
       "level": "Bond Lv.{level}",
       "charaRank": "Rank {rank}",
@@ -1161,7 +1079,6 @@ export default {
     "area": {
       "title": "Area Items",
       "description": "Bonus and materials per level",
-      "refresh": "Refresh",
       "retry": "Retry",
       "loadError": "Failed to load area item data",
       "noAccountHint": "Bind and select a game account to view area items",
@@ -1192,7 +1109,6 @@ export default {
     },
     "leader": {
       "title": "Leader counts",
-      "refresh": "Refresh",
       "retry": "Retry",
       "loadError": "Failed to load leader statistics",
       "noAccountHint": "Bind and select a game account to view leader statistics",
@@ -1206,7 +1122,6 @@ export default {
     },
     "missions": {
       "title": "Character Missions",
-      "refresh": "Refresh",
       "retry": "Retry",
       "loadError": "Failed to load character mission data",
       "noAccountHint": "Bind and select a game account to view character missions",
@@ -1253,7 +1168,6 @@ export default {
     "unavailable": "Alias search is unavailable right now"
   },
   "sekaiRegion": {
-    "followAccount": "Follow current account",
     "followAccountResolved": "Follow current account ({region})",
     "followBadge": "Following",
     "labels": {
@@ -1269,12 +1183,10 @@ export default {
   },
   "navigation": {
     "groups": {
-      "recommendAndAbout": "Recommended & About",
       "friendshipRecommendation": "Friend recommendations",
       "eventRankingTools": "Event ranking tools",
       "projectSekai": "Project SEKAI tools",
       "accountManagement": "Account & management",
-      "harukiBot": "HarukiBot",
       "sekaiCatalog": "Sekai catalog",
       "sekaiPlayer": "My game data"
     },
@@ -1289,7 +1201,6 @@ export default {
       "ptCalculator": "Score control",
       "uploadData": "Upload data",
       "sekaiStation": "Sekai Station",
-      "botNeoRegistration": "HarukiBot NEO registration",
       "musicLibrary": "Music catalog",
       "cards": "Card catalog",
       "events": "Event catalog",
@@ -1311,11 +1222,9 @@ export default {
   "webLayout": {
     "nav": {
       "home": "Home",
-      "harukiBotGroup": "HarukiBot",
       "admin": "Admin",
       "myTickets": "My tickets",
-      "pendingTicketReplies": "{total} tickets awaiting your reply",
-      "settings": "Settings"
+      "pendingTicketReplies": "{total} tickets awaiting your reply"
     },
     "scrollJump": {
       "top": "Back to top",
@@ -1453,7 +1362,6 @@ export default {
       "description": "Songs, difficulties and release details",
       "title": "Music library",
       "filters": {
-        "region": "Server",
         "search": "Search",
         "searchPlaceholder": "Search by title or alias...",
         "searchPlaceholderNoAlias": "Search by title...",
@@ -1500,8 +1408,6 @@ export default {
         "empty": "No songs match the current filters",
         "aliasSearching": "Matching aliases..."
       },
-      "downloading": "Downloading game database... {progress}%",
-      "loadError": "Failed to load music data: {message}",
       "unknownDate": "Unknown"
     },
     "difficulty": {
@@ -1538,9 +1444,7 @@ export default {
       "april_fool_2022": "April Fools 2022"
     },
     "detail": {
-      "back": "Back to list",
       "notFound": "This song (#{musicId}) is not on the current server; try another server",
-      "loadError": "Failed to load music data: {message}",
       "unknownCharacter": "Unknown",
       "aliases": {
         "title": "Aliases",
@@ -1558,7 +1462,6 @@ export default {
       },
       "difficultiesTitle": "Difficulties",
       "table": {
-        "difficulty": "Difficulty",
         "level": "Level",
         "noteCount": "Notes"
       },
@@ -1585,33 +1488,14 @@ export default {
   },
   "cards": {
     "common": {
-      "region": "Server",
-      "loadError": "Failed to load card data",
-      "retry": "Retry"
+      "loadError": "Failed to load card data"
     },
     "list": {
       "description": "Cards, skills and artwork",
       "title": "Card catalog",
       "searchPlaceholder": "Search card title…",
-      "sortLabel": "Sort",
       "total": "{total} cards",
       "empty": "No cards match the current filters"
-    },
-    "filter": {
-      "title": "Filters",
-      "characters": "Characters",
-      "units": "Unit",
-      "attrs": "Attribute",
-      "rarity": "Rarity",
-      "supply": "Supply",
-      "year": "Year",
-      "yearAll": "All years",
-      "clear": "Clear filters"
-    },
-    "sort": {
-      "releaseDesc": "Newest first",
-      "rarityDesc": "Rarity",
-      "idAsc": "Card ID"
     },
     "unit": {
       "light_sound": "Leo/need",
@@ -1645,31 +1529,7 @@ export default {
       "collaboration_limited": "Collab limited"
     },
     "detail": {
-      "back": "Back to catalog",
       "notFound": "This card (#{cardId}) is not on the current server; try another server",
-      "artNormal": "Before training",
-      "artTrained": "After training",
-      "artLoadFailed": "Failed to load card art",
-      "info": "Card info",
-      "character": "Character",
-      "unit": "Unit",
-      "supportUnit": "Support unit",
-      "attr": "Attribute",
-      "rarity": "Rarity",
-      "supply": "Supply type",
-      "releaseAt": "Released",
-      "gachaPhrase": "Gacha phrase",
-      "skill": "Skill",
-      "skillLevel": "Level",
-      "skillValue": "Value",
-      "skillDuration": "Duration",
-      "skillBeforeTraining": "Before training",
-      "skillAfterTraining": "After training",
-      "noSkill": "No skill data",
-      "relatedEvents": "Related events",
-      "relatedEventsEmpty": "No related events",
-      "relatedGachas": "Related gachas",
-      "relatedGachasEmpty": "No related gachas",
       "costumes": "Costumes",
       "costumeDressup": "Costume dressup",
       "costumePreviewHint": "3D preview",
@@ -1677,8 +1537,7 @@ export default {
         "body": "Outfit",
         "hair": "Hairstyle",
         "head": "Headwear"
-      },
-      "sameCharacter": "More cards of this character"
+      }
     }
   },
   "events": {
@@ -1708,7 +1567,6 @@ export default {
     "list": {
       "description": "Past and current events with bonuses and rewards",
       "title": "Event catalog",
-      "regionLabel": "Server",
       "searchLabel": "Search",
       "searchPlaceholder": "Search by event name or ID",
       "typeLabel": "Event type",
@@ -1721,13 +1579,10 @@ export default {
       "resultsCount": "{count} events",
       "resetFilters": "Reset filters",
       "loadFailed": "Failed to load event data",
-      "retry": "Retry",
       "empty": "No events match the current filters"
     },
     "detail": {
-      "back": "Back to event catalog",
       "loadFailed": "Failed to load event data",
-      "retry": "Retry",
       "notFound": "This event (#{eventId}) is not on the current server; try another server",
       "timelineTitle": "Timeline",
       "timeline": {
@@ -1735,9 +1590,6 @@ export default {
         "aggregate": "Aggregates",
         "closed": "Closes"
       },
-      "countdownToStart": "Starts in",
-      "countdownToAggregate": "Aggregates in",
-      "countdownValue": "{days}d {hours}h {minutes}m {seconds}s",
       "bonusTitle": "Event bonus",
       "bonusEmpty": "No bonus data for this event",
       "bonusAttrOnly": "All {attr} cards",
@@ -1803,7 +1655,6 @@ export default {
     "error": "The audio failed to load. Please try again later.",
     "singerSeparator": ", ",
     "playSong": "Play {title}",
-    "nowPlaying": "Now playing",
     "previous": "Previous",
     "next": "Next",
     "playAll": "Play all",
@@ -1930,7 +1781,6 @@ export default {
       "dataType": "Data type",
       "types": {
         "suite": "Account data (Suite)",
-        "mysekai": "MySekai data",
         "profile": "Profile"
       },
       "cacheUpdatedAt": "Local cache",
@@ -1989,8 +1839,6 @@ export default {
       "sessionExpiredDescription": "Please sign in again",
       "accountBannedTitle": "Account banned",
       "permissionDeniedTitle": "Permission denied",
-      "loginRequiredTitle": "Sign in required",
-      "loginRequiredDescription": "You need to sign in to access this page",
       "requireAdminDescription": "Admin permission required",
       "requireSuperAdminDescription": "Super admin permission required",
       "apiRequestFailedTitle": "Request failed",
@@ -2046,19 +1894,15 @@ export default {
       "unexpectedStatusDescription": "Cloud settings request returned an unexpected status ({status})"
     },
     "suitePrefetch": {
-      "progressTitle": "Fetching game data",
-      "progressDescription": "{completed}/{total} bound accounts done",
       "successTitle": "Game data updated",
       "successDescription": "Updated game data for {updated}/{total} bound accounts",
       "partialTitle": "Game data failed to fetch for some accounts",
-      "partialDescription": "{failed}/{total} accounts failed. They will retry automatically on the related pages.",
-      "failedDescription": "Failed to fetch game data for bound accounts. It will retry automatically on the related pages."
+      "partialDescription": "{failed}/{total} accounts failed. They will retry automatically on the related pages."
     },
     "unsupportedBrowser": {
       "title": "Open in your browser",
       "descriptionApp": "The toolbox does not work in the web view built into {app}. Open it in your browser instead.",
       "descriptionGeneric": "The toolbox does not work in an app’s built-in web view. Open it in your browser instead.",
-      "stepsTitle": "How to switch to your browser",
       "stepMenu": "Tap the {icon} button in the top-right corner",
       "stepMenuAnywhere": "Find the page’s menu or share button, usually shown as {icon}",
       "cornerLabel": "The button is just above here",
@@ -2127,7 +1971,7 @@ export default {
       "clearAll": "Clear all",
       "done": "Done",
       "sheetDescription": "Adjust the filters; the results update immediately",
-      "loadError": "Some filter data failed to load",
+      "loadError": "Some filter data failed to load"
     },
     "results": {
       "count": "{count} results",
@@ -2187,7 +2031,6 @@ export default {
       "breadcrumb": "Breadcrumb",
       "notFound": "Not on the current server; try another server",
       "loadError": "Failed to load details",
-      "assetName": "Internal name",
       "copyAssetName": "Copy internal name",
       "assetNameCopied": "Internal name copied",
       "period": "Period",

@@ -244,7 +244,6 @@ export default {
         "targetUserIdOptional": "Target user ID (optional)"
       },
       "placeholders": {
-        "source": "e.g. dashboard",
         "action": "e.g. suspicious_login",
         "reason": "Describe the risk reason…",
         "targetUserId": "User ID"
@@ -262,7 +261,6 @@ export default {
       "table": {
         "severity": "Severity",
         "action": "Action",
-        "reason": "Reason",
         "user": "User",
         "status": "Status",
         "time": "Time",
@@ -282,8 +280,6 @@ export default {
         "saved": "Saved"
       },
       "saveButton": "Save rules",
-      "loadError": "Failed to load risk rules",
-      "retry": "Retry",
       "validation": {
         "invalidJson": "Invalid JSON: check brackets, quotes and commas",
         "notArray": "Rules content must be a JSON array",
@@ -301,8 +297,6 @@ export default {
         "updatedAt": "Updated {time}",
         "updatedBy": "Updated {time} by user {user}",
         "omitted": "{count} rules not listed here stay as they are (saving never deletes a rule): {keys}",
-        "enabled": "Enabled",
-        "disabled": "Disabled",
         "configKeys": "Config keys: {keys}",
         "noConfig": "No config"
       }
@@ -311,7 +305,6 @@ export default {
       "loadEventsFailedTitle": "Failed to load risk events",
       "loadRulesFailedTitle": "Failed to load risk rules",
       "loadFailedFallback": "Load failed",
-      "actionReasonRequired": "Please enter action and reason",
       "createSuccess": "Event created",
       "createFailedTitle": "Create failed",
       "createFailedFallback": "Create failed",
@@ -320,9 +313,7 @@ export default {
       "actionFailedFallback": "Action failed",
       "saveFailedTitle": "Save failed",
       "saveFailedFallback": "Save failed",
-      "rulesMustBeJsonArray": "Rules content must be a JSON array",
-      "rulesUpdated": "Risk rules updated",
-      "invalidJson": "Invalid JSON format"
+      "rulesUpdated": "Risk rules updated"
     }
   },
   "adminBotSecurity": {
@@ -431,9 +422,7 @@ export default {
       "loadError": "Could not load alerts"
     },
     "pagination": {
-      "total": "{total} total",
-      "prev": "Previous page",
-      "next": "Next page"
+      "total": "{total} total"
     },
     "detail": {
       "title": "Alert #{id}",
@@ -473,7 +462,6 @@ export default {
       "loadFailedTitle": "Failed to load alerts",
       "loadFailedFallback": "Please try again later",
       "loadSummaryFailedTitle": "Failed to load the alert summary",
-      "filterFailedTitle": "Invalid filters",
       "invalidTimeRange": "The start time must not be after the end time",
       "updateFailedTitle": "Failed to update the alert",
       "updateFailedFallback": "Please try again later",
@@ -608,7 +596,6 @@ export default {
       "loadGroupsFailedTitle": "Failed to load friend groups",
       "actionFailedFallback": "Action failed",
       "saveFailedTitle": "Save failed",
-      "createFailedTitle": "Create failed",
       "deleteFailedTitle": "Delete failed",
       "linkUpdated": "Friend link updated",
       "linkCreated": "Friend link created",
@@ -624,7 +611,6 @@ export default {
     }
   },
   "adminOAuthClients": {
-    "title": "OAuth client management",
     "scope": {
       "userRead": "Basic profile (user:read)",
       "bindingsRead": "Game bindings (bindings:read)",
@@ -800,12 +786,8 @@ export default {
       "tokens": "Tokens",
       "summary": {
         "authorizationTotal": "Total authorizations",
-        "authorizationActive": "Active authorizations",
-        "authorizationRevoked": "Revoked authorizations",
         "authorizationCreatedInRange": "Created in range",
         "tokenTotal": "Total tokens",
-        "tokenActive": "Active tokens",
-        "tokenRevoked": "Revoked tokens",
         "tokenIssuedInRange": "Issued in range"
       },
       "trendTitle": "Trend",
@@ -823,8 +805,6 @@ export default {
       "trendSummary": "{buckets} time buckets in the range, {authorizations} new authorizations and {tokens} tokens issued",
       "trendPeak": "Busiest bucket: {time}, {count} in total",
       "trendView": "How the trend is shown",
-      "trendViewChart": "Chart",
-      "trendViewTable": "Data table",
       "trendBucket": "Time bucket",
       "trendTableNote": "Only the {shown} buckets with data are listed (of {total})",
       "audit": {
@@ -878,11 +858,7 @@ export default {
         "empty": "Not configured"
       },
       "table": {
-        "callbackUrl": "Callback URL",
         "bearer": "Bearer",
-        "status": "Status",
-        "createdAt": "Created at",
-        "actions": "Actions",
         "empty": "No OAuth client webhook endpoints"
       },
       "form": {
@@ -929,7 +905,6 @@ export default {
       "deleted": "Deleted",
       "disabled": "Disabled",
       "enabled": "Enabled",
-      "secretRotated": "Secret regenerated successfully",
       "restored": "Restored",
       "revokedAll": "All authorizations revoked",
       "disabledRevocationIncompleteTitle": "Client disabled, but some grants were not revoked",
@@ -983,12 +958,8 @@ export default {
     },
     "settings": {
       "title": "Webhook settings",
-      "description": "Manage global webhook delivery and JWT secret configuration",
-      "globalStatus": "Global delivery status",
       "globalStatusHint": "Both the global switch and endpoint switch must be enabled before callbacks are sent",
-      "jwtSecretStatus": "JWT secret status",
       "jwtSecretStatusHint": "With a JWT secret configured, creating an endpoint or changing its credential returns a usable token",
-      "secretAlertTitle": "JWT secret is not configured",
       "secretAlertDescription": "You can still create and edit endpoints, but the backend will not return a usable webhook token until a JWT secret is configured",
       "enableSwitchLabel": "Enable webhook delivery globally",
       "jwtSecretLabel": "Webhook JWT secret",
@@ -1008,10 +979,8 @@ export default {
       "total": "{total} endpoints"
     },
     "table": {
-      "id": "ID",
       "callbackUrl": "Callback URL",
       "credential": "Credential",
-      "status": "Status",
       "subscriptions": "Subscriptions",
       "createdAt": "Created at",
       "actions": "Actions",
@@ -1095,7 +1064,6 @@ export default {
       "loadSubscribersFailedTitle": "Failed to load subscribers",
       "createFailedTitle": "Failed to create endpoint",
       "saveFailedTitle": "Failed to save endpoint",
-      "deleteFailedTitle": "Failed to delete endpoint",
       "settingsSaved": "Webhook settings saved",
       "created": "Webhook endpoint created",
       "saved": "Webhook endpoint saved",
@@ -1156,8 +1124,6 @@ export default {
       "bound": "Linked",
       "unbound": "Not linked"
     },
-    "title": "Sponsor management",
-    "description": "Maintain sponsor profiles and sponsorship time: Afdian time is computed from orders, support received through other channels is recorded here by hand",
     "generatedAt": "Generated at {date}",
     "common": {
       "fallback": "—",
@@ -1242,10 +1208,7 @@ export default {
       "supporter": "Supporter",
       "tier": "Tier",
       "status": "Status",
-      "source": "Source",
-      "lastSupport": "Last support",
       "effectiveExpiry": "Effective expiry",
-      "contribution": "Contribution",
       "amount": "Amount",
       "toolbox": "Toolbox",
       "protect": "Protect",
@@ -1490,8 +1453,6 @@ export default {
     },
     "systemLogs": {
       "pagination": {
-        "prev": "Previous page",
-        "next": "Next page",
         "total": "{total} logs in total"
       },
       "overview": {
@@ -1533,18 +1494,12 @@ export default {
         "allActorTypes": "All actors",
         "range": "Time range"
       },
-      "range": {
-        "last24h": "Last 24 hours",
-        "last7d": "Last 7 days",
-        "last30d": "Last 30 days"
-      },
       "searchActionPlaceholder": "Search by action name…",
       "resetSearch": "Clear search",
       "refresh": "Refresh",
       "exportButton": "Export",
       "table": {
         "result": "Result",
-        "action": "Action",
         "actionAndRequest": "Action / request",
         "actor": "Actor",
         "time": "Time",
@@ -1556,7 +1511,6 @@ export default {
       "detail": {
         "title": "Log detail",
         "result": "Result",
-        "time": "Time",
         "action": "Action",
         "target": "Target",
         "request": "Request",
@@ -1580,8 +1534,6 @@ export default {
     },
     "uploadLogs": {
       "pagination": {
-        "prev": "Previous page",
-        "next": "Next page",
         "total": "{total} records in total"
       },
       "filters": {
@@ -1613,7 +1565,6 @@ export default {
       },
       "table": {
         "status": "Status",
-        "user": "User",
         "owner": "Data owner",
         "actor": "Uploaded by",
         "noOwner": "No linked user",
@@ -1666,7 +1617,6 @@ export default {
       },
       "errorDialog": {
         "title": "Upload failure detail",
-        "description": "Review the backend error message returned for this failed upload",
         "close": "Close"
       },
       "summary": {
@@ -1724,7 +1674,6 @@ export default {
         "loadFailedTitle": "Failed to load upload logs",
         "loadAnalyticsFailedTitle": "Failed to load upload statistics",
         "loadFailedFallback": "Load failed",
-        "filterFailedTitle": "Filter failed",
         "invalidTimeRange": "Start time cannot be later than end time"
       }
     }
@@ -1801,15 +1750,12 @@ export default {
         "superAdmin": "Super admin"
       },
       "selectAll": "Select all",
-      "selectRow": "Select row",
       "selectedCount": "{count} selected",
       "batchUnbind": "Batch unbind",
       "openMenu": "Open menu",
       "total": "{total} records in total",
       "empty": "No game account bindings",
       "columns": {
-        "server": "Server",
-        "gameId": "Game ID",
         "account": "Game account",
         "verified": "Verified",
         "sharing": "Sharing switched on",
@@ -1899,19 +1845,15 @@ export default {
       "deleted": "Deleted (legacy)"
     },
     "common": {
-      "actions": "Actions",
       "allowed": "Allowed",
       "denied": "Denied",
       "verified": "Verified",
       "unverified": "Unverified",
       "success": "Success",
       "failed": "Failed",
-      "edit": "Edit",
       "save": "Save",
       "cancel": "Cancel",
       "confirm": "Confirm",
-      "unbound": "Not bound",
-      "openMenu": "Open menu",
       "fallback": "—",
       "delete": "Delete",
       "copyId": "Copy user ID",
@@ -1980,9 +1922,7 @@ export default {
         "sortCreatedAtDesc": "Created time ↓",
         "sortCreatedAtAsc": "Created time ↑",
         "createdFromLabel": "Created from",
-        "createdFromPlaceholder": "Filter by start time",
         "createdToLabel": "Created to",
-        "createdToPlaceholder": "Filter by end time",
         "allowCNShort": "CN MySekai",
         "toggle": "Filters"
       },
@@ -2012,17 +1952,10 @@ export default {
         "roleDialogConfirm": "Confirm change"
       },
       "pagination": {
-        "prevPage": "Previous page",
-        "nextPage": "Next page",
-        "totalUsers": "{total} users in total",
-        "pageSize": "Per page",
-        "jumpToPage": "Jump to page",
-        "firstPage": "First page",
-        "lastPage": "Last page"
+        "totalUsers": "{total} users in total"
       },
       "table": {
         "columns": {
-          "username": "Username",
           "email": "Email",
           "role": "Role",
           "allowCN": "CN MySekai permission",
@@ -2084,22 +2017,10 @@ export default {
         "roleHelp": "The new role's permissions apply immediately",
         "iosHelp": "Used by the user's iOS Shortcut to upload data"
       },
-      "tabs": {
-        "info": "Basic info",
-        "activity": "Activity logs",
-        "oauth": "OAuth authorizations",
-        "game": "Game bindings",
-        "social": "Social platform",
-        "authSocial": "Authorized social",
-        "ios": "iOS upload code"
-      },
       "info": {
         "role": "Role",
-        "accountStatus": "Account status",
         "email": "Email",
         "registeredAt": "Created at",
-        "comingSoon": "In progress...",
-        "changeRole": "Change role:",
         "allowCNFeature": "Allow CN MySekai feature",
         "unban": "Unban",
         "ban": "Ban",
@@ -2152,10 +2073,7 @@ export default {
         "revokeAllDialogTitle": "Revoke all authorizations",
         "revokeAllDialogDescription": "This revokes all {count} OAuth authorizations for this user and logs them out of all connected third-party apps. Continue?",
         "columns": {
-          "client": "App",
-          "scopes": "Scopes",
-          "createdAt": "Granted at",
-          "status": "Status"
+          "createdAt": "Granted at"
         },
         "status": {
           "active": "Active",
@@ -2166,10 +2084,6 @@ export default {
       "game": {
         "title": "Game account bindings",
         "add": "Add binding",
-        "columns": {
-          "server": "Server",
-          "gameId": "Game ID"
-        },
         "edit": "Edit game binding",
         "unbind": "Unbind game account",
         "empty": "No game bindings",
@@ -2190,11 +2104,6 @@ export default {
       "authSocial": {
         "title": "Authorized social platforms",
         "add": "Add authorization",
-        "columns": {
-          "platform": "Platform",
-          "userId": "User ID",
-          "comment": "Comment"
-        },
         "empty": "No authorized social platforms",
         "total": "{count} accounts",
         "delete": "Delete authorized account",

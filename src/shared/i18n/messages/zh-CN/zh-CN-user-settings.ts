@@ -101,16 +101,10 @@ export default {
       "harukiBotTitle": "HarukiBot数据授权"
     },
     "sekaiData": {
-      "region": "区服",
-      "masterVersion": "数据库版本",
-      "displayVersion": "当前",
-      "fetchVersion": "最新",
       "localVersion": "本地版本",
       "remoteVersion": "远程版本",
-      "updatedAt": "更新时间",
       "fileCount": "{count} 个文件",
       "progress": "状态",
-      "actions": "操作",
       "never": "从未更新",
       "summaryTitle": "概览",
       "regionCacheTitle": "区服缓存",
@@ -234,19 +228,15 @@ export default {
       }
     },
     "profileCard": {
-      "title": "个人资料",
-      "description": "头像、昵称与邮箱绑定"
+      "title": "个人资料"
     },
     "securityCard": {
-      "title": "登录与安全",
-      "description": "密码、两步验证、Google 登录与登录设备"
+      "title": "登录与安全"
     },
     "account": {
       "title": "头像设置",
-      "description": "管理您的 Haruki 工具箱头像",
       "changeAvatar": "更换头像",
       "uploading": "上传中...",
-      "autoUploadHint": "选择头像后会自动裁剪为方形并压缩上传，无需再点击保存",
       "toast": {
         "previewFailedTitle": "预览失败",
         "previewFailedDescription": "头像文件读取失败，请重试",
@@ -261,12 +251,6 @@ export default {
       }
     },
     "email": {
-      "title": "邮箱设置",
-      "description": "管理您的邮箱绑定信息",
-      "kratosManagedDescription": "修改邮箱、昵称或密码",
-      "kratosManagedHint": "点击下方按钮进入修改页面，完成后会自动返回",
-      "currentEmailLabel": "当前邮箱",
-      "currentNicknameLabel": "当前昵称",
       "unsetNickname": "未设置",
       "nicknameLabel": "昵称",
       "changeButton": "管理邮箱和昵称",
@@ -275,21 +259,14 @@ export default {
       "verifyButton": "验证邮箱"
     },
     "password": {
-      "title": "密码",
-      "description": "管理您的Haruki工具箱账号的密码",
-      "kratosManagedHint": "点击下方按钮进入修改页面，完成后会自动返回",
-      "changeButton": "更换密码"
+      "title": "密码"
     },
     "mfa": {
       "title": "两步验证",
-      "description": "验证器 App、硬件安全密钥、备用恢复码和通行密钥登录",
-      "hint": "点击后进入设置页面，完成后会自动返回",
-      "manageButton": "管理两步验证"
+      "description": "验证器 App、硬件安全密钥、备用恢复码和通行密钥登录"
     },
     "social": {
-      "title": "第三方账号登录",
-      "hint": "点击后进入设置页面，完成后会自动返回",
-      "manageButton": "管理 Google 登录"
+      "title": "第三方账号登录"
     },
     "sessions": {
       "title": "登录设备",
@@ -331,8 +308,7 @@ export default {
       "title": "绑定我的 QQ（验证本人）",
       "fields": {
         "platform": "平台",
-        "account": "账号",
-        "verificationStatus": "验证状态"
+        "account": "账号"
       },
       "status": {
         "verified": "已验证",
@@ -418,8 +394,7 @@ export default {
       },
       "deleteDialog": {
         "title": "确认删除",
-        "description": "确认删除 {platform} {userId} 吗？此操作无法撤销。",
-        "deleting": "删除中..."
+        "description": "确认删除 {platform} {userId} 吗？此操作无法撤销。"
       },
       "toast": {
         "saveFailedTitle": "保存失败",
@@ -429,7 +404,6 @@ export default {
         "accountQQBotLengthDescription": "QQ 官方 Bot 的用户 ID（QID）长度不对，请从 Bot 返回的消息完整复制",
         "saveSuccessTitle": "已保存授权",
         "deleteSuccessTitle": "已删除授权",
-        "deleteFailedTitle": "删除失败",
         "deleteFailedFallback": "授权没有删除，请稍后重试"
       }
     },
@@ -458,18 +432,14 @@ export default {
         "title": "撤销授权",
         "description": "{clientName} 将无法再访问你的数据",
         "revoke": "撤销",
-        "revoking": "撤销中...",
         "devicesNote": "这也会撤销它在 {count} 台设备上的授权"
       },
       "toast": {
         "fetchFailedTitle": "获取授权列表失败",
         "fetchFailedFallback": "请检查网络后重试；多次失败可能是服务暂时不可用",
         "revokeSuccessTitle": "已撤销授权",
-        "revokeFailedTitle": "撤销失败",
-        "revokeFailedFallback": "授权还在，请稍后重试；如果多次失败，可以刷新列表确认状态",
         "deviceRevokeSuccessTitle": "已撤销设备",
         "deviceNotFound": "该设备的授权已不存在，列表已刷新",
-        "deviceRevokeFailedTitle": "撤销设备失败",
         "deviceRevokeRetry": "暂时无法撤销，请稍后重试"
       }
     },
@@ -500,8 +470,7 @@ export default {
       },
       "status": {
         "verified": "已验证",
-        "unverified": "未验证",
-        "default": "默认"
+        "unverified": "未验证"
       },
       "actions": {
         "edit": "编辑",
@@ -522,8 +491,7 @@ export default {
         "verifyButton": "验证",
         "fields": {
           "server": "区服",
-          "userId": "游戏UID",
-          "verificationStatus": "验证状态"
+          "userId": "游戏UID"
         },
         "suite": {
           "title": "账号数据（Suite）"

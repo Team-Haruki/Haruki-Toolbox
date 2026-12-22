@@ -101,16 +101,10 @@ export default {
       "harukiBotTitle": "HarukiBot data authorization"
     },
     "sekaiData": {
-      "region": "Region",
-      "masterVersion": "Database version",
-      "displayVersion": "Current",
-      "fetchVersion": "Latest",
       "localVersion": "Local version",
       "remoteVersion": "Remote version",
-      "updatedAt": "Updated at",
       "fileCount": "{count} files",
       "progress": "Status",
-      "actions": "Actions",
       "never": "Never",
       "summaryTitle": "Overview",
       "regionCacheTitle": "Region caches",
@@ -234,19 +228,15 @@ export default {
       }
     },
     "profileCard": {
-      "title": "Profile",
-      "description": "Avatar, nickname and email binding"
+      "title": "Profile"
     },
     "securityCard": {
-      "title": "Sign-in & security",
-      "description": "Password, two-step verification, Google sign-in and signed-in devices"
+      "title": "Sign-in & security"
     },
     "account": {
       "title": "Avatar settings",
-      "description": "Manage your Haruki Toolbox avatar",
       "changeAvatar": "Change avatar",
       "uploading": "Uploading...",
-      "autoUploadHint": "After selecting an avatar image, it is cropped to square and compressed before upload",
       "toast": {
         "previewFailedTitle": "Preview failed",
         "previewFailedDescription": "Failed to read avatar file. Please try again.",
@@ -261,12 +251,6 @@ export default {
       }
     },
     "email": {
-      "title": "Email settings",
-      "description": "Manage your email binding",
-      "kratosManagedDescription": "Change email, nickname or password",
-      "kratosManagedHint": "Use the button below to open the edit page; you will be brought back automatically when done",
-      "currentEmailLabel": "Current email",
-      "currentNicknameLabel": "Current nickname",
       "unsetNickname": "Not set",
       "nicknameLabel": "Nickname",
       "changeButton": "Manage email & nickname",
@@ -275,21 +259,14 @@ export default {
       "verifyButton": "Verify email"
     },
     "password": {
-      "title": "Password",
-      "description": "Manage your Haruki Toolbox account password",
-      "kratosManagedHint": "Use the button below to open the edit page; you will be brought back automatically when done",
-      "changeButton": "Change password"
+      "title": "Password"
     },
     "mfa": {
       "title": "Two-step verification",
-      "description": "An authenticator app, hardware security keys, backup recovery codes and passkey sign-in",
-      "hint": "Opens the setup page; you will be brought back automatically when done",
-      "manageButton": "Manage two-step verification"
+      "description": "An authenticator app, hardware security keys, backup recovery codes and passkey sign-in"
     },
     "social": {
-      "title": "Linked sign-in accounts",
-      "hint": "Opens the setup page; you will be brought back automatically when done",
-      "manageButton": "Manage Google sign-in"
+      "title": "Linked sign-in accounts"
     },
     "sessions": {
       "title": "Signed-in devices",
@@ -331,8 +308,7 @@ export default {
       "title": "Bind my QQ (verify it's you)",
       "fields": {
         "platform": "Platform",
-        "account": "Account",
-        "verificationStatus": "Verification status"
+        "account": "Account"
       },
       "status": {
         "verified": "Verified",
@@ -418,8 +394,7 @@ export default {
       },
       "deleteDialog": {
         "title": "Confirm deletion",
-        "description": "Delete {platform} {userId}? This action cannot be undone.",
-        "deleting": "Deleting..."
+        "description": "Delete {platform} {userId}? This action cannot be undone."
       },
       "toast": {
         "saveFailedTitle": "Save failed",
@@ -429,7 +404,6 @@ export default {
         "accountQQBotLengthDescription": "The official QQ bot user ID (QID) has the wrong length; copy it in full from the bot's reply",
         "saveSuccessTitle": "Authorization saved",
         "deleteSuccessTitle": "Authorization removed",
-        "deleteFailedTitle": "Delete failed",
         "deleteFailedFallback": "The authorization was not removed. Try again later."
       }
     },
@@ -458,18 +432,14 @@ export default {
         "title": "Revoke authorization",
         "description": "{clientName} will no longer be able to access your data",
         "revoke": "Revoke",
-        "revoking": "Revoking...",
         "devicesNote": "This also revokes it on {count} device | This also revokes it on {count} devices"
       },
       "toast": {
         "fetchFailedTitle": "Failed to load authorization list",
         "fetchFailedFallback": "Check your connection and retry; if it keeps failing the service may be temporarily unavailable",
         "revokeSuccessTitle": "Authorization revoked",
-        "revokeFailedTitle": "Revoke failed",
-        "revokeFailedFallback": "The authorization is still active. Try again later; if it keeps failing, refresh the list to check its state.",
         "deviceRevokeSuccessTitle": "Device revoked",
         "deviceNotFound": "This device's authorization no longer exists; the list was refreshed",
-        "deviceRevokeFailedTitle": "Could not revoke the device",
         "deviceRevokeRetry": "The device could not be revoked right now. Try again later."
       }
     },
@@ -500,8 +470,7 @@ export default {
       },
       "status": {
         "verified": "Verified",
-        "unverified": "Unverified",
-        "default": "Default"
+        "unverified": "Unverified"
       },
       "actions": {
         "edit": "Edit",
@@ -522,8 +491,7 @@ export default {
         "verifyButton": "Verify",
         "fields": {
           "server": "Server",
-          "userId": "Game UID",
-          "verificationStatus": "Verification"
+          "userId": "Game UID"
         },
         "suite": {
           "title": "Account data (Suite)"

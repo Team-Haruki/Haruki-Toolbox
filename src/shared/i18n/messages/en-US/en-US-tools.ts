@@ -275,8 +275,7 @@ export default {
       },
       "sections": {
         "software": {
-          "title": "Select app",
-          "placeholder": "Select app"
+          "title": "Select app"
         },
         "endpoint": {
           "title": "Server route",
@@ -284,8 +283,7 @@ export default {
           "placeholder": "Select route"
         },
         "mode": {
-          "title": "Select upload mode",
-          "placeholder": "Select upload mode"
+          "title": "Select upload mode"
         },
         "chunk": {
           "title": "Chunk size",

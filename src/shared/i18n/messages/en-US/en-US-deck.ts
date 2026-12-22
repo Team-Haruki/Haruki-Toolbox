@@ -27,7 +27,6 @@ export default {
       "noAccount": "No game account is bound to the current Toolbox account.",
       "bindAccount": "Bind a game account",
       "dataRegion": "Data region",
-      "mode": "Recommendation mode",
       "target": "Recommendation target",
       "liveType": "Live type",
       "algorithm": "Search algorithms",
@@ -35,31 +34,20 @@ export default {
       "executionMode": "Execution mode",
       "executionModeLimitedHint": "Limited device memory: algorithms run one after another and take longer",
       "event": "Event",
-      "eventSearchPlaceholder": "Search event name, #ID, type, pinyin, or romaji...",
-      "eventEmpty": "No event found",
       "character": "Character",
       "characterPlaceholder": "Select a character",
       "bonusTargets": "Target bonuses",
       "bonusTargetsPlaceholder": "e.g. 100 120 130",
       "bonusTargetsInvalid": "Target bonuses must be positive integers separated by spaces or commas",
-      "customBonusAttr": "Custom bonus attribute",
       "customBonusAttrNone": "Not specified",
-      "customBonusCharacters": "Custom bonus characters",
-      "customBonusCharactersPlaceholder": "e.g. 1 2 21",
       "customBonusSupportUnits": "VS support units",
       "customBonusSelectedCount": "{count} characters selected",
       "customBonusSupportUnitsEmpty": "Select a Virtual Singer character (21-26) first",
       "filterOtherUnit": "Filter other units",
-      "customBonusHint": "Choose custom mixed-event bonus characters here. VS characters can also receive support unit assignments.",
-      "customBonusInvalid": "Custom bonus conditions are not formatted correctly",
-      "customBonusSupportUnitsTargetInvalid": "VS support unit characters must also be listed in custom bonus characters",
-      "music": "Music",
-      "musicSearchPlaceholder": "Search music name, #ID, kana, pinyin, or romaji...",
-      "musicEmpty": "No music found"
+      "music": "Music"
     },
     "picker": {
       "cardDialogTitle": "Browse Cards",
-      "browse": "Browse",
       "done": "Done",
       "filterAll": "All",
       "unitLabel": "Unit",
@@ -130,8 +118,7 @@ export default {
       "memoryEvent": "Memory Event",
       "marathon": "Marathon",
       "cheerfulCarnival": "Cheerful Carnival",
-      "worldBloom": "World Link",
-      "unknown": "Unknown type"
+      "worldBloom": "World Link"
     },
     "eventAttrs": {
       "happy": "Happy",
@@ -167,7 +154,6 @@ export default {
       "eventSimulation": {
         "memoryEventHint": "All attributes get a 25% base bonus; native unit characters get 75% in total (human units exclude Virtual Singers; Virtual Singer counts all six). Master rank bonuses apply; featured-card bonuses do not.",
         "title": "Simulated Event",
-        "description": "Recommend against a custom event type, attribute, and unit without relying on a published event",
         "unavailable": "Not available in this mode",
         "realEventDisabled": "Not used while the simulated event is on",
         "type": "Event type",
@@ -207,7 +193,6 @@ export default {
         "areaItemLevel": "Area item level",
         "areaItemLevelDefault": "Use current data",
         "areaItemLevelOption": "Lv.{value}",
-        "areaItemLevelPlaceholder": "Use current data",
         "characterRank": "Character Rank",
         "characterRankDefault": "Use current data",
         "characterRankOption": "Rank {value}",
@@ -218,9 +203,7 @@ export default {
         "mysekaiFixtureBonusRateDefault": "Use current data",
         "mysekaiFixtureBonusRateOption": "{value}%",
         "boost": "Live boost count",
-        "boostOption": "{value}",
-        "boostPlaceholder": "Applies the Live Boost Pt multiplier",
-        "invalid": "Live boost count must be an integer from 0 to 10; override levels or bonuses must be valid in-range values"
+        "boostOption": "{value}"
       },
       "dataOverrides": {
         "title": "Temporary Data Overrides",
@@ -255,8 +238,6 @@ export default {
         "noSelectedCharacters": "No characters selected",
         "selectedCharactersCount": "{count}/{max} characters selected",
         "removeCharacter": "Remove character",
-        "characterListPlaceholder": "e.g. 1 2 21",
-        "invalid": "Character IDs must be positive integers separated by spaces or commas",
         "challengeHint": "Challenge mode cannot fix characters",
         "currentDeckHint": "Forced members and exclusion rules are ignored"
       },
@@ -364,9 +345,6 @@ export default {
       "description": "Takes priority over rarity defaults; fixed cards are added automatically",
       "card": "Card",
       "cardPlaceholder": "Select card",
-      "cardSearchPlaceholder": "Search card name or ID...",
-      "cardEmpty": "No card found",
-      "add": "Add",
       "empty": "No single-card overrides yet",
       "selectedCount": "{count} single-card overrides added",
       "inherit": "Use rarity default",
@@ -388,7 +366,6 @@ export default {
       }
     },
     "runner": {
-      "ready": "Complete the required options to start recommendation",
       "run": "Run recommendation",
       "running": "Running...",
       "blocked": {
@@ -416,36 +393,29 @@ export default {
         "copyFailed": "Copy failed — check the browser clipboard permission",
         "songRanking": "Song ranking"
       },
-      "elapsed": "Deck engine total time {seconds} s",
       "totalElapsed": "Total time {seconds} s",
       "secondsUnit": "s",
       "dataElapsed": "Data fetch",
       "engineDataElapsed": "Deck engine data preparation",
       "sequentialRecommendElapsed": "Sequential recommendation (wall time)",
       "parallelRecommendElapsed": "Parallel recommendation (wall time)",
-      "algorithmElapsed": "{algorithm} search: {seconds} s",
       "empty": "No recommendation result yet",
       "missingUserDataTitle": "No game data is available for deck building",
       "missingUserDataDescription": "The selected account has not uploaded Suite data. Every deck mode needs only Suite; MySekai mode needs no MySekai upload.",
       "uploadDataAction": "Upload data",
       "deckTitle": "Deck #{index}",
-      "score": "score {score}",
-      "totalPower": "Power {value}",
       "uploadedDeckWarning": "No complete current team could be read from the game, so this used the one in your uploaded data",
       "searchTimeoutWarning": "The search stopped at its time limit, so the results may be incomplete. Raise the timeout in Expert Settings.",
       "totalPowerLimitWarning": "This event caps total power at {value}",
       "eventCardBonusLimitWarning": "This event counts current-event card bonus for only {count} members",
       "eventSkillScoreUpLimitWarning": "This event caps card skill score bonus at {value}%",
       "summary": {
-        "pt": "PT",
         "power": "Power",
         "totalBonus": "Total bonus",
         "effective": "Effective value",
         "bonusBreakdown": "Main {main}% + support {support}%"
       },
       "sections": {
-        "basic": "Basic Info",
-        "power": "Power Details",
         "cards": "Deck Info",
         "mainCards": "Main Deck Info",
         "supportCards": "Support Deck Info"
@@ -459,29 +429,11 @@ export default {
         "fixture": "MySekai fixture",
         "gate": "MySekai gate"
       },
-      "eventBonus": "Event bonus {value}%",
       "bonusTag": "Bonus {value}%",
-      "worldBloomEventBonus": "Event bonus main deck {main}% + support deck {support}% = {total}%",
-      "liveScore": "Live score {value}",
       "liveScoreLabel": "Live score",
-      "mysekaiEventPoint": "MySekai event Pt {value}",
-      "multiLiveScoreUp": "Multi live effective value {value}%",
-      "challengeScoreDelta": "Challenge score delta {value}",
       "challengeScoreDeltaLabel": "Challenge score delta",
-      "unknownCard": "Unknown card",
-      "cardTotalPower": "Power {value}",
-      "cardTotalPowerShort": "Total power {value}",
-      "cardBasePower": "Base {value}",
-      "cardBasePowerShort": "Base power {value}",
       "cardLevel": "Lv.{value}",
-      "masterRank": "Master Rank {value}",
-      "skillLevel": "Skill Lv.{value}",
-      "skillScoreUp": "Skill {value}%",
-      "skillScoreUpShort": "Score bonus {value}%",
-      "skillLifeRecovery": "Life recovery {value}",
       "skillLifeRecoveryShort": "Recovery {value}",
-      "cardEventBonus": "Bonus {value}%",
-      "cardEventBonusShort": "Event {value}%",
       "episodeFirst": "First episode",
       "episodesShort": "Episodes",
       "episodeSecond": "Second episode",
@@ -496,9 +448,7 @@ export default {
         "skillLevel": "Skill",
         "scoreUp": "Score up",
         "eventBonus": "Event bonus"
-      },
-      "canvasBonus": "Canvas bonus",
-      "noCanvasBonus": "No canvas"
+      }
     },
     "errors": {
       "unknown": "Recommendation failed. Try again later; if it keeps failing, open a ticket.",
@@ -607,17 +557,13 @@ export default {
         "playsPerHour": "Plays / h",
         "pointsPerHour": "PT / h"
       },
-      "playsPerHour": "Plays per hour",
-      "playsPerHourHint": "Estimated from song length + 30 s between plays; adjust to your pace",
       "externalSettingsHint": "Set loops per hour and boost on the brush list",
       "brushName": "Brush name",
       "brushColor": "Brush color",
-      "pointsPerHour": "Brush rate",
       "save": "Save brush",
       "noDeck": "Build a deck to see the song ranking",
       "rankingEmpty": "No matching songs",
-      "rankingAliasSearching": "Matching aliases...",
-      "selectHint": "Click a row in the ranking to choose the song"
+      "rankingAliasSearching": "Matching aliases..."
     },
     "calendar": {
       "title": "Event Calendar",
