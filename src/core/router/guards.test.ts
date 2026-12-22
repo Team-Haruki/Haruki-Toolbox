@@ -171,6 +171,32 @@ describe("a page that needs a session", () => {
     expect(at()).toStartWith("/user/login")
   })
 
+  it("leaves it there as well when the ban was known before the first page started", async () => {
+    await endSession("banned")
+    await open("/tickets")
+    expect(at()).toBe("/")
+  })
+
+  it("waits a moment for the reason when Kratos is first to say that the session is gone", async () => {
+    services.me = answeredNever()
+    services.logoutFlow = answeredNever()
+    void bootstrapSession()
+    const done = router.push("/tickets")
+    // Kratos is asked after 1.5 seconds and knows no session.
+    await pass(1900)
+    expect(services.count("whoami")).toBe(1)
+    void endSession("banned")
+    await done
+    expect(at()).toBe("/")
+  })
+
+  it("goes to the sign-in page when the backend stays silent about a session that is gone", async () => {
+    services.me = answeredNever()
+    void bootstrapSession()
+    await open("/tickets", 2600)
+    expect(at()).toStartWith("/user/login")
+  })
+
   it("keeps the open page when the ban arrives on the way to another", async () => {
     sessionHangs()
     void bootstrapSession()

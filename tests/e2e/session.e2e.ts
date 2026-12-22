@@ -292,19 +292,37 @@ test.describe("a request refused as signed out", () => {
   })
 })
 
-test("the reason of a ban stays on screen when the first page needs an account", async ({ page }) => {
-  const services = await mockServices(page, {
-    "/api/user/me": { status: 403, body: { status: 403, message: "Your account has been banned: spam" } },
-    "/sessions/whoami": WHOAMI_NONE,
-    "/self-service/logout/browser": LOGOUT_FLOW,
-    "/self-service/logout": { status: 204 },
+test.describe("the reason of a ban stays on screen when the first page needs an account", () => {
+  const BANNED: Reply = { status: 403, body: { status: 403, message: "Your account has been banned: spam" } }
+
+  async function expectReason(page: Page, services: Awaited<ReturnType<typeof mockServices>>) {
+    await expect(page.getByText("封禁原因：spam")).toBeVisible()
+    await expect(page).toHaveURL(`${APP_ORIGIN}/`)
+    await expect(accountButton(page, /未登录/)).toBeVisible()
+    expect(services.documents).toEqual(["/tickets"])
+    expect(services.count("/self-service/login/browser")).toBe(0)
+  }
+
+  test("and the backend answers at once", async ({ page }) => {
+    const services = await mockServices(page, {
+      "/api/user/me": BANNED,
+      "/sessions/whoami": WHOAMI_NONE,
+      "/self-service/logout/browser": LOGOUT_FLOW,
+      "/self-service/logout": { status: 204 },
+    })
+    await page.goto("/tickets")
+    await expectReason(page, services)
+    expect(services.count("/self-service/logout")).toBe(1)
   })
-  await page.goto("/tickets")
-  await expect(page.getByText("封禁原因：spam")).toBeVisible()
-  await expect(page).toHaveURL(`${APP_ORIGIN}/`)
-  await expect(accountButton(page, /未登录/)).toBeVisible()
-  expect(services.documents).toEqual(["/tickets"])
-  expect(services.count("/self-service/login/browser")).toBe(0)
+
+  test("and Kratos says first that there is no session, then takes its time to end it", async ({ page }) => {
+    const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": WHOAMI_NONE, "/self-service/logout/browser": null })
+    const whoami = page.waitForResponse((response) => new URL(response.url()).pathname === "/sessions/whoami")
+    await page.goto("/tickets")
+    await whoami
+    await services.answer("/api/user/me", BANNED)
+    await expectReason(page, services)
+  })
 })
 
 test.describe("two tabs", () => {

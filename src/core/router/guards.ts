@@ -119,7 +119,9 @@ export function setupRouteGuards(router: Router) {
             }
             // The answer this page waited for was a ban, and its reason is on
             // screen: the sign-in page would leave for Kratos and take it away.
-            if (sessionEpoch !== currentSessionEpoch() && lastSessionEndCause() === "banned") {
+            // The first page may start only after that answer.
+            const endedMeanwhile = from.matched.length === 0 || sessionEpoch !== currentSessionEpoch()
+            if (endedMeanwhile && lastSessionEndCause() === "banned") {
                 return stay(from)
             }
             const requiresRole = to.matched.some((record) => record.meta.requiresAdmin || record.meta.requiresSuperAdmin)

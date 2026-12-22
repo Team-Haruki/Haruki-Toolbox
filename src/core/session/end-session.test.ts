@@ -5,9 +5,9 @@ import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
 import { registerAccountData } from "./account-data"
 import { forgetKratosSessionState, loadKratosSessionState } from "./assurance"
-import { endSession, signOutAndLeave } from "./end-session"
+import { endSession, lastSessionEndCause, signOutAndLeave } from "./end-session"
 import { currentSessionEpoch } from "./local-session"
-import { FakeSessionServices, WHOAMI_NONE, whoamiActive } from "./session-test-support"
+import { FakeSessionServices, WHOAMI_NONE, pendingReply, whoamiActive } from "./session-test-support"
 
 let services: FakeSessionServices
 let cleared: number
@@ -90,11 +90,26 @@ describe("endSession", () => {
     expect(cleared).toBe(1)
   })
 
-  it("ends a banned session here even when Kratos fails", async () => {
-    services.logoutFlow = { status: 500 }
-    await endSession("banned")
+  it("ends a banned session here at once, and even when Kratos fails", async () => {
+    const logoutFlow = pendingReply()
+    services.logoutFlow = logoutFlow.reply
+    const done = endSession("banned")
     expect(signedIn()).toEqual(["signed-out", null])
+    expect(lastSessionEndCause()).toBe("banned")
     expect(cleared).toBe(1)
+
+    logoutFlow.answer({ status: 500 })
+    await done
+    expect(services.calls).toEqual(["logout-flow"])
+  })
+
+  it("does not remember what Kratos said while a banned session was still ending there", async () => {
+    services.whoami = whoamiActive()
+    const done = endSession("banned")
+    expect((await loadKratosSessionState())?.status).toBe("active")
+    await done
+    services.whoami = WHOAMI_NONE
+    expect((await loadKratosSessionState())?.status).toBe("none")
   })
 
   it("keeps the cached data when nobody confirmed that the session is over", async () => {
