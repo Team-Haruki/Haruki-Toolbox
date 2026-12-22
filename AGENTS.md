@@ -97,9 +97,8 @@ The catalog pages (`/cards`, `/events`, `/gachas`, `/music` list + detail) share
 - **Image viewer and editor**: `ImageLightbox` (`src/shared/components/ImageLightbox.vue`, its modes in `src/shared/components/image-lightbox/`, its own pure helpers in `src/lib/image-lightbox.ts`) is the interface only. The edit model, the Canvas renderer, the pixel filters, export and the crop / zoom geometry come from [`image-edit-kit`](https://github.com/seiunx-dev/image-edit-kit), installed from its release tarball like `pjsk-scenario-player`: a new operation or a rendering fix goes into that repository and arrives here with a version bump of the dependency. An edit is a list of operations replayed on the original picture; a mode previews its draft operation on top of the canvas of the committed ones and never changes that canvas.
 - **URL is the state**: list filters/sort/page/size live in `route.query` through `useRouteQueryState(codec, …)` (`src/composables/`), with the page's codec in `lib/<module>-query.ts` (+ tests) built from `@/lib/query-codec` readers/writers. Layout preferences (grid/list view, art mode, filter panel open) are per-device localStorage values via `useCatalogViewPreference`, never query keys.
 - **Scroll memory**: list routes carry `meta.scrollMemory`; the router then leaves scrolling to the page, which calls `useCatalogScrollMemory(ready)` and restores its position once real results rendered.
-- **Data**: `useCatalogResource(region, key, files, build, options)` over `useSekaiCatalogStore` caches one built value per region + master version and keeps a small LRU of raw master arrays. Canonical index resources are the only code allowed to read the big files: `useCharactersIndex` (`@/shared/sekai/catalog-resources`), `useCardsIndex` (`@/modules/cards`), `useEventsIndex` (`@/modules/events`), `useGachasIndex` (`@/modules/gachas`), `useMusicsIndex` (`@/modules/music-library`). Other resources declare their own `"<module>/<name>"` key exactly once with their file list and builder; builders return plain data (no reactivity, no asset URLs, no `t()`); region-conditional files go in `optional`.
+- **Data**: `useCatalogResource(region, key, files, build, options)` over `useSekaiCatalogStore` caches one built value per region + master version and keeps a small LRU of raw master arrays. Take cards, events, gachas, songs and characters from the canonical index resources: `useCardsIndex`, `useEventsIndex`, `useGachasIndex`, `useMusicsIndex` (`@/shared/sekai/indexes/use-*-index`, next to the pure helpers they are built from) and `useCharactersIndex` (`@/shared/sekai/catalog-resources`). Other resources declare their own `"<module>/<name>"` key exactly once with their file list and builder; builders return plain data (no reactivity, no asset URLs, no `t()`); region-conditional files go in `optional`. Account pages pass the account's server, or null while there is no account. For a one-off read use `useSekaiCatalogStore().readFiles()` (`keepRaw: false` when nothing of it is kept). Never read `readSekaiMasterFile(s)` from a page: the store downloads a cached file again when its record is gone, a direct read returns nothing.
 - **Labels**: enum values from master data go through `resolveSekai*Label({ t, te }, value)` (`@/shared/sekai/labels`) so unknown members render as raw text instead of i18n keys.
-- **Cross-module imports** between catalog modules go through the public barrels (`@/modules/<feature>`) or `lib/` files only, never another module's `components/` or `composables/`.
 
 ## Import Guard
 
@@ -110,18 +109,17 @@ Banned import tokens (legacy paths) and their replacements:
 - `@/components/pages/*` → module-local `views/` / `components/`
 - `@/components/WebLayout.vue` → `@/modules/web/views/WebLayout.vue`
 - `@/components/Turnstile.vue` → `@/shared/components/Turnstile.vue`
-- `@/api/*` / `from "@/api"` → `@/modules/<feature>/api` (or `@/core/http/call-api` for the HTTP client)
+- `@/api/*` / `from "@/api"` → a file of `@/modules/<feature>/api/` (or `@/core/http/call-api` for the HTTP client)
 - `@/store` → `@/shared/stores/user`
 - `@/settingsStore` → `@/shared/stores/settings`
 - `@/router` / `./router` → `@/core/router`
 - `@/lib/ticket-display` → `@/modules/tickets/lib/display`
 
-Barrel rules:
+Imports between modules:
 
-- A module's internals must not import its own `index.ts` barrel (`@/modules/<self>` or relative equivalents) — import the concrete subpath (`./api/user`, `./composables/list`).
-- A module's non-`api/` internals must not import their own `api` barrel (`@/modules/<self>/api`) — import concrete files like `./api/user`.
-- Consumers in other modules may import the public `@/modules/<feature>` or `@/modules/<feature>/api` barrels.
-- A module barrel (`index.ts`) must not re-export `./routes`. The route table names every lazily-loaded view in the module, so a barrel carrying it welds each consumer to all of those chunks: editing one view then rehashes every chunk that imports the barrel, and the PWA re-downloads all of them. `@/modules/web/routes` imports each module's `routes` by concrete subpath; keep it that way.
+- Import the concrete file (`@/modules/<feature>/components/X.vue`, `./api/user`), also from another module. There are no module or `api` barrels (`index.ts`): a barrel pulls everything it names into the importer's chunk, so an edit to one page rehashes the chunks of the others. The admin, `auth` and `user-settings` barrels are leftovers; do not import them or add new ones.
+- Modules must not depend on each other in a cycle, directly or through a third one. Code that two modules need from each other belongs in `src/shared/` (game data: `src/shared/sekai/`).
+- The cycles and imports that still break these rules are listed at the top of the script. Those lists may only shrink.
 
 ## HTTP, Auth, and Session Rules
 

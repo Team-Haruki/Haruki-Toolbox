@@ -6,17 +6,30 @@ const SRC_DIR = path.join(ROOT, "src")
 
 const FILE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".vue", ".mjs", ".cjs"])
 
-const MODULE_BARREL_PATTERNS = [
-    /from\s+["']@\/modules\/([a-z0-9-]+)(?:\/index(?:\.[a-z]+)?|\/)?["']/,
-    /import\s+["']@\/modules\/([a-z0-9-]+)(?:\/index(?:\.[a-z]+)?|\/)?["']/,
-    /import\(\s*["']@\/modules\/([a-z0-9-]+)(?:\/index(?:\.[a-z]+)?|\/)?["']\s*\)/,
+const MODULE_BARREL_PATH = /^@\/modules\/[a-z0-9-]+(?:\/api)?(?:\/index(?:\.[a-z]+)?|\/)?$/
+
+// The admin pages keep their barrels for now. Entries may only be removed.
+const MODULE_BARREL_EXCEPTIONS = new Set([
+    "src/modules/admin-users/components/UserDetailSectionOAuth.vue",
+    "src/modules/admin-users/composables/useAdminUserDirectoryStats.ts",
+])
+
+// Modules that already import each other. Entries may only be removed.
+const KNOWN_MODULE_CYCLES = [
+    ["auth", "user-settings"],
+    [
+        "admin", "admin-bot-security", "admin-content", "admin-game-bindings", "admin-oauth-clients", "admin-risk",
+        "admin-sponsors", "admin-statistics", "admin-users", "admin-webhooks", "tickets",
+    ],
 ]
 
-const MODULE_API_BARREL_PATTERNS = [
-    /from\s+["']@\/modules\/([a-z0-9-]+)\/api(?:\/index(?:\.[a-z]+)?|\/)?["']/,
-    /import\s+["']@\/modules\/([a-z0-9-]+)\/api(?:\/index(?:\.[a-z]+)?|\/)?["']/,
-    /import\(\s*["']@\/modules\/([a-z0-9-]+)\/api(?:\/index(?:\.[a-z]+)?|\/)?["']\s*\)/,
-]
+const MASTER_CACHE_READER = /\breadSekaiMasterFiles?\b/
+
+// The deck engine reads its master files in a worker, outside the catalog store.
+const MASTER_CACHE_READER_FILES = new Set([
+    "src/modules/deck-recommend/lib/main-thread-master.ts",
+    "src/modules/deck-recommend/lib/recommend-worker.ts",
+])
 
 const IMPORT_PATH_PATTERNS = [
     /from\s+["']([^"']+)["']/,
@@ -28,9 +41,9 @@ const BANNED_TOKENS = [
     { token: '@/components/pages/', message: 'Use module-local views/components paths instead of "@/components/pages/*".' },
     { token: '@/components/WebLayout.vue', message: 'Use "@/modules/web/views/WebLayout.vue".' },
     { token: '@/components/Turnstile.vue', message: 'Use "@/shared/components/Turnstile.vue".' },
-    { token: '@/api/', message: 'Use "@/modules/*/api" for business APIs or "@/core/http/call-api" for HTTP client.' },
-    { token: 'from "@/api"', message: 'Use "@/modules/*/api" for business APIs.' },
-    { token: "from '@/api'", message: 'Use "@/modules/*/api" for business APIs.' },
+    { token: '@/api/', message: 'Use a file of "@/modules/*/api/" for business APIs or "@/core/http/call-api" for HTTP client.' },
+    { token: 'from "@/api"', message: 'Use a file of "@/modules/*/api/" for business APIs.' },
+    { token: "from '@/api'", message: 'Use a file of "@/modules/*/api/" for business APIs.' },
     { token: '@/store', message: 'Use "@/shared/stores/user".' },
     { token: '@/settingsStore', message: 'Use "@/shared/stores/settings".' },
     { token: '@/router', message: 'Use "@/core/router".' },
@@ -116,6 +129,7 @@ function createScanContext(filePath) {
         : ""
     return {
         filePath,
+        relativePath: normalizePath(path.relative(ROOT, filePath)),
         currentModule,
         inCurrentModuleApiDir: currentModule ? isModuleApiFile(filePath, currentModule) : false,
         isCurrentModuleIndex: currentModule ? isModuleIndexFile(filePath, currentModule) : false,
@@ -134,26 +148,33 @@ function scanBannedTokens(context, line, lineNumber) {
     return violations
 }
 
-function findImportedCurrentModule(line, patterns, currentModule) {
-    for (const pattern of patterns) {
-        const match = line.match(pattern)
-        if (match?.[1] === currentModule) {
-            return match[1]
-        }
+function scanModuleBarrelImports(context, line, lineNumber) {
+    if (MODULE_BARREL_EXCEPTIONS.has(context.relativePath)) {
+        return []
     }
-    return null
+    return extractImportPaths(line)
+        .filter((importPath) => MODULE_BARREL_PATH.test(importPath))
+        .map((importPath) => createViolation(
+            context.filePath,
+            lineNumber,
+            importPath,
+            "Import the concrete file, not a module or api barrel: a barrel pulls everything it names into the importer's chunk.",
+        ))
 }
 
-function scanOwnModuleBarrel(context, line, lineNumber) {
-    const importedModule = findImportedCurrentModule(line, MODULE_BARREL_PATTERNS, context.currentModule)
-    if (!importedModule) {
+function scanMasterCacheReaders(context, line, lineNumber) {
+    const allowed = !context.currentModule
+        || /\.test\.[a-z]+$/.test(context.filePath)
+        || MASTER_CACHE_READER_FILES.has(context.relativePath)
+    const match = allowed ? null : line.match(MASTER_CACHE_READER)
+    if (!match) {
         return []
     }
     return [createViolation(
         context.filePath,
         lineNumber,
-        `@/modules/${importedModule}`,
-        "Module internals must not import their own index barrel. Import concrete subpaths such as ./api, ./components, or ./composables.",
+        match[0],
+        "Read game data through a shared index, useCatalogResource or useSekaiCatalogStore().readFiles(): they repair a cached file whose record is gone, a direct read returns nothing.",
     )]
 }
 
@@ -194,23 +215,6 @@ function scanRelativeImports(context, line, lineNumber) {
     return []
 }
 
-function scanOwnApiBarrel(context, line, lineNumber) {
-    if (context.inCurrentModuleApiDir) {
-        return []
-    }
-
-    const importedModule = findImportedCurrentModule(line, MODULE_API_BARREL_PATTERNS, context.currentModule)
-    if (!importedModule) {
-        return []
-    }
-    return [createViolation(
-        context.filePath,
-        lineNumber,
-        `@/modules/${importedModule}/api`,
-        "Module internals must not import their own api barrel. Import concrete api files such as ./api/user or ./api/list.",
-    )]
-}
-
 function scanIndexRoutesReexport(context, line, lineNumber) {
     if (!context.isCurrentModuleIndex) {
         return []
@@ -238,9 +242,7 @@ function scanModuleLine(context, line, lineNumber) {
         return []
     }
     return [
-        ...scanOwnModuleBarrel(context, line, lineNumber),
         ...scanRelativeImports(context, line, lineNumber),
-        ...scanOwnApiBarrel(context, line, lineNumber),
         ...scanIndexRoutesReexport(context, line, lineNumber),
     ]
 }
@@ -251,7 +253,64 @@ function scanFile(filePath, content) {
     for (const [index, line] of content.split(/\r?\n/).entries()) {
         const lineNumber = index + 1
         violations.push(...scanBannedTokens(context, line, lineNumber))
+        violations.push(...scanModuleBarrelImports(context, line, lineNumber))
+        violations.push(...scanMasterCacheReaders(context, line, lineNumber))
         violations.push(...scanModuleLine(context, line, lineNumber))
+    }
+    return violations
+}
+
+/** Records which other modules a module file imports, with the first place it does so. */
+function collectModuleEdges(filePath, content, edges) {
+    const currentModule = getModuleNameFromFilePath(filePath)
+    if (!currentModule || /\.test\.[a-z]+$/.test(filePath)) {
+        return
+    }
+    const targets = edges.get(currentModule) ?? new Map()
+    edges.set(currentModule, targets)
+    for (const [index, line] of content.split(/\r?\n/).entries()) {
+        for (const importPath of extractImportPaths(line)) {
+            const target = importPath.startsWith("@/")
+                ? path.join(SRC_DIR, importPath.slice(2))
+                : path.resolve(path.dirname(filePath), importPath)
+            const imported = getModuleNameFromFilePath(target)
+            if (imported && imported !== currentModule && !targets.has(imported)) {
+                targets.set(imported, { filePath, line: index + 1, token: importPath })
+            }
+        }
+    }
+}
+
+function collectReachableModules(start, edges) {
+    const reachable = new Set()
+    const queue = [start]
+    while (queue.length > 0) {
+        for (const target of edges.get(queue.pop())?.keys() ?? []) {
+            if (!reachable.has(target)) {
+                reachable.add(target)
+                queue.push(target)
+            }
+        }
+    }
+    return reachable
+}
+
+function findModuleCycleViolations(edges) {
+    const reachable = new Map([...edges.keys()].map((module) => [module, collectReachableModules(module, edges)]))
+    const violations = []
+    for (const [module, targets] of edges) {
+        for (const [target, place] of targets) {
+            const inCycle = reachable.get(target)?.has(module)
+            const known = KNOWN_MODULE_CYCLES.some((group) => group.includes(module) && group.includes(target))
+            if (inCycle && !known) {
+                violations.push(createViolation(
+                    place.filePath,
+                    place.line,
+                    place.token,
+                    `"${target}" imports "${module}" back, directly or through other modules. Move what they share to src/shared.`,
+                ))
+            }
+        }
     }
     return violations
 }
@@ -259,10 +318,13 @@ function scanFile(filePath, content) {
 async function main() {
     const files = await collectFiles(SRC_DIR)
     const violations = []
+    const moduleEdges = new Map()
     for (const file of files) {
         const content = await fs.readFile(file, "utf8")
         violations.push(...scanFile(file, content))
+        collectModuleEdges(file, content, moduleEdges)
     }
+    violations.push(...findModuleCycleViolations(moduleEdges))
 
     if (violations.length === 0) {
         return
