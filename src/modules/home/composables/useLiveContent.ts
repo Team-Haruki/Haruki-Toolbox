@@ -4,7 +4,7 @@ import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { readSekaiMasterFiles } from "@/shared/sekai/cache"
+import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import {
   buildCatalogCardThumbnail,
   normalizeCatalogMasterCard,
@@ -13,14 +13,14 @@ import {
   normalizeCatalogString,
   type SekaiCardThumbnailView,
 } from "@/shared/sekai/catalog"
+import { normalizeEventItems, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { resolveEventBackgroundUrl, resolveEventBannerUrl } from "@/shared/sekai/indexes/event-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import {
-  normalizeEventItems,
-  resolveEventBackgroundUrl,
-  resolveEventBannerUrl,
-  type SekaiEventItem,
-} from "@/modules/events"
-import { resolveMusicJacketUrl } from "@/modules/music-library"
-import { buildGachaBannerAliasMap, buildGachaImageCandidates, normalizeCatalogGachas } from "@/modules/gachas"
+  buildGachaBannerAliasMap,
+  buildGachaImageCandidates,
+  normalizeCatalogGachas,
+} from "@/shared/sekai/indexes/gacha-catalog"
 import {
   selectFeaturedEvent,
   selectLiveGachas,
@@ -79,6 +79,7 @@ export interface LiveSongEntry {
 export function useLiveContent() {
   const { t } = useI18n()
   const sekaiDataStore = useSekaiDataStore()
+  const catalogStore = useSekaiCatalogStore()
   const settingsStore = useSettingsStore()
   const { region } = useEffectiveCatalogRegion()
   const { hideUnreleased, blurUnreleased } = useUnreleasedContentDisplay()
@@ -172,11 +173,13 @@ export function useLiveContent() {
       .slice(0, CARD_LIMIT)
   }
 
-  async function load() {
-    state.value = "loading"
+  /** `quiet` keeps what is on screen until the new content is in, and after a failure. */
+  async function load({ quiet = false } = {}) {
+    if (!quiet) {
+      state.value = "loading"
+    }
     try {
-      await sekaiDataStore.ensureRegionData(region.value, { files: LIVE_FILES })
-      const files = await readSekaiMasterFiles(region.value, LIVE_FILES)
+      const files = await catalogStore.readFiles(region.value, LIVE_FILES, { keepRaw: false })
       const timestamp = Date.now()
       now.value = timestamp
 
@@ -216,9 +219,19 @@ export function useLiveContent() {
 
       state.value = current || openGachas.value.length > 0 || songs.value.length > 0 ? "ready" : "empty"
     } catch {
-      state.value = "error"
+      if (!quiet) {
+        state.value = "error"
+      }
     }
   }
+
+  // The files are read from the cache first; a newer master version shows up
+  // here once the background check has downloaded it.
+  watch(() => sekaiDataStore.regionStates[region.value].masterFetchVersion, (version) => {
+    if (version && state.value === "ready") {
+      void load({ quiet: true })
+    }
+  })
 
   // The page was left open across an event boundary: the cards belong to the
   // previous event, so read the data again.

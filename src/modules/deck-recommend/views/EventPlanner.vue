@@ -30,8 +30,9 @@ import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES } from "@/shared/sekai/worker-protocol"
-import { useEventPlannerStore, type EventPlannerPlan } from "../stores/event-planner"
+import { useEventPlannerStore, type EventPlannerPlan } from "@/shared/stores/event-planner"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
@@ -42,13 +43,13 @@ import {
 import { buildSelectableGameAccounts, type SelectableGameAccount } from "@/shared/sekai/user-snapshot/selectable-accounts"
 import type { SekaiRegion } from "@/types"
 import CharacterSelect from "../components/CharacterSelect.vue"
-import EventSelect from "../components/EventSelect.vue"
+import EventSelect from "@/modules/events/components/EventSelect.vue"
 import PlannerBrushDialog from "../components/PlannerBrushDialog.vue"
 import PlannerCalendar from "../components/PlannerCalendar.vue"
 import {
   parseEventPlannerPointInput,
   resolveEventPlannerDailyPoint,
-} from "../lib/event-planner"
+} from "@/shared/sekai/event-planner/planner-points"
 import {
   buildPlannerCalendar,
   buildPlannerPlanKey,
@@ -61,11 +62,10 @@ import {
   summarizePlannerCells,
   summarizePlannerDays,
   type PlannerBrush,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import { resolveSekaiLiveBoostMultiplier } from "@/shared/sekai/live-boost"
 import { DEFAULT_DECK_RECOMMEND_ALGORITHMS, type DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { useEventOptions } from "../composables/useEventOptions"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
 
 type BoundAccountOption = {
@@ -101,7 +101,7 @@ const cells = ref<Record<string, string>>({})
 const activeTool = ref<string>(PLANNER_REST_BRUSH_ID)
 const brushDialogOpen = ref(false)
 
-const eventOptions = useEventOptions(dataRegion)
+const eventsIndex = useEventsIndex(dataRegion)
 const worldBloomCharacters = useWorldBloomCharacterOptions(dataRegion, selectedEventId)
 
 const accessibleAccounts = getAccessibleGameAccountsRef()
@@ -126,8 +126,8 @@ const selectedAccount = computed(() =>
   accountOptions.value.find((account) => account.key === selectedAccountKey.value) ?? null,
 )
 
-const selectedEventOption = computed(() =>
-  eventOptions.options.value.find((option) => option.value === selectedEventId.value) ?? null,
+const selectedEvent = computed(() =>
+  eventsIndex.data.value?.byId.get(Number(selectedEventId.value)) ?? null,
 )
 
 const showWorldBloomCharacterSelect = computed(() => selectedEventType.value === "world_bloom")
@@ -191,8 +191,8 @@ useIntervalFn(() => {
 /** Hours before this are already part of the current pt and no longer count toward the target. */
 const countFromMs = computed(() => resolvePlannerCountFromMs({
   now: nowMs.value,
-  startAt: selectedEventOption.value?.startAt ?? null,
-  aggregateAt: selectedEventOption.value?.aggregateAt ?? null,
+  startAt: selectedEvent.value?.startAt ?? null,
+  aggregateAt: selectedEvent.value?.aggregateAt ?? null,
   currentPointKnown: currentPoint.value.value != null,
 }))
 
@@ -210,8 +210,8 @@ const progress = computed(() => resolvePlannerProgress({
 }))
 
 const dailyPoint = computed(() => {
-  const option = selectedEventOption.value
-  if (targetPoint.value.value == null || option?.startAt == null || option?.aggregateAt == null) {
+  const event = selectedEvent.value
+  if (targetPoint.value.value == null || event?.startAt == null || event?.aggregateAt == null) {
     return null
   }
 
@@ -219,8 +219,8 @@ const dailyPoint = computed(() => {
     targetPoint: targetPoint.value.value,
     currentPoint: currentPoint.value.value ?? 0,
     currentPointKnown: currentPoint.value.value != null,
-    startAt: option.startAt,
-    aggregateAt: option.aggregateAt,
+    startAt: event.startAt,
+    aggregateAt: event.aggregateAt,
     now: nowMs.value,
   })
 })
@@ -277,12 +277,12 @@ const summaryItems = computed(() => [
 // --- Calendar ---------------------------------------------------------------
 
 const calendarDays = computed(() => {
-  const option = selectedEventOption.value
-  if (option?.startAt == null || option?.aggregateAt == null) {
+  const event = selectedEvent.value
+  if (event?.startAt == null || event?.aggregateAt == null) {
     return []
   }
 
-  return buildPlannerCalendar(option.startAt, option.aggregateAt)
+  return buildPlannerCalendar(event.startAt, event.aggregateAt)
 })
 
 const dayStats = computed(() => summarizePlannerDays(calendarDays.value, cells.value, allBrushes.value, {

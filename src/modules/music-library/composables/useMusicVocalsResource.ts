@@ -7,7 +7,7 @@ import {
   buildMusicVocalsByMusic,
   type MusicVocalCharacterSummary,
   type MusicVocalEntry,
-} from "@/modules/music-library/lib/music-data"
+} from "@/shared/sekai/indexes/music-data"
 
 /**
  * The only resource that reads `musicVocals.json`: singer summaries for the

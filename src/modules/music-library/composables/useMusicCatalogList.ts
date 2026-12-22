@@ -3,7 +3,7 @@ import type { SekaiRegion } from "@/types"
 import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import type { EventBoxInfo } from "@/modules/music-library/lib/event-box"
-import type { MusicLibraryEntry, MusicVocalCharacterSummary, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicLibraryEntry, MusicVocalCharacterSummary, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import {
   listMusicCategoryOptions,
   listMusicTagOptions,
@@ -12,7 +12,7 @@ import {
 } from "@/modules/music-library/lib/music-filter"
 import { MUSIC_CATEGORY_ORDER, MUSIC_TAG_ORDER } from "@/modules/music-library/lib/music-labels"
 import { useMusicEventContext } from "./useMusicEventContext"
-import { useMusicsIndex } from "./useMusicsIndex"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useMusicVocalsResource } from "./useMusicVocalsResource"
 
 const EMPTY_ENTRIES: MusicLibraryEntry[] = []

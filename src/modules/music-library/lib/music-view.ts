@@ -1,7 +1,7 @@
 import type { EventBoxInfo } from "./event-box"
-import type { MusicLibraryEntry } from "./music-data"
-import type { MusicLevel } from "./music-level"
-import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS, type MusicDifficulty } from "./music-difficulties"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
+import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS, type MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
+import type { MusicLevel } from "@/shared/sekai/indexes/music-level"
 
 export type MusicDifficultyPill = MusicLevel & {
   difficulty: MusicDifficulty

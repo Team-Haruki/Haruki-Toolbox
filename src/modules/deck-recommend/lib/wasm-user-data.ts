@@ -1,4 +1,4 @@
-import { unwrapGameAccountDataResponse } from "../api/recommend-data"
+import { unwrapGameAccountDataResponse } from "@/shared/sekai/user-snapshot/game-account-api"
 
 const USER_GAMEDATA_FIELDS = [
   "userId",

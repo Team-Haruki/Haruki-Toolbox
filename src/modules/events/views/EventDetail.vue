@@ -19,7 +19,7 @@ import EventTeamsSection from "@/modules/events/components/EventTeamsSection.vue
 import EventTimelineSection from "@/modules/events/components/EventTimelineSection.vue"
 import { useEventDetail } from "@/modules/events/composables/useEventDetail"
 import { buildEventDeckRecommendLink, buildEventRankBorderLink } from "@/modules/events/lib/event-links"
-import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story"
+import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story/lib/story-link"
 
 const props = defineProps<{
   eventId: string

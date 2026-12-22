@@ -9,8 +9,8 @@ import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import { resolveSekaiEnumLabel } from "@/shared/sekai/labels"
-import { buildStoryPlayerLink } from "@/modules/story"
-import type { CardIndexExtras, CardPowerBonus, CardPowerTable } from "@/modules/cards/composables/useCardsIndex"
+import { buildStoryPlayerLink } from "@/modules/story/lib/story-link"
+import type { CardIndexExtras, CardPowerBonus, CardPowerTable } from "@/shared/sekai/indexes/use-cards-index"
 import {
   resolveCardLevelCap,
   resolveCardPowerBreakdown,

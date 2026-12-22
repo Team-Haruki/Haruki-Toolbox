@@ -17,8 +17,8 @@ import { Switch } from "@/components/ui/switch"
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import CharacterSelect from "./CharacterSelect.vue"
-import EventSelect from "./EventSelect.vue"
-import MusicSelect from "./MusicSelect.vue"
+import EventSelect from "@/modules/events/components/EventSelect.vue"
+import MusicSelect from "@/modules/music-library/components/MusicSelect.vue"
 import { useDeckRecommendFormContext } from "../composables/deck-recommend-form-context"
 
 const { t, locale } = useI18n()

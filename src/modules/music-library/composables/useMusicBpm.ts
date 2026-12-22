@@ -7,8 +7,8 @@ import {
   resolveMusicScoreUrl,
   type ChartBpmInfo,
 } from "@/modules/music-library/lib/music-bpm"
-import type { MusicLibraryEntry } from "@/modules/music-library/lib/music-data"
-import type { MusicDifficulty } from "@/modules/music-library/lib/music-difficulties"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
+import type { MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 import { formatBpmLabel } from "@/modules/music-library/lib/music-player"
 
 const CANCELLED = Symbol("bpm-load-cancelled")

@@ -20,17 +20,15 @@ import {
 } from "@/components/ui/select"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import {
-  fetchDeckRecommendProfileWithCache,
-  fetchDeckRecommendUserDataWithCache,
-} from "@/modules/deck-recommend/lib/user-data"
-import {
-  clearDeckRecommendUserDataCache,
-  readDeckRecommendProfileCache,
-} from "@/modules/deck-recommend/lib/user-data-cache"
+  fetchGameProfileWithCache,
+  fetchGameAccountDataWithCache,
+} from "@/shared/sekai/user-snapshot/game-account-data"
+import { clearGameAccountCaches } from "@/shared/sekai/user-snapshot/clear-caches"
+import { readGameProfileCache } from "@/shared/sekai/user-snapshot/game-profile-cache"
 import { downloadFile } from "@/lib/download-file"
 import { suiteUploadTimeToMillis } from "@/shared/sekai/user-snapshot/api"
 import { fetchUserSuiteExport } from "@/shared/sekai/user-snapshot/export"
-import { clearUserSuiteSubsetCache, summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
+import { summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
 import { useUserStore } from "@/shared/stores/user"
 import {
   ensureAccessibleGameAccountsLoaded,
@@ -184,7 +182,7 @@ async function refreshUserData() {
   refreshing.value = true
   try {
     if (selectedDataMode.value === "profile") {
-      const result = await fetchDeckRecommendProfileWithCache({
+      const result = await fetchGameProfileWithCache({
         toolboxUserId: userStore.userId,
         server: account.server,
         gameUserId: account.uid,
@@ -196,7 +194,7 @@ async function refreshUserData() {
       return
     }
 
-    const result = await fetchDeckRecommendUserDataWithCache({
+    const result = await fetchGameAccountDataWithCache({
       toolboxUserId: userStore.userId,
       server: account.server,
       gameUserId: account.uid,
@@ -251,8 +249,7 @@ const clearDialogOpen = ref(false)
 async function clearUserDataCache() {
   clearing.value = true
   try {
-    await clearDeckRecommendUserDataCache(userStore.userId)
-    await clearUserSuiteSubsetCache(userStore.userId)
+    await clearGameAccountCaches(userStore.userId)
     cacheUpdatedAt.value = null
     cacheUploadTime.value = null
     lastCacheHit.value = null
@@ -277,7 +274,7 @@ async function loadCacheStatus() {
 
   try {
     if (selectedDataMode.value === "profile") {
-      const record = await readDeckRecommendProfileCache({
+      const record = await readGameProfileCache({
         toolboxUserId: userStore.userId,
         server: account.server,
         gameUserId: account.uid,

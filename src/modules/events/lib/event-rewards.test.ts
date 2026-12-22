@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
+import { normalizeEventRankingRewardRanges } from "@/shared/sekai/indexes/use-events-index"
 import {
   buildEventRewardsIndex,
-  normalizeEventRankingRewardRanges,
   resolveEventRankingRewards,
   resolveEventRewardIconPath,
 } from "./event-rewards"

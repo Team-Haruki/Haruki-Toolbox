@@ -1,7 +1,7 @@
 import { matchesCommandSearch } from "@/lib/search-match"
 import { resolveCatalogStatus, type CatalogStatus } from "@/shared/components/catalog/types"
 import type { CatalogCharacterUnit } from "@/shared/sekai/catalog-resources"
-import { isEventUnreleased, resolveEventYear, type SekaiEventItem } from "@/modules/events/lib/event-filter"
+import { isEventUnreleased, resolveEventYear, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import type { EventsQueryState } from "@/modules/events/lib/event-query"
 
 /** The instant an event stops counting as ongoing: aggregation, else closing. */

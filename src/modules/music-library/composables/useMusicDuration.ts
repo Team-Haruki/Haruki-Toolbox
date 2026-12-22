@@ -2,7 +2,7 @@ import { computed, shallowRef, watch, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
-import { buildMusicDurationMap } from "@/modules/music-library/lib/music-data"
+import { buildMusicDurationMap } from "@/shared/sekai/indexes/music-data"
 
 /** musicId → seconds per `region:musicMetasUpdatedAt`; two regions at most. */
 const durationCache = new Map<string, Map<number, number>>()
@@ -23,11 +23,7 @@ export function useMusicDuration(
   let token = 0
 
   watch(
-    () => [
-      gate.value,
-      region.value,
-      sekaiDataStore.regionStates[region.value]?.musicMetasUpdatedAt ?? null,
-    ] as const,
+    [gate, region, () => sekaiDataStore.regionStates[region.value]?.musicMetasUpdatedAt ?? null] as const,
     async ([ready, targetRegion, updatedAt]) => {
       const current = ++token
       if (!ready) {

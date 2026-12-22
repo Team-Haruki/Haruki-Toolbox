@@ -495,6 +495,7 @@ export default {
     "description": "站點導航選單"
   },
   "sidebarUser": {
+    "checking": "正在確認登入狀態",
     "guestInitial": "未",
     "guestName": "未登入",
     "accountSettings": "帳號設定",
@@ -603,43 +604,15 @@ export default {
     "gameAccountManagement": "遊戲帳號管理",
     "moreLinks": "更多",
     "accountCard": {
-      "title": "我的帳號",
       "dataUpdatedAt": "資料上傳於 {time}",
-      "noUploadData": "該帳號還沒有上傳過資料",
-      "guestDescription": "登入後綁定遊戲帳號，即可上傳資料、檢視檔案與個性化功能",
-      "onboarding": {
-        "title": "三步開始",
-        "step1": "註冊並登入",
-        "step2": "在「{link}」綁定並驗證你的遊戲帳號",
-        "step2Link": "遊戲帳號管理",
-        "step3": "用 iOS 模組 / HarukiProxy {link}一次遊戲資料",
-        "step3Link": "上傳",
-        "outro": "之後就能看卡牌、活動記錄、組卡推薦等"
-      }
+      "noUploadData": "該帳號還沒有上傳過資料"
     },
     "externalLinks": "站外連結",
     "harukiBotDocs": "HarukiBot NEO幫助文件",
     "harukiGithub": "Haruki GitHub",
     "legalLinks": "法律與合規",
     "privacyPolicy": "隱私政策",
-    "termsOfService": "服務條款",
-    "currentEvent": {
-      "title": "當前活動（{region}）",
-      "optInHint": "載入遊戲資料庫後可展示當前進行中的活動",
-      "load": "載入當前活動",
-      "none": "當前沒有進行中的活動",
-      "error": "活動資訊載入失敗",
-      "ended": "已結束",
-      "remainingDays": "剩餘 {days} 天 {hours} 小時",
-      "remainingHours": "剩餘 {hours} 小時 {minutes} 分",
-      "remainingMinutes": "剩餘 {minutes} 分鐘",
-      "badge": "進行中",
-      "links": {
-        "rankBorder": "榜線",
-        "deckRecommend": "組卡推薦",
-        "detail": "詳情"
-      }
-    }
+    "termsOfService": "服務條款"
   },
   "gameAccountSelect": {
     "placeholder": "選擇遊戲帳號",
@@ -1279,7 +1252,8 @@ export default {
     }
   },
   "searchAlias": {
-    "badge": "別名"
+    "badge": "別名",
+    "unavailable": "別名搜尋暫不可用"
   },
   "sekaiRegion": {
     "followAccount": "跟隨當前帳號",
@@ -1467,6 +1441,12 @@ export default {
     }
   },
   "musicLibrary": {
+    "select": {
+      "loading": "正在準備資料...",
+      "placeholder": "請選擇歌曲",
+      "difficultyPlaceholder": "請選擇難度",
+      "dialogTitle": "選擇歌曲"
+    },
     "eventBox": {
       "short": "{name} {count}箱",
       "title": "{name}的第{count}箱活動曲"
@@ -1702,6 +1682,11 @@ export default {
     }
   },
   "events": {
+    "select": {
+      "loading": "正在準備資料...",
+      "placeholder": "請選擇活動",
+      "dialogTitle": "選擇活動"
+    },
     "common": {
       "dateFallback": "—",
       "idLabel": "ID {id}"
@@ -2011,6 +1996,10 @@ export default {
       "permissionDeniedDescription": "你沒有執行這個操作的權限。如果你認為這是誤判，請聯絡管理員。",
       "accountBannedDescription": "你的帳號已被封禁，無法繼續使用。如有疑問請聯絡管理員。",
       "accountBannedWithReason": "你的帳號已被封禁，無法繼續使用。封禁原因：{reason}",
+      "signOutFailedTitle": "退出登入失敗",
+      "signOutFailedDescription": "你仍處於登入狀態，請檢查網路後重試",
+      "sessionUnconfirmedTitle": "暫時無法確認登入狀態",
+      "sessionUnconfirmedDescription": "伺服器沒有響應，請檢查網路後重試",
       "reauthRequired": "需要重新驗證密碼",
       "secondFactorRequiredTitle": "需要兩步驗證",
       "secondFactorRequiredDescription": "完成驗證後請重新操作",

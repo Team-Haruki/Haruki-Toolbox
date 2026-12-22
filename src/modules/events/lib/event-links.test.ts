@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import type { EventBonusGroup } from "./event-bonus"
-import type { SekaiWorldBloomChapter } from "./event-filter"
+import type { EventBonusGroup } from "@/shared/sekai/indexes/event-bonus"
+import type { SekaiWorldBloomChapter } from "@/shared/sekai/indexes/event-filter"
 import {
   buildEventDeckRecommendLink,
   buildEventRankBorderLink,

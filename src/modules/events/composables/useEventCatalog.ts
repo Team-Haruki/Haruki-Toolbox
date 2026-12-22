@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
-import { useEventsIndex } from "@/modules/events/composables/useEventsIndex"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 
 const EMPTY_ATTR_MAP: ReadonlyMap<number, Set<string>> = new Map()
 

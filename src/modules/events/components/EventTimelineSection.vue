@@ -15,7 +15,7 @@ import CatalogInfoRow from "@/shared/components/catalog/CatalogInfoRow.vue"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import CatalogZonedTime from "@/shared/components/catalog/CatalogZonedTime.vue"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import {
   buildEventTimeline,
   resolveEventCountdownTarget,

@@ -1,15 +1,15 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import type { SekaiEventItem } from "@/modules/events"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import type { EventBoxInfo } from "@/modules/music-library/lib/event-box"
 import { resolveMusicEvents } from "@/modules/music-library/lib/event-musics"
-import type { MusicLibraryEntry, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicLibraryEntry, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import type { MusicReleaseCondition } from "@/modules/music-library/lib/music-extras"
 import { useMusicDetailExtras } from "./useMusicDetailExtras"
 import { useMusicDuration } from "./useMusicDuration"
 import { useMusicEventContext } from "./useMusicEventContext"
-import { useMusicsIndex } from "./useMusicsIndex"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useMusicVocalsResource } from "./useMusicVocalsResource"
 
 export type MusicRelatedEvent = {

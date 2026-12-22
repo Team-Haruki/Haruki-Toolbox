@@ -1,4 +1,4 @@
-import type { CatalogGacha, CatalogGachaBehavior } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGacha, CatalogGachaBehavior } from "@/shared/sekai/indexes/gacha-catalog"
 import { GACHA_NORMAL_LOTTERY, resolveGachaRarityOrder } from "@/modules/gachas/lib/gacha-rates"
 
 /**

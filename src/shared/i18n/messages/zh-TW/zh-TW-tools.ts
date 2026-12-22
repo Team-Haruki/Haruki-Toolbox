@@ -551,7 +551,7 @@ export default {
           "timeout": "長時間沒有操作，這次驗證已結束。",
           "verificationLost": "驗證結果未能確認，重新驗證後可繼續引繼",
           "retry": "重新驗證",
-          "hint": "畫面來自伺服器上的瀏覽器，點擊後稍等片刻才會更新。",
+          "hint": "畫面來自伺服器上的瀏覽器，點選後稍等片刻才會更新。",
           "canvasLabel": "驗證碼畫面",
           "close": "稍後再驗證",
           "pendingTitle": "需要完成人機驗證",

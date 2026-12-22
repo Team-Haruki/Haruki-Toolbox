@@ -355,8 +355,7 @@ export default {
       "levelAny": "Any",
       "appendOnly": "Only songs with an APPEND chart",
       "mvType": "MV type",
-      "scope": "Relation",
-      "aliasUnavailable": "Alias search is unavailable right now"
+      "scope": "Relation"
     },
     "detail": {
       "jacket": "Jacket",

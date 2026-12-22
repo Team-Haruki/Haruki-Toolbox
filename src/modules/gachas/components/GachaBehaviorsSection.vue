@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n"
 import { LucideTicket } from "lucide-vue-next"
 import { Badge } from "@/components/ui/badge"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
-import type { CatalogGachaBehavior } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGachaBehavior } from "@/shared/sekai/indexes/gacha-catalog"
 import {
   resolveGachaBehaviorTypeLabel,
   resolveGachaCostResourceLabel,

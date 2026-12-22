@@ -22,7 +22,7 @@ import {
   resolveBonusCharacterIconId,
   type EventBonusCharacter,
   type EventBonusGroup,
-} from "@/modules/events/lib/event-bonus"
+} from "@/shared/sekai/indexes/event-bonus"
 import { EVENT_MASTER_RANKS, type EventRarityBonusRow } from "@/modules/events/lib/event-rarity-bonus"
 
 const props = withDefaults(defineProps<{

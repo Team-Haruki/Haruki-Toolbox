@@ -1,11 +1,11 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
+import type { EventRankingRewardRange } from "@/shared/sekai/indexes/use-events-index"
 import {
   EVENT_REWARD_NAME_FILES,
   buildEventRewardsIndex,
   resolveEventRankingRewards,
-  type EventRankingRewardRange,
   type EventRankingRewardRow,
   type EventRewardsIndex,
 } from "@/modules/events/lib/event-rewards"

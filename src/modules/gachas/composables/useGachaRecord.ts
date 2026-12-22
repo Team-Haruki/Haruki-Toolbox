@@ -3,7 +3,7 @@ import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
-import { normalizeCatalogGacha, type CatalogGacha } from "@/modules/gachas/lib/gacha-catalog"
+import { normalizeCatalogGacha, type CatalogGacha } from "@/shared/sekai/indexes/gacha-catalog"
 
 export type GachaRecordResource = {
   data: ShallowRef<CatalogGacha | null>
@@ -63,11 +63,7 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
   }
 
   watch(
-    () => [
-      region.value,
-      gachaId.value,
-      sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null,
-    ] as const,
+    [region, gachaId, () => sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null],
     () => {
       void load()
     },

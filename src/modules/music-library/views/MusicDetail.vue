@@ -23,7 +23,7 @@ import { useMusicDateFormatter } from "@/modules/music-library/composables/useMu
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
 import { useMusicPlayerTrack } from "@/modules/music-library/composables/useMusicPlayerTrack"
 import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import { isMusicEntryUnreleased } from "@/modules/music-library/lib/music-filter"
 import { formatMusicDate } from "@/modules/music-library/lib/music-view"
 

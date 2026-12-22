@@ -8,11 +8,11 @@ import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { useCardsIndex } from "@/modules/cards"
-import { useEventsIndex } from "@/modules/events"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useGachaCeilExchange, useGachaCeilItems } from "@/modules/gachas/composables/useGachaCeilResources"
 import { useGachaRecord } from "@/modules/gachas/composables/useGachaRecord"
-import { useGachasIndex, type CatalogGachaSummary } from "@/modules/gachas/composables/useGachasIndex"
+import { useGachasIndex, type CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import {
   buildGachaBannerCandidates,
   buildGachaCeilItemIconCandidates,
@@ -21,7 +21,7 @@ import {
   stripGachaMarkup,
   type CatalogGacha,
   type CatalogGachaCeilItem,
-} from "@/modules/gachas/lib/gacha-catalog"
+} from "@/shared/sekai/indexes/gacha-catalog"
 import {
   buildGachaCeilExchangeRows,
   resolveGachaCeilExchangeSummary,

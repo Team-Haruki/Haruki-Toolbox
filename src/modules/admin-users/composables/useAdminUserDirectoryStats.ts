@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
-import { getDashboard, getTimeseries } from "@/modules/admin-statistics/api"
+import { getDashboard, getTimeseries } from "@/modules/admin-statistics/api/dashboard"
 import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import {
   buildDirectoryStats,

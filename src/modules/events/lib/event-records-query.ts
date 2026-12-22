@@ -9,7 +9,7 @@ import {
   type QueryWriteRecord,
 } from "@/lib/query-codec"
 import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/catalog"
-import { SEKAI_EVENT_TYPES, type SekaiEventType } from "@/modules/events/lib/event-filter"
+import { SEKAI_EVENT_TYPES, type SekaiEventType } from "@/shared/sekai/indexes/event-filter"
 import {
   EVENT_RECORD_SORTS,
   EVENT_RECORD_TIME_MODES,

@@ -33,7 +33,6 @@ export default {
       "executionMode": "執行方式",
       "executionModeLimitedHint": "裝置記憶體有限，多個演算法將逐個執行，耗時更長",
       "event": "活動",
-      "eventPlaceholder": "請選擇活動",
       "eventSearchPlaceholder": "搜尋活動名、#ID、類型、拼音或羅馬音...",
       "eventEmpty": "沒有找到活動",
       "character": "角色",
@@ -53,14 +52,10 @@ export default {
       "customBonusInvalid": "自定義加成條件格式不正確",
       "customBonusSupportUnitsTargetInvalid": "VS 支援團體的角色必須同時出現在自定義加成角色裡",
       "music": "歌曲",
-      "musicPlaceholder": "請選擇歌曲",
       "musicSearchPlaceholder": "搜尋歌曲名、#ID、假名、拼音或羅馬音...",
-      "musicEmpty": "沒有找到歌曲",
-      "difficultyPlaceholder": "請選擇難度"
+      "musicEmpty": "沒有找到歌曲"
     },
     "picker": {
-      "musicDialogTitle": "選擇歌曲",
-      "eventDialogTitle": "選擇活動",
       "cardDialogTitle": "瀏覽卡牌",
       "browse": "瀏覽篩選",
       "done": "完成",

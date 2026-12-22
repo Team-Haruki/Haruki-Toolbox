@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { resolveMusicDifficultyChipClass, type MusicDifficulty } from "@/modules/music-library/lib/music-difficulties"
+import { resolveMusicDifficultyChipClass, type MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 
 export type MusicProgressOverviewSegment = {
   key: string

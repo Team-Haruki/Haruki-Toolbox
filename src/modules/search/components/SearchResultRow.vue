@@ -14,7 +14,7 @@ import {
 import {
   MUSIC_DIFFICULTIES,
   resolveMusicDifficultyChipClass,
-} from "@/modules/music-library/lib/music-difficulties"
+} from "@/shared/sekai/indexes/music-difficulties"
 import type { SearchResultEntry } from "@/modules/search/lib/search-index"
 import type { SearchThumb } from "@/modules/search/lib/search-thumbs"
 

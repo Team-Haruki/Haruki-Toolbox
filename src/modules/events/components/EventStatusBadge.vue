@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BadgeVariants } from "@/components/ui/badge"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
-import type { SekaiEventStatus } from "@/modules/events/lib/event-filter"
+import type { SekaiEventStatus } from "@/shared/sekai/indexes/event-filter"
 
 /**
  * Event status pill for pickers outside the catalog (deck recommend). The

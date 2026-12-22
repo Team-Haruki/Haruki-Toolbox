@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { formatLocalizedDateRange } from "@/lib/date-time"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import { resolveSekaiEventTypeLabel } from "@/shared/sekai/labels"
-import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/modules/events"
+import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
 import type { CardRelatedEvent } from "@/modules/cards/lib/card-detail"
 
 /**

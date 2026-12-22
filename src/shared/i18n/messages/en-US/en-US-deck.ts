@@ -33,7 +33,6 @@ export default {
       "executionMode": "Execution mode",
       "executionModeLimitedHint": "Limited device memory: algorithms run one after another and take longer",
       "event": "Event",
-      "eventPlaceholder": "Select an event",
       "eventSearchPlaceholder": "Search event name, #ID, type, pinyin, or romaji...",
       "eventEmpty": "No event found",
       "character": "Character",
@@ -53,14 +52,10 @@ export default {
       "customBonusInvalid": "Custom bonus conditions are not formatted correctly",
       "customBonusSupportUnitsTargetInvalid": "VS support unit characters must also be listed in custom bonus characters",
       "music": "Music",
-      "musicPlaceholder": "Select a music",
       "musicSearchPlaceholder": "Search music name, #ID, kana, pinyin, or romaji...",
-      "musicEmpty": "No music found",
-      "difficultyPlaceholder": "Select difficulty"
+      "musicEmpty": "No music found"
     },
     "picker": {
-      "musicDialogTitle": "Select Music",
-      "eventDialogTitle": "Select Event",
       "cardDialogTitle": "Browse Cards",
       "browse": "Browse",
       "done": "Done",

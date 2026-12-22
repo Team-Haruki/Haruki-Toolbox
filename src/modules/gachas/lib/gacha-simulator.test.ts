@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { CatalogGacha, CatalogGachaBehavior } from "./gacha-catalog"
+import type { CatalogGacha, CatalogGachaBehavior } from "@/shared/sekai/indexes/gacha-catalog"
 import {
   addDrawResultsToCounts,
   addSimulatorCost,

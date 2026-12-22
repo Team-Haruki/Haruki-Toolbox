@@ -34,6 +34,19 @@ async function openCalculator(page: Page) {
   await expect(page.getByTestId("score-control-form")).toContainText("100")
 }
 
+// The home page stores the songs without their metadata, which holds the basic
+// pt: finding the songs in the cache does not mean that the rest is there.
+test("the basic pt is loaded when another page has already stored the songs", async ({ page }) => {
+  await mockScoreControlData(page)
+  await page.goto("/")
+  await page.getByTestId("home-live-opt-in").getByRole("button").click()
+  // Loaded: the one song is years old, so there is nothing to show.
+  await expect(page.getByTestId("home-live")).toContainText(/暂时没有可展示的内容|Nothing to show for this server/)
+
+  await page.locator("main a[href='/pt-calculator']").first().click()
+  await expect(page.getByTestId("score-control-form")).toContainText(/基础 Pt 100|Basic pt 100/)
+})
+
 test("a gap no single game can earn is split into games that add up to it", async ({ page }) => {
   await openCalculator(page)
   await page.locator("#score-control-gap").fill("23154")

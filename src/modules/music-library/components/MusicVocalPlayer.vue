@@ -10,7 +10,7 @@ import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveSekaiVocalTypeLabel } from "@/shared/sekai/labels"
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
 import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
-import type { MusicVocalCharacter, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicVocalCharacter, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import { formatPlayerClock } from "@/modules/music-library/lib/music-player"
 import { findPlayerVocal, type PlayerTrack } from "@/modules/music-library/player/player-track"
 

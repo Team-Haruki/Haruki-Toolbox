@@ -337,8 +337,7 @@ export default {
       "levelAny": "不限",
       "appendOnly": "僅顯示有 APPEND 譜面的歌曲",
       "mvType": "MV 類型",
-      "scope": "關聯方式",
-      "aliasUnavailable": "別名搜尋暫不可用"
+      "scope": "關聯方式"
     },
     "detail": {
       "jacket": "封面",

@@ -2,7 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { resetDeckRecommendUserDataAvailability } from "@/modules/deck-recommend/lib/user-data-availability"
+import { resetUploadedDataAvailability } from "@/shared/sekai/user-snapshot/upload-availability"
 import {
   cancelInheritJob,
   confirmInheritJob,
@@ -126,7 +126,7 @@ export function useInheritJob(userId: () => string | null | undefined) {
       celebratedJobId = next.id
       // The uid is resolved server-side: the deck page's "no data uploaded"
       // flags for this server must re-probe.
-      resetDeckRecommendUserDataAvailability(next.server)
+      resetUploadedDataAvailability(next.server)
       if (previous) {
         toast.success(t("tools.uploadData.inheritJob.toast.succeeded"))
       }

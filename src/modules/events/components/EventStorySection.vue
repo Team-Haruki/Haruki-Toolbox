@@ -3,7 +3,7 @@ import { useI18n } from "vue-i18n"
 import { LucidePlay, LucideScrollText } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
-import { buildStoryPlayerLink } from "@/modules/story"
+import { buildStoryPlayerLink } from "@/modules/story/lib/story-link"
 import type { EventStory } from "@/modules/events/lib/event-extras"
 
 /**

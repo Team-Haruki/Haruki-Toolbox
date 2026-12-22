@@ -12,7 +12,7 @@
 - Use `@/` path aliases for imports.
 - Keep route views thin; move reusable logic into `composables/` or `lib/`.
 - Reuse existing UI primitives from `src/components/ui/` and shared components before adding new ones.
-- Do not import a module's own `index.ts` or `api` barrel from inside that module — import concrete files; `scripts/check-imports.mjs` enforces this in build/typecheck.
+- Import concrete files, also from another module, and add no `index.ts` barrels; modules must not import each other in a cycle, and pages read game data through `src/shared/sekai/catalog-store.ts`. `scripts/check-imports.mjs` enforces this in build/typecheck (see "Imports" in AGENTS.md).
 - Match the style and formatting of the surrounding file instead of reformatting unrelated code.
 
 ## API and Auth Rules

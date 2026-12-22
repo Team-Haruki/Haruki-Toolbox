@@ -1,5 +1,5 @@
 import { ref, watch, type Ref } from "vue"
-import { fetchMusicAliases } from "@/shared/sekai/music-alias"
+import { fetchMusicAliases } from "@/shared/sekai/alias-api"
 
 /** Community aliases of a song from the HarukiBot alias API (empty on miss). */
 export function useMusicAliases(musicId: Ref<number | null>): Ref<readonly string[]> {

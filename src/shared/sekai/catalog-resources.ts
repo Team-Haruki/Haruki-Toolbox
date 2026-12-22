@@ -14,10 +14,9 @@ import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
- * Canonical cross-catalog resources. Module-level indexes (cards, events,
- * gachas, musics) live in their owning module's `composables/use*Index.ts`
- * and are exported from the module barrel; this file holds the ones every
- * catalog shares.
+ * Canonical cross-catalog resources. The big indexes (cards, events, gachas,
+ * musics) live in `./indexes`, next to the pure helpers of what they index;
+ * this file holds the characters every catalog shares.
  */
 
 export const CHARACTERS_INDEX_KEY = "shared/characters"
@@ -79,7 +78,7 @@ export function buildCharactersIndex(files: Record<string, unknown>): Characters
   return { characters, characterMap, unitColorMap, characterUnitById, characterUnitIdsByCharacter }
 }
 
-export function useCharactersIndex(region: Ref<SekaiRegion>): CatalogResource<CharactersIndex> {
+export function useCharactersIndex(region: Ref<SekaiRegion | null>): CatalogResource<CharactersIndex> {
   return useCatalogResource(region, CHARACTERS_INDEX_KEY, CHARACTERS_INDEX_FILES, buildCharactersIndex)
 }
 

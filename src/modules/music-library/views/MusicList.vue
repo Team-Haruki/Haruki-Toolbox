@@ -24,7 +24,7 @@ import {
   resolveSekaiMusicCategoryLabel,
   resolveSekaiMusicTagLabel,
 } from "@/shared/sekai/labels"
-import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
+import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
 import MusicFilterFields from "@/modules/music-library/components/MusicFilterFields.vue"
@@ -32,8 +32,8 @@ import MusicResults from "@/modules/music-library/components/MusicResults.vue"
 import { useMusicCatalogList } from "@/modules/music-library/composables/useMusicCatalogList"
 import { useMusicDateFormatter } from "@/modules/music-library/composables/useMusicDateFormatter"
 import { provideMusicListPlayer } from "@/modules/music-library/composables/useMusicListPlayer"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
-import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS } from "@/modules/music-library/lib/music-difficulties"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS } from "@/shared/sekai/indexes/music-difficulties"
 import {
   excludeUnreleasedMusicEntries,
   filterMusicEntries,
@@ -105,7 +105,7 @@ const { state, patch, reset, activeFilterCount } = useRouteQueryState(musicQuery
 const view = useCatalogViewPreference<MusicView>("music", "view", () => "grid", MUSIC_VIEWS)
 const now = useNowTick(30_000)
 const dateFormatter = useMusicDateFormatter()
-const { matchedIds: aliasMatchedIds, pending: aliasPending, unavailable: aliasUnavailable } = useMusicAliasMatches(toRef(state, "q"))
+const { matchedIds: aliasMatchedIds, pending: aliasPending, unavailable: aliasUnavailable } = useAliasMatches("music", toRef(state, "q"))
 
 // The placeholder promises alias search only while the alias API answers.
 const searchPlaceholder = computed(() => (
@@ -220,7 +220,7 @@ function handleViewUpdate(value: string) {
           :placeholder="searchPlaceholder"
         />
         <p v-if="aliasUnavailable" class="text-xs text-muted-foreground" role="status">
-          {{ t("musicCatalog.filters.aliasUnavailable") }}
+          {{ t("searchAlias.unavailable") }}
         </p>
       </div>
       <CatalogRegionSelect />

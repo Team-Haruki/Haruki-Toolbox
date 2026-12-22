@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { describeDeckRecommendError } from "../lib/engine-errors"
-import { isDeckRecommendUserDataKnownMissing } from "../lib/user-data-availability"
-import { fetchDeckRecommendUserDataWithCache } from "../lib/user-data"
+import { isUploadedDataKnownMissing } from "@/shared/sekai/user-snapshot/upload-availability"
+import { fetchGameAccountDataWithCache } from "@/shared/sekai/user-snapshot/game-account-data"
 import type { AcceptableValue } from "reka-ui"
 import { useI18n } from "vue-i18n"
 import { useMediaQuery } from "@vueuse/core"
@@ -571,7 +571,7 @@ const invalidOptionalFields = computed(() => [
 // Known (from this session's fetches) to have no Suite upload, the only
 // data any deck mode reads: the run would only 404 again, so the button
 // stays off with a hint.
-const selectedAccountDataMissing = computed(() => isDeckRecommendUserDataKnownMissing(
+const selectedAccountDataMissing = computed(() => isUploadedDataKnownMissing(
   selectedAccount.value?.server,
   selectedAccount.value?.uid,
   "suite",
@@ -585,7 +585,7 @@ const selectedAccountDataMissing = computed(() => isDeckRecommendUserDataKnownMi
 const revalidatedAvailabilityKeys = new Set<string>()
 function revalidateSelectedAccountAvailability() {
   const account = selectedAccount.value
-  if (!account || !userStore.userId || !isDeckRecommendUserDataKnownMissing(account.server, account.uid, "suite")) {
+  if (!account || !userStore.userId || !isUploadedDataKnownMissing(account.server, account.uid, "suite")) {
     return
   }
   const key = `${account.server}:${account.uid}`
@@ -593,7 +593,7 @@ function revalidateSelectedAccountAvailability() {
     return
   }
   revalidatedAvailabilityKeys.add(key)
-  void fetchDeckRecommendUserDataWithCache({
+  void fetchGameAccountDataWithCache({
     toolboxUserId: userStore.userId,
     server: account.server,
     gameUserId: account.uid,

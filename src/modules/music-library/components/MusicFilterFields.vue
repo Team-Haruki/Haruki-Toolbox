@@ -12,8 +12,8 @@ import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacter
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
 import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
-import { formatMusicLevel } from "@/modules/music-library/lib/music-level"
-import { isMusicDifficulty } from "@/modules/music-library/lib/music-difficulties"
+import { isMusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
+import { formatMusicLevel } from "@/shared/sekai/indexes/music-level"
 import {
   MUSIC_CHARACTER_FILTER_SCOPES,
   MUSIC_NOTE_COUNT_FILTER_MODES,

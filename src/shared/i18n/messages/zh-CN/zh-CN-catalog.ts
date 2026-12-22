@@ -355,8 +355,7 @@ export default {
       "levelAny": "不限",
       "appendOnly": "仅显示有 APPEND 谱面的歌曲",
       "mvType": "MV 类型",
-      "scope": "关联方式",
-      "aliasUnavailable": "别名搜索暂不可用"
+      "scope": "关联方式"
     },
     "detail": {
       "jacket": "封面",

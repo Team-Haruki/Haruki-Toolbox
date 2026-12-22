@@ -91,7 +91,7 @@ const {
   cards,
   characterMap,
   unitColorMap,
-  reload: reloadCatalog,
+  refresh: refreshCatalog,
 } = useCardBoxCatalog(accountRegion)
 
 // --- View state ---------------------------------------------------------------
@@ -486,12 +486,12 @@ onBeforeUnmount(() => {
 
 const { refreshing, refresh } = useSuiteRefresh([
   () => reloadSuite("check-remote"),
-  () => reloadCatalog(),
+  () => refreshCatalog(),
 ])
 
 function retry() {
   if (catalogError.value != null) {
-    reloadCatalog()
+    refreshCatalog()
   }
 
   if (suiteStatus.value === "error") {

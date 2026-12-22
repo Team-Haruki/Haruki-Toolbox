@@ -9,9 +9,9 @@ import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { resolveSekaiDifficultyLabel } from "@/shared/sekai/labels"
-import { MUSIC_DIFFICULTIES, resolveMusicJacketUrl } from "@/modules/music-library"
-import { resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
-import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
+import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { musicLevelLabel } from "@/shared/sekai/indexes/music-level"
 import type { EventDetailMusic } from "@/modules/events/composables/useEventDetail"
 
 const props = withDefaults(defineProps<{

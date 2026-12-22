@@ -28,11 +28,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
-import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
+import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
 import CardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
-import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import { buildDeckResultViews, type DeckResultDeckView } from "../lib/card-thumbnail"
 import {
   buildPlannerMusicDurations,
@@ -42,7 +43,7 @@ import {
   resolvePlannerBrushPointsPerHour,
   type PlannerBrush,
   type PlannerRankedSong,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import {
   createDefaultPlannerDeckConfig,
   readPlannerDeckConfig,
@@ -50,7 +51,6 @@ import {
 } from "../lib/planner-config"
 import type { DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { useMusicOptions } from "../composables/useMusicOptions"
 
 const props = defineProps<{
   open: boolean
@@ -79,8 +79,8 @@ const FALLBACK_REFERENCE_MUSIC_ID = "226"
 const FALLBACK_REFERENCE_DIFFICULTY = "hard"
 
 const regionRef = toRef(props, "dataRegion")
-const musicOptions = useMusicOptions(regionRef, ref<string | null>(null))
-const musicTitles = computed(() => new Map(musicOptions.options.value.map((option) => [option.id, option.label])))
+const musics = useMusicsIndex(regionRef)
+const musicTitles = computed(() => new Map((musics.data.value?.entries ?? []).map((entry) => [entry.id, entry.title])))
 
 const useSavedConfig = ref(true)
 
@@ -96,7 +96,7 @@ const brushName = ref("")
 const brushColor = ref<string>(PLANNER_BRUSH_COLORS[0])
 
 const searchQuery = ref("")
-const { matchedIds: aliasMatchedIds, pending: aliasPending } = useMusicAliasMatches(searchQuery)
+const { matchedIds: aliasMatchedIds, pending: aliasPending } = useAliasMatches("music", searchQuery)
 const difficultyFilter = ref("all")
 
 const RANKING_DIFFICULTIES = ["easy", "normal", "hard", "expert", "master", "append"] as const

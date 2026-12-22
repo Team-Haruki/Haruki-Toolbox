@@ -6,7 +6,7 @@ import { useUserStore } from "@/shared/stores/user"
 import type { UploadDataType } from "@/types"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { uploadManualData } from "@/modules/user-settings/api/file-upload"
-import { markDeckRecommendUserDataAvailable } from "@/modules/deck-recommend/lib/user-data-availability"
+import { markUploadedDataAvailable } from "@/shared/sekai/user-snapshot/upload-availability"
 import { useUploadDataAccounts } from "@/modules/tools/composables/useUploadDataAccounts"
 
 export function useUploadDataTool() {
@@ -140,7 +140,7 @@ export function useUploadDataTool() {
       // The deck page may have this account flagged "no data uploaded"; it
       // reads only the Suite upload, whatever the deck mode.
       if (fileDataType.value === "suite") {
-        markDeckRecommendUserDataAvailable(account.server, account.uid, "suite")
+        markUploadedDataAvailable(account.server, account.uid, "suite")
       }
       selectedFile.value = null
       selectedFileName.value = ""

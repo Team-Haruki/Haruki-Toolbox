@@ -6,18 +6,23 @@ import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import type { CatalogResource } from "@/shared/sekai/use-catalog-resource"
-import { useCardsIndex } from "@/modules/cards"
-import { useGachasIndex, type CatalogGachaSummary, type GachasIndex } from "@/modules/gachas"
-import { useMusicsIndex, type MusicLibraryEntry } from "@/modules/music-library"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
+import { useGachasIndex, type CatalogGachaSummary, type GachasIndex } from "@/shared/sekai/indexes/use-gachas-index"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 import { useEventDetailExtras } from "@/modules/events/composables/useEventDetailExtras"
-import { useEventsIndex, type EventCardLink, type EventsIndex } from "@/modules/events/composables/useEventsIndex"
-import { aggregateEventDeckBonusRows, type EventBonusGroup } from "@/modules/events/lib/event-bonus"
+import {
+  useEventsIndex,
+  type EventCardLink,
+  type EventRankingRewardRange,
+  type EventsIndex,
+} from "@/shared/sekai/indexes/use-events-index"
+import { aggregateEventDeckBonusRows, type EventBonusGroup } from "@/shared/sekai/indexes/event-bonus"
 import type { CheerfulCarnivalTeam, EventDetailExtras, EventStory } from "@/modules/events/lib/event-extras"
-import { isEventUnreleased, type SekaiEventItem, type SekaiWorldBloomChapter } from "@/modules/events/lib/event-filter"
+import { isEventUnreleased, type SekaiEventItem, type SekaiWorldBloomChapter } from "@/shared/sekai/indexes/event-filter"
 import { resolveEventCatalogStatus } from "@/modules/events/lib/event-list"
 import { buildEventRarityBonusTable, type EventRarityBonusRow } from "@/modules/events/lib/event-rarity-bonus"
 import { resolveEventRelatedGachas, type RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
-import type { EventRankingRewardRange } from "@/modules/events/lib/event-rewards"
 
 const EMPTY_CHARACTER_MAP: ReadonlyMap<number, CatalogCharacter> = new Map()
 const EMPTY_UNIT_MAP = new Map<number, { gameCharacterId: number; unit: string | null }>()

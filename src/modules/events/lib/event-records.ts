@@ -1,5 +1,5 @@
 import { appendCatalogRecords, normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
-import { normalizeEventTimestamp, type SekaiEventItem, type SekaiEventType } from "./event-filter"
+import { normalizeEventTimestamp, type SekaiEventItem, type SekaiEventType } from "@/shared/sekai/indexes/event-filter"
 
 /**
  * One entry of the suite `userEvents` array.

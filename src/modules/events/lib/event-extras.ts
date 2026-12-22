@@ -1,5 +1,5 @@
 import { normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
-import { normalizeWorldBloomChapter, type SekaiWorldBloomChapter } from "@/modules/events/lib/event-filter"
+import { normalizeWorldBloomChapter, type SekaiWorldBloomChapter } from "@/shared/sekai/indexes/event-filter"
 import { normalizeEventRarityBonusRates, type EventRarityBonusRate } from "@/modules/events/lib/event-rarity-bonus"
 
 /**

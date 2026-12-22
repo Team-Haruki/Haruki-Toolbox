@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { SekaiEventItem } from "@/modules/events"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import {
   buildEventMusicsIndex,
   listWorldLinkMusicIdsFromCatalog,

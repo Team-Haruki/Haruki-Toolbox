@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n"
 import { resolveSekaiDifficultyLabel } from "@/shared/sekai/labels"
-import { resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
-import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
+import { resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
+import { musicLevelLabel } from "@/shared/sekai/indexes/music-level"
 import type { MusicDifficultyPill } from "@/modules/music-library/lib/music-view"
 
 /** Tinted level pills (EASY green … APPEND pink) in canonical difficulty order. */

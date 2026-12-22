@@ -4,7 +4,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-import { normalizeMusicDifficulty, type MusicDifficulty } from "./music-difficulties"
+import { normalizeMusicDifficulty, type MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 
 /** Material id of the shard ("かけら") rewarded by append combo milestones. */
 export const MUSIC_SHARD_MATERIAL_ID = 15

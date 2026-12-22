@@ -66,10 +66,12 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         tags: ['$initial'],
     },
     {
-        // Code several pages share, again split by who uses it. Without the
-        // admin kit, or public pages would load the chunks it is merged into.
+        // Code several pages share, again split by who uses it. Two parts stay
+        // out, because merging by size would load them with unrelated pages:
+        // the catalog indexes (a page needs one or two of them) and the admin
+        // kit (public pages need none of it).
         name: 'app-common',
-        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|(?:components|lib)\/admin\/)/,
+        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|sekai\/indexes\/|(?:components|lib)\/admin\/)/,
         minShareCount: 2,
         entriesAware: true,
         entriesAwareMergeThreshold: 8 * 1024,

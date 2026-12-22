@@ -17,9 +17,9 @@ import {
   CATALOG_SORT_DIRECTIONS,
   type CatalogSortDirection,
 } from "@/shared/components/catalog/types"
-import { formatMusicLevel, parseMusicLevel } from "./music-level"
-import type { MusicDifficulty } from "./music-difficulties"
-import { MUSIC_DIFFICULTIES } from "./music-difficulties"
+import type { MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
+import { MUSIC_DIFFICULTIES } from "@/shared/sekai/indexes/music-difficulties"
+import { formatMusicLevel, parseMusicLevel } from "@/shared/sekai/indexes/music-level"
 import {
   MUSIC_CHARACTER_FILTER_SCOPES,
   createDefaultMusicLibraryFilter,

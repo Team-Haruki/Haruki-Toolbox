@@ -94,19 +94,6 @@ export function isCardSort(value: unknown): value is CardSort {
   return typeof value === "string" && (CARD_SORTS as readonly string[]).includes(value)
 }
 
-export function buildCardSupplyTypeMap(rawCardSupplies: unknown): Map<number, string> {
-  const map = new Map<number, string>()
-  for (const record of normalizeCatalogRecords(rawCardSupplies)) {
-    const id = normalizeCatalogNumber(record.id)
-    const supplyType = normalizeCatalogString(record.cardSupplyType)
-    if (id && supplyType) {
-      map.set(id, supplyType)
-    }
-  }
-
-  return map
-}
-
 /**
  * Card ids that belong to a World Link (world_bloom) event. The JP master
  * stopped tagging World Link cards as `unit_event_limited` from WL3 onward

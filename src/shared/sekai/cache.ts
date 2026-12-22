@@ -18,15 +18,51 @@ export function makeSekaiRegionMetaKey(region: SekaiRegion): string {
   return `region:${region}:meta`
 }
 
+function masterVersionKeyPrefix(region: SekaiRegion, version: string): string {
+  return `master:${region}:${version}:`
+}
+
 export function makeSekaiMasterFileKey(region: SekaiRegion, version: string, name: string): string {
-  return `master:${region}:${version}:${normalizeSekaiMasterFileName(name)}`
+  return `${masterVersionKeyPrefix(region, version)}${normalizeSekaiMasterFileName(name)}`
 }
 
 export function makeSekaiMusicMetasKey(region: SekaiRegion): string {
   return `music-metas:${region}:current`
 }
 
+/**
+ * A region's cache metadata, limited to what is really stored. A browser can
+ * drop single records and leave the metadata behind; a file listed without
+ * its record would count as a cache hit for ever while every reader gets
+ * nothing. Left out of the listing, the next check downloads it again.
+ */
 export async function readSekaiRegionCacheMeta(region: SekaiRegion): Promise<SekaiRegionCacheMeta | null> {
+  const meta = await readStoredRegionCacheMeta(region)
+  if (!meta) {
+    return null
+  }
+
+  const [masterKeys, musicMetasKeys] = await Promise.all([
+    readStoreKeys(MASTER_FILES_STORE, meta.master ? masterVersionKeyPrefix(region, meta.master.fetchVersion) : null),
+    readStoreKeys(MUSIC_METAS_STORE, makeSekaiMusicMetasKey(region)),
+  ])
+  return omitLostRecords(meta, new Set([...masterKeys, ...musicMetasKeys]))
+}
+
+/** `meta` without the files and music metas that have no record under their key any more. */
+export function omitLostRecords(meta: SekaiRegionCacheMeta, storedKeys: ReadonlySet<string>): SekaiRegionCacheMeta {
+  const { region, master, musicMetas } = meta
+  return {
+    region,
+    master: master && {
+      ...master,
+      files: master.files.filter((name) => storedKeys.has(makeSekaiMasterFileKey(region, master.fetchVersion, name))),
+    },
+    musicMetas: storedKeys.has(makeSekaiMusicMetasKey(region)) ? musicMetas : null,
+  }
+}
+
+async function readStoredRegionCacheMeta(region: SekaiRegion): Promise<SekaiRegionCacheMeta | null> {
   const record = await readStoreRecord<{ key: string; value: SekaiRegionCacheMeta }>(
     META_STORE,
     makeSekaiRegionMetaKey(region),
@@ -47,7 +83,7 @@ export async function readSekaiMasterFile<T = unknown>(
   version?: string,
 ): Promise<T | null> {
   const fileName = normalizeSekaiMasterFileName(name)
-  const activeVersion = version ?? (await readSekaiRegionCacheMeta(region))?.master?.fetchVersion
+  const activeVersion = version ?? (await readStoredRegionCacheMeta(region))?.master?.fetchVersion
   if (!activeVersion) {
     return null
   }
@@ -65,7 +101,7 @@ export async function readSekaiMasterFiles(
   version?: string,
 ): Promise<Record<string, unknown>> {
   const result: Record<string, unknown> = {}
-  const fileVersion = version ?? (await readSekaiRegionCacheMeta(region))?.master?.fetchVersion
+  const fileVersion = version ?? (await readStoredRegionCacheMeta(region))?.master?.fetchVersion
   if (!fileVersion) {
     return result
   }
@@ -155,6 +191,19 @@ async function readStoreRecord<T>(storeName: string, key: IDBValidKey): Promise<
   const result = await requestToPromise<T | undefined>(request)
   await waitForTransaction(transaction)
   return result
+}
+
+/** Keys starting with `prefix`; none for a null prefix. The records themselves are not read. */
+async function readStoreKeys(storeName: string, prefix: string | null): Promise<string[]> {
+  if (prefix == null) {
+    return []
+  }
+  const db = await openSekaiDataDatabase()
+  const transaction = db.transaction(storeName, "readonly")
+  const request = transaction.objectStore(storeName).getAllKeys(IDBKeyRange.bound(prefix, `${prefix}\uffff`))
+  const keys = await requestToPromise(request)
+  await waitForTransaction(transaction)
+  return keys.map(String)
 }
 
 async function writeStoreRecord<T extends { key: string }>(storeName: string, record: T): Promise<void> {

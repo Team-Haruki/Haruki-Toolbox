@@ -9,7 +9,7 @@ import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.v
 import { resolveCatalogStatus, type CatalogStatus } from "@/shared/components/catalog/types"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import { resolveSekaiCharacterColor, type CatalogCharacter } from "@/shared/sekai/catalog"
-import type { SekaiWorldBloomChapter } from "@/modules/events/lib/event-filter"
+import type { SekaiWorldBloomChapter } from "@/shared/sekai/indexes/event-filter"
 
 /**
  * World Link chapters: one row per chapter with the featured character,

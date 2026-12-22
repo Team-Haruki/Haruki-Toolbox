@@ -1,4 +1,4 @@
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { resolveEventEndAt } from "@/modules/events/lib/event-list"
 
 const DAY_MS = 24 * 60 * 60 * 1000
