@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { confirmedEmail, describeEmail } from "@/lib/email"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { formatDate, formatDateTime, getAllowCNMysekai } from "@/modules/admin-users/constants"
 import { avatarInitial } from "@/modules/admin-users/lib/user-display"
@@ -215,9 +216,9 @@ async function copyUserId(userId: string) {
             </span>
             <span
               class="min-w-0 flex-1 truncate @min-[55rem]/users:col-start-2 @min-[55rem]/users:row-span-2 @min-[55rem]/users:row-start-1 @min-[55rem]/users:text-sm"
-              :title="user.email || undefined"
+              :title="confirmedEmail(user.email) || undefined"
             >
-              {{ user.email || "—" }}
+              {{ describeEmail(user.email, t) }}
             </span>
             <span
               class="hidden shrink-0 tabular-nums @min-[30rem]/users:inline @min-[55rem]/users:col-start-6 @min-[55rem]/users:row-span-2 @min-[55rem]/users:row-start-1"

@@ -79,6 +79,7 @@ const FAILED_AFTER_CODE = () => job("failed", {
   preview: PREVIEW,
   new_code: NEW_CODE,
   vault_entry_id: "entry-1",
+  code_state: "used",
   error: { code: "fetch_failed", message: "获取游戏数据失败" },
   finished_at: new Date().toISOString(),
 })
@@ -274,6 +275,34 @@ test.describe("transfer-code upload", () => {
     jobSocket!.send(JSON.stringify({ type: "snapshot", job: current() }))
     await expect(dialog).toHaveCount(0)
     await expect(page.getByTestId("inherit-confirm")).toBeVisible()
+  })
+
+  test("leads to the sign-in page when the session ends during a CAPTCHA", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
+    let sessionEnded = false
+    const sockets: WebSocketRoute[] = []
+    await signIn(page, { activeJob: true })
+    await mockApi(page, {
+      snapshot: waiting,
+      extra: (route) => sessionEnded ? route.fulfill(envelope(null, 401, "unauthorized")) : undefined,
+    })
+    for (const path of [/\/api\/inherit\/jobs\/.+\/ws/, /\/api\/inherit\/captcha\/ws/]) {
+      await page.routeWebSocket(path, (ws) => {
+        sockets.push(ws)
+        ws.send(JSON.stringify(path.source.includes("captcha")
+          ? { type: "frame", data: FRAME_JPEG, width: 400, height: 534 }
+          : { type: "snapshot", job: waiting() }))
+      })
+    }
+    await page.goto("/upload-data?tab=inherit")
+    await expect(page.getByTestId("inherit-captcha-dialog")).toHaveAttribute("data-status", "solving")
+
+    // The backend closes both sockets without a message.
+    sessionEnded = true
+    await visitSignedOut(page)
+    for (const ws of sockets) await ws.close()
+    await expect(page).toHaveURL(/\/user\/login/)
+    await expect(page.getByTestId("inherit-captcha-dialog")).toHaveCount(0)
   })
 
   test("asks to verify again on the same job when a CAPTCHA result is lost", async ({ page }) => {
@@ -771,6 +800,7 @@ test.describe("transfer-code upload", () => {
           cancelled = true
           return route.fulfill(envelope(job("cancelled", { bootstrap: "done", preview: "done", awaiting_confirm: "failed" }, {
             preview: PREVIEW,
+            code_state: "unused",
             error: { code: "cancelled", message: "已取消" },
           })))
         }
@@ -806,6 +836,42 @@ test.describe("transfer-code upload", () => {
     await page.reload()
     await expect(error).toContainText(/马上联系工具箱管理员|Contact the Toolbox admins now/)
     await expect(error).toHaveAttribute("data-tone", "danger")
+    await expect(validity).toHaveAttribute("data-validity", "used")
+
+    // A record that does not say: the page says nothing either.
+    snapshot = job("failed", ran, { error: { code: "game_error", message: "后端文案" } })
+    await page.reload()
+    await expect(error).toHaveAttribute("data-code", "game_error")
+    await expect(validity).toHaveCount(0)
+  })
+
+  test("an interrupted transfer still hands over the new code, or leads to the vault", async ({ page }) => {
+    await signIn(page, { activeJob: true })
+    const ran = { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "done", vault_store_credential: "done" } as const
+    // The two shapes of the backend's settleInterrupted for a used code.
+    let snapshot = job("failed", { ...ran, login: "done", issue_new_code: "done", vault_store_code: "done", fetch_suite: "failed", upload: "skipped", done: "skipped" }, {
+      code_state: "used", vault_entry_id: "entry-1", new_code: NEW_CODE,
+      error: { code: "job_interrupted", message: "任务已中断：引继已完成，新引继码已签发，但游戏数据没有上传完成" },
+    })
+    await mockApi(page, { snapshot: () => snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => ws.close({ code: 1000 }))
+
+    await page.goto("/upload-data?tab=inherit")
+    const error = page.getByTestId("inherit-job-error")
+    const validity = page.getByTestId("inherit-code-validity")
+    await expect(error).toHaveAttribute("data-code", "job_interrupted")
+    await expect(validity).toHaveAttribute("data-validity", "used")
+    await expect(page.getByTestId("inherit-job")).toContainText(NEW_CODE.inherit_id)
+    await expect(page.getByTestId("inherit-issue-failed")).toHaveCount(0)
+
+    snapshot = job("failed", { ...ran, login: "failed", issue_new_code: "skipped" }, {
+      code_state: "used", vault_entry_id: "entry-1",
+      warnings: [{ code: "issue_code_failed", message: "未能签发新引继码" }],
+      error: { code: "job_interrupted", message: "任务已中断：引继已完成，账号凭据已保存到保险库，请在保险库重新签发引继码" },
+    })
+    await page.reload()
+    await expect(page.getByTestId("inherit-issue-failed")).toContainText(/重新签发|Re-issue/)
+    await expect(page.getByTestId("inherit-issue-failed").getByRole("button")).toBeVisible()
     await expect(validity).toHaveAttribute("data-validity", "used")
   })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { AxiosError, type InternalAxiosRequestConfig } from "axios"
-import { buildUserBatchReport, describeBanLeftovers, describeEmailUpdateError } from "./action-outcome"
+import { buildUserBatchReport, describeBanLeftovers, describeEmailUpdateError, retryableBanIds } from "./action-outcome"
 
 const t = (key: string, params?: Record<string, unknown>) =>
   params ? `${key.replace("adminUsers.outcome.", "")}(${Object.values(params).join(",")})` : key.replace("adminUsers.outcome.", "")
@@ -66,6 +66,20 @@ describe("buildUserBatchReport", () => {
       incomplete: [],
     }, "forceLogout", nameOf, t)
     expect(report?.problems[0]?.reason).toBe("sessionsMaybeLeft")
+  })
+})
+
+describe("retryableBanIds", () => {
+  it("leaves out whom another ban cannot help", () => {
+    expect(retryableBanIds({
+      succeeded: 1,
+      failed: [
+        { userId: "1", success: false, code: "user_not_found", message: "user not found" },
+        { userId: "2", success: false, code: "permission_denied", message: "insufficient permissions" },
+        { userId: "3", success: false, code: "operation_failed", message: "failed to ban user" },
+      ],
+      incomplete: [{ userId: "4", success: true, code: "access_cleanup_failed", message: "user banned, but failed to clear user sessions" }],
+    })).toEqual(["3", "4"])
   })
 })
 

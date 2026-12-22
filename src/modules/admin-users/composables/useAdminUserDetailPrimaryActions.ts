@@ -18,7 +18,7 @@ import {
   describeEmailUpdateError,
   describeTemporaryPasswordGone,
 } from "@/modules/admin-users/lib/action-outcome"
-import { isValidEmail } from "@/lib/email"
+import { confirmedEmail, isValidEmail } from "@/lib/email"
 import { focusInvalidField } from "@/lib/form-focus"
 import { translate } from "@/shared/i18n"
 
@@ -120,7 +120,7 @@ export function createAdminUserDetailPrimaryActions({
 
   function openEmailEdit() {
     if (!refs.user.value) return
-    refs.editEmail.value = refs.user.value.userData.emailInfo?.email ?? ""
+    refs.editEmail.value = confirmedEmail(refs.user.value.userData.emailInfo?.email)
     refs.editEmailError.value = ""
     refs.emailDialogOpen.value = true
   }
@@ -134,7 +134,7 @@ export function createAdminUserDetailPrimaryActions({
   /** Checks the address, then asks: the confirmation names the old and the new one. */
   function requestEmailUpdate() {
     const email = refs.editEmail.value.trim()
-    const current = refs.user.value?.userData.emailInfo?.email ?? ""
+    const current = confirmedEmail(refs.user.value?.userData.emailInfo?.email)
     const problem = !isValidEmail(email)
       ? "adminUsers.detail.dialog.email.invalid"
       : email.toLowerCase() === current.toLowerCase()

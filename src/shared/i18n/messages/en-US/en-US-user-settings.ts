@@ -261,7 +261,6 @@ export default {
       }
     },
     "email": {
-      "unbound": "Unbound",
       "title": "Email settings",
       "description": "Manage your email binding",
       "kratosManagedDescription": "Change email, nickname or password",

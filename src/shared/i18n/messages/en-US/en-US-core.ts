@@ -26,6 +26,7 @@ export default {
     "cancel": "Cancel",
     "confirm": "Confirm",
     "close": "Close",
+    "noConfirmedEmail": "No confirmed email",
     "back": "Back",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -47,6 +48,9 @@ export default {
     "bindingAccessDenied": "You do not have access to this game account's data. If the account was shared with you, the grant may have expired or been revoked; ask the owner to grant it again.",
     "invalidServer": "The selected game server is invalid. Pick a server again and retry.",
     "uploadProcessFailed": "The uploaded data could not be processed. Make sure the file is complete, unmodified capture data, then upload it again.",
+    "uploadOwnerBanned": "The owner of this game account is banned, so nothing can be uploaded for it",
+    "uploadTooLarge": "This data is too large to be saved. Check that you picked the right capture file.",
+    "uploadsBusy": "Too many large files are being processed, so nothing was saved. Try again in {wait}.",
     "mysekaiRetrieveFailed": "MySekai (home area) data could not be retrieved; this game account may not have finished the MySekai tutorial yet. Finish it in the game and try again.",
     "suiteRetrieveFailed": "An unknown error occurred while retrieving game data. Try again later; if it keeps failing, open a support ticket.",
     "gameDataRetrieveFailed": "Game data could not be retrieved from the game server. Check that the transfer ID and password are correct and not expired, then try again later.",
@@ -85,6 +89,10 @@ export default {
     "adminSecondFactorRequired": "The admin area needs two-step verification first",
     "consentChallengeExpired": "The authorization request has expired or is invalid. Go back to the app that started it and try again.",
     "loginChallengeRequired": "The authorization parameters are missing. Go back to the app that started it and try again.",
+    "oauthChallengeTooLong": "The address of this request is too long. Go back to the app that sent you here and start again.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "oauthGrantStoreMissing": "The server has no OAuth grant store configured, so nothing was changed. Contact the server administrator.",
+    "webhookBearerRequired": "The callback URL has a new protocol, host or port. Enter the bearer token again, or clear it.",
     "inheritFailed": "Transfer failed. Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "inheritFailedWithCode": "Transfer failed (game server replied: {code}). Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",
     "suiteParseFailed": "The game data could not be parsed. Make sure you uploaded complete, unmodified capture data; if it keeps failing, open a support ticket.",
@@ -95,7 +103,6 @@ export default {
     "playlistRevisionConflict": "The playlist was changed elsewhere. Try again.",
     "playlistNotFound": "This playlist does not exist. It may have been deleted.",
     "playlistNameInvalid": "The playlist name is not valid. Use 1 to 40 characters.",
-    "playlistRateLimited": "Too many changes at once. Try again in a moment.",
     "playlistResponseIncomplete": "The playlist data was incomplete. Try again later."
   },
   "turnstile": {
@@ -2003,11 +2010,20 @@ export default {
       "network": "Network connection failed. Check your connection and try again.",
       "timeout": "The request timed out. Try again later.",
       "rateLimited": "Too many requests. Wait a moment and try again.",
+      "rateLimitedFor": "Too many requests. Try again in {wait}.",
+      "busyFor": "The server is busy. Try again in {wait}.",
+      "tooLarge": "This is larger than the server accepts. Make it smaller and try again.",
       "serverUnavailable": "The server is temporarily unavailable. Try again later (code {status}).",
       "forbidden": "You do not have permission to access this content. If you think that is a mistake, contact an administrator.",
       "unexpectedPayload": "The server returned data in an unexpected format. Reload to try again; if it keeps happening, contact an administrator.",
       "internal": "Internal error",
       "detail": "Details: {detail}"
+    },
+    "wait": {
+      "retryIn": "Retry in {wait}",
+      "seconds": "{n} s",
+      "minutes": "{n} min",
+      "hours": "{n} h"
     },
     "loadError": {
       "title": "Failed to load",

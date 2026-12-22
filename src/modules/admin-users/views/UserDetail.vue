@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n"
 import { LucideArrowLeft, LucideUserX } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { confirmedEmail, describeEmail } from "@/lib/email"
 import { useUserStore } from "@/shared/stores/user"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
@@ -150,7 +151,7 @@ const counts = computed(() => mergeUserDetailCounts(readUserDetailCounts(user.va
   authorizedSocials: sectionLoaded.value["auth-social"] ? authorizedSocials.value : null,
   socialPlatform: sectionLoaded.value.social ? socialPlatform.value : undefined,
 }))
-const currentEmail = computed(() => user.value?.userData.emailInfo?.email ?? "")
+const currentEmail = computed(() => confirmedEmail(user.value?.userData.emailInfo?.email))
 const activityWindow = computed(() => readUserActivityWindow(user.value))
 </script>
 
@@ -318,7 +319,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
     >
       <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl border bg-muted/40 px-3 py-2.5 text-sm" data-testid="admin-user-email-change">
         <dt class="text-muted-foreground">{{ t("adminUsers.detail.dialog.email.from") }}</dt>
-        <dd class="[overflow-wrap:anywhere]">{{ emailChange.from || t("adminUsers.common.unbound") }}</dd>
+        <dd class="[overflow-wrap:anywhere]">{{ describeEmail(emailChange.from, t) }}</dd>
         <dt class="text-muted-foreground">{{ t("adminUsers.detail.dialog.email.to") }}</dt>
         <dd class="font-medium [overflow-wrap:anywhere]">{{ emailChange.to }}</dd>
       </dl>

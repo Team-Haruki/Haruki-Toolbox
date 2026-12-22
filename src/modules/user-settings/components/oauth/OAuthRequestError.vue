@@ -6,6 +6,7 @@
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
+import { formatWait } from "@/lib/retry-after"
 import OAuthFlowState from "@/modules/user-settings/components/oauth/OAuthFlowState.vue"
 
 defineProps<{
@@ -13,6 +14,8 @@ defineProps<{
   title: string
   description: string
   retryable: boolean
+  /** Seconds until the service takes the request again. */
+  waitSeconds: number
 }>()
 
 const emit = defineEmits<{ retry: [] }>()
@@ -23,7 +26,9 @@ const { t } = useI18n()
 
 <template>
   <OAuthFlowState tone="error" :title="retryable ? t('oauth.common.loadFailed') : title" :description="description">
-    <Button v-if="retryable" @click="emit('retry')">{{ t("oauth.common.retry") }}</Button>
+    <Button v-if="retryable" :disabled="waitSeconds > 0" class="tabular-nums" @click="emit('retry')">
+      {{ waitSeconds > 0 ? t("core.wait.retryIn", { wait: formatWait(waitSeconds) }) : t("oauth.common.retry") }}
+    </Button>
     <Button variant="outline" @click="router.push({ name: 'home' })">{{ t("oauth.common.backHome") }}</Button>
   </OAuthFlowState>
 </template>

@@ -34,10 +34,14 @@ const CONSENT_REQUEST = {
 interface Reply {
   status?: number
   body: unknown
+  headers?: Record<string, string>
 }
 type Replies = Record<string, Reply | undefined>
 
 const data = (updatedData: unknown): Reply => ({ body: { status: 200, message: "ok", updatedData } })
+const refusal = (status: number, message: string, updatedData: unknown = null, headers = {}): Reply => ({
+  status, body: { status, message, updatedData }, headers,
+})
 const whoami = (authenticatedAt: string): Reply => ({
   body: {
     id: "e2e-session",
@@ -81,10 +85,14 @@ async function openAs(page: Page, replies: Replies) {
       return route.abort()
     }
     calls.push({ path: url.pathname, body: request.postDataJSON() as unknown })
-    return route.fulfill({ status: reply.status ?? 200, contentType: "application/json", body: JSON.stringify(reply.body) })
+    return route.fulfill({ status: reply.status ?? 200, headers: reply.headers, contentType: "application/json", body: JSON.stringify(reply.body) })
   })
   await signIn(page, { userId: "oauth-e2e", name: "Kanade", gameAccountBindings: [] })
-  return { visited, callsTo: (path: string) => calls.filter((call) => call.path === path) }
+  return {
+    visited,
+    get order() { return calls.map((call) => call.path) },
+    callsTo: (path: string) => calls.filter((call) => call.path === path),
+  }
 }
 
 test.describe("an app asks who is signed in", () => {
@@ -204,6 +212,49 @@ test.describe("an app asks who is signed in", () => {
     expect(services.callsTo("/api/oauth2/login/accept")).toHaveLength(1)
   })
 
+  test("a sign-in that could not be checked is passed on with one more press", async ({ page }) => {
+    const replies: Replies = {
+      "/sessions/whoami": whoami(NEW_SIGN_IN),
+      "/api/oauth2/login": data({ ...LOGIN_REQUEST, fresh_login_required: true, fresh_login_after: AFTER }),
+      "/api/oauth2/login/accept": refusal(
+        503,
+        "cannot check the sign-in time right now, please try again later",
+        { code: "fresh_login_check_unavailable" },
+      ),
+    }
+    const services = await openAs(page, replies)
+
+    await page.goto(LOGIN_PAGE)
+    await expect(page.getByRole("alert")).toHaveText("暂时无法核对登录时间，请稍后重试")
+    expect(services.callsTo("/api/oauth2/login/accept")).toHaveLength(1)
+
+    replies["/api/oauth2/login/accept"] = data({ redirect_to: DONE })
+    await page.getByRole("button", { name: "继续" }).click()
+    await page.waitForURL(DONE)
+  })
+
+  test("asks for the request before it offers a sign-in", async ({ page }) => {
+    const services = await openAs(page, { "/api/oauth2/login": data(LOGIN_REQUEST) })
+    await visitSignedOut(page)
+
+    await page.goto(LOGIN_PAGE)
+    await expect(page.getByTestId("oauth-login-sign-in")).toBeVisible()
+    expect(services.callsTo("/api/oauth2/login")).toHaveLength(1)
+    expect(services.callsTo("/api/oauth2/login/accept")).toHaveLength(0)
+  })
+
+  test("a request that is too long sends the person back to the app", async ({ page }) => {
+    const services = await openAs(page, {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      "/api/oauth2/login": refusal(400, "challenge is too long"),
+    })
+
+    await page.goto(LOGIN_PAGE)
+    await expect(page.getByText("这个请求的地址太长，无法处理。请回到发起请求的应用重新开始。")).toBeVisible()
+    await expect(page.getByRole("button", { name: "重试" })).toHaveCount(0)
+    expect(services.callsTo("/api/oauth2/login")).toHaveLength(1)
+  })
+
   test("a request that could not be read can be tried again", async ({ page }) => {
     const replies: Replies = {
       "/sessions/whoami": whoami(OLD_SIGN_IN),
@@ -289,5 +340,104 @@ test.describe("an app asks for permissions", () => {
     const restarted = new URL(page.url())
     expect(restarted.searchParams.get("prompt")).toBe("login")
     expect(restarted.searchParams.get("state")).toBe("s")
+  })
+})
+
+for (const { name, url, load, answer, request, press, other } of [
+  { name: "sign-in", url: LOGIN_PAGE, load: "/api/oauth2/login", answer: "/api/oauth2/login/accept", request: LOGIN_REQUEST, press: null, other: "取消授权" },
+  { name: "consent", url: CONSENT_PAGE, load: "/api/oauth2/consent", answer: "/api/oauth2/consent/accept", request: CONSENT_REQUEST, press: "授权", other: "拒绝" },
+]) {
+  test(`the ${name} page sends no other answer before the wait is over`, async ({ page }) => {
+    const services = await openAs(page, {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      [load]: data(request),
+      [answer]: refusal(429, "too many requests", null, { "retry-after": "48", "access-control-expose-headers": "Retry-After" }),
+    })
+    await page.goto(url)
+    // The sign-in page passes a signed-in person on by itself.
+    if (press) await page.getByRole("button", { name: press }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "请在 48 秒后重试" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /秒后可重试/ })).toBeDisabled()
+    await expect(page.getByRole("button", { name: other })).toBeDisabled()
+    expect(services.callsTo(answer)).toHaveLength(1)
+  })
+}
+
+test.describe("an app asks for a sign-out", () => {
+  const LOGOUT_PAGE = "/logout?logout_challenge=logout-1"
+  const LOGOUT_REQUEST = { challenge: "logout-1", subject: "e2e-identity", client: { client_id: "web-client", client_name: "E2E App" } }
+
+  test("ends the session of this site before it answers the app", async ({ page }) => {
+    const services = await openAs(page, {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      "/api/oauth2/logout": data(LOGOUT_REQUEST),
+      "/api/oauth2/logout/accept": data({ redirect_to: DONE }),
+      "/self-service/logout/browser": { body: { logout_url: `${KRATOS_ORIGIN}/self-service/logout?token=t` } },
+      "/self-service/logout": { body: {} },
+    })
+
+    await page.goto(LOGOUT_PAGE)
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await page.waitForURL(DONE)
+    expect(services.order.filter((path) => path.includes("logout"))).toEqual([
+      "/api/oauth2/logout", "/self-service/logout/browser", "/self-service/logout", "/api/oauth2/logout/accept",
+    ])
+  })
+
+  test("a limit is waited for, not taken for a broken request", async ({ page }) => {
+    const limited = (headers = {}) => refusal(429, "too many requests", { code: "rate_limited" }, { "retry-after": "48", ...headers })
+    const replies: Replies = { "/sessions/whoami": whoami(OLD_SIGN_IN), "/api/oauth2/logout": limited() }
+    const services = await openAs(page, replies)
+
+    // The gateway does not expose the header: nobody can say how long.
+    await page.goto(LOGOUT_PAGE)
+    await expect(page.getByText("请求加载失败")).toBeVisible()
+    await expect(page.getByText("操作太频繁，请稍等片刻后再试")).toBeVisible()
+    expect(services.callsTo("/api/oauth2/logout")).toHaveLength(1)
+
+    replies["/api/oauth2/logout"] = limited({ "access-control-expose-headers": "Retry-After" })
+    await page.getByRole("button", { name: "重试" }).click()
+    await expect(page.getByText(/操作太频繁，请在 48 秒后重试/)).toBeVisible()
+    await expect(page.getByRole("button", { name: /秒后可重试/ })).toBeDisabled()
+  })
+
+  test("an answer that named its wait is held until then", async ({ page }) => {
+    const replies: Replies = {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      "/api/oauth2/logout": data(LOGOUT_REQUEST),
+      "/api/oauth2/logout/accept": refusal(429, "too many requests", { code: "rate_limited" }, {
+        "retry-after": "3", "access-control-expose-headers": "Retry-After",
+      }),
+      "/self-service/logout/browser": { status: 401, body: { error: { code: 401 } } },
+    }
+    await openAs(page, replies)
+
+    await page.goto(LOGOUT_PAGE)
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "请在 3 秒后重试" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /秒后可重试/ })).toBeDisabled()
+    // Staying signed in needs nothing from the service.
+    await expect(page.getByRole("button", { name: "取消" })).toBeEnabled()
+
+    replies["/api/oauth2/logout/accept"] = data({ redirect_to: DONE })
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await page.waitForURL(DONE)
+  })
+
+  test("a refused answer can be given again", async ({ page }) => {
+    const replies: Replies = {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      "/api/oauth2/logout": data(LOGOUT_REQUEST),
+      "/api/oauth2/logout/accept": refusal(429, "too many requests", { code: "rate_limited" }),
+      "/self-service/logout/browser": { status: 401, body: { error: { code: 401 } } },
+    }
+    await openAs(page, replies)
+
+    await page.goto(LOGOUT_PAGE)
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "操作太频繁" })).toBeVisible()
+    replies["/api/oauth2/logout/accept"] = data({ redirect_to: DONE })
+    await page.getByRole("button", { name: "退出登录" }).click()
+    await page.waitForURL(DONE)
   })
 })

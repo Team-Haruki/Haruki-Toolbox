@@ -227,6 +227,31 @@ describe("request()", () => {
     expect(services.count("/api/slow")).toBe(2)
     expect(services.count("/api/other")).toBe(0)
   })
+
+  it("does not repeat a refusal before the time it names", async () => {
+    const busy = refused(503, "game data reads are busy")
+    services.api.set("/api/short", { ...busy, headers: { "retry-after": "1" } })
+    jest.useFakeTimers()
+    try {
+      const done = failing("/api/short")
+      await flushPromises()
+      jest.advanceTimersByTime(999)
+      await flushPromises()
+      expect(services.count("/api/short")).toBe(1)
+      jest.advanceTimersByTime(1)
+      expect(await done).toBe("failed")
+      expect(services.count("/api/short")).toBe(2)
+    } finally {
+      jest.useRealTimers()
+    }
+
+    // A longer wait is the person's decision, and the refusal is reported at once.
+    services.api.set("/api/long", refused(503, "too many large uploads are being processed, please try again later"))
+    toasts = []
+    expect(await failing("/api/long", { skipErrorToast: false })).toBe("failed")
+    expect(services.count("/api/long")).toBe(1)
+    expect(toasts.map((shown) => shown.title)).toEqual([translate("core.auth.apiRequestFailedTitle")])
+  })
 })
 
 it("knows no session as the default of the test services", () => {

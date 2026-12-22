@@ -5,6 +5,7 @@ import { createLogger } from "@/lib/logger"
 import { TranslatedError } from "@/lib/translated-error"
 import { isAdminReauthCancelledError, isAdminReauthRequiredError } from "@/lib/admin-reauth"
 import { resolveBackendMessage } from "@/lib/backend-messages"
+import { formatWait, readRetryAfter } from "@/lib/retry-after"
 
 export function getApiErrorMessage(payload: unknown): string | undefined {
     const record = asRecord(payload)
@@ -17,7 +18,7 @@ export function getApiErrorMessage(payload: unknown): string | undefined {
     )
 }
 
-export type TransportErrorKind = "network" | "timeout" | "rateLimited" | "serverUnavailable"
+export type TransportErrorKind = "network" | "timeout" | "rateLimited" | "tooLarge" | "serverUnavailable"
 
 export interface TransportError {
     kind: TransportErrorKind
@@ -41,6 +42,9 @@ function classifyAxiosTransport(error: AxiosError): TransportError | null {
     if (status === 429) {
         return { kind: "rateLimited", status }
     }
+    if (status === 413) {
+        return { kind: "tooLarge", status }
+    }
     if (status >= 500) {
         return { kind: "serverUnavailable", status }
     }
@@ -53,8 +57,9 @@ function classifyAxiosTransport(error: AxiosError): TransportError | null {
 
 /**
  * Classifies failures that never carry a meaningful backend message: the
- * request did not reach the server, timed out, was rate limited, or the server
- * (or a proxy in front of it) answered with an error page.
+ * request did not reach the server, timed out, was rate limited or larger than
+ * the server takes, or the server (or a proxy in front of it) answered with an
+ * error page.
  */
 export function classifyTransportError(err: unknown): TransportError | null {
     if (isAxiosError(err)) {
@@ -70,7 +75,10 @@ export function classifyTransportError(err: unknown): TransportError | null {
     return null
 }
 
-function translateTransportError(transport: TransportError): string {
+function translateTransportError(transport: TransportError, wait: string | null = null): string {
+    if (wait && (transport.kind === "rateLimited" || transport.status === 503)) {
+        return translate(transport.kind === "rateLimited" ? "core.errors.rateLimitedFor" : "core.errors.busyFor", { wait })
+    }
     return translate(`core.errors.${transport.kind}`, { status: transport.status ?? "" })
 }
 
@@ -127,13 +135,19 @@ export function describeError(err: unknown, fallback: string = translate("common
 
     if (isAxiosError(err)) {
         const raw = getApiErrorMessage(err.response?.data)?.trim()
+        const seconds = readRetryAfter(err)
+        const wait = seconds === null ? null : formatWait(seconds)
+        const transport = classifyAxiosTransport(err)
+        // How long to wait says more than which limit was hit.
+        if (wait && transport?.kind === "rateLimited") {
+            return { message: translateTransportError(transport, wait) }
+        }
         const mapped = resolveBackendMessage(raw)
         if (mapped) {
-            return { message: translate(mapped.key, mapped.params) }
+            return { message: translate(mapped.key, { ...mapped.params, wait }) }
         }
-        const transport = classifyAxiosTransport(err)
         if (transport) {
-            return { message: translateTransportError(transport), detail: normalizeDetail(raw) }
+            return { message: translateTransportError(transport, wait), detail: normalizeDetail(raw) }
         }
         // A 403 with an unrecognised body still means "no permission"; its
         // text is kept as a detail only when it says more than that.

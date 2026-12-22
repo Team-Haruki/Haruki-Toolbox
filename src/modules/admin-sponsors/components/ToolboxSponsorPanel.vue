@@ -18,6 +18,7 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import { formatLocalizedDateTime } from "@/lib/date-time"
+import { describeEmail } from "@/lib/email"
 import type { ToolboxSponsorUser } from "@/modules/admin-sponsors/api/toolbox-users"
 import { useToolboxSponsors } from "@/modules/admin-sponsors/composables/useToolboxSponsors"
 
@@ -108,7 +109,7 @@ function statusLabel(item: ToolboxSponsorUser) {
               <Badge v-if="item.verificationMethod" variant="outline" size="sm">{{ verificationLabel(item.verificationMethod) }}</Badge>
             </div>
             <p class="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-              {{ t("adminSponsors.toolbox.userId", { id: item.userId }) }} · {{ item.email }}
+              {{ t("adminSponsors.toolbox.userId", { id: item.userId }) }} · {{ describeEmail(item.email, t) }}
             </p>
             <p v-if="item.afdianUserId" class="text-xs text-muted-foreground [overflow-wrap:anywhere]">
               {{ t("adminSponsors.toolbox.afdianId", { id: item.afdianUserId }) }}
@@ -169,7 +170,7 @@ function statusLabel(item: ToolboxSponsorUser) {
           <li v-for="user in candidates" :key="user.userId" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
             <div class="min-w-0 flex-1 basis-48">
               <p class="text-sm font-medium [overflow-wrap:anywhere]">{{ user.name }}</p>
-              <p class="text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ user.userId }} · {{ user.email }}</p>
+              <p class="text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ user.userId }} · {{ describeEmail(user.email, t) }}</p>
             </div>
             <Button size="sm" class="ml-auto shrink-0" :variant="user.banned ? 'outline' : 'default'" :disabled="user.banned || searching" @click="edit(user, true)">
               {{ t(user.banned ? 'adminSponsors.toolbox.banned' : 'adminSponsors.toolbox.select') }}

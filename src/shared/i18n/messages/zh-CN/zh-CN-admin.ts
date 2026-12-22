@@ -715,6 +715,10 @@ export default {
       "typeConfidential": "Confidential",
       "deviceBadge": "设备码",
       "deviceBadgeTitle": "已开通设备码授权类型",
+      "skipConsentBadge": "免授权确认",
+      "skipConsentBadgeTitle": "用户登录后直接授权，不显示授权页面",
+      "skipLogoutConsentBadge": "免登出确认",
+      "skipLogoutConsentBadgeTitle": "从该应用登出时不再询问用户",
       "title": "客户端",
       "columns": {
         "client": "客户端",
@@ -1930,6 +1934,7 @@ export default {
       "banSessionsLeft": "已封禁，但登录会话没有注销。被封禁的用户仍然无法使用账号。",
       "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号。",
       "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号。",
+      "retryBan": "再试一次（{count} 个用户）",
       "emailTaken": "该邮箱已被其他账号使用",
       "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。",
       "temporaryPasswordGoneTitle": "密码已重置，但临时密码不再显示",

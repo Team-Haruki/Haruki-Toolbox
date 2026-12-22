@@ -49,6 +49,7 @@ const {
   formErrors,
   formDirty,
   formHasBearer,
+  formBearerRequired,
   deleteOpen,
   deleteTarget,
   tokenDialogOpen,
@@ -188,6 +189,7 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
       :form-errors="formErrors"
       :form-dirty="formDirty"
       :has-bearer="formHasBearer"
+      :bearer-required="formBearerRequired"
       @update:open="formOpen = $event"
       @update:form-id="formId = $event"
       @update:form-credential="formCredential = $event"

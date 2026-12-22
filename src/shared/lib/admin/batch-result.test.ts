@@ -23,12 +23,15 @@ describe("readBatchOutcome", () => {
     expect(isBatchComplete(outcome)).toBe(false)
   })
 
-  // Batch ban counts such an item as a success; only its message says otherwise.
+  // Batch ban counts such an item as a success; only its code and message say otherwise.
   it("does not count an item whose follow-up failed as a plain success", () => {
     const banned = { userId: "1", success: true, message: "user banned, but failed to clear user sessions" }
     const outcome = readBatchOutcome({ total: 1, success: 1, failed: 0, results: [banned] }, PATH)
     expect(outcome).toEqual({ succeeded: 0, failed: [], incomplete: [banned] })
     expect(isBatchComplete(outcome)).toBe(false)
+
+    const coded = { userId: "1", success: true, code: "access_cleanup_failed" }
+    expect(readBatchOutcome({ total: 1, success: 1, failed: 0, incomplete: 1, results: [coded] }, PATH).incomplete).toEqual([coded])
   })
 
   it("rejects a response that does not say what happened to the items", () => {

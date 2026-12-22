@@ -105,9 +105,9 @@ export function useGameAccountBindingManagement() {
   }
 
   /**
-   * Reads the account again. An update carries whole switches and the live
-   * backend stores them whatever `expected` says, so each one starts from the
-   * stored switches: a page left open must not turn one back on.
+   * Reads the account again. An update carries whole switches, so each one
+   * starts from the stored ones: a page left open must not turn one back on.
+   * What changes after that is caught by `expected`.
    */
   async function reloadAccount(): Promise<boolean> {
     try {

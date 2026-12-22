@@ -188,12 +188,15 @@ test.describe("admin user pages", () => {
       onAction: (method, path, body) => {
         if (method !== "POST" || path !== "/batch-ban") return null
         bodies.push(body)
-        // The backend counts the second user as a success: only its message says otherwise.
+        if (bodies.length === 2) {
+          return { data: { action: "ban", total: 1, success: 1, failed: 0, results: [{ userId: "1234500002", success: true }] } }
+        }
+        // The backend counts the second user as a success: only its code and message say otherwise.
         return { data: {
-          action: "ban", total: 3, success: 2, failed: 1,
+          action: "ban", total: 3, success: 2, failed: 1, incomplete: 1,
           results: [
             { userId: targetId, success: true },
-            { userId: "1234500002", success: true, message: "user banned, but failed to clear user sessions" },
+            { userId: "1234500002", success: true, code: "access_cleanup_failed", message: "user banned, but failed to clear user sessions" },
             { userId: "1234500003", success: false, code: "user_not_found", message: "user not found" },
           ],
         } }
@@ -217,6 +220,37 @@ test.describe("admin user pages", () => {
     // Only the failed user is still selected, ready for a retry.
     await expect(page.getByTestId("admin-users-batch")).toContainText("已选 1 个用户")
     await expect(page.getByRole("checkbox", { name: "选择 已不存在的用户" })).toBeChecked()
+
+    // Banning again repeats the clean-up; the user who is gone cannot be banned however often one tries.
+    await result.getByRole("button", { name: "再试一次（1 个用户）" }).click()
+    await expect(page.getByText(/已批量封禁/)).toBeVisible()
+    await expect(result).toHaveCount(0)
+    expect(bodies[1]).toEqual({ userIds: ["1234500002"] })
+  })
+
+  test("keeps the list of a batch ban when another try is refused", async ({ page }) => {
+    let tries = 0
+    await setup(page, {
+      onAction: (_method, path) => {
+        if (path !== "/batch-ban") return null
+        return ++tries > 1 ? { data: null, status: 500 } : { data: {
+          action: "ban", total: 1, success: 1, failed: 0, incomplete: 1,
+          results: [{ userId: targetId, success: true, code: "access_cleanup_failed", message: "user banned, but failed to clear user sessions and revoke oauth tokens" }],
+        } }
+      },
+    })
+    await page.goto("/admin/users")
+    await page.getByRole("checkbox", { name: "全选本页" }).click()
+    await page.getByTestId("admin-users-batch").getByRole("button", { name: "批量封禁" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认封禁" }).click()
+
+    const result = page.getByTestId("admin-batch-result")
+    await expect(result).toContainText("成功 0 · 未全部完成 1")
+    await expect(result).toContainText("登录会话没有注销，第三方应用的授权也没有撤销")
+    const retry = result.getByRole("button", { name: "再试一次（1 个用户）" })
+    await retry.click()
+    await expect(page.locator("[data-sonner-toast][data-type=error]")).toBeVisible()
+    await expect(retry).toBeEnabled()
     await result.getByRole("button", { name: "关闭" }).click()
     await expect(result).toHaveCount(0)
   })

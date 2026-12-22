@@ -6,6 +6,9 @@ import {cn} from "@/lib/utils"
 import {Eye, EyeOff} from "lucide-vue-next"
 import {useI18n} from "vue-i18n"
 
+// The rest (aria-*, autocomplete, …) describes the input, not the box around it.
+defineOptions({inheritAttrs: false})
+
 const props = defineProps<{
   id?: string
   defaultValue?: string | number
@@ -32,6 +35,7 @@ const { t } = useI18n()
 <template>
   <div class="relative w-full">
     <input
+        v-bind="$attrs"
         v-model="modelValue"
         :id="props.id"
         :type="showPassword ? 'text' : (props.type || 'text')"

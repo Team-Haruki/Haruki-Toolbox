@@ -501,6 +501,7 @@ export default {
         "operationForbiddenDescription": "由于相关法律法规限制，不允许进行此操作",
         "uploadSuccessTitle": "上传成功",
         "uploadFailedTitle": "上传失败",
+        "largeUploadCutOff": "上传中断。文件较大（{size} MB），可能超出服务器限制，也可能是网络问题。",
         "uploadFailedFallback": "请检查文件和账号后重试；多次失败请提交工单",
         "inheritIdRequired": "请输入引继 ID",
         "inheritPasswordRequired": "请输入引继密码",
@@ -528,6 +529,7 @@ export default {
           "goBind": "去绑定账号"
         },
         "refreshTargets": "刷新账号",
+        "fileTooLarge": "文件超过 {limit} MB，请确认选择的是抓包数据文件",
         "targetsLoading": "正在加载可上传账号...",
         "targetsFailedTitle": "无法获取可上传账号列表",
         "targetsFailedDescription": "先显示你本人的已验证账号；他人授权的账号刷新后才会出现",
@@ -933,7 +935,7 @@ export default {
         "game_degraded": "游戏服务器暂时不稳定，请稍后再试",
         "jp_inherit_paused": "由于日服引入图形验证码，引继功能暂时无法使用",
         "captcha_required": "游戏要求完成人机验证，请完成后重试",
-        "vault_unavailable": "引继码上传暂时不可用，请稍后再试",
+        "vault_unavailable": "引继功能暂时不可用，请稍后再试",
         "identity_unavailable": "暂时无法核对你的账号信息，请稍后再试",
         "store_unavailable": "服务暂时不可用，请稍后再试",
         "job_not_found": "这次引继的记录不存在或已过期",
@@ -960,7 +962,7 @@ export default {
         "reissue_login_failed": "保存的登录信息已无法登录游戏，可能已经失效",
         "reissue_rejected": "游戏服务器拒绝了这次请求，请稍后再试",
         "client_update_required": "页面版本过旧，请刷新页面",
-        "retryAfter": "{message}（{seconds} 秒后可重试）",
+        "retryAfter": "{message}（{wait}后可重试）",
         "network": "无法连接到服务器，请检查网络后重试",
         "unknown": "请求失败（HTTP {status}），请稍后再试"
       }
@@ -1089,7 +1091,7 @@ export default {
       "mailHint": "验证码会发到 {mail}",
       "hintQqPlaceholder": "你的QQ号",
       "sendButton": "发送验证码",
-      "cooldownButton": "{seconds} 秒后可重试"
+      "cooldownButton": "{wait}后可重试"
     },
     "verify": {
       "sentTo": "验证码已发到 {mail}，10 分钟内有效",
@@ -1098,7 +1100,7 @@ export default {
       "changeNumber": "换一个 QQ 号",
       "submit": "完成注册",
       "resend": "重新发送",
-      "resendCooldown": "{seconds} 秒后可重新发送"
+      "resendCooldown": "{wait}后可重新发送"
     },
     "result": {
       "successTitle": "注册成功",
@@ -1123,7 +1125,8 @@ export default {
       "missingQQNumber": "请输入 QQ 号",
       "invalidQQNumber": "请输入有效的 QQ 号（5–12 位数字）",
       "rateLimitedTitle": "请求过于频繁",
-      "rateLimitedDescription": "请求次数过多，请在 {seconds} 秒后重试",
+      "rateLimitedDescription": "请求次数过多，请在 {wait}后重试",
+      "numberLimited": "发到这个 QQ 号的验证码太多，请核对号码或稍后再试",
       "alreadyRegisteredTitle": "已注册",
       "alreadyRegisteredDescription": "该 QQ 号已有注册的 Bot",
       "registrationDisabledTitle": "注册已关闭",

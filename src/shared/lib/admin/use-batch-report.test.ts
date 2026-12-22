@@ -27,6 +27,19 @@ it("keeps the report on the page, and warns once the admin has left it", () => {
   expect(warnings).toEqual([report.title])
 })
 
+it("does not repeat a report that was read when the admin leaves during another try", () => {
+  const scope = effectScope()
+  const running = ref(true)
+  const { setBatchReport } = scope.run(() => useAdminBatchReport(running))!
+  setBatchReport(report)
+  running.value = false
+  running.value = true
+  scope.stop()
+  expect(warnings).toEqual([])
+  setBatchReport({ ...report, title: "1 user was left out" })
+  expect(warnings).toEqual(["1 user was left out"])
+})
+
 it("warns on leaving about a report that the dialog of its batch still covers, not about one that was read", () => {
   for (const batchOver of [false, true]) {
     warnings = []

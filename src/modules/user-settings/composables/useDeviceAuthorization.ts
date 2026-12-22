@@ -3,6 +3,7 @@ import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useNowTick } from "@/composables/useNowTick"
+import { useRetryWait } from "@/composables/useRetryWait"
 import { isFramedWindow } from "@/lib/framed-window"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { extractErrorMessage } from "@/lib/error-utils"
@@ -66,11 +67,9 @@ export function useDeviceAuthorization() {
    */
   const approveOutcomeUnknown = ref(false)
   const approvedAccountName = ref("")
-  const rateLimitedUntil = ref(0)
 
   const now = useNowTick(1000)
-  const retryAfterSeconds = computed(() => Math.max(0, Math.ceil((rateLimitedUntil.value - now.value) / 1000)))
-  const isRateLimited = computed(() => retryAfterSeconds.value > 0)
+  const { seconds: retryAfterSeconds, waiting: isRateLimited, start: startRetryWait } = useRetryWait()
   const remainingSeconds = computed(() => (review.value ? secondsUntil(review.value.expiresAt, now.value) : null))
 
   /** The inline message; the page never shows the backend's English text. */
@@ -153,9 +152,7 @@ export function useDeviceAuthorization() {
   function applyError(error: DeviceApiError) {
     const outcome = mapDeviceErrorCode(error, { approveOutcomeUnknown: approveOutcomeUnknown.value })
     if (outcome.retryAfter) {
-      // Sync the shared tick first so the countdown starts at retryAfter.
-      now.value = Date.now()
-      rateLimitedUntil.value = now.value + outcome.retryAfter * 1000
+      startRetryWait(outcome.retryAfter)
     }
     if (outcome.highlightAck) {
       ackHighlighted.value = true

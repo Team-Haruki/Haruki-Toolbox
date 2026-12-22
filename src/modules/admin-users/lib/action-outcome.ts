@@ -69,6 +69,13 @@ export function buildUserBatchReport(
   }
 }
 
+/** The users another ban can help: one who is gone, or whom this admin may not ban, stays that way. */
+export function retryableBanIds(outcome: AdminBatchOutcome<AdminUserBatchItem>): string[] {
+  return [...outcome.failed, ...outcome.incomplete]
+    .filter((item) => item.code !== "user_not_found" && item.code !== "permission_denied")
+    .map((item) => item.userId)
+}
+
 /**
  * A failed e-mail change can have changed the sign-in address already, with
  * only the site's own copy left behind; repeating it then completes the change.

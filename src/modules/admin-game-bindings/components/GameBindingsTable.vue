@@ -33,6 +33,7 @@ import GameBindingServerBadge from "@/modules/admin-game-bindings/components/Gam
 import { countSharing, hasPublicApiSharing } from "@/modules/admin-game-bindings/lib/binding-stats"
 import type { ErrorDescription } from "@/lib/error-utils"
 import type { AdminBatchReport } from "@/shared/lib/admin/batch-result"
+import { describeEmail } from "@/lib/email"
 import { formatNumberCN } from "@/lib/number-format"
 
 /**
@@ -237,10 +238,10 @@ const UNVERIFIED_CHIP = "bg-amber-500/15 text-amber-800 dark:text-amber-300"
                     {{ roleLabel(binding.ownerRole) }}
                   </span>
                 </div>
-                <span class="truncate text-xs tabular-nums text-muted-foreground" :title="binding.ownerEmail">
+                <span class="truncate text-xs tabular-nums text-muted-foreground" :title="binding.ownerEmail && describeEmail(binding.ownerEmail, t)">
                   <template v-if="binding.userName">ID {{ binding.userId }}</template>
                   <template v-if="binding.userName && binding.ownerEmail"> · </template>
-                  <template v-if="binding.ownerEmail">{{ binding.ownerEmail }}</template>
+                  <template v-if="binding.ownerEmail">{{ describeEmail(binding.ownerEmail, t) }}</template>
                 </span>
               </div>
             </td>

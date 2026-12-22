@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 import { signIn } from "./session"
 import type { Page } from "@playwright/test"
@@ -97,6 +98,113 @@ test("manual upload accepts a file dropped onto the file field", async ({ page }
 
   await expect(zone).not.toHaveAttribute("data-drag-over", "true")
   await expect(page.getByTestId("upload-file-name")).toContainText("suite-20261109.bin")
+})
+
+const captureFile = (name: string) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from("suite") })
+
+// Backend 9.9.0 stores nothing while too many large uploads are decoded: the
+// file stays chosen and the button says when to try again.
+test("a busy server keeps the chosen file and offers the upload again after the wait", async ({ page }) => {
+  await page.clock.install()
+  await mockManualUploadTargets(page)
+  // The gateway does not expose Retry-After, so the page goes by the message.
+  const replies = [
+    { status: 503, message: "too many large uploads are being processed, please try again later" },
+    { status: 200, message: "ok" },
+  ]
+  let uploads = 0
+  await page.route("**/api/manual/jp/123456/suite/upload", async (route) => {
+    const cors = {
+      "access-control-allow-origin": route.request().headers().origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+      "retry-after": "10",
+    }
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors })
+    const reply = replies[uploads++]
+    return route.fulfill({ status: reply.status, headers: cors, json: reply })
+  })
+  await page.goto("/upload-data?tab=file")
+  await expect(page.getByRole("combobox").first()).toContainText("123456")
+  await page.locator("#file-upload").setInputFiles(captureFile("suite.bin"))
+
+  const submit = page.getByTestId("upload-submit")
+  await submit.click()
+  await expect(page.getByText(/这次没有保存。请在 10 秒后重试|nothing was saved. Try again in 10 s/)).toBeVisible()
+  await expect(submit).toBeDisabled()
+  await expect(submit).toContainText(/(\d+) 秒后可重试|Retry in \d+ s/)
+  await expect(page.getByTestId("upload-file-name")).toContainText("suite.bin")
+
+  await page.clock.runFor(11_000)
+  await expect(submit).toBeEnabled()
+  expect(uploads).toBe(1)
+  await submit.click()
+  await expect(page.getByTestId("upload-file-name")).toContainText(/未选择文件|No file selected/)
+  expect(uploads).toBe(2)
+})
+
+test("a file the server found too large is not offered again", async ({ page }) => {
+  await mockManualUploadTargets(page)
+  await page.route("**/api/manual/jp/123456/suite/upload", (route) => route.fulfill({
+    status: 413,
+    headers: {
+      "access-control-allow-origin": route.request().headers().origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    },
+    json: { status: 413, message: "upload is too large" },
+  }))
+  await page.goto("/upload-data?tab=file")
+  await expect(page.getByRole("combobox").first()).toContainText("123456")
+  await page.locator("#file-upload").setInputFiles(captureFile("huge.bin"))
+  const submit = page.getByTestId("upload-submit")
+  await submit.click()
+  await expect(page.locator("#file-upload-error")).toContainText(/数据太大|too large/)
+  await expect(submit).toBeDisabled()
+
+  await page.locator("#file-upload").setInputFiles(captureFile("suite.bin"))
+  await expect(page.locator("#file-upload-error")).toHaveCount(0)
+  await expect(submit).toBeEnabled()
+})
+
+// A new capture is often saved over the refused one. Chromium itself picks the
+// file here: Playwright's setInputFiles sends a change event the browser would not.
+test("a new capture under the name of a refused one can be chosen", async ({ page }, testInfo) => {
+  await mockManualUploadTargets(page)
+  const replies = [{ status: 413, message: "upload is too large" }, { status: 200, message: "ok" }]
+  await page.route("**/api/manual/jp/123456/suite/upload", (route) => {
+    const headers = {
+      "access-control-allow-origin": route.request().headers().origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    }
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers })
+    const reply = replies.shift()!
+    return route.fulfill({ status: reply.status, headers, json: reply })
+  })
+  const capture = testInfo.outputPath("suite.bin")
+  const devtools = await page.context().newCDPSession(page)
+  const choose = async (content: string) => {
+    await writeFile(capture, content)
+    const { root } = await devtools.send("DOM.getDocument")
+    const { nodeId } = await devtools.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file-upload" })
+    await devtools.send("DOM.setFileInputFiles", { nodeId, files: [capture] })
+  }
+
+  await page.goto("/upload-data?tab=file")
+  await expect(page.getByRole("combobox").first()).toContainText("123456")
+  await choose("too large")
+  const submit = page.getByTestId("upload-submit")
+  await submit.click()
+  await expect(page.locator("#file-upload-error")).toBeVisible()
+  await expect(submit).toBeDisabled()
+
+  await choose("suite")
+  await expect(page.locator("#file-upload-error")).toHaveCount(0)
+  await expect(page.getByTestId("upload-file-name")).toContainText("suite.bin")
+  await submit.click()
+  await expect(page.getByTestId("upload-file-name")).toContainText(/未选择文件|No file selected/)
+  expect(replies).toHaveLength(0)
 })
 
 // The method picker is the page's tab list: choosing a method swaps the panel

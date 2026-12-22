@@ -18,6 +18,7 @@ import {
   BOT_NEO_QQ_INPUT_ID,
   useBotNeoRegistration,
 } from "@/modules/haruki-bot-neo/composables/useBotNeoRegistration"
+import { formatWait } from "@/lib/retry-after"
 import { handOverRegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
 import { BOT_NEO_QQ_GROUP, toRegisteredBot } from "@/modules/haruki-bot-neo/lib/registration"
 
@@ -36,8 +37,8 @@ const {
   sending,
   registering,
   result,
-  isCooldown,
-  cooldownSeconds,
+  sendWaitSeconds,
+  registerWaitSeconds,
   checkStatus,
   clearQQError,
   clearCodeError,
@@ -149,9 +150,9 @@ onMounted(() => {
           <FieldError :message="formError" />
 
           <div class="flex justify-end">
-            <Button type="submit" class="w-full @min-[24rem]:w-auto" :disabled="sending || isCooldown">
+            <Button type="submit" class="w-full @min-[24rem]:w-auto" :disabled="sending || sendWaitSeconds > 0">
               <Loader2 v-if="sending" class="size-4 animate-spin" aria-hidden="true" />
-              <template v-if="isCooldown">{{ t("botNeo.input.cooldownButton", { seconds: cooldownSeconds }) }}</template>
+              <template v-if="sendWaitSeconds > 0">{{ t("botNeo.input.cooldownButton", { wait: formatWait(sendWaitSeconds) }) }}</template>
               <template v-else>{{ t("botNeo.input.sendButton") }}</template>
             </Button>
           </div>
@@ -191,18 +192,19 @@ onMounted(() => {
                 type="button"
                 variant="ghost"
                 class="flex-1 @min-[30rem]:flex-none"
-                :disabled="sending || isCooldown"
+                :disabled="sending || sendWaitSeconds > 0"
                 data-testid="bot-neo-resend"
                 @click="handleSendCode"
               >
                 <Loader2 v-if="sending" class="size-4 animate-spin" aria-hidden="true" />
-                <span v-if="isCooldown" class="tabular-nums">{{ t("botNeo.verify.resendCooldown", { seconds: cooldownSeconds }) }}</span>
+                <span v-if="sendWaitSeconds > 0" class="tabular-nums">{{ t("botNeo.verify.resendCooldown", { wait: formatWait(sendWaitSeconds) }) }}</span>
                 <template v-else>{{ t("botNeo.verify.resend") }}</template>
               </Button>
             </div>
-            <Button type="submit" :disabled="registering || isCooldown">
+            <Button type="submit" :disabled="registering || registerWaitSeconds > 0">
               <Loader2 v-if="registering" class="size-4 animate-spin" aria-hidden="true" />
-              {{ t("botNeo.verify.submit") }}
+              <span v-if="registerWaitSeconds > 0" class="tabular-nums">{{ t("botNeo.input.cooldownButton", { wait: formatWait(registerWaitSeconds) }) }}</span>
+              <template v-else>{{ t("botNeo.verify.submit") }}</template>
             </Button>
           </div>
         </form>

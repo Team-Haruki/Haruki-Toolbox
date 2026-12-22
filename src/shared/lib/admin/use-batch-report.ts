@@ -1,4 +1,4 @@
-import { onScopeDispose, ref, type Ref } from "vue"
+import { onScopeDispose, ref, watch, type Ref } from "vue"
 import { translate } from "@/shared/i18n"
 import { describeBatchCounts, type AdminBatchReport } from "@/shared/lib/admin/batch-result"
 import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
@@ -9,13 +9,18 @@ import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
  * admin leaves the page: what it left out is then told in a lasting warning.
  * The same goes for a report they could not read yet: until the batch is over
  * (`running`), which includes the reload of the list, its dialog covers it.
+ * The next batch may leave it on the page; by then it has been read.
  */
 export function useAdminBatchReport(running: Ref<boolean>) {
   const batchReport = ref<AdminBatchReport | null>(null)
   let hasLeft = false
+  let read = false
+  watch(running, () => {
+    read = true
+  }, { flush: "sync" })
 
   function warnIfUnread() {
-    if (hasLeft && running.value && batchReport.value) {
+    if (hasLeft && !read && batchReport.value) {
       showPersistentWarning(batchReport.value.title, describeBatchCounts(batchReport.value, translate))
     }
   }
@@ -27,6 +32,7 @@ export function useAdminBatchReport(running: Ref<boolean>) {
 
   function setBatchReport(report: AdminBatchReport | null) {
     batchReport.value = report
+    read = false
     warnIfUnread()
   }
 

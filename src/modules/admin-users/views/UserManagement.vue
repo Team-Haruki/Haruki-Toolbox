@@ -39,6 +39,7 @@ const {
   loadError,
   batchLoading,
   batchReport,
+  unfinishedBanIds,
   batchRoleTarget,
   batchAllowCNTarget,
   totalPages,
@@ -51,6 +52,7 @@ const {
   toggleSelect,
   toggleSelectAll,
   doBatchBan,
+  retryBatchBan,
   doBatchUnban,
   doBatchForceLogout,
   doBatchRole,
@@ -142,7 +144,14 @@ const batchActions: UserBatchActions = {
           v-model:batch-allow-cn-target="batchAllowCNTarget"
           :actions="batchActions"
         />
-        <AdminBatchResult v-if="batchReport" :report="batchReport" @dismiss="batchReport = null" />
+        <AdminBatchResult
+          v-if="batchReport"
+          :report="batchReport"
+          :retry-label="unfinishedBanIds.length > 0 ? t('adminUsers.outcome.retryBan', { count: unfinishedBanIds.length }) : undefined"
+          :retrying="batchLoading"
+          @dismiss="batchReport = null"
+          @retry="thenReloadStats(retryBatchBan)"
+        />
         <UserManagementTable
           :loading="loading"
           :error="loadError"

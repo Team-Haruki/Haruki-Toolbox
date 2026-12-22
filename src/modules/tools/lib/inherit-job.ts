@@ -100,7 +100,7 @@ export interface InheritJob {
   preview: InheritJobPreview | null
   unlock: InheritJobUnlock | null
   confirmDeadline: string | null
-  /** Null for a job of a backend before 9.8.4, which does not say. */
+  /** Null for a record that does not say: nothing is concluded from it. */
   codeState: InheritCodeState | null
   error: InheritProblem | null
   warnings: InheritProblem[]
@@ -305,26 +305,6 @@ export function canCancelJob(job: InheritJob): boolean {
 /** Whether the code the owner entered is still usable after the job stopped with `code`. */
 export type EnteredCodeValidity = "valid" | "used" | "unknown"
 
-const CODE_STILL_VALID = new Set([
-  "inherit_restricted",
-  "transfer_restricted",
-  "confirm_timeout",
-  "cancelled",
-  "game_degraded",
-  "server_busy",
-  "captcha_required",
-  "store_unavailable",
-])
-
-const CODE_USED = new Set([
-  "credential_lost",
-  "login_failed",
-  "fetch_failed",
-  "mysekai_unavailable",
-  "upload_failed",
-  "upload_forbidden",
-])
-
 const VALIDITY_OF_STATE = {
   unused: "valid",
   unknown: "unknown",
@@ -333,21 +313,13 @@ const VALIDITY_OF_STATE = {
   rejected: null,
 } as const satisfies Record<InheritCodeState, EnteredCodeValidity | null>
 
+/**
+ * Only the backend's `code_state` answers this. The steps cannot: a stopped
+ * job marks what it never came to as skipped, and one that failed around the
+ * executing call looks the same whether the game carried it out or not.
+ */
 export function enteredCodeValidity(job: InheritJob): EnteredCodeValidity | null {
-  if (job.status === "succeeded") return "used"
-  if (!isTerminalJobStatus(job.status) || !job.error) return null
-  if (job.codeState) return VALIDITY_OF_STATE[job.codeState]
-  // An older backend does not say: conclude it from how the job stopped.
-  const code = job.error.code
-  if (code === "inherit_invalid") return null
-  if (CODE_STILL_VALID.has(code)) return "valid"
-  if (CODE_USED.has(code)) return "used"
-  if (code === "execute_uncertain") return "unknown"
-  // A 426 is the game's definite answer, also on the executing call: the
-  // code is used only once that call went through.
-  if (code === "game_version_outdated") return hasJobTransferred(job) ? "used" : "valid"
-  // game_* errors, job_interrupted and internal_error depend on how far it got.
-  return hasJobStartedExecuting(job) ? "used" : "valid"
+  return isTerminalJobStatus(job.status) && job.codeState ? VALIDITY_OF_STATE[job.codeState] : null
 }
 
 export function hasJobWarning(job: InheritJob, code: string): boolean {

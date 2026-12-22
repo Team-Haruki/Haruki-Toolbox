@@ -1,6 +1,7 @@
 import { isAxiosError, type AxiosRequestConfig } from "axios"
 import { requestWithResponse } from "@/core/http/call-api"
 import { asRecord, readString, type UnknownRecord } from "@/lib/record-utils"
+import { readRetryAfter } from "@/lib/retry-after"
 import { getScopeRisk, isKnownScope, type OAuthScopeRisk } from "@/modules/user-settings/lib/oauth-scopes"
 import type { APIResponse } from "@/types"
 
@@ -70,7 +71,7 @@ export interface DeviceApiError {
   status: number | null
   /** `updatedData.code`, or "" when the response had none. */
   code: string
-  /** `updatedData.retryAfter` in seconds; the page cannot read Retry-After (CORS). */
+  /** Seconds to wait, when the backend named them. */
   retryAfter: number | null
   /** `updatedData.retryable`, when present. */
   retryable: boolean | null
@@ -172,11 +173,6 @@ export function normalizeDeviceApprove(httpStatus: number, value: unknown): Devi
   }
 }
 
-function readRetryAfter(value: unknown): number | null {
-  const seconds = typeof value === "string" ? Number(value) : value
-  return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
-}
-
 /** Reduces anything a device endpoint call threw to a DeviceApiError. */
 export function readDeviceApiError(error: unknown): DeviceApiError {
   if (!isAxiosError(error) || !error.response) {
@@ -187,7 +183,7 @@ export function readDeviceApiError(error: unknown): DeviceApiError {
   return {
     status: error.response.status,
     code: updatedData ? readString(updatedData, ["code"]).trim() : "",
-    retryAfter: readRetryAfter(updatedData?.retryAfter),
+    retryAfter: readRetryAfter(error),
     retryable: typeof retryable === "boolean" ? retryable : null,
   }
 }

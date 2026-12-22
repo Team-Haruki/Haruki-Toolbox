@@ -2,6 +2,7 @@ import { isAxiosError } from "axios"
 import { request } from "@/core/http/call-api"
 import { encodePathSegment } from "@/core/http/url"
 import { asRecord } from "@/lib/record-utils"
+import { readRetryAfter } from "@/lib/retry-after"
 import type { APIResponse, InheritServer, UploadDataType } from "@/types"
 import {
   normalizeInheritJob,
@@ -28,7 +29,7 @@ import {
 export class InheritApiError extends Error {
   readonly code: string
   readonly status: number
-  /** Seconds from a `Retry-After` header, when the backend sent one. */
+  /** Seconds to wait before the next try, when the backend named them. */
   readonly retryAfter: number | null
   /** For `job_already_running`: the caller's own running job, "" when the backend did not name it. */
   readonly runningJobId: string
@@ -53,9 +54,7 @@ export function toInheritApiError(error: unknown): InheritApiError {
     const data = asRecord(body?.updatedData)
     const code = typeof data?.code === "string" ? data.code : ""
     const message = typeof body?.message === "string" ? body.message : ""
-    const header = response.headers?.["retry-after"]
-    const retryAfter = header != null && Number.isFinite(Number(header)) ? Number(header) : null
-    return new InheritApiError(code, message, response.status, retryAfter, readRunningJobId(code, data))
+    return new InheritApiError(code, message, response.status, readRetryAfter(error), readRunningJobId(code, data))
   }
   return new InheritApiError("", error instanceof Error ? error.message : String(error), 0)
 }

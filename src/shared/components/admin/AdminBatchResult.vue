@@ -6,13 +6,18 @@
  */
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { LucideTriangleAlert, LucideX } from "lucide-vue-next"
+import { Loader2, LucideTriangleAlert, LucideX } from "lucide-vue-next"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { describeBatchCounts, type AdminBatchReport } from "@/shared/lib/admin/batch-result"
 
-const props = defineProps<{ report: AdminBatchReport }>()
-const emit = defineEmits<{ (event: "dismiss"): void }>()
+const props = defineProps<{
+  report: AdminBatchReport
+  /** Offers to send those of the listed items again that it can help; left out when there are none. */
+  retryLabel?: string
+  retrying?: boolean
+}>()
+const emit = defineEmits<{ (event: "dismiss"): void; (event: "retry"): void }>()
 
 const { t } = useI18n()
 
@@ -37,6 +42,10 @@ const summary = computed(() => describeBatchCounts(props.report, t))
           <span class="basis-full text-xs">{{ problem.reason }}</span>
         </li>
       </ul>
+      <Button v-if="retryLabel" type="button" variant="outline" size="sm" :disabled="retrying" @click="emit('retry')">
+        <Loader2 v-if="retrying" class="size-4 animate-spin" aria-hidden="true" />
+        {{ retryLabel }}
+      </Button>
     </AlertDescription>
     <Button
       type="button"

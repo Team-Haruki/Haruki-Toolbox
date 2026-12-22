@@ -23,6 +23,23 @@ describe("resolveBackendMessage", () => {
     expect(resolveBackendMessage("this game account is already bound by another user")).toEqual({ key: "backendMessages.accountBoundByAnotherUser" })
   })
 
+  test("knows the refusals of backend 9.9.0", () => {
+    const key = (message: string) => resolveBackendMessage(message)?.key.replace("backendMessages.", "")
+    expect(key("upload is too large")).toBe("uploadTooLarge")
+    expect(key("too many large uploads are being processed, please try again later")).toBe("uploadsBusy")
+    expect(key("account owner is banned")).toBe("uploadOwnerBanned")
+    expect(key("upload is not allowed for this bound account")).toBe("uploadNotAllowed")
+    expect(key("challenge is too long")).toBe("oauthChallengeTooLong")
+    expect(key("too many requests")).toBe("rateLimited")
+    expect(key("bearer must be entered again when the callback origin changes")).toBe("webhookBearerRequired")
+    expect(key("oauth grant store is not configured")).toBe("oauthGrantStoreMissing")
+    expect(key("verification code not found or expired")).toBe("codeInvalidOrExpired")
+    expect(key("verification code is invalid")).toBe("invalidVerificationCode")
+    // Bot registration and the QQ binding: the code is used up, trying it again cannot help.
+    expect(key("too many verification attempts, please request a new code")).toBe("codeTooManyAttempts")
+    expect(key("too many verification attempts; request a new code")).toBe("codeTooManyAttempts")
+  })
+
   test("maps the generic permission bodies to one forbidden text", () => {
     expect(resolveBackendMessage("forbidden")).toEqual({ key: "backendMessages.forbidden" })
     expect(resolveBackendMessage("Permission denied")).toEqual({ key: "backendMessages.forbidden" })

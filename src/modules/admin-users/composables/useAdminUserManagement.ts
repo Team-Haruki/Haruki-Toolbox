@@ -9,7 +9,7 @@ import {
   batchUnban,
   getUsers,
 } from "@/modules/admin-users/api/user"
-import { buildUserBatchReport, type UserBatchAction } from "@/modules/admin-users/lib/action-outcome"
+import { buildUserBatchReport, retryableBanIds, type UserBatchAction } from "@/modules/admin-users/lib/action-outcome"
 import type { AdminUser, AdminUserBatchItem } from "@/types/admin"
 import type { UserRole } from "@/types/common"
 import { runAsyncAction } from "@/composables/useAsyncAction"
@@ -36,6 +36,8 @@ interface BatchActionConfig {
   fallbackError: string
   /** Rethrow instead of toasting: the confirm dialog reports the failure inline. */
   throwOnError?: boolean
+  /** Another try for the users of the shown report, which stays until this one has an answer. */
+  retryOf?: string[]
 }
 
 type RoleFilter = "all" | UserRole
@@ -81,6 +83,11 @@ export function useAdminUserManagement() {
   const loadError = ref<ErrorDescription | null>(null)
   const batchLoading = ref(false)
   const { batchReport, setBatchReport } = useAdminBatchReport(batchLoading)
+  /**
+   * The users of the shown report that another ban can help, when it is about
+   * a ban. Banning somebody again repeats the clean-up that failed.
+   */
+  const unfinishedBanIds = ref<string[]>([])
   const batchRoleTarget = ref<UserRole>("user")
   const batchAllowCNTarget = ref<"true" | "false">("true")
 
@@ -222,10 +229,11 @@ export function useAdminUserManagement() {
   }
 
   async function runBatchAction(config: BatchActionConfig) {
-    if (selectedIds.value.length === 0 || batchLoading.value) return
-    const userIds = [...selectedIds.value]
-    const names = new Map(users.value.map((user) => [user.userId, user.name]))
-    batchReport.value = null
+    const userIds = [...(config.retryOf ?? selectedIds.value)]
+    if (userIds.length === 0 || batchLoading.value) return
+    const names = new Map(batchReport.value?.problems.map((problem) => [problem.id, problem.name]))
+    for (const user of users.value) names.set(user.userId, user.name)
+    if (!config.retryOf) batchReport.value = null
     await runAsyncAction(batchLoading, () => config.action(userIds), {
       successMessage: (outcome) => (isBatchComplete(outcome) ? config.successMessage(outcome.succeeded) : null),
       successAfterOnSuccess: true,
@@ -235,6 +243,7 @@ export function useAdminUserManagement() {
       onSuccess: async (outcome) => {
         // Set before the reload: the report must not depend on it.
         setBatchReport(buildUserBatchReport(outcome, config.kind, (userId) => names.get(userId), t))
+        unfinishedBanIds.value = config.kind === "ban" ? retryableBanIds(outcome) : []
         selectedIds.value = []
         await loadUsers({ throwOnError: true, notifyOnError: false })
         // Loading the list clears the selection; the failed users that are
@@ -245,17 +254,22 @@ export function useAdminUserManagement() {
     })
   }
 
+  const banConfig = (): BatchActionConfig => ({
+    kind: "ban",
+    action: (userIds) => batchBan({ userIds }),
+    successMessage: (count) => t("adminUsers.management.toast.batchBanSuccess", { count }),
+    errorTitle: t("adminUsers.management.toast.batchBanFailedTitle"),
+    fallbackError: t("adminUsers.management.toast.batchBanFailedFallback"),
+  })
+
+  async function retryBatchBan() {
+    await runBatchAction({ ...banConfig(), retryOf: unfinishedBanIds.value })
+  }
+
   // Batch ban, force-logout and role change are confirmed in a ConfirmDialog,
   // which shows the failure inline and stays open, so they rethrow.
   async function doBatchBan() {
-    await runBatchAction({
-      kind: "ban",
-      throwOnError: true,
-      action: (userIds) => batchBan({ userIds }),
-      successMessage: (count) => t("adminUsers.management.toast.batchBanSuccess", { count }),
-      errorTitle: t("adminUsers.management.toast.batchBanFailedTitle"),
-      fallbackError: t("adminUsers.management.toast.batchBanFailedFallback"),
-    })
+    await runBatchAction({ ...banConfig(), throwOnError: true })
   }
 
   async function doBatchUnban() {
@@ -318,6 +332,7 @@ export function useAdminUserManagement() {
     loadError,
     batchLoading,
     batchReport,
+    unfinishedBanIds,
     batchRoleTarget,
     batchAllowCNTarget,
     totalPages,
@@ -332,6 +347,7 @@ export function useAdminUserManagement() {
     toggleSelect,
     toggleSelectAll,
     doBatchBan,
+    retryBatchBan,
     doBatchUnban,
     doBatchForceLogout,
     doBatchRole,

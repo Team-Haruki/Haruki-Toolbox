@@ -22,6 +22,8 @@ const {
   uploadProgress,
   uploadStatus,
   selectedFileName,
+  fileError,
+  retryWaitSeconds,
   uploadAccounts,
   selectedAccount,
   selectedAccountKey,
@@ -172,6 +174,8 @@ const QQ_GROUPS = [
             :upload-accounts="uploadAccounts"
             :selected-account="selectedAccount"
             :selected-file-name="selectedFileName"
+            :file-error="fileError"
+            :retry-wait-seconds="retryWaitSeconds"
             :targets-loading="targetsLoading"
             :targets-failed="targetsFailed"
             :can-show-my-sekai-data-type="hasVerifiedQQ"

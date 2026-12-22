@@ -147,6 +147,7 @@ export function useInheritJob(userId: () => string | null | undefined) {
         ),
         createSocket: createBrowserSocket,
         errorCode: (error) => toInheritApiError(error).code,
+        retryAfter: (error) => toInheritApiError(error).retryAfter,
         commandError: ({ code, message }) => new InheritApiError(code, message),
       },
       {

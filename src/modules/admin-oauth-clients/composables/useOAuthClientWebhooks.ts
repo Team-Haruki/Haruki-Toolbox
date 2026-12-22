@@ -1,8 +1,10 @@
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { extractErrorMessage } from "@/lib/error-utils"
+import { focusInvalidField } from "@/lib/form-focus"
+import { needsBearerAgain } from "@/shared/lib/admin/webhook-bearer"
 import {
   buildOAuthClientWebhookCreatePayload,
   buildOAuthClientWebhookUpdatePayload,
@@ -14,6 +16,8 @@ import {
   updateOAuthClientWebhook,
 } from "@/modules/admin-oauth-clients/api/client"
 import type { OAuthClientWebhook } from "@/types/admin"
+
+export const OAUTH_WEBHOOK_BEARER_FIELD_ID = "oauth-webhook-bearer"
 
 export function useOAuthClientWebhooks() {
   const { t } = useI18n()
@@ -30,6 +34,19 @@ export function useOAuthClientWebhooks() {
   const bearer = ref("")
   const enabled = ref(true)
   const clearBearer = ref(false)
+  /** The new address is another site: the stored bearer token does not go there by itself. */
+  const bearerRequired = computed(() => {
+    const webhook = editingWebhook.value
+    return webhook !== null && needsBearerAgain(
+      { callbackUrl: webhook.callbackUrl, hasBearer: webhook.bearerSet },
+      { callbackUrl: callbackUrl.value, bearer: bearer.value, clearBearer: clearBearer.value },
+    )
+  })
+  /** The save was tried without it. */
+  const bearerMissing = ref(false)
+  watch(bearerRequired, () => {
+    bearerMissing.value = false
+  })
   const webhookDeleteConfirmOpen = ref(false)
   const webhookToDelete = ref<OAuthClientWebhook | null>(null)
 
@@ -89,6 +106,11 @@ export function useOAuthClientWebhooks() {
       toast.error(t("adminOAuthClients.toast.saveWebhookFailedTitle"), {
         description: t("adminOAuthClients.webhooks.validation.callbackUrlRequired"),
       })
+      return false
+    }
+    if (bearerRequired.value) {
+      bearerMissing.value = true
+      focusInvalidField(OAUTH_WEBHOOK_BEARER_FIELD_ID)
       return false
     }
     return true
@@ -180,6 +202,8 @@ export function useOAuthClientWebhooks() {
     bearer,
     enabled,
     clearBearer,
+    bearerRequired,
+    bearerMissing,
     webhookDeleteConfirmOpen,
     webhookToDelete,
     loadWebhooks,

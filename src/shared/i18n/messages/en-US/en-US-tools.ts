@@ -501,6 +501,7 @@ export default {
         "operationForbiddenDescription": "This action is not allowed due to legal restrictions",
         "uploadSuccessTitle": "Upload successful",
         "uploadFailedTitle": "Upload failed",
+        "largeUploadCutOff": "The upload was cut off. The file is large ({size} MB), so the server may not accept it, or the connection dropped.",
         "uploadFailedFallback": "Check the file and account and retry; if it keeps failing, open a ticket",
         "inheritIdRequired": "Enter the transfer ID",
         "inheritPasswordRequired": "Enter the transfer password",
@@ -528,6 +529,7 @@ export default {
           "goBind": "Bind an account"
         },
         "refreshTargets": "Refresh accounts",
+        "fileTooLarge": "This file is over {limit} MB. Check that it is the capture file.",
         "targetsLoading": "Loading upload targets...",
         "targetsFailedTitle": "Could not load upload targets",
         "targetsFailedDescription": "Showing your own verified accounts; accounts granted by others appear after a refresh",
@@ -933,7 +935,7 @@ export default {
         "game_degraded": "The game server is unstable at the moment; please try again later",
         "jp_inherit_paused": "The JP server has introduced an image CAPTCHA, so transfer-code uploads are temporarily unavailable",
         "captcha_required": "The game is asking for a CAPTCHA; please complete it and try again",
-        "vault_unavailable": "Transfer-code uploads are unavailable right now; please try again later",
+        "vault_unavailable": "Transfers are unavailable right now; try again later",
         "identity_unavailable": "Your account details cannot be checked right now; please try again later",
         "store_unavailable": "The service is unavailable right now; please try again later",
         "job_not_found": "The record of this transfer does not exist or has expired",
@@ -960,7 +962,7 @@ export default {
         "reissue_login_failed": "The saved sign-in info no longer signs in to the game; it may have expired",
         "reissue_rejected": "The game server refused the request; please try again later",
         "client_update_required": "This page is out of date; please reload it",
-        "retryAfter": "{message} (retry in {seconds} s)",
+        "retryAfter": "{message} (retry in {wait})",
         "network": "Cannot reach the server; check your connection and try again",
         "unknown": "The request failed (HTTP {status}); please try again later"
       }
@@ -1089,7 +1091,7 @@ export default {
       "mailHint": "The code goes to {mail}",
       "hintQqPlaceholder": "your QQ number",
       "sendButton": "Send verification code",
-      "cooldownButton": "Retry in {seconds}s"
+      "cooldownButton": "Retry in {wait}"
     },
     "verify": {
       "sentTo": "Code sent to {mail}, valid for 10 minutes",
@@ -1098,7 +1100,7 @@ export default {
       "changeNumber": "Change QQ number",
       "submit": "Finish registration",
       "resend": "Resend",
-      "resendCooldown": "Resend in {seconds}s"
+      "resendCooldown": "Resend in {wait}"
     },
     "result": {
       "successTitle": "Registration successful",
@@ -1123,7 +1125,8 @@ export default {
       "missingQQNumber": "Enter your QQ number",
       "invalidQQNumber": "Please enter a valid QQ number (5–12 digits)",
       "rateLimitedTitle": "Rate limited",
-      "rateLimitedDescription": "Too many requests. Please retry after {seconds} seconds.",
+      "rateLimitedDescription": "Too many requests. Try again in {wait}.",
+      "numberLimited": "Too many codes were sent to this QQ number. Check the number or try again later.",
       "alreadyRegisteredTitle": "Already registered",
       "alreadyRegisteredDescription": "This QQ number already has a registered Bot",
       "registrationDisabledTitle": "Registration disabled",

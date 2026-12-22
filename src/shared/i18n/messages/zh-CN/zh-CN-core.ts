@@ -26,6 +26,7 @@ export default {
     "cancel": "取消",
     "confirm": "确认",
     "close": "关闭",
+    "noConfirmedEmail": "没有已确认的邮箱",
     "back": "返回",
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
@@ -47,6 +48,9 @@ export default {
     "bindingAccessDenied": "你没有访问这个游戏账号数据的权限。如果是他人授权的账号，授权可能已过期或被撤销，请联系授权方重新授权。",
     "invalidServer": "选择的游戏服务器无效。请重新选择服务器后再试。",
     "uploadProcessFailed": "上传的数据无法处理。请确认文件是完整、未修改的抓包数据，然后重新上传。",
+    "uploadOwnerBanned": "这个游戏账号的所有者已被封禁，无法上传",
+    "uploadTooLarge": "数据太大，服务器无法保存。请确认上传的是正确的抓包数据文件。",
+    "uploadsBusy": "正在处理的大文件太多，这次没有保存。请在 {wait}后重试。",
     "mysekaiRetrieveFailed": "无法获取烤森数据（MySekai），可能是这个游戏账号还没有完成烤森（MySekai）教程。请在游戏里完成教程后再试。",
     "suiteRetrieveFailed": "获取游戏数据时发生了未知错误。请稍后重试；如果持续失败，请提交工单反馈。",
     "gameDataRetrieveFailed": "无法从游戏服务器获取数据。请确认引继码和引继密码正确且未过期，稍后再试。",
@@ -85,6 +89,10 @@ export default {
     "adminSecondFactorRequired": "管理后台需要先完成两步验证",
     "consentChallengeExpired": "授权请求已过期或无效。请回到发起授权的应用重新开始。",
     "loginChallengeRequired": "缺少授权参数。请回到发起授权的应用重新开始。",
+    "oauthChallengeTooLong": "这个请求的地址太长，无法处理。请回到发起请求的应用重新开始。",
+    "rateLimited": "操作太频繁，请稍等片刻后再试",
+    "oauthGrantStoreMissing": "服务器没有配置授权存储，本次没有更改。请联系服务器管理员。",
+    "webhookBearerRequired": "回调地址的协议、域名或端口变了。请重新输入 Bearer Token，或将它清空。",
     "inheritFailed": "引继失败。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "inheritFailedWithCode": "引继失败（游戏服务器返回：{code}）。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "suiteParseFailed": "游戏数据解析失败。请确认上传的是完整、未修改的抓包数据；如果持续失败，请提交工单反馈。",
@@ -95,7 +103,6 @@ export default {
     "playlistRevisionConflict": "歌单已在别处修改，请重试。",
     "playlistNotFound": "歌单不存在，可能已被删除。",
     "playlistNameInvalid": "歌单名称无效。请输入 1 到 40 个字的名称。",
-    "playlistRateLimited": "操作太频繁，请稍后再试。",
     "playlistResponseIncomplete": "歌单数据不完整，请稍后再试。"
   },
   "turnstile": {
@@ -2003,11 +2010,20 @@ export default {
       "network": "网络连接失败，请检查网络后重试",
       "timeout": "请求超时，请稍后重试",
       "rateLimited": "操作太频繁，请稍等片刻后再试",
+      "rateLimitedFor": "操作太频繁，请在 {wait}后重试",
+      "busyFor": "服务器正忙，请在 {wait}后重试",
+      "tooLarge": "内容超出大小限制，请缩小后重试",
       "serverUnavailable": "服务器暂时不可用，请稍后重试（错误码 {status}）",
       "forbidden": "没有权限访问此内容。如果你认为这是误判，请联系管理员。",
       "unexpectedPayload": "服务器返回的数据格式不符合预期，请刷新重试；如果持续出现，请联系管理员",
       "internal": "程序内部错误",
       "detail": "详情：{detail}"
+    },
+    "wait": {
+      "retryIn": "{wait}后可重试",
+      "seconds": "{n} 秒",
+      "minutes": "{n} 分钟",
+      "hours": "{n} 小时"
     },
     "loadError": {
       "title": "加载失败",

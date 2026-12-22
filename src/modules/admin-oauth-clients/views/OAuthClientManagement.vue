@@ -115,6 +115,8 @@ const {
   bearer,
   enabled,
   clearBearer,
+  bearerRequired,
+  bearerMissing,
   webhookDeleteConfirmOpen,
   webhookToDelete,
   AVAILABLE_SCOPES,
@@ -479,6 +481,8 @@ const statsClientName = computed(() => clients.value.find((client) => client.cli
       v-model:bearer="bearer"
       v-model:enabled="enabled"
       v-model:clear-bearer="clearBearer"
+      :bearer-required="bearerRequired"
+      :bearer-missing="bearerMissing"
       :client-id="webhookClientId"
       :loading="webhookLoading"
       :saving="webhookSaving"
