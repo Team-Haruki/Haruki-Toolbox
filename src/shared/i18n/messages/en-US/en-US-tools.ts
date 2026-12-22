@@ -501,6 +501,7 @@ export default {
         "operationForbiddenDescription": "This action is not allowed due to legal restrictions",
         "uploadSuccessTitle": "Upload successful",
         "uploadFailedTitle": "Upload failed",
+        "largeUploadCutOff": "The upload was cut off. The file is large ({size} MB), so the server may not accept it, or the connection dropped.",
         "uploadFailedFallback": "Check the file and account and retry; if it keeps failing, open a ticket",
         "inheritIdRequired": "Enter the transfer ID",
         "inheritPasswordRequired": "Enter the transfer password",
@@ -528,6 +529,7 @@ export default {
           "goBind": "Bind an account"
         },
         "refreshTargets": "Refresh accounts",
+        "fileTooLarge": "This file is over {limit} MB. Check that it is the capture file.",
         "targetsLoading": "Loading upload targets...",
         "targetsFailedTitle": "Could not load upload targets",
         "targetsFailedDescription": "Showing your own verified accounts; accounts granted by others appear after a refresh",

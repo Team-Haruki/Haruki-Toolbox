@@ -2018,6 +2018,7 @@ export default {
       "detail": "详情：{detail}"
     },
     "wait": {
+      "retryIn": "{wait}后可重试",
       "seconds": "{n} 秒",
       "minutes": "{n} 分钟",
       "hours": "{n} 小时"

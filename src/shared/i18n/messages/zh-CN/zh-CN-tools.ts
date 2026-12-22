@@ -501,6 +501,7 @@ export default {
         "operationForbiddenDescription": "由于相关法律法规限制，不允许进行此操作",
         "uploadSuccessTitle": "上传成功",
         "uploadFailedTitle": "上传失败",
+        "largeUploadCutOff": "上传中断。文件较大（{size} MB），可能超出服务器限制，也可能是网络问题。",
         "uploadFailedFallback": "请检查文件和账号后重试；多次失败请提交工单",
         "inheritIdRequired": "请输入引继 ID",
         "inheritPasswordRequired": "请输入引继密码",
@@ -528,6 +529,7 @@ export default {
           "goBind": "去绑定账号"
         },
         "refreshTargets": "刷新账号",
+        "fileTooLarge": "文件超过 {limit} MB，请确认选择的是抓包数据文件",
         "targetsLoading": "正在加载可上传账号...",
         "targetsFailedTitle": "无法获取可上传账号列表",
         "targetsFailedDescription": "先显示你本人的已验证账号；他人授权的账号刷新后才会出现",

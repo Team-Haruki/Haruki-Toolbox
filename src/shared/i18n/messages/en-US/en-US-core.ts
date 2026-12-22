@@ -2018,6 +2018,7 @@ export default {
       "detail": "Details: {detail}"
     },
     "wait": {
+      "retryIn": "Retry in {wait}",
       "seconds": "{n} s",
       "minutes": "{n} min",
       "hours": "{n} h"

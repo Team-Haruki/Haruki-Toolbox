@@ -99,6 +99,73 @@ test("manual upload accepts a file dropped onto the file field", async ({ page }
   await expect(page.getByTestId("upload-file-name")).toContainText("suite-20261109.bin")
 })
 
+const captureFile = (name: string) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from("suite") })
+
+// Backend 9.9.0 stores nothing while too many large uploads are decoded: the
+// file stays chosen and the button says when to try again.
+test("a busy server keeps the chosen file and offers the upload again after the wait", async ({ page }) => {
+  await page.clock.install()
+  await mockManualUploadTargets(page)
+  // The gateway does not expose Retry-After, so the page goes by the message.
+  const replies = [
+    { status: 503, message: "too many large uploads are being processed, please try again later" },
+    { status: 200, message: "ok" },
+  ]
+  let uploads = 0
+  await page.route("**/api/manual/jp/123456/suite/upload", async (route) => {
+    const cors = {
+      "access-control-allow-origin": route.request().headers().origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+      "retry-after": "10",
+    }
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors })
+    const reply = replies[uploads++]
+    return route.fulfill({ status: reply.status, headers: cors, json: reply })
+  })
+  await page.goto("/upload-data?tab=file")
+  await expect(page.getByRole("combobox").first()).toContainText("123456")
+  await page.locator("#file-upload").setInputFiles(captureFile("suite.bin"))
+
+  const submit = page.getByTestId("upload-submit")
+  await submit.click()
+  await expect(page.getByText(/这次没有保存。请在 10 秒后重试|nothing was saved. Try again in 10 s/)).toBeVisible()
+  await expect(submit).toBeDisabled()
+  await expect(submit).toContainText(/(\d+) 秒后可重试|Retry in \d+ s/)
+  await expect(page.getByTestId("upload-file-name")).toContainText("suite.bin")
+
+  await page.clock.runFor(11_000)
+  await expect(submit).toBeEnabled()
+  expect(uploads).toBe(1)
+  await submit.click()
+  await expect(page.getByTestId("upload-file-name")).toContainText(/未选择文件|No file selected/)
+  expect(uploads).toBe(2)
+})
+
+test("a file the server found too large is not offered again", async ({ page }) => {
+  await mockManualUploadTargets(page)
+  await page.route("**/api/manual/jp/123456/suite/upload", (route) => route.fulfill({
+    status: 413,
+    headers: {
+      "access-control-allow-origin": route.request().headers().origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    },
+    json: { status: 413, message: "upload is too large" },
+  }))
+  await page.goto("/upload-data?tab=file")
+  await expect(page.getByRole("combobox").first()).toContainText("123456")
+  await page.locator("#file-upload").setInputFiles(captureFile("huge.bin"))
+  const submit = page.getByTestId("upload-submit")
+  await submit.click()
+  await expect(page.locator("#file-upload-error")).toContainText(/数据太大|too large/)
+  await expect(submit).toBeDisabled()
+
+  await page.locator("#file-upload").setInputFiles(captureFile("suite.bin"))
+  await expect(page.locator("#file-upload-error")).toHaveCount(0)
+  await expect(submit).toBeEnabled()
+})
+
 // The method picker is the page's tab list: choosing a method swaps the panel
 // and keeps the choice in the URL, so tutorials can link straight to one.
 test("upload page switches methods from the picker and keeps the choice in the URL", async ({ page }) => {

@@ -1,13 +1,15 @@
 import { ref, watch } from "vue"
-import { isAxiosError } from "axios"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
 import type { UploadDataType } from "@/types"
-import { extractErrorMessage } from "@/lib/error-utils"
+import { useRetryWait } from "@/composables/useRetryWait"
+import { extractErrorMessage, readApiErrorStatus } from "@/lib/error-utils"
+import { readRetryAfter } from "@/lib/retry-after"
 import { uploadManualData } from "@/modules/user-settings/api/file-upload"
 import { markUploadedDataAvailable } from "@/shared/sekai/user-snapshot/upload-availability"
 import { useUploadDataAccounts } from "@/modules/tools/composables/useUploadDataAccounts"
+import { describeOversizedUpload, describeUploadFailure, isOversizedRefusal } from "@/modules/tools/lib/upload-limits"
 
 export function useUploadDataTool() {
   const { t } = useI18n()
@@ -18,10 +20,13 @@ export function useUploadDataTool() {
   const fileDataType = ref<UploadDataType>("suite")
   const selectedFile = ref<File | null>(null)
   const selectedFileName = ref("")
+  /** Why the chosen file cannot be uploaded, whatever the account; empty while it can. */
+  const fileError = ref("")
   const isSubmittingFile = ref(false)
   const uploadProgress = ref(0)
   const uploadStatus = ref("")
   const fileInputElement = ref<HTMLInputElement | null>(null)
+  const { seconds: retryWaitSeconds, start: startRetryWait } = useRetryWait()
 
   const {
     selectedAccountKey,
@@ -70,12 +75,14 @@ export function useUploadDataTool() {
       fileInputElement.value = null
       selectedFile.value = null
       selectedFileName.value = ""
+      fileError.value = ""
       return
     }
     fileInputElement.value = target
     resetUploadOutcome()
     selectedFile.value = target.files?.[0] ?? null
     selectedFileName.value = selectedFile.value?.name ?? ""
+    fileError.value = selectedFile.value ? describeOversizedUpload(selectedFile.value) : ""
   }
 
   function dataTypeLabel(value: UploadDataType): string {
@@ -88,7 +95,7 @@ export function useUploadDataTool() {
   }
 
   async function submitFileUpload() {
-    if (isSubmittingFile.value) return
+    if (isSubmittingFile.value || fileError.value || retryWaitSeconds.value > 0) return
     if (disabledReason.value) {
       toast.warning(disabledReason.value)
       return
@@ -154,16 +161,22 @@ export function useUploadDataTool() {
       // A 403 means the target is no longer writable for this user (grant
       // lapsed or revoked, binding changed): the list is stale, not the
       // session. Re-read the targets once and say why; never force a login.
-      if (isAxiosError(error) && error.response?.status === 403) {
+      if (readApiErrorStatus(error) === 403) {
         void loadUploadTargets()
         toast.error(t("tools.uploadData.toast.uploadForbiddenTitle"), {
           description: extractErrorMessage(error, t("tools.uploadData.toast.uploadForbiddenDescription")),
         })
         return
       }
-      toast.error(t("tools.uploadData.toast.uploadFailedTitle"), {
-        description: extractErrorMessage(error, t("tools.uploadData.toast.uploadFailedFallback")),
-      })
+      const description = describeUploadFailure(error, file)
+      if (isOversizedRefusal(error)) {
+        fileError.value = description
+      }
+      const wait = readRetryAfter(error)
+      if (wait) {
+        startRetryWait(wait)
+      }
+      toast.error(t("tools.uploadData.toast.uploadFailedTitle"), { description })
     } finally {
       isSubmittingFile.value = false
     }
@@ -175,6 +188,8 @@ export function useUploadDataTool() {
     uploadProgress,
     uploadStatus,
     selectedFileName,
+    fileError,
+    retryWaitSeconds,
     uploadAccounts,
     selectedAccount,
     selectedAccountKey,
