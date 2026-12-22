@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-vue-next"
 import { extractErrorMessage } from "@/lib/error-utils"
+import { loadKratosSessionState } from "@/core/session/assurance"
 import { signOutAndLeave } from "@/core/session/end-session"
 import { useUserStore } from "@/shared/stores/user"
 import { useOAuthLogout } from "@/modules/oauth-provider/composables/useOAuthLogout"
@@ -41,8 +42,19 @@ const plainError = ref("")
 
 const clientName = computed(() => readClientName(request.value?.client))
 const accountName = computed(() => (userStore.isLoggedIn ? userStore.name || userStore.userId || "" : ""))
+// Signed out on every other page, and still a session in Kratos: one that owes
+// its second factor, or one that a ban could not end. This is the page that ends it.
+const isAliveInKratos = ref(false)
+watch(
+  () => userStore.sessionStatus,
+  async (status) => {
+    const state = status === "signed-out" ? await loadKratosSessionState() : null
+    isAliveInKratos.value = state !== null && state.status !== "none"
+  },
+  { immediate: true }
+)
 // Only once it is known: a session nobody could confirm can still be ended.
-const isSignedOut = computed(() => userStore.sessionStatus === "signed-out")
+const isSignedOut = computed(() => userStore.sessionStatus === "signed-out" && !isAliveInKratos.value)
 
 async function confirmPlainLogout() {
   if (isSigningOut.value) return

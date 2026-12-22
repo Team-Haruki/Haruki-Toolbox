@@ -1,6 +1,7 @@
 import { splitDuration } from "./overview-stats"
 
-type Translate = (key: string, named: Record<string, unknown>) => string
+/** The page's `t`, for label builders outside the components. */
+export type Translate = (key: string, named?: Record<string, unknown>) => string
 
 /**
  * A span in the two largest units that matter: "2 天 3 小时", "3 小时 20 分",

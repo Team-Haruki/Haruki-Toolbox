@@ -24,7 +24,8 @@ import {
 } from "@/core/http/query"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { readQueryDate, readQueryEnum, readQueryString, writeQueryValue } from "@/lib/query-codec"
-import { isBatchComplete, type AdminBatchOutcome, type AdminBatchReport } from "@/shared/lib/admin/batch-result"
+import { isBatchComplete, type AdminBatchOutcome } from "@/shared/lib/admin/batch-result"
+import { useAdminBatchReport } from "@/shared/lib/admin/use-batch-report"
 import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 
 interface BatchActionConfig {
@@ -79,8 +80,7 @@ export function useAdminUserManagement() {
   const selectedIds = ref<string[]>([])
   const loadError = ref<ErrorDescription | null>(null)
   const batchLoading = ref(false)
-  // Who the last batch left out; kept across list reloads until it is dismissed.
-  const batchReport = ref<AdminBatchReport | null>(null)
+  const { batchReport, setBatchReport } = useAdminBatchReport(batchLoading)
   const batchRoleTarget = ref<UserRole>("user")
   const batchAllowCNTarget = ref<"true" | "false">("true")
 
@@ -234,7 +234,7 @@ export function useAdminUserManagement() {
       throwOnError: config.throwOnError,
       onSuccess: async (outcome) => {
         // Set before the reload: the report must not depend on it.
-        batchReport.value = buildUserBatchReport(outcome, config.kind, (userId) => names.get(userId), t)
+        setBatchReport(buildUserBatchReport(outcome, config.kind, (userId) => names.get(userId), t))
         selectedIds.value = []
         await loadUsers({ throwOnError: true, notifyOnError: false })
         // Loading the list clears the selection; the failed users that are

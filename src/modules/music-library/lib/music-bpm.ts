@@ -153,6 +153,8 @@ export function buildMusicScoreAssetPath(musicId: number, difficulty: string): s
  * browser fetches. Bumping this forces a fresh, CORS-enabled cache entry.
  */
 const MUSIC_SCORE_URL_VERSION = "2"
+/** For one chart file, headers and body. */
+export const MUSIC_SCORE_TIMEOUT_MS = 15_000
 
 export function resolveMusicScoreUrl(
   region: SekaiRegion,

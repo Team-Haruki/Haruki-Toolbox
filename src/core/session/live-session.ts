@@ -17,6 +17,13 @@ import { useUserStore } from "@/shared/stores/user"
 /** Stops a page that reloads for another account from doing it over and over. */
 const ACCOUNT_CHANGE_RELOAD_TTL_MS = 60_000
 
+/**
+ * Longest a refused request waits to learn whose session it is now: the
+ * backend that refused it can be slow as well, and the page shows no error
+ * and no retry until the request is rejected.
+ */
+const ACCOUNT_COMPARISON_WAIT_MS = 3000
+
 let running: Promise<void> | null = null
 
 async function followLiveSession(router: Router, leavePublicPages: boolean): Promise<void> {
@@ -32,7 +39,11 @@ async function followLiveSession(router: Router, leavePublicPages: boolean): Pro
   const leaves = leavePublicPages || routeNeedsSession(page)
   switch (state.status) {
     case "active":
-      await followLiveAccount()
+      // The comparison goes on after the wait: a reload can still follow.
+      await Promise.race([
+        followLiveAccount(),
+        new Promise<void>((resolve) => setTimeout(resolve, ACCOUNT_COMPARISON_WAIT_MS)),
+      ])
       return
     case "second-factor-required":
       // Set up on another device: this session now owes it, and is refused

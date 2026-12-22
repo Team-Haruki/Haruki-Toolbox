@@ -293,20 +293,6 @@ export function normalizeRankBorderLatest(value: unknown): RankBorderLatest | nu
   }
 }
 
-export function normalizeRankBorderUserProfiles(value: unknown): RankBorderUserProfile[] {
-  const items = isRecord(value) && Array.isArray(value.items)
-    ? value.items
-    : Array.isArray(value)
-      ? value
-      : isRecord(value)
-        ? [value]
-        : []
-
-  return items
-    .map(normalizeRankBorderUserProfile)
-    .filter((item): item is RankBorderUserProfile => item != null)
-}
-
 export function normalizeRankBorderWebRankings(value: unknown): RankBorderWebRankingPage {
   const items = isRecord(value) && Array.isArray(value.items)
     ? value.items
@@ -752,23 +738,6 @@ export function normalizeProfileHonors(value: unknown): RankBorderProfileHonor[]
     })
     .filter((item): item is RankBorderProfileHonor => item != null)
     .sort((a, b) => (a.seq ?? 999) - (b.seq ?? 999))
-}
-
-export function rankBorderProfileHonorSignature(value: Pick<RankBorderLatest, "profileHonors">) {
-  return value.profileHonors
-    .map((honor) => [
-      honor.seq,
-      honor.honorId,
-      honor.honorId2,
-      honor.honorBackgroundId,
-      honor.honorWordId,
-      honor.honorLevel,
-      honor.honorCount,
-      honor.profileHonorType,
-      honor.bondsHonorViewType,
-      honor.bondsHonorWordId,
-    ].join(":"))
-    .join("|")
 }
 
 function normalizeHonorCount(item: Record<string, unknown>): number | null {

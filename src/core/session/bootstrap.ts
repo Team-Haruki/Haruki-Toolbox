@@ -13,6 +13,12 @@ import type { UserSettings } from "@/types/get-settings"
 /** How long the backend may take to say who is signed in before Kratos is asked as well. */
 const KRATOS_HEDGE_MS = 1500
 
+/**
+ * How much longer the backend may take when Kratos knows no session. A ban
+ * ends the session in Kratos as well, and only the backend says why.
+ */
+const BACKEND_REASON_MS = 1000
+
 /** Longest a navigation is held back for the session or for the account's record. */
 const SESSION_WAIT_MS = 4000
 
@@ -110,6 +116,10 @@ async function findSession(): Promise<void> {
       adoptKratosSession(state.session)
       return
     case "none":
+      await Promise.race([synced, delay(BACKEND_REASON_MS)])
+      if (!undecided()) {
+        return
+      }
       // The store is signed out at once; nobody has to wait for the deletes.
       void endSession("expired")
       return

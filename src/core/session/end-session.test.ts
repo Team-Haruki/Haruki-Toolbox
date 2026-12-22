@@ -5,9 +5,9 @@ import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
 import { registerAccountData } from "./account-data"
 import { forgetKratosSessionState, loadKratosSessionState } from "./assurance"
-import { endSession, signOutAndLeave } from "./end-session"
+import { endSession, lastSessionEndCause, signOutAndLeave } from "./end-session"
 import { currentSessionEpoch } from "./local-session"
-import { FakeSessionServices, WHOAMI_NONE, whoamiActive } from "./session-test-support"
+import { FakeSessionServices, WHOAMI_NONE, pendingReply, whoamiActive } from "./session-test-support"
 
 let services: FakeSessionServices
 let cleared: number
@@ -90,11 +90,26 @@ describe("endSession", () => {
     expect(cleared).toBe(1)
   })
 
-  it("ends a banned session here even when Kratos fails", async () => {
-    services.logoutFlow = { status: 500 }
-    await endSession("banned")
+  it("ends a banned session here at once, and even when Kratos fails", async () => {
+    const logoutFlow = pendingReply()
+    services.logoutFlow = logoutFlow.reply
+    const done = endSession("banned")
     expect(signedIn()).toEqual(["signed-out", null])
+    expect(lastSessionEndCause()).toBe("banned")
     expect(cleared).toBe(1)
+
+    logoutFlow.answer({ status: 500 })
+    await done
+    expect(services.calls).toEqual(["logout-flow"])
+  })
+
+  it("does not remember what Kratos said while a banned session was still ending there", async () => {
+    services.whoami = whoamiActive()
+    const done = endSession("banned")
+    expect((await loadKratosSessionState())?.status).toBe("active")
+    await done
+    services.whoami = WHOAMI_NONE
+    expect((await loadKratosSessionState())?.status).toBe("none")
   })
 
   it("keeps the cached data when nobody confirmed that the session is over", async () => {
@@ -110,6 +125,42 @@ describe("endSession", () => {
     await endSession("sign-out")
     services.whoami = WHOAMI_NONE
     expect((await loadKratosSessionState())?.status).toBe("none")
+  })
+})
+
+describe("what the other tabs hear", () => {
+  // The channel opens with the first message and wants a window, which this file has only here.
+  const heard: unknown[] = []
+  let otherTab: BroadcastChannel
+
+  beforeEach(() => {
+    heard.length = 0
+    Object.defineProperty(globalThis, "window", { configurable: true, value: {} })
+    otherTab = new BroadcastChannel("haruki-toolbox:session")
+    otherTab.onmessage = (event: MessageEvent<unknown>) => void heard.push(event.data)
+  })
+
+  afterEach(() => {
+    otherTab.close()
+    delete (globalThis as { window?: unknown }).window
+  })
+
+  const delivered = () => new Promise((resolve) => setTimeout(resolve, 20))
+
+  for (const cause of ["sign-out", "expired", "banned"] as const) {
+    it(`is that nobody is signed in after "${cause}"`, async () => {
+      await endSession(cause)
+      await delivered()
+      expect(heard).toEqual([{ userId: null }])
+    })
+  }
+
+  it("is nothing while the session may be alive", async () => {
+    await endSession("unconfirmed")
+    services.logout = { status: 500 }
+    await expect(endSession("sign-out")).rejects.toThrow()
+    await delivered()
+    expect(heard).toEqual([])
   })
 })
 

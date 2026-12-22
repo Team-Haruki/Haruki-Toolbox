@@ -63,6 +63,10 @@ export default {
     "granteeNotFound": "沒有找到要授權的使用者。請檢查對方的工具箱使用者 ID 是否正確。",
     "grantToSelf": "不能給自己授權。請填寫其他使用者的工具箱使用者 ID。",
     "expiresAtNotFuture": "到期時間必須晚於當前時間。請重新選擇到期時間。",
+    "expiresAtTooFar": "到期時間最晚為一年後。請重新選擇到期時間。",
+    "signInTimeUnavailable": "暫時無法核對登入時間，請稍後重試",
+    "oauthClientDisabled": "這個應用已停用，無法授權",
+    "bindingSettingsChanged": "這個帳號的共享設定已在別處更改，本次沒有儲存。請核對最新設定後重試。",
     "granteeBanned": "要授權的使用者已被封禁，無法授權",
     "accountDeletionConfirmationRequired": "請重新整理頁面，並輸入目標使用者 ID 確認永久刪除",
     "accountDeletionBusy": "該帳號有進行中的引繼任務或刪除操作，請等待結束後重試",
@@ -1102,6 +1106,7 @@ export default {
       "sharedAreaTitle": "全形色區域道具",
       "allCharacterBonus": "全形色基礎加成",
       "multiUnitBonus": "多團體條件加成",
+      "unresolvedBonus": "未識別的加成目標：{target}",
       "sharedAreaHint": "全形色加成已計入下方各角色；多團體加成是否生效看實際編成",
       "charactersTitle": "角色綜合力加成",
       "unitsTitle": "組合加成",
@@ -1114,22 +1119,7 @@ export default {
       "characterColumn": "角色",
       "unitColumn": "團體",
       "attrColumn": "屬性",
-      "gateHint": "虛擬歌手按已有門的最高等級計算；帶支援團體的卡用該團體的門",
-      "units": {
-        "light_sound": "Leo/need",
-        "idol": "MORE MORE JUMP!",
-        "street": "Vivid BAD SQUAD",
-        "theme_park": "Wonderlands×Showtime",
-        "school_refusal": "25時,在Nightcord。",
-        "piapro": "VIRTUAL SINGER"
-      },
-      "attrs": {
-        "cute": "可愛",
-        "cool": "帥氣",
-        "pure": "純潔",
-        "happy": "快樂",
-        "mysterious": "神秘"
-      }
+      "gateHint": "虛擬歌手按已有門的最高等級計算；帶支援團體的卡用該團體的門"
     },
     "bonds": {
       "title": "牽絆",
@@ -1443,6 +1433,7 @@ export default {
   "musicLibrary": {
     "select": {
       "loading": "正在準備資料...",
+      "loadError": "歌曲資料載入失敗",
       "placeholder": "請選擇歌曲",
       "difficultyPlaceholder": "請選擇難度",
       "dialogTitle": "選擇歌曲"
@@ -1684,6 +1675,7 @@ export default {
   "events": {
     "select": {
       "loading": "正在準備資料...",
+      "loadError": "活動資料載入失敗",
       "placeholder": "請選擇活動",
       "dialogTitle": "選擇活動"
     },
@@ -1817,6 +1809,7 @@ export default {
       "move": "移動 {title}",
       "remove": "將 {title} 移出佇列",
       "removeShort": "移出佇列",
+      "loadFailed": "歌曲資料載入失敗",
       "unplayable": "連續多首歌曲無法播放，已停止",
       "count": "{count} 首",
       "playNext": "下一首播放",
@@ -2013,12 +2006,19 @@ export default {
       "serverUnavailable": "伺服器暫時不可用，請稍後重試（錯誤碼 {status}）",
       "forbidden": "沒有權限訪問此內容。如果你認為這是誤判，請聯絡管理員。",
       "unexpectedPayload": "伺服器返回的資料格式不符合預期，請重新整理重試；如果持續出現，請聯絡管理員",
+      "internal": "程式內部錯誤",
       "detail": "詳情：{detail}"
     },
     "loadError": {
       "title": "載入失敗",
       "description": "請檢查網路後重試",
       "retry": "重試"
+    },
+    "pageError": {
+      "title": "頁面出錯了",
+      "description": "請重試，或返回首頁",
+      "openFailedTitle": "頁面開啟失敗",
+      "home": "返回首頁"
     },
     "sync": {
       "successTitle": "同步設定成功",
@@ -2087,9 +2087,11 @@ export default {
       "devDescription": "開發模式下不會註冊 PWA 更新流程",
       "forcedUpdateTitle": "當前版本已停止支援",
       "forcedUpdateDescription": "正在更新到 {version}……",
-      "forcedUpdateWithInputDescription": "頁面將在一分鐘後重新整理並更新到 {version}，請先複製需要保留的輸入內容",
+      "forcedUpdateWithInputDescription": "頁面將在一分鐘後重新整理並更新到 {version}，請先儲存需要保留的內容",
       "chunkErrorTitle": "部分頁面內容載入失敗",
       "chunkErrorDescription": "可能已發布新版本，請重新整理頁面後繼續",
+      "offlineChunkTitle": "當前處於離線狀態",
+      "offlineChunkDescription": "這部分內容還沒有下載過，聯網後可重試",
       "reloadAction": "重新整理頁面"
     }
   },
@@ -2106,7 +2108,8 @@ export default {
       "reset": "重置篩選",
       "clearAll": "清除全部",
       "done": "完成",
-      "sheetDescription": "調整篩選條件，結果會立即更新"
+      "sheetDescription": "調整篩選條件，結果會立即更新",
+      "loadError": "部分篩選資料載入失敗"
     },
     "results": {
       "count": "共 {count} 項",

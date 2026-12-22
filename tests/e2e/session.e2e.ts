@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "./test"
+import { expect, test, type BrowserContext, type Page, type Route } from "./test"
 
 // Who is signed in, when the services are slow or refuse: the backend's
 // `/api/user/me`, Kratos' whoami and logout, and an app's Hydra logout
@@ -43,13 +43,14 @@ const DOWN: Reply = { status: 503, body: { error: { code: 503 } } }
 
 /**
  * Answers every request to the services by path; a test changes an answer
- * while the page is open. What is not listed cannot be reached.
+ * while the page is open. What is not listed cannot be reached. Given the
+ * browser context instead of a page, it answers all of its tabs.
  */
-async function mockServices(page: Page, answers: Record<string, Answer>) {
+async function mockServices(page: Page | BrowserContext, answers: Record<string, Answer>) {
   const calls: string[] = []
   const documents: string[] = []
   page.on("request", (request) => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+    if (request.isNavigationRequest() && request.frame().parentFrame() === null) {
       documents.push(new URL(request.url()).pathname)
     }
   })
@@ -77,9 +78,13 @@ async function mockServices(page: Page, answers: Record<string, Answer>) {
 
   return {
     calls,
-    /** Path of every document the tab loaded, in order. */
+    /** Path of every document that was loaded, in order. */
     documents,
     count: (path: string) => calls.filter((call) => call === path).length,
+    /** Accepts the requests from now on without answering them. */
+    hold: (...paths: string[]) => paths.forEach((path) => {
+      answers[path] = null
+    }),
     /** Answers from now on, the requests that are waiting included. */
     async answer(path: string, answer: Reply) {
       answers[path] = answer
@@ -88,6 +93,12 @@ async function mockServices(page: Page, answers: Record<string, Answer>) {
       await Promise.all(routes.map((route) => reply(route, answer)))
     },
   }
+}
+
+/** From now on Kratos and the backend know nobody. */
+async function forgetSession(services: Awaited<ReturnType<typeof mockServices>>) {
+  await services.answer("/api/user/me", ME_REFUSED)
+  await services.answer("/sessions/whoami", WHOAMI_NONE)
 }
 
 const accountButton = (page: Page, name: string | RegExp) => page.getByRole("button", { name })
@@ -122,6 +133,70 @@ test.describe("while the backend does not say who is signed in", () => {
     expect(services.documents).toEqual(["/user/login"])
     expect(services.count("/self-service/login/browser")).toBe(0)
   })
+
+  test("the sign-in page starts no flow either when Kratos answers after the page has opened", async ({ page }) => {
+    const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
+    await page.goto("/user/login?redirect=/tickets/new")
+    // The guard waits four seconds, then the page asks Kratos itself.
+    await expect(page.locator("[data-kratos-page]")).toBeVisible({ timeout: 10_000 })
+    await services.answer("/sessions/whoami", WHOAMI_ACTIVE)
+
+    await expect(page).toHaveURL(/\/tickets\/new$/)
+    await expect(accountButton(page, /Kanade/)).toBeVisible()
+    expect(services.documents).toEqual(["/user/login"])
+    expect(services.count("/self-service/login/browser")).toBe(0)
+  })
+
+  test("the account this tab remembers is neither shown nor asked for", async ({ page }) => {
+    const old = { userId: "old-account", name: "Mafuyu", iosUploadCode: "old-upload-code", gameAccountBindings: [{ server: "jp", userId: "1", verified: true }] }
+    const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
+    await page.addInitScript((user) => sessionStorage.setItem("user", JSON.stringify(user)), old)
+    await page.goto("/upload-data?tab=ios")
+    await expect(page.getByText("泄露后请重新生成")).toBeVisible()
+    await expect(accountButton(page, CHECKING)).toBeDisabled()
+    await expect(page.locator("#ios-upload-code")).toHaveCount(0)
+    await expect(page.getByText(old.iosUploadCode)).toHaveCount(0)
+    // Nor a button that would replace the code of whoever is signed in.
+    await expect(page.getByRole("button", { name: "生成上传码" })).toHaveCount(0)
+
+    await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: USER_ID, name: "Kanade", role: "user", iosUploadCode: "my-upload-code" } } })
+    await expect(page.locator("#ios-upload-code")).toHaveValue("my-upload-code")
+    expect(services.calls.filter((path) => path.includes(old.userId))).toEqual([])
+  })
+
+  for (const { path, open } of [
+    {
+      path: "/about",
+      open: async (page: Page) => {
+        await page.getByRole("button", { name: "设置", exact: true }).click()
+        await page.getByRole("dialog").locator("nav:visible").getByRole("button", { name: "用户数据", exact: true }).click()
+        await expect(page.locator("#user-data-account-label")).toBeVisible()
+      },
+    },
+    {
+      path: "/rank-border",
+      open: async (page: Page) => {
+        await page.getByRole("button", { name: "定位", exact: true }).click()
+        await expect(page.locator("#rank-toolbar-account-label")).toBeVisible()
+      },
+    },
+  ]) {
+    test(`the game accounts this tab remembers are not offered on ${path}`, async ({ page }) => {
+      const bindings = (userId: string) => [{ server: "jp", userId, verified: true, isDefault: true }]
+      const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
+      await page.addInitScript((user) => sessionStorage.setItem("user", JSON.stringify(user)), { userId: "old-account", name: "Mafuyu", gameAccountBindings: bindings("7000000000000001") })
+      await page.goto(path)
+      await expect(accountButton(page, CHECKING)).toBeDisabled()
+      await open(page)
+      await expect(page.getByText("7000000000000001")).toHaveCount(0)
+      // Nor does it say that the person has none.
+      await expect(page.getByText("还没有绑定游戏账号")).toHaveCount(0)
+
+      await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: USER_ID, name: "Kanade", role: "user", gameAccountBindings: bindings("7000000000000002") } } })
+      await expect(page.getByText("7000000000000002").first()).toBeVisible()
+      expect(services.calls.filter((call) => call.includes("old-account"))).toEqual([])
+    })
+  }
 
   test("a public page is there at once, and a page that needs an account is held back, not sent to sign in", async ({ page }) => {
     const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
@@ -162,8 +237,7 @@ test("a sign-out that Kratos refuses says so, keeps the account and can be repea
   expect(services.documents).toEqual(["/"])
 
   await services.answer("/self-service/logout/browser", LOGOUT_FLOW)
-  await services.answer("/api/user/me", ME_REFUSED)
-  await services.answer("/sessions/whoami", WHOAMI_NONE)
+  await forgetSession(services)
   await page.getByRole("button", { name: "重试", exact: true }).click()
   await page.waitForURL(/\/user\/login$/)
   expect(services.count("/self-service/logout")).toBe(1)
@@ -181,6 +255,65 @@ test("a sign-out of a session that is over already is a sign-out", async ({ page
   await services.answer("/api/user/me", ME_REFUSED)
   await signOutFromSidebar(page)
   await page.waitForURL(/\/user\/login$/)
+})
+
+test("a session that owes its second factor can be signed out on /logout", async ({ page }) => {
+  const services = await mockServices(page, {
+    "/api/user/me": ME_REFUSED,
+    "/sessions/whoami": WHOAMI_SECOND_FACTOR,
+    "/self-service/logout/browser": LOGOUT_FLOW,
+    "/self-service/logout": { status: 204 },
+  })
+  await page.goto("/logout")
+  const signOut = page.locator("[data-oauth-page]").getByRole("button", { name: SIGN_OUT })
+  await expect(signOut).toBeVisible()
+  await expect(page.getByText("你当前没有登录")).toHaveCount(0)
+
+  await services.answer("/sessions/whoami", WHOAMI_NONE)
+  await signOut.click()
+  await page.waitForURL(/\/user\/login$/)
+  expect(services.count("/self-service/logout")).toBe(1)
+})
+
+test("a session that a ban could not end can be signed out on /logout", async ({ page }) => {
+  const services = await mockServices(page, {
+    "/api/user/me": { status: 403, body: { status: 403, message: "Your account has been banned" } },
+    "/sessions/whoami": WHOAMI_ACTIVE,
+    "/self-service/logout/browser": DOWN,
+    "/self-service/logout": { status: 204 },
+  })
+  await page.goto("/logout")
+  await expect(page.getByText("账号已被封禁", { exact: true })).toBeVisible()
+  const signOut = page.locator("[data-oauth-page]").getByRole("button", { name: SIGN_OUT })
+  await expect(signOut).toBeVisible()
+  await expect(page.getByText("你当前没有登录")).toHaveCount(0)
+
+  await services.answer("/self-service/logout/browser", LOGOUT_FLOW)
+  await forgetSession(services)
+  await signOut.click()
+  await page.waitForURL(/\/user\/login$/)
+  expect(services.count("/self-service/logout")).toBe(1)
+})
+
+test("a new upload code is not offered while nobody knows whether there is one", async ({ page }) => {
+  const services = await mockServices(page, { "/api/user/me": DOWN, "/sessions/whoami": WHOAMI_ACTIVE })
+  await page.goto("/upload-data?tab=ios")
+  const failed = page.getByText("没能读取你的上传码")
+  // The app tries three more times by itself.
+  await expect(failed).toBeVisible({ timeout: 30_000 })
+  const generate = page.getByRole("button", { name: "生成上传码" })
+  await expect(generate).toHaveCount(0)
+
+  const retry = page.locator("[role=alert]", { has: failed }).getByRole("button", { name: "重试" })
+  const tries = services.count("/api/user/me")
+  await retry.click()
+  await expect.poll(() => services.count("/api/user/me")).toBeGreaterThan(tries)
+  await expect(failed).toBeVisible()
+  await expect(generate).toHaveCount(0)
+
+  await services.answer("/api/user/me", ME)
+  await retry.click()
+  await expect(generate).toBeVisible()
 })
 
 test("an app's sign-out is not confirmed to it while this site is still signed in", async ({ page }) => {
@@ -204,8 +337,7 @@ test("an app's sign-out is not confirmed to it while this site is still signed i
   expect(services.count(accept)).toBe(0)
 
   await services.answer("/self-service/logout/browser", LOGOUT_FLOW)
-  await services.answer("/api/user/me", ME_REFUSED)
-  await services.answer("/sessions/whoami", WHOAMI_NONE)
+  await forgetSession(services)
   await confirm.click()
   await page.waitForURL(/\/cards/)
   expect(services.calls.indexOf("/self-service/logout")).toBeLessThan(services.calls.indexOf(accept))
@@ -232,5 +364,164 @@ test.describe("a request refused as signed out", () => {
     const { searchParams } = new URL((await flow).url())
     expect(searchParams.get("aal")).toBe("aal2")
     expect(searchParams.get("return_to")).toContain("/tickets")
+  })
+})
+
+test.describe("the reason of a ban stays on screen when the first page needs an account", () => {
+  const BANNED: Reply = { status: 403, body: { status: 403, message: "Your account has been banned: spam" } }
+
+  async function expectReason(page: Page, services: Awaited<ReturnType<typeof mockServices>>) {
+    await expect(page.getByText("封禁原因：spam")).toBeVisible()
+    await expect(page).toHaveURL(`${APP_ORIGIN}/`)
+    await expect(accountButton(page, /未登录/)).toBeVisible()
+    expect(services.documents).toEqual(["/tickets"])
+    expect(services.count("/self-service/login/browser")).toBe(0)
+  }
+
+  test("and the backend answers at once", async ({ page }) => {
+    const services = await mockServices(page, {
+      "/api/user/me": BANNED,
+      "/sessions/whoami": WHOAMI_NONE,
+      "/self-service/logout/browser": LOGOUT_FLOW,
+      "/self-service/logout": { status: 204 },
+    })
+    await page.goto("/tickets")
+    await expectReason(page, services)
+    expect(services.count("/self-service/logout")).toBe(1)
+  })
+
+  test("and Kratos says first that there is no session, then takes its time to end it", async ({ page }) => {
+    const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": WHOAMI_NONE, "/self-service/logout/browser": null })
+    const whoami = page.waitForResponse((response) => new URL(response.url()).pathname === "/sessions/whoami")
+    await page.goto("/tickets")
+    await whoami
+    await services.answer("/api/user/me", BANNED)
+    await expectReason(page, services)
+  })
+})
+
+test.describe("two tabs", () => {
+  const PLAYER = "7486864123456789"
+  const PROFILE = `/api/user/${USER_ID}/game-account/jp/${PLAYER}/profile`
+  const SUITE = `/api/user/${USER_ID}/game-account/jp/${PLAYER}/suite`
+  const signedInWithPlayer = (userId: string, name: string): Reply => ({
+    status: 200,
+    body: { status: 200, message: "ok", updatedData: { userId, name, role: "user", gameAccountBindings: [{ server: "jp", userId: PLAYER, verified: true, isDefault: true }] } },
+  })
+  const PROFILE_DATA: Reply = { status: 200, body: { user: { userId: PLAYER } } }
+  const SUITE_DATA: Reply = {
+    status: 200,
+    body: {
+      upload_time: 1_762_300_800, userGamedata: {}, userAreas: [], userCards: [], userCharacters: [], userHonors: [],
+      userMysekaiCanvases: [], userMysekaiFixtureGameCharacterPerformanceBonuses: [], userMysekaiGates: [],
+    },
+  }
+
+  /** The keys of all records the browser keeps about the player, whichever database they are in. */
+  const recordsOfPlayer = (page: Page) => page.evaluate(async (player) => {
+    const finished = <T>(request: IDBRequest<T>) => new Promise<T>((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const keys: string[] = []
+    for (const { name } of await indexedDB.databases()) {
+      const db = await finished(indexedDB.open(name!))
+      for (const store of db.objectStoreNames) {
+        keys.push(...(await finished(db.transaction(store).objectStore(store).getAllKeys())).map(String))
+      }
+      db.close()
+    }
+    return keys.filter((key) => key.includes(player))
+  }, PLAYER)
+
+  test("a sign-out in one reaches the other and deletes the game data of both", async ({ context, page }) => {
+    const services = await mockServices(context, {
+      "/api/user/me": signedInWithPlayer(USER_ID, "Kanade"),
+      "/sessions/whoami": WHOAMI_ACTIVE,
+      "/self-service/logout/browser": LOGOUT_FLOW,
+      "/self-service/logout": { status: 204 },
+      [PROFILE]: PROFILE_DATA,
+      [SUITE]: SUITE_DATA,
+    })
+    await page.goto("/about")
+    await expect(accountButton(page, /Kanade/)).toBeVisible()
+    await expect.poll(() => recordsOfPlayer(page)).toHaveLength(2)
+
+    // The other tab reads the same data again, and the answers take their time.
+    services.hold(PROFILE, SUITE)
+    const other = await context.newPage()
+    await other.goto("/about")
+    await expect(accountButton(other, /Kanade/)).toBeVisible()
+    await expect.poll(() => services.count(PROFILE) + services.count(SUITE)).toBe(4)
+
+    await forgetSession(services)
+    await signOutFromSidebar(page)
+    await expect(accountButton(other, /未登录/)).toBeVisible()
+    await expect.poll(() => recordsOfPlayer(other)).toEqual([])
+
+    await services.answer(PROFILE, PROFILE_DATA)
+    await services.answer(SUITE, SUITE_DATA)
+    // Time enough to store them, if anything still wanted to.
+    await other.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)))
+    expect(await recordsOfPlayer(other)).toEqual([])
+  })
+
+  test("an upload code that arrives after somebody else signed in is not shown to them", async ({ context, page }) => {
+    const generate = `/api/user/${USER_ID}/ios/generate-upload-code`
+    const services = await mockServices(context, {
+      "/api/user/me": ME,
+      "/sessions/whoami": WHOAMI_ACTIVE,
+      "/self-service/logout/browser": LOGOUT_FLOW,
+      "/self-service/logout": { status: 204 },
+      [generate]: null,
+    })
+    await page.goto("/upload-data?tab=ios")
+    const button = page.getByRole("button", { name: "生成上传码" })
+    await button.click()
+    await expect.poll(() => services.count(generate)).toBe(1)
+
+    const other = await context.newPage()
+    await other.goto("/about")
+    await expect(accountButton(other, /Kanade/)).toBeVisible()
+    await forgetSession(services)
+    await signOutFromSidebar(other)
+    await expect(accountButton(page, /未登录/)).toBeVisible()
+    await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: "session-e2e-2", name: "Mafuyu", role: "user" } } })
+    await (await context.newPage()).goto("/about")
+    await expect(accountButton(page, /Mafuyu/)).toBeVisible()
+
+    await services.answer(generate, { status: 200, body: { status: 200, message: "ok", updatedData: "code-of-kanade" } })
+    await expect(button).toBeEnabled()
+    await expect(page.locator("#ios-upload-code")).toHaveCount(0)
+    expect(await page.evaluate(() => sessionStorage.getItem("user"))).not.toContain("code-of-kanade")
+  })
+
+  test("somebody else's sign-in in one starts the other over as that account", async ({ context, page }) => {
+    const services = await mockServices(context, { "/api/user/me": ME, "/sessions/whoami": WHOAMI_ACTIVE })
+    await page.goto("/about")
+    await expect(accountButton(page, /Kanade/)).toBeVisible()
+
+    await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: "session-e2e-2", name: "Mafuyu", role: "user" } } })
+    const other = await context.newPage()
+    await other.goto("/")
+    await expect(accountButton(other, /Mafuyu/)).toBeVisible()
+
+    await expect(accountButton(page, /Mafuyu/)).toBeVisible()
+    await expect(page).toHaveURL(/\/about$/)
+    expect(services.documents).toEqual(["/about", "/", "/about"])
+  })
+
+  test("a setting changed in one is taken over by the other", async ({ context, page }) => {
+    await mockServices(context, { "/api/user/me": ME, "/sessions/whoami": WHOAMI_ACTIVE })
+    await page.goto("/about")
+    const other = await context.newPage()
+    await other.goto("/about")
+    await expect(other.locator("html")).not.toHaveClass(/dark/)
+
+    await page.getByRole("button", { name: "设置", exact: true }).click()
+    await page.getByRole("combobox", { name: "外观主题" }).click()
+    await page.getByRole("option", { name: "深色", exact: true }).click()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+    await expect(other.locator("html")).toHaveClass(/dark/)
   })
 })

@@ -8,6 +8,7 @@ import {
   pickPlannerBrushColor,
   PLANNER_BRUSH_COLORS,
   PLANNER_REST_BRUSH_ID,
+  projectPlannerPoints,
   resolvePlannerBrushPointsPerHour,
   resolvePlannerCountFromMs,
   resolvePlannerProgress,
@@ -219,6 +220,20 @@ describe("planner progress and day stats", () => {
   it("skips hours already gone and gives a past day no total", () => {
     const stats = summarizePlannerDays(days, cells, brushes, { basePoint: 500, targetPoint: null, countFromMs: Number(key(1, 1)) })
     expect(stats.map((stat) => [stat.points, stat.cumulative])).toEqual([[0, null], [100, 600]])
+  })
+
+  it("projects the entered pt plus the hours to come, never the hours it already holds", () => {
+    const plan = { cells, brushes, startAt: dayStart, aggregateAt: dayStart + 2 * 24 * HOUR }
+    const secondDay = Number(key(1, 0))
+    // The first day's two hours are part of the 5000 the player entered.
+    expect(projectPlannerPoints({ ...plan, currentPoint: 5000, now: secondDay + 60_000 })).toMatchObject({
+      countFromMs: secondDay,
+      summary: { plannedPoints: 1100 },
+      projected: 6100,
+    })
+    // Without an entered pt nothing holds them yet: the whole plan counts.
+    expect(projectPlannerPoints({ ...plan, currentPoint: null, now: secondDay + 60_000 }).projected).toBe(1300)
+    expect(projectPlannerPoints({ ...plan, currentPoint: 0, now: dayStart - 1 }).projected).toBe(1300)
   })
 
   it("scales the progress bar to whichever is larger, the target or the projection", () => {

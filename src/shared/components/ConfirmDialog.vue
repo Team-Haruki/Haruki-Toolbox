@@ -11,15 +11,17 @@
  * `extractErrorMessage`), so a 403 or a dropped connection does not throw the
  * admin back to the page with only a toast. A rejection that is not worth
  * reporting (`shouldReportError`, e.g. a cancelled admin password prompt)
- * just ends the pending state. Without `onConfirm` the dialog simply closes.
+ * just ends the pending state. An action goes on when the page is left: only
+ * then its failure is a toast. Without `onConfirm` the dialog simply closes.
  *
  * `nonDismissable` is for "shown only once" reveals (client secrets, webhook
  * tokens): no cancel button, Escape and outside clicks do nothing, and the
  * confirm button ("I have saved it") is the only way out, and an open one keeps
  * the tab from reloading into a new version on its own.
  */
-import { ref, useSlots, watch } from "vue"
+import { onBeforeUnmount, ref, useSlots, watch } from "vue"
 import { useI18n } from "vue-i18n"
+import { toast } from "vue-sonner"
 import { LucideLoader2 } from "lucide-vue-next"
 import {
   AlertDialog,
@@ -79,8 +81,8 @@ const { t } = useI18n()
 const slots = useSlots()
 const loading = ref(false)
 const errorMessage = ref("")
-// Bumped whenever the dialog opens or closes so a run that outlives its dialog
-// (closed by the parent mid-flight) cannot touch the next one's state.
+// Bumped whenever the dialog opens or closes, and when the page is left, so a
+// run that outlives its dialog cannot touch the next one's state.
 let runId = 0
 
 useAppUpdateHold(() => props.open && props.nonDismissable)
@@ -93,6 +95,10 @@ watch(
     errorMessage.value = ""
   }
 )
+
+onBeforeUnmount(() => {
+  runId += 1
+})
 
 function handleOpenChange(value: boolean) {
   if (value) return
@@ -115,6 +121,7 @@ async function handleConfirm() {
   }
 
   const run = ++runId
+  const { title } = props
   loading.value = true
   errorMessage.value = ""
   try {
@@ -124,10 +131,15 @@ async function handleConfirm() {
     emit("success", result)
     emit("update:open", false)
   } catch (error: unknown) {
-    if (run !== runId) return
-    loading.value = false
+    const outlived = run !== runId
+    if (!outlived) loading.value = false
     if (!shouldReportError(error)) return
-    errorMessage.value = props.describeError ? props.describeError(error) : extractErrorMessage(error)
+    const message = props.describeError ? props.describeError(error) : extractErrorMessage(error)
+    if (outlived) {
+      toast.error(title, { description: message })
+      return
+    }
+    errorMessage.value = message
     emit("error", error)
   }
 }

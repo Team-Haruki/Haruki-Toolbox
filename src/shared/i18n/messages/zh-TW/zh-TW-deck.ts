@@ -5,7 +5,9 @@ export default {
     "description": "用你的卡牌算活動最優卡組",
     "title": "組卡推薦",
     "select": {
-      "loading": "正在準備資料..."
+      "loading": "正在準備資料...",
+      "loadError": "角色資料載入失敗",
+      "chaptersLoadError": "章節資料載入失敗"
     },
     "configActions": {
       "save": "儲存配置",
@@ -289,7 +291,8 @@ export default {
           "character": "角色道具",
           "unit": "團體道具",
           "attr": "屬性道具",
-          "all": "全形色道具"
+          "all": "全形色道具",
+          "unknown": "未識別的道具"
         },
         "targets": {
           "all": "全形色",
@@ -428,6 +431,7 @@ export default {
       "deckTitle": "卡組 #{index}",
       "score": "Live分數 {score}",
       "totalPower": "綜合力 {value}",
+      "uploadedDeckWarning": "沒有從遊戲讀到完整的當前隊伍，本次使用的是上傳資料裡的隊伍",
       "searchTimeoutWarning": "搜尋在超時前未完成，結果可能不完整，可在專家配置裡延長超時時間",
       "totalPowerLimitWarning": "該活動的綜合力上限限制到了 {value}",
       "eventCardBonusLimitWarning": "該活動的當期活動加成僅計算 {count} 名成員",
@@ -499,7 +503,8 @@ export default {
     "errors": {
       "unknown": "推薦失敗，請稍後重試；如果持續失敗，請提交工單反饋",
       "notEnoughCards": "卡牌不足：當前篩選後只剩 {count} 張卡，至少需要 5 張，請放寬稀有度/屬性篩選",
-      "currentDeckIncomplete": "讀取到的當前隊伍不足 5 張卡，請關閉「使用當前隊伍」或在遊戲裡編成完整隊伍後重新上傳資料",
+      "currentDeckIncomplete": "讀取到的當前隊伍不足 5 張卡，請關閉「使用當前主隊」或在遊戲裡編成完整隊伍後重試",
+      "uploadedDeckIncomplete": "沒有讀到遊戲內的當前隊伍，上傳資料裡的隊伍也不足 5 張卡，請稍後重試或關閉「使用當前主隊」",
       "musicRequired": "請先選擇歌曲和難度",
       "bonusTargetsRequired": "請至少填寫一個目標加成",
       "skillOrderRequired": "請填寫完整的技能順序，或改用自動技能順序",

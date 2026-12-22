@@ -135,12 +135,13 @@ async function handleForbidden(error: AxiosError, router: Router): Promise<void>
 }
 
 async function endBannedSession(router: Router): Promise<void> {
-    await endSession("banned")
+    const ended = endSession("banned")
     // Home, not the sign-in page: that one hands the browser to Kratos at
     // once, and the reason would go with the page.
     if (routeNeedsSession(router.currentRoute.value)) {
         await router.push("/")
     }
+    await ended
 }
 
 function handleOtherResponseError(error: AxiosError): void {

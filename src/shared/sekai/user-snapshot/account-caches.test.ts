@@ -1,17 +1,14 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb"
+import { testIndexedDb } from "@/lib/idb-test-support"
 import { readUserSuiteSubsetCache, summarizeUserSuiteSubsetCache, sweepUserSuiteSubsetCache, writeUserSuiteSubsetCache } from "./cache"
 import { clearGameProfileCache, readGameProfileCache, writeGameProfileCache } from "./game-profile-cache"
 import type { GetUserProfileResponse } from "./game-account-api"
 
-const before = { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange }
 beforeAll(async () => {
-  Object.assign(globalThis, { indexedDB: new IDBFactory(), IDBKeyRange })
+  testIndexedDb.install()
   await seedVersionTwo()
 })
-afterAll(() => {
-  Object.assign(globalThis, before)
-})
+afterAll(testIndexedDb.remove)
 
 /** The profile database as version 2 left it: suite records in both stores. */
 function seedVersionTwo(): Promise<void> {

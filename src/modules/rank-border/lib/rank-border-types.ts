@@ -6,9 +6,7 @@ import type {
 } from "./rank-border"
 
 export type PersistedState = {
-  endpoint?: string
   region?: SekaiRegion
-  eventId?: string | null
   mode?: RankBorderMode
   worldBloomCharacterId?: string | null
   intervalSeconds?: string

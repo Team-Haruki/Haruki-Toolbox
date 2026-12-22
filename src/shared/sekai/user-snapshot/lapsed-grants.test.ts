@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test"
 import { AxiosError, type InternalAxiosRequestConfig } from "axios"
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb"
 import { createPinia, setActivePinia } from "pinia"
 import { effectScope, watch, type EffectScope } from "vue"
+import { testIndexedDb } from "@/lib/idb-test-support"
 
 const storage = {
   length: 0, clear: () => undefined, getItem: () => null, key: () => null,
@@ -19,7 +19,6 @@ const { fetchGameProfileWithCache } = await import("./game-account-data")
 const { readGameProfileCache, writeGameProfileCache } = await import("./game-profile-cache")
 const { useGameAccountSelection, useUserSuite } = await import("./use-user-suite")
 
-const before = { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange }
 const adapterBefore = apiClient.defaults.adapter
 
 const GRANTED = { server: "jp", gameUserId: "20", ownership: "granted", verified: true, isDefault: false, capabilities: { suite: {}, profile: {} } }
@@ -36,7 +35,7 @@ let onDataRead: () => void
 let scope: EffectScope
 
 beforeAll(() => {
-  Object.assign(globalThis, { indexedDB: new IDBFactory(), IDBKeyRange })
+  testIndexedDb.install()
   apiClient.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
     const isList = config.url?.includes("accessible-game-accounts") ?? false
     if (isList) {
@@ -54,14 +53,14 @@ beforeAll(() => {
   }
 })
 afterAll(() => {
-  Object.assign(globalThis, before)
+  testIndexedDb.remove()
   apiClient.defaults.adapter = adapterBefore
   ensureAccessibleGameAccountsLoaded(null)
 })
 
 beforeEach(async () => {
   setActivePinia(createPinia())
-  useUserStore().setUser({ userId: "1", gameAccountBindings: [] })
+  signIn(useUserStore())
   ensureAccessibleGameAccountsLoaded(null)
   listed = [GRANTED]
   listReads = 0
@@ -74,6 +73,13 @@ beforeEach(async () => {
 })
 
 afterEach(() => scope.stop())
+
+/** Signed in with a synced record: only then do pages use the account. */
+function signIn(user: ReturnType<typeof useUserStore>) {
+  user.setUser({ userId: "1", gameAccountBindings: [] })
+  user.setSessionStatus("signed-in")
+  user.setSettingsSyncState("synced")
+}
 
 async function until(condition: () => boolean) {
   for (let turn = 0; turn < 200 && !condition(); turn += 1) {

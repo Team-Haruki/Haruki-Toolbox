@@ -31,22 +31,20 @@ export function useDeckAccountOptions() {
   const accessibleAccounts = getAccessibleGameAccountsRef()
 
   watch(
-    () => userStore.userId,
-    (userId) => {
-      ensureAccessibleGameAccountsLoaded(userId || null)
-    },
+    () => userStore.activeUserId,
+    ensureAccessibleGameAccountsLoaded,
     { immediate: true },
   )
 
   const accountOptions = computed<DeckAccountOption[]>(() => {
     // Hold until the post-login sync hydrates bindings: a grants-only list in
     // that window would select a shared account over the player's own.
-    if (!Array.isArray(userStore.gameAccountBindings)) {
+    if (!Array.isArray(userStore.activeGameAccountBindings)) {
       return []
     }
     // Every mode reads only the Suite upload (MySekai mode included), which the
     // "recommend" capability already requires.
-    return buildSelectableGameAccounts(userStore.gameAccountBindings, accessibleAccounts.value, "recommend")
+    return buildSelectableGameAccounts(userStore.activeGameAccountBindings, accessibleAccounts.value, "recommend")
       .map((account) => {
         const uid = String(account.userId)
         return {

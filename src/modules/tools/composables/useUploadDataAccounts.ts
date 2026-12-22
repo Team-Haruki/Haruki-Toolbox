@@ -21,7 +21,7 @@ const logger = createLogger("upload-targets")
 type UploadAccountStore = {
   isLoggedIn: boolean
   isSessionPending: boolean
-  userId?: string | null
+  activeUserId: string | null
   allowCNMysekai: boolean | null
   socialPlatformInfo?: { platform: string; verified: boolean } | null
   gameAccountBindings?: Array<{
@@ -49,7 +49,7 @@ export function useUploadDataAccounts(userStore: UploadAccountStore, dataType: R
   let loadGeneration = 0
 
   async function loadUploadTargets() {
-    const userId = userStore.userId
+    const userId = userStore.activeUserId
     const generation = ++loadGeneration
     if (!userId) {
       uploadAccounts.value = []
@@ -80,7 +80,7 @@ export function useUploadDataAccounts(userStore: UploadAccountStore, dataType: R
   }
 
   watch(
-    () => userStore.userId ?? null,
+    () => userStore.activeUserId,
     () => {
       void loadUploadTargets()
     },

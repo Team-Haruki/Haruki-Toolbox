@@ -13,7 +13,11 @@ import { revokeUserOAuth } from "@/modules/admin-users/api/oauth"
 import type { UserRole } from "@/types/common"
 import type { CreateActionsParams } from "@/modules/admin-users/composables/useAdminUserDetailActionTypes"
 import { roleLabel } from "@/modules/admin-users/constants"
-import { describeBanLeftovers } from "@/modules/admin-users/lib/action-outcome"
+import {
+  describeBanLeftovers,
+  describeEmailUpdateError,
+  describeTemporaryPasswordGone,
+} from "@/modules/admin-users/lib/action-outcome"
 import { isValidEmail } from "@/lib/email"
 import { focusInvalidField } from "@/lib/form-focus"
 import { translate } from "@/shared/i18n"
@@ -66,10 +70,12 @@ export function createAdminUserDetailPrimaryActions({
     })
   }
 
-  async function handleDelete(confirmUserId: string) {
+  /** `onDeleted` leaves the page, unless the admin has already gone elsewhere. */
+  async function handleDelete(confirmUserId: string, onDeleted: () => Promise<void>) {
     await runAction(translate("adminUsers.detail.toast.deleteFailedTitle"), () => deleteUser(userId(), confirmUserId), {
       ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.deleteSuccess"),
+      afterSuccess: onDeleted,
     })
   }
 
@@ -83,7 +89,13 @@ export function createAdminUserDetailPrimaryActions({
   async function handleResetPassword() {
     await runAction(translate("adminUsers.detail.toast.resetPasswordFailedTitle"), () => resetPassword(userId()), {
       ...confirmedActionOptions,
-      warning: (result) => sessionsWarning("adminUsers.detail.toast.resetPasswordIncompleteTitle", result),
+      // The reset has to be repeated without the password: sessions that are
+      // left matter only when it was not lost.
+      warning: (result, left) => left && result.temporaryPassword
+        ? describeTemporaryPasswordGone(translate)
+        : sessionsWarning("adminUsers.detail.toast.resetPasswordIncompleteTitle", result),
+      // On the page the dialog with the password or the toast below says it.
+      successMessage: (left) => left ? translate("adminUsers.detail.toast.resetPasswordSuccess") : undefined,
       afterSuccess: (result) => {
         if (result.temporaryPassword) {
           refs.temporaryPassword.value = result.temporaryPassword
@@ -144,6 +156,7 @@ export function createAdminUserDetailPrimaryActions({
     await runAction(translate("adminUsers.detail.toast.updateEmailFailedTitle"), () => updateUserEmail(userId(), email), {
       ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.updateEmailSuccess"),
+      describeFailure: (error) => describeEmailUpdateError(error, translate),
       warning: (result) => sessionsWarning("adminUsers.detail.toast.updateEmailIncompleteTitle", result),
       afterSuccess: async () => {
         refs.emailDialogOpen.value = false

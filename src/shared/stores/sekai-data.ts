@@ -79,6 +79,7 @@ type RegionRemoteVerification = {
 // the CDN this recently. Tab/page switches inside the window render straight
 // from IndexedDB instead of waiting on the version round trip.
 const REGION_VERIFY_TTL_MS = 10 * 60 * 1000
+const VERSION_CHECK_TIMEOUT_MS = 10_000
 
 export const useSekaiDataStore = defineStore("sekai-data", () => {
   const regionStates = ref<Record<SekaiRegion, SekaiDataRegionState>>(createInitialRegionStates())
@@ -239,7 +240,10 @@ export const useSekaiDataStore = defineStore("sekai-data", () => {
 
   async function checkRegionRemoteVersion(region: SekaiRegion) {
     try {
-      const response = await fetch(resolveSekaiMasterVersionUrl(region), { cache: "no-store" })
+      const response = await fetch(resolveSekaiMasterVersionUrl(region), {
+        cache: "no-store",
+        signal: AbortSignal.timeout(VERSION_CHECK_TIMEOUT_MS),
+      })
       if (!response.ok) {
         return
       }

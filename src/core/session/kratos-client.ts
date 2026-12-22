@@ -78,7 +78,7 @@ export function buildKratosUrl(path: string): string {
 }
 
 /** A Kratos that does not answer must not leave a sign-out or a page that needs the session hanging. */
-const KRATOS_TIMEOUT_MS = 10_000
+export const KRATOS_TIMEOUT_MS = 10_000
 
 function requestLogoutStep(url: string): Promise<Response> {
   return fetch(url, {

@@ -113,6 +113,20 @@ describe("realtime refresh gate", () => {
     expect(harness.runs).toEqual([3, null])
   })
 
+  it("ends a run in flight without a follow-up once the page is left", async () => {
+    const harness = createHarness()
+    harness.gate.notify(1)
+    void harness.gate.request("direct")
+    harness.gate.dispose()
+    await harness.finish(0)
+
+    harness.gate.notify(2)
+    await harness.gate.request("direct")
+    await harness.gate.resume()
+    expect(harness.runs).toEqual([1])
+    expect(harness.idle).toBe(0)
+  })
+
   it("forgets the version after a reset", async () => {
     const harness = createHarness()
     harness.gate.notify(9)

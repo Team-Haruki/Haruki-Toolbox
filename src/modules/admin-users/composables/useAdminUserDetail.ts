@@ -3,6 +3,9 @@ import { createAdminUserDetailActions } from "@/modules/admin-users/composables/
 import { createAdminUserDetailAsync } from "@/modules/admin-users/composables/useAdminUserDetailAsync"
 import { createAdminUserDetailLoaders } from "@/modules/admin-users/composables/useAdminUserDetailLoaders"
 import { createAdminUserDetailState } from "@/modules/admin-users/composables/useAdminUserDetailState"
+import { describeTemporaryPasswordGone } from "@/modules/admin-users/lib/action-outcome"
+import { translate } from "@/shared/i18n"
+import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
 
 type ValueOrGetter<T> = T | (() => T)
 
@@ -16,7 +19,13 @@ export function useAdminUserDetail(userId: ValueOrGetter<string>) {
   const resolvedUserId = () => resolveValue(userId)
   let latestUserRouteRequestId = 0
 
-  const { runLoad, runTask, runAction, invalidateLoads, invalidateActions } = createAdminUserDetailAsync(refs.actionLoading, refs.taskLoading)
+  // Of the user on screen: the route can already name the next one.
+  const userLabel = () => {
+    const shown = refs.user.value?.userData
+    return shown?.name || shown?.userId || resolvedUserId()
+  }
+
+  const { runLoad, runTask, runAction, invalidateLoads, invalidateActions } = createAdminUserDetailAsync(refs.actionLoading, refs.taskLoading, userLabel)
   const loaders = createAdminUserDetailLoaders({ userId: resolvedUserId, state, runLoad })
   const actions = createAdminUserDetailActions({
     userId: resolvedUserId,
@@ -26,10 +35,19 @@ export function useAdminUserDetail(userId: ValueOrGetter<string>) {
     loaders,
   })
 
-  async function loadUserForCurrentRoute() {
-    const requestId = ++latestUserRouteRequestId
+  function leaveUser() {
     invalidateLoads()
     invalidateActions()
+    // The dialog with the password goes with the page.
+    if (refs.temporaryPassword.value) {
+      const { title, description } = describeTemporaryPasswordGone(translate)
+      showPersistentWarning(translate("adminUsers.detail.toast.aboutUser", { user: userLabel(), message: title }), description)
+    }
+  }
+
+  async function loadUserForCurrentRoute() {
+    const requestId = ++latestUserRouteRequestId
+    leaveUser()
     state.resetForUserChange()
     await loaders.loadUser()
     if (requestId !== latestUserRouteRequestId) return
@@ -53,8 +71,7 @@ export function useAdminUserDetail(userId: ValueOrGetter<string>) {
 
   onBeforeUnmount(() => {
     latestUserRouteRequestId += 1
-    invalidateLoads()
-    invalidateActions()
+    leaveUser()
   })
 
   return {

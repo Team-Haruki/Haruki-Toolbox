@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -41,7 +42,10 @@ const {
   modeOptions,
   regionOptions,
   dataTypeOptions,
+  uploadCode,
   hasUploadCode,
+  isUploadCodeUnknown,
+  reloadAccount,
   isCnRestricted,
   moduleUrl,
   scriptUrl,
@@ -88,8 +92,8 @@ const advancedSummary = computed(() => {
 })
 
 function handleCopyUploadCode() {
-  if (!userStore.iosUploadCode) return
-  void copyToClipboard(userStore.iosUploadCode, t("tools.iosModules.copyLabel.uploadCode"))
+  if (!uploadCode.value) return
+  void copyToClipboard(uploadCode.value, t("tools.iosModules.copyLabel.uploadCode"))
 }
 
 function handleCopyModuleUrl() {
@@ -281,7 +285,7 @@ function handleCopyScriptUrl() {
             <div class="flex min-w-0 flex-1 items-center rounded-md border bg-muted/20">
               <Input
                 id="ios-upload-code"
-                :model-value="userStore.iosUploadCode ?? ''"
+                :model-value="uploadCode ?? ''"
                 readonly
                 class="min-w-0 flex-1 border-0 bg-transparent font-mono text-sm shadow-none focus-visible:ring-0"
               />
@@ -299,18 +303,26 @@ function handleCopyScriptUrl() {
             <Button
               class="shrink-0"
               variant="outline"
-              :disabled="isGeneratingCode || !userStore.isLoggedIn"
+              :disabled="isGeneratingCode"
               @click="regenerateDialogOpen = true"
             >
               <RefreshCw class="mr-1 size-4" :class="{ 'animate-spin': isGeneratingCode }" />
               {{ t("tools.iosModules.uploadCode.regenerate") }}
             </Button>
           </div>
+          <Skeleton v-else-if="userStore.isAccountPending" class="mt-1 h-9 w-full" />
+          <div v-else-if="isUploadCodeUnknown" class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1" role="alert">
+            <span class="text-sm text-muted-foreground">{{ t("tools.iosModules.uploadCode.loadFailed") }}</span>
+            <Button variant="outline" size="sm" @click="reloadAccount">
+              <RefreshCw class="size-4" aria-hidden="true" />
+              {{ t("core.loadError.retry") }}
+            </Button>
+          </div>
           <div v-else class="pt-1">
             <Button
-              v-if="userStore.isLoggedIn || userStore.isSessionPending"
+              v-if="userStore.isLoggedIn"
               class="w-full sm:w-auto"
-              :disabled="isGeneratingCode || userStore.isSessionPending"
+              :disabled="isGeneratingCode"
               @click="generateCode"
             >
               <RefreshCw class="mr-2 size-4" :class="{ 'animate-spin': isGeneratingCode }" />

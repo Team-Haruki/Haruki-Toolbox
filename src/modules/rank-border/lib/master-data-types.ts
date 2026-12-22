@@ -36,12 +36,11 @@ export type SekaiGameCharacter = {
   unit?: string
 }
 
+/** The part of a card the leader card shows; the shared cards index has it. */
 export type RankBorderMasterCard = {
-  id?: number
-  characterId?: number
   cardRarityType?: string
   attr?: string
-  prefix?: string
+  prefix?: string | null
   assetbundleName?: string
 }
 

@@ -68,24 +68,23 @@ export function useAccountUploadTime(
 export function useGameAccountSelection(options: UseGameAccountSelectionOptions = {}): UseGameAccountSelectionResult {
   const userStore = useUserStore()
   const settingsStore = useSettingsStore()
-  const { gameAccountBindings, userId } = storeToRefs(userStore)
+  const { activeGameAccountBindings, activeUserId } = storeToRefs(userStore)
   const { selectedGameAccountKey } = storeToRefs(settingsStore)
   const accessibleAccounts = getAccessibleGameAccountsRef()
   const accessibleAccountsSettled = getAccessibleGameAccountsSettledRef()
 
   watch(
-    userId,
-    (value) => {
-      ensureAccessibleGameAccountsLoaded(value ?? null)
-    },
+    activeUserId,
+    ensureAccessibleGameAccountsLoaded,
     { immediate: true },
   )
 
   const accounts = computed<SelectableGameAccount[]>(() => {
-    const bindings = gameAccountBindings.value
+    const bindings = activeGameAccountBindings.value
     // Bindings are null until the post-login profile sync hydrates them.
     // Merging grants before that could momentarily elect a granted account
     // (and fire its data fetch) that an own default is about to displace.
+    // The cached ones may be somebody else's until the session is known.
     if (!Array.isArray(bindings)) {
       return []
     }
@@ -139,7 +138,7 @@ export function useUserSuite(
   account: ComputedRef<SelectableGameAccount | null> | Ref<SelectableGameAccount | null>,
 ): UseUserSuiteResult {
   const userStore = useUserStore()
-  const { userId } = storeToRefs(userStore)
+  const { activeUserId, isAccountPending } = storeToRefs(userStore)
 
   const status = ref<UserSuiteStatus>("idle")
   const data = shallowRef<Record<string, unknown> | null>(null)
@@ -154,7 +153,7 @@ export function useUserSuite(
   }
 
   async function load(strategy: UserSuiteFetchStrategy, options: { silent?: boolean } = {}): Promise<UserSuiteReloadResult> {
-    const toolboxUserId = userId.value
+    const toolboxUserId = activeUserId.value
     const target = account.value
     if (!toolboxUserId || !target) {
       generation += 1
@@ -235,7 +234,7 @@ export function useUserSuite(
 
   // One source per value: a refreshed account list brings new objects for the same accounts.
   watch(
-    [userId, () => account.value?.key, () => account.value?.verified],
+    [activeUserId, () => account.value?.key, () => account.value?.verified],
     () => {
       void loadWithRevalidate()
     },
@@ -243,7 +242,8 @@ export function useUserSuite(
   )
 
   return {
-    status,
+    // Without an account there is nothing to load, unless one may still turn up.
+    status: computed(() => status.value === "idle" && isAccountPending.value ? "loading" : status.value),
     data,
     uploadTime,
     cacheHit,

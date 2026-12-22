@@ -1755,7 +1755,6 @@ export default {
         "suitePublicApi": "帳號資料 · 公開查詢",
         "suiteBots": "帳號資料 · 同步給 Bot",
         "mysekaiPublicApi": "烤森資料 · 公開查詢",
-        "mysekaiFixtureApi": "烤森資料 · 家具互助",
         "mysekaiBots": "烤森資料 · 同步給 Bot"
       }
     },
@@ -1846,8 +1845,7 @@ export default {
           "allowPublicApi": "開啟後，任何知道這個 UID 的人都能通過工具箱介面檢視該使用者上傳的帳號資料"
         },
         "mysekai": {
-          "allowPublicApi": "開啟後，任何知道這個 UID 的人都能通過工具箱介面檢視該使用者上傳的烤森資料",
-          "allowFixtureApi": "開啟後，這個 UID 會出現在烤森家具互助列表，其他玩家可以來訪"
+          "allowPublicApi": "開啟後，任何知道這個 UID 的人都能通過工具箱介面檢視該使用者上傳的烤森資料"
         }
       }
     },
@@ -1933,7 +1931,9 @@ export default {
       "banTokensLeft": "已封禁，但第三方應用的授權沒有撤銷。被封禁的使用者仍然無法使用帳號。",
       "banSessionsAndTokensLeft": "已封禁，但登入會話沒有登出，第三方應用的授權也沒有撤銷。被封禁的使用者仍然無法使用帳號。",
       "emailTaken": "該信箱已被其他帳號使用",
-      "emailHalfUpdated": "登入信箱已改為新地址，但站內資料沒有同步。請再確認一次以完成修改。"
+      "emailHalfUpdated": "登入信箱已改為新地址，但站內資料沒有同步。請再確認一次以完成修改。",
+      "temporaryPasswordGoneTitle": "密碼已重置，但臨時密碼不再顯示",
+      "temporaryPasswordGone": "如果沒有記下，請再重置一次"
     },
     "management": {
       "title": "使用者管理",
@@ -2261,6 +2261,7 @@ export default {
         }
       },
       "toast": {
+        "aboutUser": "{user}：{message}",
         "actionFailedFallback": "操作失敗",
         "loadUserFailedTitle": "載入使用者詳情失敗",
         "loadActivityFailedTitle": "載入活動記錄失敗",
@@ -2312,8 +2313,8 @@ export default {
         "saveAuthSocialFailedTitle": "儲存失敗",
         "saveAuthSocialSuccess": "授權社交平台已儲存",
         "authSocialFull": "該使用者的授權社交帳號已達上限（{max} 個），請先刪除不用的",
-        "authSocialReplacedTitle": "已儲存，但替換了一條剛剛新增的授權",
-        "authSocialReplaced": "儲存的同時有人為該使用者添加了另一條授權，它已被這次儲存覆蓋。請核對列表後重新新增。"
+        "authSocialReplacedTitle": "已儲存，但替換了一條已有的授權",
+        "authSocialReplaced": "被替換的可能是別人剛新增的，也可能是列表沒有顯示的舊授權。請刪除這條授權再新增一次，以免它沿用舊授權的權限。"
       }
     }
   }

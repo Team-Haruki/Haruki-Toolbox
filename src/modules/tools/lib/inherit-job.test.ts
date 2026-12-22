@@ -158,6 +158,37 @@ describe("job state questions", () => {
     expect(enteredCodeValidity(job({ status: "running" }))).toBeNull()
   })
 
+  it("takes the backend's word for the code over its own conclusion", () => {
+    const failed = (code_state: string, extra: Record<string, unknown> = {}) =>
+      enteredCodeValidity(job({ status: "failed", error: { code: "job_interrupted" }, code_state, ...extra }))
+    expect(failed("unused", { steps: withSteps({ execute: "running" }) })).toBe("valid")
+    expect(failed("used")).toBe("used")
+    expect(failed("unknown")).toBe("unknown")
+    expect(failed("rejected", { error: { code: "inherit_invalid" } })).toBeNull()
+    expect(failed("used", { error: { code: "execute_uncertain" } })).toBe("used")
+    expect(failed("unused", { status: "cancelled", error: { code: "cancelled" } })).toBe("valid")
+    // A state a newer backend adds promises nothing.
+    expect(failed("half_used")).toBe("unknown")
+    // Nothing to say while the job runs.
+    expect(enteredCodeValidity(job({ code_state: "unused" }))).toBeNull()
+  })
+
+  it("does not take a skipped step for one that ran", () => {
+    // A stopped job marks what it never came to as skipped.
+    const steps = INHERIT_JOB_STEPS.map((name, index) => index < 2
+      ? { name, status: "done", started_at: "2026-10-30T00:00:00Z" }
+      : { name, status: name === "preview" ? "failed" : "skipped" })
+    const stopped = job({ status: "failed", error: { code: "game_error" }, steps })
+    expect(hasJobStartedExecuting(stopped)).toBe(false)
+    expect(enteredCodeValidity(stopped)).toBe("valid")
+    expect(splitUnreachedSteps(stopped).shown.map((step) => step.name)).toEqual(["bootstrap", "preview_captcha", "preview"])
+  })
+
+  it("knows what became of the code when no credential or no state could be stored", () => {
+    expect(enteredCodeValidity(job({ status: "failed", error: { code: "credential_lost" } }))).toBe("used")
+    expect(enteredCodeValidity(job({ status: "failed", error: { code: "store_unavailable" } }))).toBe("valid")
+  })
+
   it("flags a new code the vault could not keep", () => {
     expect(isNewCodeUnsaved(job({ warnings: [{ code: "vault_store_failed", message: "" }] }))).toBe(true)
     expect(isNewCodeUnsaved(job({ warnings: [{ code: "vault_db_unavailable", message: "" }] }))).toBe(false)

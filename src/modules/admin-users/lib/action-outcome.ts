@@ -26,6 +26,11 @@ export function describeBanLeftovers(
   return t(sessionsLeft ? `${OUTCOME}.banSessionsLeft` : `${OUTCOME}.banTokensLeft`)
 }
 
+/** The backend tells the temporary password of a reset once: nobody can look it up any more. */
+export function describeTemporaryPasswordGone(t: Translate): { title: string; description: string } {
+  return { title: t(`${OUTCOME}.temporaryPasswordGoneTitle`), description: t(`${OUTCOME}.temporaryPasswordGone`) }
+}
+
 function describeBatchItem(item: AdminUserBatchItem, action: UserBatchAction, t: Translate): string {
   const message = item.message?.trim() ?? ""
   if (item.success) {

@@ -33,9 +33,11 @@ export function updateAuthorizedSocialPlatform(
 
 /**
  * Adds an account. The backend has no route for that alone: the PUT creates
- * the slot it names, but would overwrite one in use. The slot is therefore
- * picked from the list as it is now, and `created: false` tells the caller
- * that an entry added in between was replaced after all.
+ * the slot it names, but overwrites one in use. The slot is therefore picked
+ * from the list as it is now, which narrows that down without ruling it out:
+ * somebody can add an entry in between, and the list leaves out old entries
+ * over today's length limits. `created: false` tells the caller that an entry
+ * was replaced; the backend then keeps the `allowFastVerification` it had.
  */
 export async function createAuthorizedSocialPlatform(
   userId: string,

@@ -11,7 +11,8 @@ import {
 import { updateGameAccountBinding } from "@/modules/admin-users/api/game-binding"
 import { buildBatchDeleteReport } from "@/modules/admin-game-bindings/lib/batch-delete-report"
 import { toBindingKey } from "@/modules/admin-game-bindings/lib/management-meta"
-import { isBatchComplete, type AdminBatchReport } from "@/shared/lib/admin/batch-result"
+import { isBatchComplete } from "@/shared/lib/admin/batch-result"
+import { useAdminBatchReport } from "@/shared/lib/admin/use-batch-report"
 import type { MysekaiDataPrivacySettings, SekaiRegion, SuiteDataPrivacySettings } from "@/types/store"
 
 type ParsedBinding = {
@@ -51,8 +52,7 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
   const reassignTargetUserId = ref("")
   const actionLoading = ref(false)
 
-  // The bindings the last batch left in place; kept until it is dismissed.
-  const batchReport = ref<AdminBatchReport | null>(null)
+  const { batchReport, setBatchReport } = useAdminBatchReport(actionLoading)
 
   const deleteDialogOpen = ref(false)
   const deleteTarget = ref<GlobalGameBinding | null>(null)
@@ -138,7 +138,7 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
         errorTitle: t("adminGameBindings.toast.batchUnbindFailedTitle"),
         onSuccess: async (outcome) => {
           // Set before the reload: the report must not depend on it.
-          batchReport.value = buildBatchDeleteReport(outcome, options.serverLabel, t)
+          setBatchReport(buildBatchDeleteReport(outcome, options.serverLabel, t))
           await options.loadBindings()
           // Loading the list clears the selection; what failed and is still
           // listed stays selected, ready for a retry.

@@ -1,55 +1,17 @@
-import { describe, expect, it } from "bun:test"
+import "@/core/session/session-test-storage"
+import { describe, expect, it, jest } from "bun:test"
 import {
   fetchRankBorderOverview,
   fetchRankBorderPrivateWebUserDetailV2,
-  fetchRankBorderPublicUserProfile,
-  fetchRankBorderUserProfiles,
   fetchRankBorderWebRankDetailV2,
-  fetchRankBorderWebTraceByUser,
-  isRankBorderTrackerUnauthorizedError,
   fetchRankBorderWebUserDetailV2,
-  normalizeTrackerVersion,
   resetRankBorderSplitPartsSupport,
-  subscribeRankBorderRealtime,
-  type RankBorderRealtimeEvent,
-  resolveRankBorderTrackerWebSocketTicketUrl,
-  resolveRankBorderTrackerWebSocketUrl,
 } from "./rank-border"
 
 /** A fetch replacement that ignores its arguments. */
 type FetchStub = (input: RequestInfo | URL) => Promise<Response>
 
 describe("rank border tracker api", () => {
-  it("resolves relative tracker endpoints to same-origin websocket urls", () => {
-    expect(resolveRankBorderTrackerWebSocketUrl("/event-tracker", "https://toolbox.example/rank-border")).toBe(
-      "wss://toolbox.example/event-tracker/ws",
-    )
-    expect(resolveRankBorderTrackerWebSocketUrl("event-tracker", "http://127.0.0.1:5173/rank-border")).toBe(
-      "ws://127.0.0.1:5173/event-tracker/ws",
-    )
-  })
-
-  it("resolves websocket ticket endpoints beside websocket endpoints", () => {
-    expect(resolveRankBorderTrackerWebSocketTicketUrl("/event-tracker", "https://toolbox.example/rank-border")).toBe(
-      "https://toolbox.example/event-tracker/ws-ticket",
-    )
-    expect(resolveRankBorderTrackerWebSocketTicketUrl("wss://tracker.example/base/ws", "https://toolbox.example")).toBe(
-      "https://tracker.example/base/ws-ticket",
-    )
-  })
-
-  it("resolves absolute http and websocket tracker endpoints", () => {
-    expect(resolveRankBorderTrackerWebSocketUrl("https://tracker.example/base", "https://toolbox.example")).toBe(
-      "wss://tracker.example/base/ws",
-    )
-    expect(resolveRankBorderTrackerWebSocketUrl("ws://tracker.example/base/ws", "https://toolbox.example")).toBe(
-      "ws://tracker.example/base/ws",
-    )
-    expect(resolveRankBorderTrackerWebSocketUrl("https://tracker.example/base///", "https://toolbox.example")).toBe(
-      "wss://tracker.example/base/ws",
-    )
-  })
-
   it("passes owner identity on private bound account lookups over websocket", async () => {
     const originalFetch = globalThis.fetch
     const requests: string[] = []
@@ -192,7 +154,7 @@ describe("rank border tracker api", () => {
     } catch (error) {
       expect(error).toBeInstanceOf(Error)
       expect((error as Error).message).toBe("Access credentials are invalid")
-      expect(isRankBorderTrackerUnauthorizedError(error)).toBe(true)
+      expect((error as { status?: number }).status).toBe(401)
     } finally {
       globalThis.fetch = originalFetch
     }
@@ -442,86 +404,6 @@ describe("rank border tracker api", () => {
     })
   }
 
-  it("requests user traces through v2 web user details", async () => {
-    const originalFetch = globalThis.fetch
-    const requests: string[] = []
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      const url = String(input)
-      requests.push(url)
-      if (url.includes("/api/v2/web/events/jp/1/leaderboards/total/details/user/public-user")) {
-        return new Response(JSON.stringify({
-          playerTrace: [
-            { timestamp: 1710000000, userId: "public-user", score: 100, rank: 1 },
-            { timestamp: 1710000600, userId: "public-user", score: 200, rank: 1 },
-          ],
-        }), { status: 200 })
-      }
-      return new Response("unexpected", { status: 500 })
-    }) as typeof fetch
-
-    try {
-      const records = await fetchRankBorderWebTraceByUser({
-        endpoint: "https://tracker.example/base",
-        region: "jp",
-        eventId: 1,
-        mode: "normal",
-        userId: "public-user",
-        full: true,
-        useWebSocket: false,
-      })
-      expect(records.map((record) => record.timestamp)).toEqual([1710000000, 1710000600])
-    } finally {
-      globalThis.fetch = originalFetch
-    }
-
-    expect(requests).toEqual([
-      "https://tracker.example/base/api/v2/web/events/jp/1/leaderboards/total/details/user/public-user?includeTrace=true&includeProfile=false&traceFormat=columns&limit=10000",
-    ])
-  })
-
-  it("uses v2 web user search routes", async () => {
-    const originalFetch = globalThis.fetch
-    const requests: string[] = []
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      const url = String(input)
-      requests.push(url)
-      if (url.includes("/api/v2/web/events/jp/1/leaderboards/total/users/search")) {
-        return new Response(JSON.stringify({
-          items: [
-            { userId: "abc", name: "Alice" },
-          ],
-        }), { status: 200 })
-      }
-      return new Response("unexpected", { status: 500 })
-    }) as typeof fetch
-
-    try {
-      const users = await fetchRankBorderUserProfiles({
-        endpoint: "https://tracker.example/base",
-        region: "jp",
-        eventId: 1,
-        mode: "normal",
-        query: "Alice",
-      })
-      const user = await fetchRankBorderPublicUserProfile({
-        endpoint: "https://tracker.example/base",
-        region: "jp",
-        eventId: 1,
-        mode: "normal",
-        uniqueId: "a".repeat(64),
-      })
-      expect(users[0]?.name).toBe("Alice")
-      expect(user?.name).toBe("Alice")
-    } finally {
-      globalThis.fetch = originalFetch
-    }
-
-    expect(requests).toEqual([
-      "https://tracker.example/base/api/v2/web/events/jp/1/leaderboards/total/users/search?name=Alice&limit=5",
-      `https://tracker.example/base/api/v2/web/events/jp/1/leaderboards/total/users/search?uniqueId=${"a".repeat(64)}&limit=5`,
-    ])
-  })
-
   it("reads versioned live parts from the split resources over cacheable HTTP", async () => {
     resetRankBorderSplitPartsSupport()
     const originalFetch = globalThis.fetch
@@ -660,145 +542,57 @@ describe("rank border tracker api", () => {
     }
   })
 
+  /** Never answers, and rejects like a browser once the request is aborted. */
+  const hangingFetch = ((_input: RequestInfo | URL, init?: RequestInit) => new Promise((_, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true })
+  })) as typeof fetch
+
   it("aborts superseded public reads", async () => {
     const originalFetch = globalThis.fetch
-    let seenSignal: AbortSignal | undefined
-    globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
-      seenSignal = init?.signal ?? undefined
-      return new Response(JSON.stringify({}), { status: 200 })
-    }) as typeof fetch
+    globalThis.fetch = hangingFetch
     const controller = new AbortController()
     try {
-      await fetchRankBorderWebUserDetailV2({
+      const failure = fetchRankBorderWebUserDetailV2({
         endpoint: "https://tracker.example",
         region: "cn",
         eventId: 1,
         mode: "normal",
         userId: "u1",
         signal: controller.signal,
-      })
+      }).catch((error: Error) => error.name)
+      controller.abort()
+      expect(await failure).toBe("AbortError")
     } finally {
       globalThis.fetch = originalFetch
     }
-    expect(seenSignal).toBe(controller.signal)
   })
 
-  it("normalizes tracker versions", () => {
-    expect(normalizeTrackerVersion(0)).toBe(0)
-    expect(normalizeTrackerVersion(123)).toBe(123)
-    expect(normalizeTrackerVersion("456")).toBe(456)
-    expect(normalizeTrackerVersion(-1)).toBeNull()
-    expect(normalizeTrackerVersion(1.5)).toBeNull()
-    expect(normalizeTrackerVersion("12a")).toBeNull()
-    expect(normalizeTrackerVersion(undefined)).toBeNull()
-  })
-
-  it("surfaces the version of updated pushes and null from older trackers", async () => {
+  it("gives up on a tracker that never answers, without writing off its split resources", async () => {
+    resetRankBorderSplitPartsSupport()
     const originalFetch = globalThis.fetch
-    const originalWebSocket = globalThis.WebSocket
-    const issueTicket: FetchStub = async () => new Response(JSON.stringify({ ticket: "ticket-1" }), { status: 200 })
-    globalThis.fetch = issueTicket as typeof fetch
-
-    const sockets: MockWebSocket[] = []
-    class MockWebSocket extends EventTarget {
-      static CONNECTING = 0
-      static OPEN = 1
-      static CLOSED = 3
-      readyState = MockWebSocket.CONNECTING
-
-      constructor() {
-        super()
-        sockets.push(this)
-        setTimeout(() => {
-          this.readyState = MockWebSocket.OPEN
-          this.dispatchEvent(new Event("open"))
-        }, 0)
-      }
-
-      send(payload: string) {
-        const message = JSON.parse(payload) as { id: string }
-        this.dispatchEvent(new MessageEvent("message", {
-          data: JSON.stringify({ id: message.id, ok: true, status: 200, data: { total: 1, topic: 1 } }),
-        }))
-      }
-
-      push(data: unknown) {
-        this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(data) }))
-      }
-
-      close() {
-        this.readyState = MockWebSocket.CLOSED
-      }
-    }
-    globalThis.WebSocket = MockWebSocket as unknown as typeof WebSocket
-
-    const events: RankBorderRealtimeEvent[] = []
+    const requests: string[] = []
+    jest.useFakeTimers()
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      requests.push(String(input))
+      return hangingFetch(input, init)
+    }) as typeof fetch
+    const scope = { endpoint: "https://tracker-hang.example", region: "cn", eventId: 180, mode: "normal", intervalSeconds: 3600 } as const
     try {
-      const subscription = await subscribeRankBorderRealtime({
-        endpoint: "https://tracker-version.example/base",
-        region: "cn",
-        eventId: 180,
-      }, (event) => events.push(event))
-      const active = sockets[0]
-      active?.push({ type: "updated", server: "cn", eventId: 180, timestamp: 1_700_000_000, version: 77 })
-      active?.push({ type: "updated", server: "cn", eventId: 180, timestamp: 1_700_000_001 })
-      subscription.unsubscribe()
+      const failure = fetchRankBorderOverview(scope).catch((error: Error) => error.name)
+      jest.advanceTimersByTime(15_000)
+      expect(await failure).toBe("TimeoutError")
+      expect(requests.some((url) => url.includes("/overview?"))).toBe(false)
+
+      requests.length = 0
+      globalThis.fetch = (async (input: RequestInfo | URL) => {
+        requests.push(String(input))
+        return Response.json({})
+      }) as typeof fetch
+      await fetchRankBorderOverview(scope)
+      expect(requests.some((url) => url.includes("/top100?"))).toBe(true)
     } finally {
       globalThis.fetch = originalFetch
-      globalThis.WebSocket = originalWebSocket
-    }
-
-    const updates = events.filter((event) => event.type === "updated")
-    expect(updates.map((event) => event.type === "updated" ? event.version : undefined)).toEqual([77, null])
-  })
-
-  it("unsubscribes a topic only when its last subscriber on the socket leaves", async () => {
-    const originalFetch = globalThis.fetch
-    const originalWebSocket = globalThis.WebSocket
-    const issueTicket: FetchStub = async () => new Response(JSON.stringify({ ticket: "ticket-1" }), { status: 200 })
-    globalThis.fetch = issueTicket as typeof fetch
-
-    const sent: Array<{ type?: string }> = []
-    class MockWebSocket extends EventTarget {
-      static CONNECTING = 0
-      static OPEN = 1
-      static CLOSED = 3
-      readyState = MockWebSocket.CONNECTING
-
-      constructor() {
-        super()
-        setTimeout(() => {
-          this.readyState = MockWebSocket.OPEN
-          this.dispatchEvent(new Event("open"))
-        }, 0)
-      }
-
-      send(payload: string) {
-        const message = JSON.parse(payload) as { id: string; type?: string }
-        sent.push(message)
-        this.dispatchEvent(new MessageEvent("message", {
-          data: JSON.stringify({ id: message.id, ok: true, status: 200, data: { total: 1, topic: 1 } }),
-        }))
-      }
-
-      close() {
-        this.readyState = MockWebSocket.CLOSED
-      }
-    }
-    globalThis.WebSocket = MockWebSocket as unknown as typeof WebSocket
-
-    try {
-      const scope = { endpoint: "https://tracker-refcount.example/base", region: "cn" as const, eventId: 180 }
-      const older = await subscribeRankBorderRealtime(scope, () => {})
-      const newer = await subscribeRankBorderRealtime(scope, () => {})
-      older.unsubscribe()
-      expect(sent.map((message) => message.type)).toEqual(["subscribe", "subscribe"])
-      newer.unsubscribe()
-      newer.unsubscribe()
-      expect(sent.map((message) => message.type)).toEqual(["subscribe", "subscribe", "unsubscribe"])
-    } finally {
-      globalThis.fetch = originalFetch
-      globalThis.WebSocket = originalWebSocket
+      jest.useRealTimers()
     }
   })
 })

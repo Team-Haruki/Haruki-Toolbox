@@ -131,10 +131,9 @@ const {
 // dialog instead of dropping the admin back with a toast.
 const headerActions: UserDetailHeaderActions = {
   ban: handleBan,
-  delete: async (confirmUserId) => {
-    await handleDelete(confirmUserId)
+  delete: (confirmUserId) => handleDelete(confirmUserId, async () => {
     await router.push({ name: "admin.users" })
-  },
+  }),
   forceLogout: handleForceLogout,
   resetPassword: handleResetPassword,
 }

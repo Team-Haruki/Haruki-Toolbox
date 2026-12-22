@@ -1,3 +1,4 @@
+import { formatNumberCN } from "@/lib/number-format"
 import { asRecord } from "@/lib/record-utils"
 import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 
@@ -54,4 +55,18 @@ export interface AdminBatchReport {
   failed: number
   incomplete: number
   problems: AdminBatchProblem[]
+}
+
+type Translate = (key: string, params?: Record<string, unknown>) => string
+
+/** The counts of a report in one line. */
+export function describeBatchCounts(report: AdminBatchReport, t: Translate): string {
+  const parts = [t("admin.batchResult.succeeded", { count: formatNumberCN(report.succeeded) })]
+  if (report.failed > 0) {
+    parts.push(t("admin.batchResult.failed", { count: formatNumberCN(report.failed) }))
+  }
+  if (report.incomplete > 0) {
+    parts.push(t("admin.batchResult.incomplete", { count: formatNumberCN(report.incomplete) }))
+  }
+  return parts.join(" · ")
 }

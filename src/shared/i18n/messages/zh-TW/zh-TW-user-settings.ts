@@ -342,7 +342,7 @@ export default {
       "unbindButton": "取消綁定",
       "unbindDialog": {
         "title": "確認取消綁定？",
-        "description": "取消綁定後，您將無法通過此社交平台帳號使用HarukiBot查詢您上傳的資料",
+        "description": "取消後無法再用這個帳號通過 HarukiBot 查詢你的資料，「允許其他 QQ 查詢我的資料」裡的授權也會全部刪除",
         "confirm": "確認"
       },
       "selectPlatformPlaceholder": "選擇平台",
@@ -402,7 +402,7 @@ export default {
         "account": "帳號",
         "remark": "備註",
         "allowFastVerification": "允許快速驗證",
-        "allowFastVerificationHint": "該使用者可在 HarukiBot 中快速通過帳號驗證",
+        "allowFastVerificationHint": "該使用者能看到你已驗證的遊戲 UID，並在 HarukiBot 中快速通過帳號驗證",
         "qqbotAccountHint": "QQ 官方 Bot 的使用者 ID（QID），按教程在 Bot 裡獲取後完整複製"
       },
       "fastVerificationBadge": "快速驗證",
@@ -413,7 +413,7 @@ export default {
       "dialog": {
         "createTitle": "新增查詢授權",
         "editTitle": "編輯查詢授權",
-        "createDescription": "允許查詢你遊戲資料的 QQ 帳號",
+        "createDescription": "對方可以查詢你所有已驗證的遊戲帳號，包括以後綁定的，直到你刪除授權",
         "editDescription": "修改帳號、備註或快速驗證",
         "bindFirstHint": "需先完成上方本人 QQ 綁定"
       },
@@ -539,7 +539,7 @@ export default {
       },
       "deleteDialog": {
         "title": "確認刪除",
-        "description": "確認刪除 {server} 的遊戲UID {userId} 嗎？此操作無法撤銷。"
+        "description": "{server} 的遊戲UID {userId} 將被解綁。已上傳的資料會保留在伺服器，之後驗證並綁定這個 UID 的人可以讀取。"
       },
       "verifyDialog": {
         "title": "驗證碼生成成功",
@@ -557,6 +557,10 @@ export default {
       },
       "permissions": {
         "botsTitle": "同步給 QQ 群 Bot",
+        "botsHelp": {
+          "suite": "每次上傳的完整資料都會發給所選的第三方 Bot，包括生日、裝置資訊和登入令牌；關閉後不再發送，已傳送的不會收回",
+          "mysekai": "每次上傳的完整資料都會發給所選的第三方 Bot；關閉後不再發送，已傳送的不會收回"
+        },
         "unsafeBadge": "不安全",
         "bots": {
           "allowSakura": "SakuraBot",
@@ -590,10 +594,6 @@ export default {
           "allowPublicApi": {
             "title": "允許其他網站/Bot 公開查詢",
             "description": "任何知道你 UID 的人都能通過工具箱介面檢視你上傳的烤森資料"
-          },
-          "allowFixtureApi": {
-            "title": "參與家具互助",
-            "description": "你的 UID 會出現在家具互助列表，其他玩家可以來你的烤森"
           },
           "allow8823": {
             "title": "同步給烤森Bot（QQ 群 Bot）",
@@ -652,10 +652,11 @@ export default {
           "granteeUserIdPlaceholder": "例如 1234567890",
           "dataType": "資料類型",
           "expiresAt": "過期時間",
-          "expiresAtHelp": "不提供永久授權",
+          "expiresAtHelp": "最長一年",
           "profileHint": "對方每次檢視都會以你的帳號向遊戲伺服器即時拉取",
           "permissions": "權限",
           "writeHint": "「允許上傳」只能上傳和更新資料，不含讀取、改綁定、改隱私設定或轉授",
+          "reachHint": "對方授權過的第三方應用和對方的 iOS 模組也能使用這個授權",
           "profileReadOnlyHint": "「個人檔案」只支援讀取授權",
           "writeTargetNotice": "對方上傳的資料將直接更新 {account} 的{dataType}，請確認區服和遊戲帳號無誤",
           "writeOnlyNotice": "未勾選讀取：對方只能上傳，不能檢視該帳號已有的資料"
@@ -665,7 +666,7 @@ export default {
         },
         "revokeDialog": {
           "title": "撤銷資料授權",
-          "description": "將撤銷 {grantee} 對 {account} 的「{dataType}」授權（{permissions}）。撤銷後對方立即無法訪問；之後可以重新授權。",
+          "description": "將撤銷 {grantee} 對 {account} 的「{dataType}」授權（{permissions}）。撤銷後對方立即無法訪問，但已經獲取的資料不會被刪除。",
           "confirm": "撤銷授權"
         },
         "validation": {
@@ -676,7 +677,8 @@ export default {
           "permissionRequired": "請至少勾選一種權限；要撤銷授權請用列表裡的「撤銷授權」",
           "profileReadOnly": "「個人檔案」不支援上傳權限",
           "expiryRequired": "請選擇過期時間",
-          "futureExpiry": "過期時間必須是未來時間"
+          "futureExpiry": "過期時間必須是未來時間",
+          "maxExpiry": "過期時間最晚為一年後"
         },
         "toast": {
           "loadFailedTitle": "載入資料授權失敗",
@@ -739,6 +741,9 @@ export default {
       "switchAccount": "切換帳號",
       "backHome": "返回首頁",
       "loading": "正在讀取請求…",
+      "leaving": "正在跳轉…如果沒有反應，請直接回到應用",
+      "loadFailed": "請求載入失敗",
+      "retry": "重試",
       "scopesTitle": "這個應用將可以",
       "noScopes": "這個應用沒有請求額外權限",
       "writeWarning": "應用將能以你的身份提交資料，只在信任它時同意"
@@ -748,12 +753,13 @@ export default {
       "title": "登入以繼續",
       "signInButton": "去登入",
       "continueButton": "繼續",
+      "freshLogin": "這個應用要求你重新登入一次",
+      "signInAgain": "重新登入",
       "cancel": "取消授權",
       "rejectDescription": "該授權請求已在登入前被取消",
       "invalidTitle": "無效的登入請求",
       "invalidDescription": "回到發起授權的應用，重新點選「登入」",
       "toast": {
-        "failedTitle": "繼續登入失敗",
         "missingRedirect": "未收到重定向地址",
         "retry": "無法繼續登入流程，請重試"
       }
@@ -761,6 +767,10 @@ export default {
     "consent": {
       "unknownApp": "未知應用",
       "title": "授權請求",
+      "returnTo": "完成後前往",
+      "returnToDevice": "這台裝置上的程式",
+      "returnToUnknown": "應用沒有說明",
+      "audience": "授權用於",
       "switchAccountRejectDescription": "使用者選擇切換帳號，請重新發起登入",
       "subjectMismatchTitle": "該授權請求屬於另一個帳號",
       "subjectMismatchDescription": "回到應用重新發起登入，或切換到發起請求的帳號",
@@ -777,7 +787,7 @@ export default {
     },
     "logout": {
       "title": "退出登入",
-      "confirmHint": "將同時退出本站和已連線的第三方應用",
+      "confirmHint": "將退出本站的登入；應用已獲得的授權仍然有效，可在「已授權應用」中撤銷",
       "cancel": "取消",
       "confirm": "退出登入",
       "loggingOut": "正在退出...",
@@ -785,7 +795,6 @@ export default {
       "invalidDescription": "回到發起退出的應用重新操作",
       "localSignedOutDescription": "你當前沒有登入",
       "toast": {
-        "failedTitle": "退出登入失敗",
         "missingRedirect": "未收到重定向地址",
         "retry": "無法完成退出，請重試"
       }

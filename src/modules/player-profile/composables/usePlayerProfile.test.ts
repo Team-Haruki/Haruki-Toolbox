@@ -42,7 +42,10 @@ afterAll(() => {
 
 test("a refused profile that stays listed is read once, not whenever the account list comes back", async () => {
   setActivePinia(createPinia())
-  useUserStore().setUser({ userId: "1", gameAccountBindings: [] })
+  const user = useUserStore()
+  user.setUser({ userId: "1", gameAccountBindings: [] })
+  user.setSessionStatus("signed-in")
+  user.setSettingsSyncState("synced")
   const scope = effectScope()
   const profile = scope.run(() => usePlayerProfile())!
   await Bun.sleep(100)

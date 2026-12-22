@@ -6,8 +6,8 @@ import {
   fetchRankBorderOverview,
   fetchRankBorderWebRankDetailV2,
   fetchRankBorderWebUserDetailV2,
-  type RankBorderTrackerScope,
 } from "../api/rank-border"
+import type { RankBorderTrackerScope } from "../api/tracker-transport"
 import type {
   RankBorderGrowth,
   RankBorderLatest,

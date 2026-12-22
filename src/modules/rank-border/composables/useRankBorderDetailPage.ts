@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, shallowRef, watch, type ComputedRef, type Ref } from "vue"
+import { computed, onScopeDispose, shallowRef, watch, type ComputedRef } from "vue"
 import { TranslatedError } from "@/lib/translated-error"
 import { describeErrorCause } from "@/lib/error-utils"
 import { waitForSession } from "@/core/session/bootstrap"
@@ -9,11 +9,13 @@ import {
   fetchRankBorderPrivateWebUserDetailV2,
   fetchRankBorderWebRankDetailV2,
   fetchRankBorderWebUserDetailV2,
-  isRankBorderTrackerNotFoundError,
-  subscribeRankBorderRealtime,
-  type RankBorderRealtimeSubscription,
-  type RankBorderTrackerScope,
 } from "../api/rank-border"
+import { isRankBorderTrackerNotFoundError } from "../api/tracker-parse"
+import {
+  subscribeRankBorderRealtime,
+  type RankBorderRealtimeTopic,
+  type RankBorderTrackerScope,
+} from "../api/tracker-transport"
 import {
   normalizeRankBorderTraceTimeline,
   type RankBorderLine,
@@ -30,9 +32,10 @@ import {
   resolveComparisonSelfIdentity,
   type ComparisonTargetKind,
 } from "../lib/comparison-target"
-import { PERSONAL_COLLECTION_LIMIT, TRACE_PAGE_LIMIT } from "../lib/rank-border-constants"
-import { createRealtimeRefreshGate, isDocumentHidden, jitterReconnectDelay } from "../lib/realtime-refresh"
+import { DEFAULT_TRACKER_ENDPOINT, PERSONAL_COLLECTION_LIMIT, TRACE_PAGE_LIMIT } from "../lib/rank-border-constants"
+import { createRealtimeRefreshGate, isDocumentHidden } from "../lib/realtime-refresh"
 import { describeTrackerError } from "../lib/tracker-error"
+import { createTrackerRealtime } from "../lib/tracker-realtime"
 
 export type DetailComparisonKind = "rank" | "line" | "user"
 
@@ -68,8 +71,6 @@ type DetailTargetCacheEntry = {
 
 const DETAIL_CACHE_LIMIT = 8
 const OVERVIEW_CACHE_TTL_MS = 60_000
-const REALTIME_RECONNECT_MIN_MS = 1_000
-const REALTIME_RECONNECT_MAX_MS = 30_000
 /** Comparison traces follow pushes at most this often; the target follows every push. */
 const COMPARISON_PUSH_REFRESH_MS = 10_000
 /** Signed-out visitors have no socket: poll (ETag-revalidated) this often. */
@@ -105,7 +106,7 @@ async function withoutCursorNotFound<T>(incremental: boolean, request: () => Pro
  */
 export function useRankBorderDetailPage(
   params: ComputedRef<RankBorderDetailParams | null>,
-  trackerEndpoint: Ref<string>,
+  trackerEndpoint: string = DEFAULT_TRACKER_ENDPOINT,
 ) {
   const userStore = useUserStore()
 
@@ -151,26 +152,34 @@ export function useRankBorderDetailPage(
 
   let trackedUserId: string | null = null
   let requestToken = 0
-  let realtimeSubscription: RankBorderRealtimeSubscription | null = null
-  let realtimeKey = ""
-  let realtimeReconnectTimer: ReturnType<typeof setTimeout> | null = null
-  let realtimeReconnectDelayMs = REALTIME_RECONNECT_MIN_MS
   let comparisonsRefreshedAt = 0
   let pollTimer: ReturnType<typeof setTimeout> | null = null
   // Aborts the requests of superseded loads; the tokens below drop their results.
   let targetController: AbortController | null = null
   let overviewController: AbortController | null = null
-  let comparisonGeneration = 0
+  let comparisonsController = new AbortController()
 
   /** Non-fatal problems: the page keeps its last data and offers a retry. */
   const overviewError = shallowRef<string | null>(null)
-  const realtimeError = shallowRef(false)
 
   // Realtime refreshes run one at a time: pushes that land mid-refresh fold
   // into one follow-up, and hidden tabs wait for visibility to catch up.
   const realtimeRefresh = createRealtimeRefreshGate({
     run: (version) => refreshForPush(version),
     onIdle: schedulePoll,
+  })
+  const realtime = createTrackerRealtime({
+    subscribe: subscribeRankBorderRealtime,
+    onUpdated: (event) => {
+      // The push carries the tracker's capture timestamp: only pull when it is
+      // actually ahead of what this page already holds.
+      const known = latestKnownTimestamp.value
+      if (event.timestamp == null || known == null || event.timestamp > known) {
+        realtimeRefresh.notify(event.version)
+      }
+    },
+    onReconnected: () => void realtimeRefresh.resume(),
+    onDisconnected: realtimeRefresh.resetVersion,
   })
 
   const scope = computed<RankBorderTrackerScope | null>(() => {
@@ -180,7 +189,7 @@ export function useRankBorderDetailPage(
       return null
     }
     return {
-      endpoint: trackerEndpoint.value,
+      endpoint: trackerEndpoint,
       region: value.region,
       eventId: value.eventId,
       mode: value.mode,
@@ -189,6 +198,13 @@ export function useRankBorderDetailPage(
       useWebSocket: false,
     }
   })
+
+  /** The event whose pushes the page follows; null while signed out, when it polls. */
+  const realtimeTopic = computed<RankBorderRealtimeTopic | null>(() =>
+    params.value && userStore.isLoggedIn
+      ? { endpoint: trackerEndpoint, region: params.value.region, eventId: params.value.eventId }
+      : null,
+  )
 
   const hasPlayerTrace = computed(() => playerTrace.value.length >= 2)
   const hasBorderTrace = computed(() => borderTrace.value.length >= 2)
@@ -220,7 +236,6 @@ export function useRankBorderDetailPage(
     () => {
       void loadTarget({ hydrateFromCache: true })
       void loadOverview()
-      resetRealtime()
       schedulePoll()
     },
     { immediate: true },
@@ -228,10 +243,10 @@ export function useRankBorderDetailPage(
 
   // The page can open before the session is known, which decides between the
   // socket and the poll.
-  watch(() => userStore.isLoggedIn, () => {
-    resetRealtime()
+  watch(realtimeTopic, (topic) => {
+    realtime.follow(topic)
     schedulePoll()
-  })
+  }, { immediate: true })
 
   // The growth part follows the interval; the target itself does not.
   watch(() => params.value?.intervalSeconds, (value, previousValue) => {
@@ -244,14 +259,18 @@ export function useRankBorderDetailPage(
     document.addEventListener("visibilitychange", handleVisibilityChange)
   }
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
+    // The gate first: a refresh ending from here on must not start anything.
+    realtimeRefresh.dispose()
+    realtime.dispose()
+    stopPoll()
+    requestToken += 1
+    targetController?.abort()
+    overviewController?.abort()
+    comparisonsController.abort()
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
-    stopRealtime()
-    stopPoll()
-    targetController?.abort()
-    overviewController?.abort()
   })
 
   /**
@@ -283,18 +302,10 @@ export function useRankBorderDetailPage(
     if (isDocumentHidden()) {
       return
     }
-    if (!realtimeKey) {
-      if (params.value && !userStore.isLoggedIn) {
-        void realtimeRefresh.request("realtime")
-      }
+    if (!params.value) {
       return
     }
-    if (!realtimeSubscription && realtimeReconnectTimer) {
-      clearTimeout(realtimeReconnectTimer)
-      realtimeReconnectTimer = null
-      realtimeKey = ""
-      resetRealtime()
-    }
+    realtime.reconnectNow()
     void realtimeRefresh.resume()
   }
 
@@ -448,6 +459,7 @@ export function useRankBorderDetailPage(
       ? { ...scope.value, version: options.version ?? null, signal: controller.signal }
       : null
     if (!activeScope || !target) {
+      loading.value = false
       current.value = null
       playerTrace.value = []
       borderTrace.value = []
@@ -475,7 +487,8 @@ export function useRankBorderDetailPage(
         failTargetLoad(loadError, silent)
       }
     } finally {
-      if (token === requestToken && !silent) {
+      // Silent or not: this load may have replaced the one that turned it on.
+      if (token === requestToken) {
         loading.value = false
       }
     }
@@ -762,12 +775,12 @@ export function useRankBorderDetailPage(
   }
 
   async function loadComparison(id: string, incremental: boolean, version: number | null = null) {
-    const activeScope = scope.value ? { ...scope.value, version } : null
+    const signal = comparisonsController.signal
+    const activeScope = scope.value ? { ...scope.value, version, signal } : null
     const entry = comparisons.value.find((item) => item.id === id)
     if (!activeScope || !entry) {
       return
     }
-    const generation = comparisonGeneration
 
     const cursor = incremental
       ? entry.trace[entry.trace.length - 1]?.timestamp ?? null
@@ -787,7 +800,7 @@ export function useRankBorderDetailPage(
           limit: TRACE_PAGE_LIMIT,
         }))
         if (!detail) {
-          patchComparison(id, { stale: false }, generation)
+          patchComparison(id, { stale: false }, signal)
           return
         }
         const nextTrace = cursor == null
@@ -800,7 +813,7 @@ export function useRankBorderDetailPage(
           loading: false,
           error: nextTrace.length === 0,
           stale: false,
-        }, generation)
+        }, signal)
       } else {
         const rank = Number(entry.query)
         // Seat and line comparisons draw the seat's series, whoever holds it.
@@ -814,7 +827,7 @@ export function useRankBorderDetailPage(
           limit: TRACE_PAGE_LIMIT,
         }))
         if (!detail) {
-          patchComparison(id, { stale: false }, generation)
+          patchComparison(id, { stale: false }, signal)
           return
         }
         const nextTrace = cursor == null
@@ -826,20 +839,20 @@ export function useRankBorderDetailPage(
           loading: false,
           error: nextTrace.length === 0,
           stale: false,
-        }, generation)
+        }, signal)
       }
     } catch (loadError) {
-      if (generation !== comparisonGeneration) {
+      if (signal.aborted) {
         return
       }
       console.error(`[rank-border] comparison ${id} load failed`, loadError)
-      patchComparison(id, incremental ? { stale: true } : { loading: false, error: true }, generation)
+      patchComparison(id, incremental ? { stale: true } : { loading: false, error: true }, signal)
     }
   }
 
   /** Results of a load started before the last scope change are dropped. */
-  function patchComparison(id: string, patch: Partial<DetailPageComparison>, generation = comparisonGeneration) {
-    if (generation !== comparisonGeneration) {
+  function patchComparison(id: string, patch: Partial<DetailPageComparison>, signal?: AbortSignal) {
+    if (signal?.aborted) {
       return
     }
     comparisons.value = comparisons.value.map((item) =>
@@ -886,135 +899,26 @@ export function useRankBorderDetailPage(
         void loadComparison(entry.id, entry.stale === true && entry.trace.length > 0)
       }
     }
-    if (realtimeError.value && realtimeKey) {
-      if (realtimeReconnectTimer) {
-        clearTimeout(realtimeReconnectTimer)
-        realtimeReconnectTimer = null
-      }
-      realtimeKey = ""
-      resetRealtime()
-    }
+    realtime.reconnectNow()
   }
 
   const issues = computed(() => ({
     overview: overviewError.value != null,
     comparisons: comparisons.value.filter((entry) => !entry.loading && (entry.error || entry.stale)).map((entry) => entry.label),
-    realtime: realtimeError.value,
+    realtime: realtime.state.value === "error",
   }))
   const hasIssues = computed(() => issues.value.overview || issues.value.comparisons.length > 0 || issues.value.realtime)
 
   // Comparison traces belong to the scope: a scope change drops in-flight
   // results and reloads them fully.
   watch(scope, () => {
-    comparisonGeneration += 1
+    comparisonsController.abort()
+    comparisonsController = new AbortController()
     overviewError.value = null
     for (const entry of comparisons.value) {
       void loadComparison(entry.id, false)
     }
   })
-
-  // --- Realtime ----------------------------------------------------------------
-
-  function resetRealtime() {
-    const value = params.value
-    if (!value || !userStore.isLoggedIn) {
-      stopRealtime()
-      return
-    }
-
-    const key = `${trackerEndpoint.value}:${value.region}:${value.eventId}`
-    if (realtimeSubscription && realtimeKey === key) {
-      return
-    }
-
-    const reconnecting = realtimeKey === key && realtimeReconnectTimer == null && realtimeReconnectDelayMs > REALTIME_RECONNECT_MIN_MS
-    stopRealtime({ keepBackoff: reconnecting })
-    realtimeKey = key
-    let subscription: RankBorderRealtimeSubscription | null = null
-    void subscribeRankBorderRealtime({
-      endpoint: trackerEndpoint.value,
-      region: value.region,
-      eventId: value.eventId,
-    }, (event) => {
-      if (realtimeKey !== key) {
-        return
-      }
-      if (event.type === "state") {
-        // A closed socket forgets its subscriptions: subscribe again.
-        if (event.state === "closed" && subscription && realtimeSubscription === subscription) {
-          realtimeError.value = true
-          scheduleRealtimeReconnect(key)
-        }
-        return
-      }
-      if (event.type !== "updated" || event.server !== value.region || event.eventId !== value.eventId) {
-        return
-      }
-
-      // The push carries the tracker's capture timestamp: only pull when it is
-      // actually ahead of what this page already holds.
-      const known = latestKnownTimestamp.value
-      if (event.timestamp != null && known != null && event.timestamp <= known) {
-        return
-      }
-      realtimeRefresh.notify(event.version)
-    })
-      .then((created) => {
-        if (realtimeKey !== key) {
-          created.unsubscribe()
-          return
-        }
-        subscription = created
-        realtimeSubscription = created
-        realtimeError.value = false
-        if (reconnecting) {
-          // Pushes sent while the socket was down are lost: catch up once.
-          realtimeReconnectDelayMs = REALTIME_RECONNECT_MIN_MS
-          void realtimeRefresh.request("realtime")
-        }
-      })
-      .catch((subscribeError) => {
-        if (realtimeKey === key) {
-          console.error("[rank-border] realtime subscription failed", subscribeError)
-          realtimeError.value = true
-          scheduleRealtimeReconnect(key)
-        }
-      })
-  }
-
-  function scheduleRealtimeReconnect(key: string) {
-    realtimeSubscription?.unsubscribe()
-    realtimeSubscription = null
-    realtimeRefresh.resetVersion()
-    if (realtimeReconnectTimer) {
-      clearTimeout(realtimeReconnectTimer)
-    }
-    const delay = jitterReconnectDelay(realtimeReconnectDelayMs)
-    realtimeReconnectDelayMs = Math.min(REALTIME_RECONNECT_MAX_MS, realtimeReconnectDelayMs * 2)
-    realtimeReconnectTimer = setTimeout(() => {
-      realtimeReconnectTimer = null
-      if (realtimeKey === key) {
-        resetRealtime()
-      }
-    }, delay)
-  }
-
-  function stopRealtime(options: { keepBackoff?: boolean } = {}) {
-    if (!options.keepBackoff) {
-      realtimeError.value = false
-    }
-    realtimeSubscription?.unsubscribe()
-    realtimeSubscription = null
-    realtimeKey = ""
-    if (realtimeReconnectTimer) {
-      clearTimeout(realtimeReconnectTimer)
-      realtimeReconnectTimer = null
-    }
-    if (!options.keepBackoff) {
-      realtimeReconnectDelayMs = REALTIME_RECONNECT_MIN_MS
-    }
-    realtimeRefresh.resetVersion()
-  }
 
   return {
     loading,

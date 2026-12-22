@@ -82,6 +82,13 @@ export interface InheritNewCode {
   expiresAt: string | null
 }
 
+/**
+ * What the backend knows about the code the owner entered: `unused` still
+ * works, `unknown` means nobody can say whether the game carried the transfer
+ * out, `rejected` that the game does not accept the code.
+ */
+export type InheritCodeState = "unused" | "unknown" | "used" | "rejected"
+
 export interface InheritJob {
   id: string
   server: InheritServer
@@ -93,6 +100,8 @@ export interface InheritJob {
   preview: InheritJobPreview | null
   unlock: InheritJobUnlock | null
   confirmDeadline: string | null
+  /** Null for a job of a backend before 9.8.4, which does not say. */
+  codeState: InheritCodeState | null
   error: InheritProblem | null
   warnings: InheritProblem[]
   vaultEntryId: string
@@ -104,6 +113,7 @@ export interface InheritJob {
 
 const JOB_STATUSES: readonly InheritJobStatus[] = ["running", "awaiting_confirm", "solving_captcha", "awaiting_captcha", "succeeded", "failed", "cancelled"]
 const STEP_STATUSES: readonly InheritStepStatus[] = ["pending", "running", "done", "failed", "skipped"]
+const CODE_STATES: readonly InheritCodeState[] = ["unused", "unknown", "used", "rejected"]
 const SUBSTEP_STATUSES: readonly InheritSubstepStatus[] = ["running", "done", "warning", "failed"]
 
 function str(value: unknown): string {
@@ -233,6 +243,8 @@ export function normalizeInheritJob(value: unknown): InheritJob | null {
       ? { kind: unlockRecord.kind === "pin" ? "pin" : "password", initialized: unlockRecord.initialized === true }
       : null,
     confirmDeadline: strOrNull(record.confirm_deadline),
+    // A state this build does not know promises nothing about the code.
+    codeState: str(record.code_state) ? pick(record.code_state, CODE_STATES, "unknown") : null,
     error: normalizeProblem(record.error),
     warnings: Array.isArray(record.warnings)
       ? record.warnings.map(normalizeProblem).filter((item): item is InheritProblem => item !== null)
@@ -266,18 +278,23 @@ export function findJobStep(job: InheritJob, name: InheritJobStepName): InheritJ
   return job.steps.find((step) => step.name === name)
 }
 
+/** A stopped job marks the steps it never came to as skipped. */
+function isUntouchedStep(step: InheritJobStep): boolean {
+  return step.status === "pending" || (step.status === "skipped" && step.startedAt === null)
+}
+
 /**
  * True once the executing call has started: from then on the entered code
  * may be used up and the job can no longer be cancelled.
  */
 export function hasJobStartedExecuting(job: InheritJob): boolean {
   const execute = findJobStep(job, "execute")
-  return execute != null && execute.status !== "pending"
+  return execute != null && !isUntouchedStep(execute)
 }
 
-/** Whether the executing call went through: the entered code is used up and a credential exists. */
+/** Whether the executing call went through: the entered code is used up. */
 export function hasJobTransferred(job: InheritJob): boolean {
-  return findJobStep(job, "execute")?.status === "done"
+  return job.codeState === "used" || findJobStep(job, "execute")?.status === "done"
 }
 
 /** Cancel is allowed until the owner confirms (the backend answers `cannot_cancel` after). */
@@ -295,9 +312,12 @@ const CODE_STILL_VALID = new Set([
   "cancelled",
   "game_degraded",
   "server_busy",
+  "captcha_required",
+  "store_unavailable",
 ])
 
 const CODE_USED = new Set([
+  "credential_lost",
   "login_failed",
   "fetch_failed",
   "mysekai_unavailable",
@@ -305,9 +325,19 @@ const CODE_USED = new Set([
   "upload_forbidden",
 ])
 
+const VALIDITY_OF_STATE = {
+  unused: "valid",
+  unknown: "unknown",
+  used: "used",
+  // The error says that the game does not accept it.
+  rejected: null,
+} as const satisfies Record<InheritCodeState, EnteredCodeValidity | null>
+
 export function enteredCodeValidity(job: InheritJob): EnteredCodeValidity | null {
   if (job.status === "succeeded") return "used"
   if (!isTerminalJobStatus(job.status) || !job.error) return null
+  if (job.codeState) return VALIDITY_OF_STATE[job.codeState]
+  // An older backend does not say: conclude it from how the job stopped.
   const code = job.error.code
   if (code === "inherit_invalid") return null
   if (CODE_STILL_VALID.has(code)) return "valid"
@@ -358,7 +388,7 @@ export function splitUnreachedSteps(job: InheritJob): { shown: InheritJobStep[];
   if (!isTerminalJobStatus(job.status)) return { shown: job.steps, hidden: [] }
   let last = -1
   job.steps.forEach((step, index) => {
-    if (step.status !== "pending") last = index
+    if (!isUntouchedStep(step)) last = index
   })
   return { shown: job.steps.slice(0, last + 1), hidden: job.steps.slice(last + 1) }
 }
@@ -454,11 +484,14 @@ export const KNOWN_JOB_ERROR_CODES = [
   "cancelled",
   "game_degraded",
   "server_busy",
+  "captcha_required",
+  "store_unavailable",
   "game_maintenance",
   "game_unavailable",
   "game_error",
   "game_version_outdated",
   "execute_uncertain",
+  "credential_lost",
   "login_failed",
   "fetch_failed",
   "mysekai_unavailable",

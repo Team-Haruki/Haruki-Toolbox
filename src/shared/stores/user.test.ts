@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test"
 import { createPinia, setActivePinia } from "pinia"
+import type { UserSessionStatus } from "./user"
 
 const storage = {
   length: 0,
@@ -57,6 +58,25 @@ describe("user store", () => {
     store.setUser({ userId: "42", kratosIdentityId: "identity-1" })
     store.replaceUser({ userId: "43" })
     expect(store.kratosIdentityId).toBeNull()
+  })
+
+  it("gives out the account and its game accounts once it is the one that is signed in, or when nobody can say", () => {
+    const store = useUserStore()
+    const bindings = [{ server: "jp" as const, userId: "7", verified: true }]
+    store.setUser({ userId: "42", gameAccountBindings: bindings })
+    const usable = (status: UserSessionStatus) => {
+      store.setSessionStatus(status)
+      expect(store.activeGameAccountBindings).toEqual(store.activeUserId ? bindings : null)
+      return store.activeUserId
+    }
+    expect(store.activeUserId).toBeNull()
+    expect((["checking", "signed-in", "signed-out", "checking"] as const).map(usable)).toEqual([null, "42", null, null])
+    // What was in use without an answer stays while the question is asked again.
+    expect((["unknown", "checking", "signed-in"] as const).map(usable)).toEqual(["42", "42", "42"])
+
+    store.clearUser()
+    store.setSessionStatus("checking")
+    expect([store.activeUserId, store.activeGameAccountBindings]).toEqual([null, null])
   })
 
   it("is neither signed in nor signed out until the session is known", () => {

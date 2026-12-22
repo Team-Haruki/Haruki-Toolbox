@@ -1,3 +1,4 @@
+import { currentSessionEpoch } from "@/core/session/local-session"
 import { getMissingUploadDataType } from "./missing-data"
 import { markUploadedDataAvailable, markUploadedDataMissing } from "./upload-availability"
 import {
@@ -214,6 +215,7 @@ async function fetchCachedGameProfile(
   params: GameProfileCacheKeyParams,
   strategy: GameProfileCacheStrategy,
 ): Promise<GameProfileFetchResult> {
+  const sessionEpoch = currentSessionEpoch()
   const cachedRecord = await safeReadProfileCache(params)
   if (strategy === "prefer-cache" && cachedRecord) {
     return {
@@ -229,7 +231,10 @@ async function fetchCachedGameProfile(
     gameUserId: params.gameUserId,
     cacheBust: true,
   })
-  const writtenRecord = await safeWriteProfileCache(params, data)
+  // Once the session is over its data was deleted; an answer still on its way must not put it back.
+  const writtenRecord = sessionEpoch === currentSessionEpoch()
+    ? await safeWriteProfileCache(params, data)
+    : null
   return {
     data,
     cacheHit: false,
