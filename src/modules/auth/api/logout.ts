@@ -1,8 +1,6 @@
-import router from "@/core/router";
-import { redirectToLogin } from "@/core/router/navigation";
 import {useUserStore} from "@/shared/stores/user";
-import { createKratosLogoutUrl, performKratosLogout, redirectToKratosLogout } from "@/modules/auth/lib/kratos";
-import { forgetKratosSessionState } from "@/modules/auth/lib/session-assurance";
+import { buildKratosUrl, createKratosLogoutUrl, performKratosLogout } from "@/core/session/kratos-client";
+import { forgetKratosSessionState } from "@/core/session/assurance";
 import { clearDeckRecommendUserDataCache } from "@/modules/deck-recommend/lib/user-data-cache";
 import { clearUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache";
 
@@ -42,16 +40,9 @@ export async function logoutInPlaceStrict() {
 export async function logout() {
     await clearLocalUserState();
 
-    if (typeof window !== "undefined") {
-        try {
-            const logoutUrl = await createKratosLogoutUrl()
-            window.location.assign(logoutUrl)
-            return
-        } catch {
-            redirectToKratosLogout()
-        }
-        return
+    try {
+        window.location.assign(await createKratosLogoutUrl())
+    } catch {
+        window.location.assign(buildKratosUrl("/self-service/logout/browser"))
     }
-
-    await redirectToLogin(router);
 }

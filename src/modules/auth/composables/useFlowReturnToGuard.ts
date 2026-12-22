@@ -1,7 +1,7 @@
 import { ref, watch, type Ref } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
-import { getKratosPublicUrl } from "@/modules/auth/lib/kratos"
+import { getKratosPublicUrl } from "@/core/session/kratos-client"
 import { createAllowedReturnToOrigins, isAllowedFlowReturnTo } from "@/modules/auth/lib/return-to"
 
 interface GuardedFlow {

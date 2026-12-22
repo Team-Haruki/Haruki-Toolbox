@@ -8,7 +8,7 @@
 import 'vue-sonner/style.css'
 import { toast } from "vue-sonner"
 import { useUserStore } from "@/shared/stores/user"
-import { getSettings } from "@/modules/user-settings/api/get-settings"
+import { getSettings } from "@/core/session/account-api"
 import { useI18n } from "vue-i18n"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { createLogger } from "@/lib/logger"

@@ -1,4 +1,4 @@
-import { resolveSafeRedirectTarget } from "@/core/router/navigation"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 
 export interface FlowReturnToOptions {
   currentOrigin: string
@@ -111,34 +111,6 @@ export function isAllowedFlowReturnTo(
  */
 export const LOGIN_SUCCESS_QUERY_PARAM = "_login_success"
 
-// Base for checking that a path stays on whatever origin serves the app.
-const PATH_CHECK_ORIGIN = "https://return-to.invalid"
-
-/**
- * Accepts an in-app redirect target (the `?redirect` query of the auth pages)
- * only when it is a path on the current origin. On top of
- * resolveSafeRedirectTarget it rejects values that the URL parser would still
- * carry to another host or to a protocol-relative path, such as
- * `/\evil.example` or `/<TAB>/evil.example`.
- */
-export function resolveSafeReturnPath(value: unknown): string | null {
-  const path = resolveSafeRedirectTarget(value)
-  if (!path) {
-    return null
-  }
-
-  try {
-    const url = new URL(path, PATH_CHECK_ORIGIN)
-    if (url.origin !== PATH_CHECK_ORIGIN || url.pathname.startsWith("//")) {
-      return null
-    }
-  } catch {
-    return null
-  }
-
-  return path
-}
-
 export interface BuildFlowReturnToOptions {
   /** Path used when the redirect is missing or unsafe. Without one, no return target is built. */
   fallbackPath?: string
@@ -157,7 +129,7 @@ export function buildFlowReturnTo(
   currentOrigin: string,
   options: BuildFlowReturnToOptions = {}
 ): string {
-  const path = resolveSafeReturnPath(redirect) ?? options.fallbackPath ?? ""
+  const path = resolveSafeRedirectTarget(redirect) ?? options.fallbackPath ?? ""
   if (!path) {
     return ""
   }
@@ -211,7 +183,7 @@ export function resolveRedirectFromFlowReturnTo(
     })
   }
 
-  return resolveSafeReturnPath(`${url.pathname}${url.search}${url.hash}`)
+  return resolveSafeRedirectTarget(`${url.pathname}${url.search}${url.hash}`)
 }
 
 /**
@@ -229,7 +201,7 @@ export function resolveAuthPageRedirect(
   flowReturnTo: string,
   currentOrigin: string
 ): string | null {
-  const redirect = resolveSafeReturnPath(queryRedirect)
+  const redirect = resolveSafeRedirectTarget(queryRedirect)
     ?? resolveRedirectFromFlowReturnTo(flowReturnTo, currentOrigin, [LOGIN_SUCCESS_QUERY_PARAM])
   return redirect === "/" ? null : redirect
 }

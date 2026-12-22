@@ -11,7 +11,7 @@ import PageHeader from "@/shared/components/PageHeader.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
 import { describeKratosError } from "@/modules/auth/lib/kratos-messages"
-import { KratosRequestError } from "@/modules/auth/lib/kratos-errors"
+import { KratosRequestError } from "@/core/session/kratos-errors"
 import {
   disableKratosOtherSessions,
   disableKratosSession,

@@ -8,13 +8,15 @@ import { createPinia } from 'pinia'
 import { createPersistedState } from "pinia-plugin-persistedstate";
 import { useUserStore } from "@/shared/stores/user";
 import { useSettingsStore } from "@/shared/stores/settings";
-import { setupInterceptors } from "@/core/http/call-api";
+import { setupInterceptors } from "@/core/http/interceptors";
 import { DEFAULT_LOCALE, i18n, isAppLocale, setI18nLocale } from "@/shared/i18n";
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles";
 import { preloadInitialRoute } from "@/core/router/preload";
 import { resolvePreMountDark, resolvePreMountLocale } from "@/lib/pre-mount-preferences";
-import { bootstrapUserSettingsFromKratosSession } from "@/modules/auth/lib/kratos";
-import { currentKratosSessionGeneration, rememberKratosSessionState } from "@/modules/auth/lib/session-assurance";
+import { bootstrapUserSettingsFromKratosSession } from "@/core/session/bootstrap";
+import { currentKratosSessionGeneration, rememberKratosSessionState } from "@/core/session/assurance";
+import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays";
+import { recordToolVisit } from "@/modules/home/lib/tool-usage";
 import { installAppUpdateMessaging, installChunkLoadRecovery, registerAppServiceWorker } from "@/pwa";
 import { isRestrictedBrowser } from "@/lib/restricted-browser";
 import { configureAnalytics } from "@/lib/analytics";
@@ -51,6 +53,12 @@ if (isRestrictedBrowser()) {
     void settingsStore.initAssetEndpointPreference()
     setupInterceptors(router)
     installChunkLoadRecovery(router)
+    // Feeds the home page's "frequently used" row; kept in this browser only.
+    router.afterEach((to, _from, failure) => {
+        if (!failure) {
+            recordToolVisit(to.path, HOME_TOOL_URLS)
+        }
+    })
     userStore.checkExpiration()
     // The locale, the first page's chunks and the session do not depend on
     // each other: they start together, and the splash lasts as long as the

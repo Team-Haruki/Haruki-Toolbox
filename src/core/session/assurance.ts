@@ -1,5 +1,5 @@
-import { fetchKratosSessionState, type KratosSessionState } from "@/modules/auth/lib/kratos"
-import { resolveSafeReturnPath } from "@/modules/auth/lib/return-to"
+import { fetchKratosSessionState, type KratosSessionState } from "@/core/session/kratos-client"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 
 /**
  * The second factor (Kratos AAL2) that the admin area needs.
@@ -78,7 +78,7 @@ export interface SecondFactorLocation {
  * form (see `login-reason.ts`).
  */
 export function buildSecondFactorLoginLocation(redirect: unknown): SecondFactorLocation {
-  const path = resolveSafeReturnPath(redirect)
+  const path = resolveSafeRedirectTarget(redirect)
   return {
     name: "user.login",
     query: {
@@ -91,7 +91,7 @@ export function buildSecondFactorLoginLocation(redirect: unknown): SecondFactorL
 
 /** The two-step settings page, opened because `redirect` needs a second factor. */
 export function buildSecondFactorEnrollLocation(redirect: unknown): SecondFactorLocation {
-  const path = resolveSafeReturnPath(redirect)
+  const path = resolveSafeRedirectTarget(redirect)
   return {
     name: "user.identityMfaSettings",
     query: path ? { [SECOND_FACTOR_REDIRECT_QUERY]: path } : {},
@@ -146,7 +146,7 @@ export function withoutSecondFactorReturnMarker<T extends Record<string, unknown
  * loaded flow's `return_to` (Kratos comes back with only `?flow=`).
  */
 export function resolveSecondFactorRedirect(queryValue: unknown, flowReturnTo = "", currentOrigin = ""): string | null {
-  const direct = resolveSafeReturnPath(queryValue)
+  const direct = resolveSafeRedirectTarget(queryValue)
   if (direct) {
     return direct
   }
@@ -161,7 +161,7 @@ export function resolveSecondFactorRedirect(queryValue: unknown, flowReturnTo = 
     if (url.origin !== new URL(currentOrigin).origin) {
       return null
     }
-    return resolveSafeReturnPath(url.searchParams.get(SECOND_FACTOR_REDIRECT_QUERY))
+    return resolveSafeRedirectTarget(url.searchParams.get(SECOND_FACTOR_REDIRECT_QUERY))
   } catch {
     return null
   }

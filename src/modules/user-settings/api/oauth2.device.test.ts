@@ -243,7 +243,8 @@ describe("device requests", () => {
     const { createPinia, setActivePinia } = await import("pinia")
     setActivePinia(createPinia())
     const { useSettingsStore } = await import("@/shared/stores/settings")
-    const { apiClient, setupInterceptors, request } = await import("@/core/http/call-api")
+    const { apiClient, request } = await import("@/core/http/call-api")
+    const { setupInterceptors } = await import("@/core/http/interceptors")
     originalAdapter = apiClient.defaults.adapter
     useSettingsStore().setPreferredEndpoint("cdn")
     setupInterceptors({ currentRoute: { value: { fullPath: "/device" } } } as unknown as Router)

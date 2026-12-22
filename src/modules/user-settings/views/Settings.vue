@@ -9,8 +9,8 @@ import {
   SecuritySettingsCard,
   KratosSettingsFlow,
 } from "@/modules/user-settings/components/settings"
-import { getKratosPublicUrl } from "@/modules/auth/lib/kratos"
-import { getSettings } from "@/modules/user-settings/api/get-settings"
+import { getKratosPublicUrl } from "@/core/session/kratos-client"
+import { getSettings } from "@/core/session/account-api"
 import AfdianBindingCard from "@/modules/user-settings/components/settings/AfdianBindingCard.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import { normalizeKratosSettingsSection as normalizeSection } from "@/modules/user-settings/lib/kratos-settings-section"
@@ -19,7 +19,7 @@ import {
   buildSecondFactorEnrollLocation,
   loadSecondFactorGate,
   resolveSecondFactorRedirect,
-} from "@/modules/auth/lib/session-assurance"
+} from "@/core/session/assurance"
 
 const route = useRoute()
 const router = useRouter()

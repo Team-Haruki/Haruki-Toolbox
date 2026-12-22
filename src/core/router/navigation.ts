@@ -1,25 +1,9 @@
 import type { Router } from "vue-router"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 
 interface RedirectToLoginOptions {
     redirect?: string
     reason?: "session-expired"
-}
-
-export function resolveSafeRedirectTarget(value: unknown): string | null {
-    if (typeof value !== "string") {
-        return null
-    }
-
-    const normalized = value.trim()
-    if (!normalized.startsWith("/")) {
-        return null
-    }
-
-    if (normalized.startsWith("//")) {
-        return null
-    }
-
-    return normalized
 }
 
 export async function redirectToLogin(

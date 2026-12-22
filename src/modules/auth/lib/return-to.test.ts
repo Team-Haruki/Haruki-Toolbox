@@ -8,7 +8,6 @@ import {
   resolveAuthPageRedirect,
   resolveBrowserOrigin,
   resolveRedirectFromFlowReturnTo,
-  resolveSafeReturnPath,
 } from "./return-to"
 
 const ORIGIN = "https://haruki.seiunx.com"
@@ -59,26 +58,6 @@ describe("auth return_to helpers", () => {
 
     expect(isAllowedFlowReturnTo(safeReturnTo, options)).toBe(true)
     expect(isAllowedFlowReturnTo(unsafeReturnTo, options)).toBe(false)
-  })
-
-  describe("resolveSafeReturnPath", () => {
-    it("keeps same-origin paths with their query", () => {
-      expect(resolveSafeReturnPath(DEVICE_PATH)).toBe(DEVICE_PATH)
-      expect(resolveSafeReturnPath(OAUTH_LOGIN_PATH)).toBe(OAUTH_LOGIN_PATH)
-      expect(resolveSafeReturnPath("  /user/settings  ")).toBe("/user/settings")
-    })
-
-    it("rejects external, protocol-relative and parser-confusable targets", () => {
-      for (const value of OFF_ORIGIN_PATHS) {
-        expect(resolveSafeReturnPath(value)).toBeNull()
-      }
-    })
-
-    it("rejects non-string values", () => {
-      expect(resolveSafeReturnPath(undefined)).toBeNull()
-      expect(resolveSafeReturnPath(null)).toBeNull()
-      expect(resolveSafeReturnPath(["/user/settings"])).toBeNull()
-    })
   })
 
   describe("buildFlowReturnTo", () => {

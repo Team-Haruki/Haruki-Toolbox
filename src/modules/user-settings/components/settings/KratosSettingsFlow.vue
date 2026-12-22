@@ -13,10 +13,10 @@ import { useKratosBrowserFlow } from "@/modules/auth/composables/useKratosBrowse
 import KratosFieldInput from "@/modules/auth/components/KratosFieldInput.vue"
 import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue"
 import KratosSettingsActions from "@/modules/user-settings/components/settings/KratosSettingsActions.vue"
-import { getKratosPublicUrl } from "@/modules/auth/lib/kratos"
+import { getKratosPublicUrl } from "@/core/session/kratos-client"
 import { formatKratosProviderName } from "@/modules/auth/lib/kratos-messages"
 import { createAllowedReturnToOrigins, resolveBrowserOrigin } from "@/modules/auth/lib/return-to"
-import { SECOND_FACTOR_REDIRECT_QUERY, resolveSecondFactorRedirect } from "@/modules/auth/lib/session-assurance"
+import { SECOND_FACTOR_REDIRECT_QUERY, resolveSecondFactorRedirect } from "@/core/session/assurance"
 import { useKratosSettingsRedirect } from "@/modules/user-settings/composables/useKratosSettingsRedirect"
 import {
   classifySettingsAction,
@@ -129,7 +129,7 @@ function resolveFrontendOrigin(): string {
 }
 
 // The page that needs a second factor and sent the person here to set one up
-// (see session-assurance.ts). Declared before the flow, which reads the
+// (see core/session/assurance.ts). Declared before the flow, which reads the
 // return target as soon as it starts; kept in step with the loaded flow below.
 const secondFactorRedirect = ref(resolveSecondFactorRedirect(route.query[SECOND_FACTOR_REDIRECT_QUERY]))
 

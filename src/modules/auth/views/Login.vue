@@ -27,7 +27,7 @@ import { localizeKratosWebAuthnAlert } from "@/modules/auth/lib/kratos-webauthn-
 import { logoutInPlaceStrict } from "@/modules/auth/api/logout"
 import AuthPageShell from "@/modules/auth/components/AuthPageShell.vue"
 import KratosAuthForm from "@/modules/auth/components/KratosAuthForm.vue"
-import { resolveLoginReason } from "@/modules/auth/lib/login-reason"
+import { resolveLoginReason } from "@/core/session/login-reason"
 import { redirectToKratosBrowserFlow } from "@/modules/auth/lib/kratos"
 import {
   SECOND_FACTOR_RETURN_PARAM,
@@ -35,7 +35,7 @@ import {
   isSecondFactorAalQuery,
   loadKratosSessionState,
   resolveLoginFlowAal,
-} from "@/modules/auth/lib/session-assurance"
+} from "@/core/session/assurance"
 import { useUserStore } from "@/shared/stores/user"
 
 const route = useRoute()

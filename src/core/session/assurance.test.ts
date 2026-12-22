@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "bun:test"
-import type { KratosSessionState } from "./kratos"
+import type { KratosSessionState } from "./kratos-client"
 
 const storage = {
   length: 0,
@@ -28,7 +28,7 @@ const {
   resolveSecondFactorGate,
   resolveSecondFactorRedirect,
   withoutSecondFactorReturnMarker,
-} = await import("./session-assurance")
+} = await import("./assurance")
 
 const active = (aal: string): KratosSessionState => ({ status: "active", aal, session: {} })
 const PENDING: KratosSessionState = { status: "second-factor-required" }

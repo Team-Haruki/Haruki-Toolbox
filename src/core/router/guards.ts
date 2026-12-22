@@ -3,22 +3,20 @@ import type { RouteLocationNormalized, RouteLocationRaw, Router } from "vue-rout
 import { useUserStore } from "@/shared/stores/user"
 import { ensureI18nBundles, translate } from "@/shared/i18n"
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles"
-import { resolveSafeRedirectTarget } from "@/core/router/navigation"
-import { clearLoginReason, isLoginReason, rememberLoginReason } from "@/modules/auth/lib/login-reason"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
+import { clearLoginReason, isLoginReason, rememberLoginReason } from "@/core/session/login-reason"
 import {
     SECOND_FACTOR_RETURN_PARAM,
     decideSecondFactor,
     isSecondFactorAalQuery,
     loadSecondFactorGate,
     withoutSecondFactorReturnMarker,
-} from "@/modules/auth/lib/session-assurance"
-import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays"
-import { recordToolVisit } from "@/modules/home/lib/tool-usage"
+} from "@/core/session/assurance"
 
 /**
  * The admin area needs a session that passed a second factor (the backend
  * refuses every admin request without one). Returns where to go instead, or
- * nothing when the page may open. See `session-assurance.ts`.
+ * nothing when the page may open. See `core/session/assurance.ts`.
  */
 async function resolveAdminSecondFactorRedirect(
     router: Router,
@@ -119,13 +117,6 @@ export function setupRouteGuards(router: Router) {
         // that does not need one: it only leaves the address.
         if (SECOND_FACTOR_RETURN_PARAM in to.query) {
             return { path: to.path, query: withoutSecondFactorReturnMarker(to.query), hash: to.hash, replace: true }
-        }
-    })
-
-    // Feeds the home page's "frequently used" row; kept in this browser only.
-    router.afterEach((to, _from, failure) => {
-        if (!failure) {
-            recordToolVisit(to.path, HOME_TOOL_URLS)
         }
     })
 
