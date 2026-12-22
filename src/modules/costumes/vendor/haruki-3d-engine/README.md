@@ -6,6 +6,8 @@ Includes the split model/view yaw API: CostumeShop drag rotates CameraRoot via
 `setViewYawDegrees` and does not move the assembled character or feed false
 inertia into SpringBone.
 
+The commit, the licences and the hash of every file are in `docs/vendored-files.md`.
+
 Files:
 
 - `haruki-3d-engine.js` — public entry (`createHaruki3DKernel`)
@@ -26,5 +28,6 @@ To update: build the upstream repo (`npm run build` in `engine/`), re-copy the
 generated `.js` files and `assets/` above (the `.d.ts` files are hand-written;
 rename the decode-core one to the new hash), drop the trailing
 `//# sourceMappingURL=` lines (the `.map` files are not vendored), and point
-`useCostumeRoleData.ts` at the new decode-core and Brotli WASM hashes. Do not
-edit the generated files by hand otherwise.
+`useCostumeRoleData.ts` at the new decode-core and Brotli WASM hashes. Record the
+new commit and hashes in `docs/vendored-files.md`. Do not edit the generated
+files by hand otherwise.
