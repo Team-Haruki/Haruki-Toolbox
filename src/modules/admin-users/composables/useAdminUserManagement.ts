@@ -80,7 +80,7 @@ export function useAdminUserManagement() {
   const selectedIds = ref<string[]>([])
   const loadError = ref<ErrorDescription | null>(null)
   const batchLoading = ref(false)
-  const { batchReport, setBatchReport } = useAdminBatchReport()
+  const { batchReport, setBatchReport } = useAdminBatchReport(batchLoading)
   const batchRoleTarget = ref<UserRole>("user")
   const batchAllowCNTarget = ref<"true" | "false">("true")
 

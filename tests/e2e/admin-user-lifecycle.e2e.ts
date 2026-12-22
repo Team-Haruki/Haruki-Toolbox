@@ -221,6 +221,50 @@ test.describe("admin user pages", () => {
     await expect(result).toHaveCount(0)
   })
 
+  // The dialog of the batch is open until the list has reloaded, and goes with the page.
+  for (const { leaves, reply, tells } of [
+    { leaves: "during the reload after it", reply: [{ total: 1, success: 0, failed: 1, results: [{ userId: targetId, success: false, code: "user_not_found" }] }, 200], tells: ["warning", "批量封禁没有全部完成", "成功 0 · 失败 1"] },
+    { leaves: "before it answers", reply: [{ total: 1, success: 0, failed: 1, results: [{ userId: targetId, success: false, code: "user_not_found" }] }, 200], tells: ["warning", "批量封禁没有全部完成", "成功 0 · 失败 1"] },
+    { leaves: "before it fails", reply: [null, 500], tells: ["error", "确认批量封禁", "failed to ban users"] },
+  ] as const) {
+    test(`still tells what became of a batch ban when the admin leaves ${leaves}`, async ({ page }) => {
+      await setup(page)
+      let listAnswers = true
+      let answer = () => undefined as unknown
+      await page.route(/\/api\/admin\/users\?/, (route) => listAnswers ? route.fallback() : undefined)
+      await page.route("**/api/admin/users/batch-ban", async (route) => {
+        await new Promise((resolve) => { answer = () => resolve(undefined) })
+        const [updatedData, status] = reply
+        await route.fulfill({ status, contentType: "application/json", body: JSON.stringify({ status, message: status === 200 ? "ok" : "failed to ban users", updatedData }) })
+      })
+      await page.goto(`/admin/users/${targetId}`)
+      await page.getByRole("button", { name: "返回用户列表" }).click()
+      await page.getByRole("checkbox", { name: "全选本页" }).click()
+      await page.getByTestId("admin-users-batch").getByRole("button", { name: "批量封禁" }).click()
+      const request = page.waitForRequest(/\/batch-ban$/)
+      await page.getByRole("alertdialog").getByRole("button", { name: "确认封禁" }).click()
+      await request
+
+      const toast = page.locator("[data-sonner-toast]")
+      if (leaves === "during the reload after it") {
+        listAnswers = false
+        const reload = page.waitForRequest(/\/api\/admin\/users\?/)
+        answer()
+        await reload
+        await expect(toast).toHaveCount(0)
+      }
+      await page.goBack()
+      await expect(page).toHaveURL(new RegExp(`/admin/users/${targetId}$`))
+      await expect(page.getByRole("alertdialog")).toHaveCount(0)
+      answer()
+      const [type, title, description] = tells
+      await expect(toast).toHaveCount(1)
+      await expect(toast).toHaveAttribute("data-type", type)
+      await expect(toast).toContainText(title)
+      await expect(toast).toContainText(description)
+    })
+  }
+
   test("warns when a forced logout could not clear the sessions", async ({ page }) => {
     await setup(page, {
       onAction: (_method, path) => path === `/${targetId}/force-logout` ? { data: { userId: targetId, clearedSessions: false } } : null,

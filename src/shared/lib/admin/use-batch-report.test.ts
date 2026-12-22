@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, mock } from "bun:test"
-import { effectScope } from "vue"
+import { effectScope, ref } from "vue"
 import type { AdminBatchReport } from "./batch-result"
 import { useAdminBatchReport } from "./use-batch-report"
 
@@ -17,14 +17,26 @@ beforeEach(() => {
 
 it("keeps the report on the page, and warns once the admin has left it", () => {
   const scope = effectScope()
-  const { batchReport, setBatchReport } = scope.run(useAdminBatchReport)!
-  setBatchReport(report)
-  expect(batchReport.value).toEqual(report)
-  expect(warnings).toEqual([])
-
+  const running = ref(true)
+  const { batchReport, setBatchReport } = scope.run(() => useAdminBatchReport(running))!
   scope.stop()
   setBatchReport(null)
   expect(warnings).toEqual([])
   setBatchReport(report)
+  expect(batchReport.value).toEqual(report)
   expect(warnings).toEqual([report.title])
+})
+
+it("warns on leaving about a report that the dialog of its batch still covers, not about one that was read", () => {
+  for (const batchOver of [false, true]) {
+    warnings = []
+    const scope = effectScope()
+    const running = ref(true)
+    const { setBatchReport } = scope.run(() => useAdminBatchReport(running))!
+    setBatchReport(report)
+    expect(warnings).toEqual([])
+    running.value = !batchOver
+    scope.stop()
+    expect(warnings).toEqual(batchOver ? [] : [report.title])
+  }
 })

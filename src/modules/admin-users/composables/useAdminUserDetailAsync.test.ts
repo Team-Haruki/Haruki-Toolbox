@@ -14,8 +14,11 @@ interface ShownToast {
   lasting: boolean
 }
 let toasts: ShownToast[] = []
-const show = (kind: string) => (title: string, options: { duration?: number } = {}) =>
-  void toasts.push({ kind, title, lasting: options.duration === Number.POSITIVE_INFINITY })
+let descriptions: (string | undefined)[] = []
+const show = (kind: string) => (title: string, options: { duration?: number; description?: string } = {}) => {
+  toasts.push({ kind, title, lasting: options.duration === Number.POSITIVE_INFINITY })
+  descriptions.push(options.description)
+}
 void mock.module("vue-sonner", () => ({
   toast: Object.assign(show("info"), { error: show("error"), success: show("success"), info: show("info"), warning: show("warning"), dismiss: () => undefined }),
 }))
@@ -29,6 +32,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   toasts = []
+  descriptions = []
   services = new FakeSessionServices()
   services.install()
 })
@@ -107,6 +111,19 @@ describe("an action of the user page", () => {
       ["success", "Miku：已封禁用户"],
       ["error", "Miku：强制登出失败"],
     ])
+  })
+})
+
+describe("an e-mail change", () => {
+  it("that failed half-way says so after the page was left as well", async () => {
+    const { actions, answer, leave, refs } = openPage("email")
+    refs.emailChange.value = { from: "old@example.com", to: "new@example.com" }
+    const done = actions.handleEmailUpdate()
+    leave()
+    answer(refused(500, "email updated in identity provider but failed to sync local record"))
+    await done
+    expect(toasts).toEqual([{ kind: "error", title: "Miku：更新邮箱失败", lasting: false }])
+    expect(descriptions).toEqual([i18n.global.t("adminUsers.outcome.emailHalfUpdated")])
   })
 })
 

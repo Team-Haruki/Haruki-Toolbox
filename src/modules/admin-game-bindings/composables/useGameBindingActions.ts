@@ -51,7 +51,7 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
   const reassignTargetUserId = ref("")
   const actionLoading = ref(false)
 
-  const { batchReport, setBatchReport } = useAdminBatchReport()
+  const { batchReport, setBatchReport } = useAdminBatchReport(actionLoading)
 
   const deleteDialogOpen = ref(false)
   const deleteTarget = ref<GlobalGameBinding | null>(null)
