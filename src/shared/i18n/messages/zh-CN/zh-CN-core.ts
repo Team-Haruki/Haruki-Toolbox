@@ -1467,6 +1467,12 @@ export default {
     }
   },
   "musicLibrary": {
+    "select": {
+      "loading": "正在准备数据...",
+      "placeholder": "请选择歌曲",
+      "difficultyPlaceholder": "请选择难度",
+      "dialogTitle": "选择歌曲"
+    },
     "eventBox": {
       "short": "{name} {count}箱",
       "title": "{name}的第{count}箱活动曲"
@@ -1702,6 +1708,11 @@ export default {
     }
   },
   "events": {
+    "select": {
+      "loading": "正在准备数据...",
+      "placeholder": "请选择活动",
+      "dialogTitle": "选择活动"
+    },
     "common": {
       "dateFallback": "—",
       "idLabel": "ID {id}"

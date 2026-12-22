@@ -15,6 +15,10 @@ describe("resolveI18nBundlesForPath", () => {
     expect(resolveI18nBundlesForPath("/user/oauth-authorizations")).toEqual(["user-settings"])
   })
 
+  it("loads the Pt calculator without the deck bundle: its song picker is a music library component", () => {
+    expect(resolveI18nBundlesForPath("/pt-calculator")).toEqual(["tools"])
+  })
+
   it("matches whole path segments only", () => {
     expect(resolveI18nBundlesForPath("/devices")).toEqual([])
     expect(resolveI18nBundlesForPath("/")).toEqual([])

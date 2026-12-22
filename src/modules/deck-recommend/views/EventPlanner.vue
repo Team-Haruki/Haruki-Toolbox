@@ -42,7 +42,7 @@ import {
 import { buildSelectableGameAccounts, type SelectableGameAccount } from "@/shared/sekai/user-snapshot/selectable-accounts"
 import type { SekaiRegion } from "@/types"
 import CharacterSelect from "../components/CharacterSelect.vue"
-import EventSelect from "../components/EventSelect.vue"
+import EventSelect from "@/modules/events/components/EventSelect.vue"
 import PlannerBrushDialog from "../components/PlannerBrushDialog.vue"
 import PlannerCalendar from "../components/PlannerCalendar.vue"
 import {

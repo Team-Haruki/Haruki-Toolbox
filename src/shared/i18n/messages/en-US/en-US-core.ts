@@ -1467,6 +1467,12 @@ export default {
     }
   },
   "musicLibrary": {
+    "select": {
+      "loading": "Preparing data...",
+      "placeholder": "Select a music",
+      "difficultyPlaceholder": "Select difficulty",
+      "dialogTitle": "Select Music"
+    },
     "eventBox": {
       "short": "{name} · Box {count}",
       "title": "Event song from {name}'s box #{count}"
@@ -1702,6 +1708,11 @@ export default {
     }
   },
   "events": {
+    "select": {
+      "loading": "Preparing data...",
+      "placeholder": "Select an event",
+      "dialogTitle": "Select Event"
+    },
     "common": {
       "dateFallback": "—",
       "idLabel": "ID {id}"

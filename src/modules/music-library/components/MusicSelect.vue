@@ -341,13 +341,13 @@ function toNullableNumber(value: number | string | undefined | null): number | n
           </span>
         </span>
         <span v-else class="truncate text-sm text-muted-foreground">
-          {{ loading ? t("deckRecommend.select.loading") : t("deckRecommend.form.musicPlaceholder") }}
+          {{ loading ? t("musicLibrary.select.loading") : t("musicLibrary.select.placeholder") }}
         </span>
         <ChevronsUpDown class="size-4 shrink-0 text-muted-foreground" />
       </Button>
 
       <Label v-if="!props.hideDifficulty" :id="difficultyLabelId" :for="difficultyId" class="sr-only">
-        {{ t("deckRecommend.form.difficultyPlaceholder") }}
+        {{ t("musicLibrary.select.difficultyPlaceholder") }}
       </Label>
       <Select
         v-if="!props.hideDifficulty"
@@ -369,7 +369,7 @@ function toNullableNumber(value: number | string | undefined | null): number | n
             </span>
           </span>
           <span v-else class="text-sm text-muted-foreground">
-            {{ t("deckRecommend.form.difficultyPlaceholder") }}
+            {{ t("musicLibrary.select.difficultyPlaceholder") }}
           </span>
         </SelectTrigger>
         <SelectContent>
@@ -390,7 +390,7 @@ function toNullableNumber(value: number | string | undefined | null): number | n
     <Dialog v-model:open="open">
       <DialogContent size="xl" tall :description="t('musicLibrary.list.filters.searchPlaceholder')">
         <DialogHeader>
-          <DialogTitle>{{ t("deckRecommend.picker.musicDialogTitle") }}</DialogTitle>
+          <DialogTitle>{{ t("musicLibrary.select.dialogTitle") }}</DialogTitle>
         </DialogHeader>
 
         <!-- The search stays put while the list scrolls under it. -->
@@ -605,7 +605,7 @@ function toNullableNumber(value: number | string | undefined | null): number | n
             >
               {{
                 loading
-                  ? t("deckRecommend.select.loading")
+                  ? t("musicLibrary.select.loading")
                   : aliasPending
                     ? t("musicLibrary.list.results.aliasSearching")
                     : t("musicLibrary.list.results.empty")

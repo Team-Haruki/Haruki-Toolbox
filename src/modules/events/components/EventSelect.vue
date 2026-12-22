@@ -186,7 +186,7 @@ function formatEventDate(value: number | null) {
         </span>
       </span>
       <span v-else class="truncate text-sm text-muted-foreground">
-        {{ loading ? t("deckRecommend.select.loading") : t("deckRecommend.form.eventPlaceholder") }}
+        {{ loading ? t("events.select.loading") : t("events.select.placeholder") }}
       </span>
       <ChevronsUpDown class="size-4 shrink-0 text-muted-foreground" />
     </Button>
@@ -194,7 +194,7 @@ function formatEventDate(value: number | null) {
     <Dialog v-model:open="open">
       <DialogContent size="xl" tall :description="t('events.list.searchPlaceholder')">
         <DialogHeader>
-          <DialogTitle>{{ t("deckRecommend.picker.eventDialogTitle") }}</DialogTitle>
+          <DialogTitle>{{ t("events.select.dialogTitle") }}</DialogTitle>
         </DialogHeader>
 
         <!-- The search stays put while the list scrolls under it. -->
@@ -282,7 +282,7 @@ function formatEventDate(value: number | null) {
             v-else
             class="p-10 text-center text-sm text-muted-foreground"
           >
-            {{ loading ? t("deckRecommend.select.loading") : t("events.list.empty") }}
+            {{ loading ? t("events.select.loading") : t("events.list.empty") }}
           </div>
         </div>
         </DialogBody>
