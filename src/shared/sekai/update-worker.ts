@@ -14,6 +14,7 @@ import {
   deleteSupersededMasterVersions,
   readSekaiRegionCacheMeta,
   readStoredMasterFileNames,
+  storeMissingMasterExtracts,
   updateSekaiRegionCacheMeta,
   writeSekaiMasterFiles,
   writeSekaiMusicMetas,
@@ -103,18 +104,31 @@ function scheduleCleanUp() {
   cleanUpTimer = setTimeout(() => void deleteSupersededMasterVersions(), CLEAN_UP_DELAY_MS)
 }
 
-const manifests = new Map<SekaiRegion, { loadedAt: number; versionInfo: Promise<SekaiMasterVersionInfo> }>()
+type SharedManifest = {
+  loadedAt: number
+  /** Asked for by a retry or a refresh, and not answered yet. */
+  freshOnItsWay: boolean
+  versionInfo: Promise<SekaiMasterVersionInfo>
+}
 
-/** The region's manifest; a failed one is not kept, and `fresh` never takes an earlier one. */
+const manifests = new Map<SekaiRegion, SharedManifest>()
+
+/**
+ * The region's manifest; a failed one is not kept. `fresh` never takes an
+ * earlier answer, but a retry asks for every table of the page at once, and
+ * those requests share one.
+ */
 function loadVersionInfo(region: SekaiRegion, fresh: boolean): Promise<SekaiMasterVersionInfo> {
   const shared = manifests.get(region)
-  if (shared && !fresh && Date.now() - shared.loadedAt < MANIFEST_SHARE_MS) {
+  if (shared && (fresh ? shared.freshOnItsWay : Date.now() - shared.loadedAt < MANIFEST_SHARE_MS)) {
     return shared.versionInfo
   }
   const versionInfo = fetchJson(resolveSekaiMasterVersionUrl(region)).then(normalizeSekaiMasterVersionInfo)
-  const entry = { loadedAt: Date.now(), versionInfo }
+  const entry: SharedManifest = { loadedAt: Date.now(), freshOnItsWay: fresh, versionInfo }
   manifests.set(region, entry)
-  versionInfo.catch(() => {
+  versionInfo.then(() => {
+    entry.freshOnItsWay = false
+  }, () => {
     if (manifests.get(region) === entry) {
       manifests.delete(region)
     }
@@ -133,6 +147,7 @@ async function ensureRegion(request: EnsureRegionRequest) {
   const release = await holdMasterVersion(region, fetchVersion)
   try {
     await ensureRegionVersion(request, versionInfo, fetchVersion)
+    await afterDone(() => storeMissingMasterExtracts(region, fetchVersion, normalizeFileList(request.files)))
   } finally {
     release()
   }

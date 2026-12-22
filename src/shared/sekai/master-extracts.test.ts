@@ -54,6 +54,7 @@ describe("master extracts", () => {
     for (const gacha of gachas) {
       const rows = extracts[gachaRowsExtract(gacha.id).name] as object[]
       expect(normalizeCatalogGachas(rows).find((row) => row.id === gacha.id)).toEqual(normalizeCatalogGachas([gacha])[0])
+      expect(gachaRowsExtract(gacha.id).make(gachas)).toEqual(rows)
     }
     expect(gachaRowsExtract(24).name).not.toBe(gachaRowsExtract(25).name)
   })

@@ -6,7 +6,7 @@ import type {
 } from "./types"
 import { createIdbConnection, requestToPromise } from "@/lib/idb"
 import { normalizeSekaiMasterFileName } from "./data-sources"
-import { buildMasterExtracts, extractNamePrefix, isExtractName, type MasterExtract } from "./master-extracts"
+import { buildMasterExtracts, extractNamePrefix, isExtractName, mainExtract, type MasterExtract } from "./master-extracts"
 import { withUnreadMasterVersion } from "./master-version-lock"
 
 const META_STORE = "metadata"
@@ -144,10 +144,21 @@ export async function readSekaiMasterFiles(
   return result
 }
 
+const tableReads = new Map<string, Promise<unknown>>()
+
+/** A whole table for the readers that need it at the same moment: once, for the biggest take long. */
+function readTableForExtracts(region: SekaiRegion, file: string, version: string): Promise<unknown> {
+  const key = makeSekaiMasterFileKey(region, version, file)
+  const read = tableReads.get(key) ?? readSekaiMasterFile(region, file, version).finally(() => tableReads.delete(key))
+  tableReads.set(key, read)
+  return read
+}
+
 /**
  * One extract of a table (see `master-extracts`), empty when the table has no
  * such rows, null when the table is not stored. A table stored before its
- * extracts existed gets them now.
+ * extracts existed is read as a whole until the update worker has made them
+ * (`storeMissingMasterExtracts`): that is no work for a page.
  */
 export async function readSekaiMasterExtract(
   region: SekaiRegion,
@@ -158,14 +169,31 @@ export async function readSekaiMasterExtract(
   if (stored != null) {
     return stored
   }
-  const table = await readSekaiMasterFile(region, extract.file, version)
-  if (table == null) {
-    return null
+  const table = await readTableForExtracts(region, extract.file, version)
+  if (!Array.isArray(table)) {
+    return table == null ? null : []
   }
-  const extracts = buildMasterExtracts(extract.file, table)
-  // Without them the next reader does the same work again, and nothing else.
-  putMasterRecords(region, version, extracts).catch(() => undefined)
-  return extracts[extract.name] ?? []
+  const rows = extract.make(table)
+  if (rows.length === 0) {
+    // Nobody else will store this one, and the next visit would read the whole table for it again.
+    putMasterRecords(region, version, { [extract.name]: rows }).catch(() => undefined)
+  }
+  return rows
+}
+
+/** Makes the extracts of stored tables that have none yet: they were stored before extracts existed. */
+export async function storeMissingMasterExtracts(region: SekaiRegion, version: string, names: readonly string[]): Promise<void> {
+  // One at a time: the biggest tables are tens of megabytes in memory.
+  for (const name of names) {
+    const extract = mainExtract(name)
+    if (!extract || (await readStoreKeys(MASTER_FILES_STORE, makeSekaiMasterFileKey(region, version, extract.name))).length > 0) {
+      continue
+    }
+    const table = await readSekaiMasterFile(region, name, version)
+    if (table != null) {
+      await putMasterRecords(region, version, buildMasterExtracts(name, table))
+    }
+  }
 }
 
 /** Stores tables with their extracts. */
@@ -208,7 +236,7 @@ export async function readStoredMasterFileNames(region: SekaiRegion, version: st
     .filter((name) => !isExtractName(name))
 }
 
-/** Copies files of one stored version to another, with their extracts; returns the names it found. */
+/** Copies files of one stored version to another, with their extracts (made now if there are none); returns the names it found. */
 export async function copySekaiMasterFiles(
   region: SekaiRegion,
   from: string,
@@ -225,6 +253,7 @@ export async function copySekaiMasterFiles(
     for (const key of await readStoreKeys(MASTER_FILES_STORE, `${prefix}${extractNamePrefix(name)}`)) {
       await copyMasterRecord(region, from, to, key.slice(prefix.length))
     }
+    await storeMissingMasterExtracts(region, to, [name])
   }
   return copied
 }

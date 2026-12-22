@@ -21,14 +21,31 @@ export type MasterExtract = {
   /** The table it is made from. */
   file: string
   name: string
+  make: (table: readonly unknown[]) => unknown[]
 }
 
-export const CARDS_SLIM: MasterExtract = { file: "cards", name: "cards__slim" }
-export const GACHAS_SLIM: MasterExtract = { file: "gachas", name: "gachas__slim" }
+export const CARDS_SLIM: MasterExtract = {
+  file: "cards",
+  name: "cards__slim",
+  make: (cards) => cards.map(slimCard),
+}
+
+export const GACHAS_SLIM: MasterExtract = {
+  file: "gachas",
+  name: "gachas__slim",
+  make: (gachas) => gachas.map((gacha) => isRow(gacha) ? omit(gacha, GACHA_DETAIL_FIELDS) : gacha),
+}
 
 /** The extract with the row of one gacha. */
 export function gachaRowsExtract(gachaId: number): MasterExtract {
-  return { file: "gachas", name: `gachas__rows-${Math.floor(gachaId / GACHAS_PER_RECORD)}` }
+  const record = Math.floor(gachaId / GACHAS_PER_RECORD)
+  return {
+    file: "gachas",
+    name: `gachas__rows-${record}`,
+    make: (gachas) => gachas
+      .filter((gacha): gacha is Row => isRow(gacha) && Math.floor(Number(gacha.id) / GACHAS_PER_RECORD) === record)
+      .map((gacha) => ({ ...gacha, gachaDetails: slimGachaPool(gacha.gachaDetails) })),
+  }
 }
 
 /** What the names of a table's extracts start with. */
@@ -82,30 +99,25 @@ function slimGachaPool(details: unknown): unknown {
 
 const GACHA_DETAIL_FIELDS = new Set(["gachaDetails", "gachaInformation"])
 
-function extractGachas(gachas: readonly unknown[]): Record<string, unknown> {
-  const extracts: Record<string, unknown[]> = {
-    [GACHAS_SLIM.name]: gachas.map((gacha) => isRow(gacha) ? omit(gacha, GACHA_DETAIL_FIELDS) : gacha),
-  }
-  for (const gacha of gachas) {
-    if (isRow(gacha) && typeof gacha.id === "number") {
-      const rows = extracts[gachaRowsExtract(gacha.id).name] ??= []
-      rows.push({ ...gacha, gachaDetails: slimGachaPool(gacha.gachaDetails) })
-    }
-  }
-  return extracts
+/** The extract every stored table of this name has, whatever is in it; null for a table without extracts. */
+export function mainExtract(file: string): MasterExtract | null {
+  return [CARDS_SLIM, GACHAS_SLIM].find((extract) => extract.file === file) ?? null
 }
 
 /** Every extract of a table, by name; none for a table that has none. */
 export function buildMasterExtracts(file: string, data: unknown): Record<string, unknown> {
-  if (!Array.isArray(data)) {
+  const main = mainExtract(file)
+  if (!main || !Array.isArray(data)) {
     return {}
   }
-  switch (file) {
-    case "cards":
-      return { [CARDS_SLIM.name]: data.map(slimCard) }
-    case "gachas":
-      return extractGachas(data)
-    default:
-      return {}
+  const extracts = { [main.name]: main.make(data) }
+  if (main === GACHAS_SLIM) {
+    for (const gacha of data) {
+      if (isRow(gacha) && typeof gacha.id === "number") {
+        const rows = gachaRowsExtract(gacha.id)
+        extracts[rows.name] ??= rows.make(data)
+      }
+    }
   }
+  return extracts
 }

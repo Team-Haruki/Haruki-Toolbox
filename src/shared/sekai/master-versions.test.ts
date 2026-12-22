@@ -260,22 +260,78 @@ describe("extracts", () => {
     read.mockRestore()
   })
 
-  test("are made once for a table that was stored without them", async () => {
-    const extract = gachaRowsExtract(1)
-    await cache.writeSekaiMasterFiles("jp", "v0", { gachas: [{ id: 1 }] })
-    const deleted = indexedDB.open("haruki-sekai-data")
+  /** What a build before the extracts left behind. */
+  async function forgetExtracts(version: string, table: string) {
+    const database = indexedDB.open("haruki-sekai-data")
     await new Promise<void>((resolve) => {
-      deleted.onsuccess = () => {
-        const transaction = deleted.result.transaction("masterFiles", "readwrite")
-        transaction.objectStore("masterFiles").delete(IDBKeyRange.bound("master:jp:v0:gachas__", "master:jp:v0:gachas__\uffff"))
+      database.onsuccess = () => {
+        const transaction = database.result.transaction("masterFiles", "readwrite")
+        transaction.objectStore("masterFiles")
+          .delete(IDBKeyRange.bound(`master:jp:${version}:${table}__`, `master:jp:${version}:${table}__\uffff`))
         transaction.oncomplete = () => resolve()
       }
     })
-    expect(await cache.readSekaiMasterExtract("jp", extract, "v0")).toEqual([{ id: 1 }])
+  }
+
+  /** The records read and written while `work` runs. */
+  async function watchRecords(work: () => Promise<unknown>) {
+    const read = spyOn(IDBObjectStore.prototype, "get")
+    const written = spyOn(IDBObjectStore.prototype, "put")
+    await work()
     await Bun.sleep(5)
-    expect(await cache.readSekaiMasterFile<unknown>("jp", extract.name, "v0")).toEqual([{ id: 1 }])
-    // A gacha the table does not have is an answer, not a lost record.
-    expect(await cache.readSekaiMasterExtract("jp", gachaRowsExtract(999), "v0")).toEqual([])
+    const names = {
+      read: read.mock.calls.map(([key]) => String(key).split(":").at(-1)),
+      written: written.mock.calls.flatMap(([record]) => (record as { name?: string }).name ?? []),
+    }
+    read.mockRestore()
+    written.mockRestore()
+    return names
+  }
+
+  test("are left to the worker by a page that finds a table without them", async () => {
+    await forgetExtracts("v1", "gachas")
+    const { get } = IDBObjectStore.prototype
+    // The real table is tens of megabytes: reading it takes longer than looking for an extract.
+    IDBObjectStore.prototype.get = function (this: IDBObjectStore, key: IDBValidKey) {
+      const request = get.call(this, key)
+      return String(key).endsWith(":gachas")
+        ? {
+            get result(): unknown { return request.result },
+            set onsuccess(listener: () => void) { request.onsuccess = () => setTimeout(listener, 20) },
+          } as unknown as IDBRequest
+        : request
+    }
+    let found: unknown[] = []
+    const { read, written } = await watchRecords(async () => {
+      found = await Promise.all([GACHAS_SLIM, gachaRowsExtract(1)].map((extract) => cache.readSekaiMasterExtract("jp", extract, "v1")))
+    }).finally(() => {
+      IDBObjectStore.prototype.get = get
+    })
+    expect(found).toEqual([[{ id: 1, name: "gachas", content: "c" }], [{ id: 1, name: "gachas", content: "c" }]])
+    // Both readers share the one table, and none of them stores anything.
+    expect(read.filter((name) => name === "gachas")).toHaveLength(1)
+    expect(written).toEqual([])
+
+    // The version check that follows every visit makes them.
+    expect(await ensure(["events", "gachas"])).toMatchObject({ type: "done", cacheHit: true })
+    const next = await watchRecords(() => cache.readSekaiMasterExtract("jp", gachaRowsExtract(1), "v1"))
+    expect(next.read).toEqual(["gachas__rows-0"])
+    expect((await watchRecords(() => ensure(["gachas"]))).read).not.toContain("gachas")
+  })
+
+  test("are made for a table that comes along from a version without them", async () => {
+    await forgetExtracts("v1", "gachas")
+    publish("v2", { cards: "a", events: "d", gachas: "c" })
+    await ensure(["events"])
+    expect((await watchRecords(() => cache.readSekaiMasterExtract("jp", GACHAS_SLIM, "v2"))).read).toEqual(["gachas__slim"])
+  })
+
+  test("of a gacha the table does not have are looked for in it once", async () => {
+    const missing = gachaRowsExtract(999)
+    expect(await cache.readSekaiMasterExtract("jp", missing, "v1")).toEqual([])
+    await Bun.sleep(5)
+    const again = await watchRecords(async () => expect(await cache.readSekaiMasterExtract("jp", missing, "v1")).toEqual([]))
+    expect(again.read).toEqual([missing.name])
     expect(await cache.readSekaiMasterExtract("jp", CARDS_SLIM, "v0")).toBeNull()
   })
 })
@@ -353,6 +409,16 @@ describe("requests of one page", () => {
     await ensure(["gachas"])
     expect(manifestRequests).toBe(1)
     await ensure(["events"], { force: true })
+    expect(manifestRequests).toBe(2)
+  })
+
+  test("share one new manifest when a retry forces them all at once", async () => {
+    publish("v2", { cards: "e", events: "d", gachas: "f" })
+    await ensure(["cards"])
+    manifestRequests = 0
+    await Promise.all([ensure(["cards"], { force: true }), ensure(["events"], { force: true }), ensure(["gachas"], { force: true })])
+    expect(manifestRequests).toBe(1)
+    await ensure(["cards"], { force: true })
     expect(manifestRequests).toBe(2)
   })
 
