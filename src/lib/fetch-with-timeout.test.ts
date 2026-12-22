@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test"
 import { classifyTransportError } from "./error-utils"
-import { fetchWithTimeout, isTimeoutError } from "./fetch-with-timeout"
+import { fetchWithTimeout, isTimeoutError, readWhileArriving } from "./fetch-with-timeout"
 
 const realFetch = globalThis.fetch
 
@@ -76,5 +76,45 @@ describe("fetchWithTimeout", () => {
     expect(await fetchWithTimeout("https://example.test/d", { timeoutMs: 1_000 }, (response) => response.json())).toEqual({ ok: true })
     jest.advanceTimersByTime(5_000)
     expect(signal?.aborted).toBe(false)
+  })
+})
+
+describe("readWhileArriving", () => {
+  let body: ReadableStreamDefaultController<Uint8Array>
+
+  /** Lets a piece arrive after `ms`. */
+  async function arriveAfter(ms: number, ...bytes: number[]) {
+    jest.advanceTimersByTime(ms)
+    body.enqueue(new Uint8Array(bytes))
+    for (let turn = 0; turn < 10; turn += 1) {
+      await Promise.resolve()
+    }
+  }
+
+  beforeEach(() => {
+    globalThis.fetch = (async (_url: string, init?: RequestInit) => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        body = controller
+        init?.signal?.addEventListener("abort", () => controller.error(init.signal?.reason))
+      },
+    }))) as unknown as typeof fetch
+  })
+
+  test("a slow body may take longer than the limit as a whole", async () => {
+    const bytes = fetchWithTimeout("https://example.test/e", { timeoutMs: 1_000 }, readWhileArriving)
+    await arriveAfter(900, 1, 2)
+    await arriveAfter(900, 3)
+    await arriveAfter(900, 4)
+    body.close()
+    expect([...new Uint8Array(await bytes)]).toEqual([1, 2, 3, 4])
+  })
+
+  test("a body that stops arriving is given up", async () => {
+    const failure = fetchWithTimeout("https://example.test/f", { timeoutMs: 1_000 }, readWhileArriving)
+      .catch((error: unknown) => error)
+    await arriveAfter(900, 1, 2)
+    await arriveAfter(900, 3)
+    jest.advanceTimersByTime(1_000)
+    expect(isTimeoutError(await failure)).toBe(true)
   })
 })

@@ -1,6 +1,7 @@
 import { ref, shallowRef, watch, type Ref } from "vue"
 import { resolvePjsk3dRuntimeBaseUrl, resolvePjsk3dRuntimeFallbackBaseUrl } from "@/shared/sekai/data-sources"
 import { loadWithAssetFallback } from "@/shared/sekai/asset-fallback"
+import { fetchWithTimeout, readWhileArriving } from "@/lib/fetch-with-timeout"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import {
@@ -24,19 +25,21 @@ const BROTLI_WASM_URL = new URL(
   import.meta.url,
 ).href
 
-/** Headers and body; then the other asset host gets its turn. */
+/** For the headers and for each further piece of the body (up to 500 KB); then the other asset host gets its turn. */
 const ROLE_DOCUMENT_TIMEOUT_MS = 20_000
 
 async function decodeRuntimeDocument(url: string): Promise<unknown> {
-  const [{ decodeRuntimeMessagePackBrotliDirect }, response] = await Promise.all([
+  const [{ decodeRuntimeMessagePackBrotliDirect }, bytes] = await Promise.all([
     import("../vendor/haruki-3d-engine/runtimeMessagePackDecodeCore-BptdOkvu.js"),
-    fetch(url, { signal: AbortSignal.timeout(ROLE_DOCUMENT_TIMEOUT_MS) }),
+    fetchWithTimeout(url, { timeoutMs: ROLE_DOCUMENT_TIMEOUT_MS }, (response, restartLimit) => {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} for ${url}`)
+      }
+      return readWhileArriving(response, restartLimit)
+    }),
   ])
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`)
-  }
 
-  return decodeRuntimeMessagePackBrotliDirect(await response.arrayBuffer(), BROTLI_WASM_URL)
+  return decodeRuntimeMessagePackBrotliDirect(bytes, BROTLI_WASM_URL)
 }
 
 const roleDataCache = new Map<string, Promise<CostumeRoleData>>()
