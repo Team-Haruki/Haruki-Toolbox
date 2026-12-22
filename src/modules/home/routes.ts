@@ -5,7 +5,7 @@ export const homeRoutes: RouteRecordRaw[] = [
         path: "",
         name: "home",
         component: () => import("@/modules/home/views/Home.vue"),
-        meta: { titleKey: "route.home", masterData: true },
+        meta: { titleKey: "route.home" },
     },
     {
         // A link or bookmark to /settings lands on the home page with the
