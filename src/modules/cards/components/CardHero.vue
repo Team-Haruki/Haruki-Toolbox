@@ -8,7 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import CatalogZonedTime from "@/shared/components/catalog/CatalogZonedTime.vue"
-import ImageLightbox, { type ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import type { ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import SekaiAttrIcon from "@/shared/components/SekaiAttrIcon.vue"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
@@ -258,7 +259,7 @@ function selectArt(value: unknown) {
       <slot name="footer" />
     </div>
 
-    <ImageLightbox
+    <LazyImageLightbox
       v-model:open="lightboxOpen"
       v-model:index="lightboxIndex"
       :items="lightboxItems"

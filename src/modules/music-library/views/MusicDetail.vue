@@ -3,8 +3,8 @@ import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailShell from "@/shared/components/catalog/CatalogDetailShell.vue"
-import ImageLightbox from "@/shared/components/ImageLightbox.vue"
 import type { ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import { applyCatalogRegionQuery, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { resolveSekaiMusicCategoryLabel, resolveSekaiMusicTagLabel } from "@/shared/sekai/labels"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
@@ -192,7 +192,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
         :vocals="vocals"
       />
 
-      <ImageLightbox v-model:open="lightboxOpen" :items="lightboxItems" :title="entry.title" />
+      <LazyImageLightbox v-model:open="lightboxOpen" :items="lightboxItems" :title="entry.title" />
     </template>
   </CatalogDetailShell>
 </template>
