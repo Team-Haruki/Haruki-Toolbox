@@ -754,6 +754,28 @@ test.describe("transfer-code upload", () => {
     expect(calls.some((call) => call.path.endsWith("/cancel") && call.method === "POST")).toBe(true)
   })
 
+  test("says what the backend knows about the entered code, not what the steps look like", async ({ page }) => {
+    await signIn(page, { activeJob: true })
+    // Refused right before the executing call: the step ran, the code did not.
+    const ran = { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "failed" } as const
+    let snapshot = job("failed", ran, { code_state: "unused", error: { code: "store_unavailable", message: "后端文案" } })
+    await mockApi(page, { snapshot: () => snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => ws.close({ code: 1011 }))
+
+    await page.goto("/upload-data?tab=inherit")
+    const error = page.getByTestId("inherit-job-error")
+    const validity = page.getByTestId("inherit-code-validity")
+    await expect(error).toContainText(/没有执行引继|nothing was transferred/)
+    await expect(error).not.toContainText("后端文案")
+    await expect(validity).toHaveAttribute("data-validity", "valid")
+
+    snapshot = job("failed", ran, { code_state: "used", error: { code: "credential_lost", message: "后端文案" } })
+    await page.reload()
+    await expect(error).toContainText(/马上联系工具箱管理员|Contact the Toolbox admins now/)
+    await expect(error).toHaveAttribute("data-tone", "danger")
+    await expect(validity).toHaveAttribute("data-validity", "used")
+  })
+
   test("asks an account without a password for a vault PIN, set twice the first time", async ({ page }) => {
     await signIn(page, { activeJob: true })
     const pinJob = () => ({ ...AWAITING(), unlock: { kind: "pin", initialized: false } })

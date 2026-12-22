@@ -39,11 +39,14 @@ export function describeInheritApiError(t: Translate, error: InheritErrorLike): 
 
 /**
  * Why the job stopped. Pass the job when it is known: game_version_outdated
- * reads differently once the transfer went through.
+ * and execute_uncertain read differently once the transfer went through.
  */
 export function describeJobError(t: Translate, problem: InheritProblem, job?: InheritJob): string {
   if (problem.code === "game_version_outdated" && job && hasJobTransferred(job)) {
     return t("tools.uploadData.inheritJob.errors.game_version_outdated_after_transfer")
+  }
+  if (problem.code === "execute_uncertain" && job?.codeState === "used") {
+    return t("tools.uploadData.inheritJob.errors.execute_uncertain_after_transfer")
   }
   if (isKnownJobErrorCode(problem.code)) return t(`tools.uploadData.inheritJob.errors.${problem.code}`)
   return problem.message || t("tools.uploadData.inheritJob.errors.internal_error")
