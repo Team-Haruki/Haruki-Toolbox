@@ -58,12 +58,14 @@ function resolveKratosOrigin(): string {
 // return target as soon as it starts; kept in step with the loaded flow below.
 const secondFactorRedirect = ref(resolveSecondFactorRedirect(route.query[SECOND_FACTOR_REDIRECT_QUERY]))
 
-const settingsReturnTo = computed(() => {
+function buildSettingsReturnTo(expiredReturnTo: string): string {
   if (typeof window === "undefined") {
     return ""
   }
 
-  const section = normalizeSection(route.query.section) || initialSection.value
+  const section = normalizeSection(route.query.section)
+    || readSectionFromReturnTo(expiredReturnTo)
+    || initialSection.value
   const url = new URL("/user/settings", resolveSettingsReturnOrigin({
     currentOrigin: window.location.origin,
     kratosOrigin: resolveKratosOrigin(),
@@ -78,7 +80,7 @@ const settingsReturnTo = computed(() => {
     url.searchParams.set(SECOND_FACTOR_REDIRECT_QUERY, secondFactorRedirect.value)
   }
   return url.toString()
-})
+}
 
 // Leaving for the identity service goes through a visible step: the page
 // says where it is going, probes the host, and reports an unreachable host
@@ -102,7 +104,7 @@ const {
   invokeVisibleFieldAction,
   restartFlow,
 } = useKratosBrowserFlow("settings", {
-  getReturnTo: () => settingsReturnTo.value,
+  getReturnTo: buildSettingsReturnTo,
   startFlow: (returnTo) => {
     void redirect.start(returnTo)
   },

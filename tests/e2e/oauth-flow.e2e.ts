@@ -1,11 +1,12 @@
 import { expect, test, type Page } from "@playwright/test"
-import { signIn } from "./session"
+import { signIn, visitSignedOut } from "./session"
 
 // The pages an app sends people to for signing in and for permissions, with
 // the answers of the backend and of Kratos mocked by path. The live backend
 // says nothing about how recent a sign-in must be; the next one may.
 
 const APP_ORIGIN = "http://127.0.0.1:4173"
+const KRATOS_ORIGIN = "http://127.0.0.1:9"
 const DONE = `${APP_ORIGIN}/e2e-app`
 const LOGIN_PAGE = "/oauth2/login?login_challenge=login-1"
 const CONSENT_PAGE = "/oauth2/consent?consent_challenge=consent-1"
@@ -123,6 +124,45 @@ test.describe("an app asks who is signed in", () => {
     await page.goto(kratos.searchParams.get("return_to") ?? "")
     await page.waitForURL(DONE)
     expect(services.callsTo("/api/oauth2/login/accept")).toHaveLength(1)
+  })
+
+  test("a sign-in page that expired still leads back to the app's request", async ({ page }) => {
+    // What Kratos answers for a flow after its 10 minutes.
+    const expired: Reply = {
+      status: 410,
+      body: {
+        error: {
+          id: "self_service_flow_expired",
+          code: 410,
+          details: {
+            redirect_to: `${KRATOS_ORIGIN}/self-service/login/browser`,
+            return_to: `${APP_ORIGIN}${LOGIN_PAGE}`,
+          },
+        },
+      },
+    }
+    const replies: Replies = {
+      "/sessions/whoami": whoami(OLD_SIGN_IN),
+      "/self-service/login/flows": expired,
+      "/api/oauth2/login": data({ ...LOGIN_REQUEST, fresh_login_required: true, fresh_login_after: AFTER }),
+      "/api/oauth2/login/accept": data({ redirect_to: DONE }),
+    }
+    const services = await openAs(page, replies)
+
+    await page.goto("/user/login?flow=expired-flow")
+    await page.getByRole("button", { name: "重新开始" }).click()
+    await expect(page.getByText("这个应用要求你重新登录一次")).toBeVisible()
+    await expect(page).toHaveURL(`${APP_ORIGIN}${LOGIN_PAGE}`)
+    expect(services.callsTo("/api/oauth2/login/accept")).toHaveLength(0)
+
+    // Signed out meanwhile: the new sign-in carries the request along.
+    await visitSignedOut(page)
+    await page.goto("/user/login?flow=expired-flow")
+    await page.getByRole("button", { name: "重新开始" }).click()
+    await page.waitForURL(/\/self-service\/login\/browser/)
+    const returnTo = new URL(new URL(page.url()).searchParams.get("return_to") ?? "")
+    expect(returnTo.pathname).toBe("/oauth2/login")
+    expect(returnTo.searchParams.get("login_challenge")).toBe("login-1")
   })
 
   test("a refused sign-in asks for a new one and never goes round by itself", async ({ page }) => {

@@ -12,7 +12,7 @@ const storage = {
 Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
 Object.defineProperty(globalThis, "sessionStorage", { value: storage, configurable: true })
 
-const { buildKratosBrowserFlowPath } = await import("./kratos")
+const { buildKratosBrowserFlowPath, readExpiredFlowReturnTo } = await import("./kratos")
 
 describe("buildKratosBrowserFlowPath", () => {
   it("starts a flow with or without a return target", () => {
@@ -29,5 +29,23 @@ describe("buildKratosBrowserFlowPath", () => {
 
   it("keeps the level off flows that have none", () => {
     expect(buildKratosBrowserFlowPath("registration", { aal: "aal2" })).toBe("/self-service/registration/browser")
+  })
+})
+
+describe("readExpiredFlowReturnTo", () => {
+  it("reads where an expired flow was heading", () => {
+    expect(readExpiredFlowReturnTo({
+      error: {
+        id: "self_service_flow_expired",
+        code: 410,
+        details: { redirect_to: "https://id.example/self-service/login/browser", return_to: "https://toolbox.example/oauth2/login?login_challenge=c" },
+      },
+    })).toBe("https://toolbox.example/oauth2/login?login_challenge=c")
+  })
+
+  it("reads nothing from other refusals", () => {
+    expect(readExpiredFlowReturnTo({ error: { code: 404 } })).toBe("")
+    expect(readExpiredFlowReturnTo({ error: { code: 410, details: {} } })).toBe("")
+    expect(readExpiredFlowReturnTo(null)).toBe("")
   })
 })

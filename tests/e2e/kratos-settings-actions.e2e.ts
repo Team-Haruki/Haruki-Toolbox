@@ -120,3 +120,35 @@ test("Enter in the authenticator code posts the authenticator method", async ({ 
   expect(body.get("totp_code")).toBe("123456")
   expect(body.has("lookup_secret_confirm")).toBe(false)
 })
+
+test("a settings page that expired starts again in the same section", async ({ page }) => {
+  const appOrigin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
+  const returnTo = `${appOrigin}/user/settings?section=mfa&_identity_saved=1`
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin === appOrigin) {
+      return route.continue()
+    }
+    switch (url.pathname) {
+      case "/self-service/settings/flows":
+        return route.fulfill({
+          status: 410,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": appOrigin, "access-control-allow-credentials": "true" },
+          body: JSON.stringify({ error: { id: "self_service_flow_expired", code: 410, details: { return_to: returnTo } } }),
+        })
+      case "/health/alive":
+        return route.fulfill({ status: 200, body: "" })
+      case "/self-service/settings/browser":
+        return route.fulfill({ status: 200, contentType: "text/html", body: "<title>kratos-settings-started</title>" })
+      default:
+        return route.abort()
+    }
+  })
+  await signIn(page, SIGNED_IN_USER)
+
+  await page.goto("/user/settings?flow=expired-flow")
+  await page.getByRole("button", { name: "重新开始" }).click()
+  await expect(page).toHaveTitle("kratos-settings-started")
+  expect(new URL(new URL(page.url()).searchParams.get("return_to") ?? "").searchParams.get("section")).toBe("mfa")
+})
