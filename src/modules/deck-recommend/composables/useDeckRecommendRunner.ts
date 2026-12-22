@@ -27,10 +27,7 @@ import {
   type DeckRecommendLiveType,
   type DeckRecommendMode,
   type DeckRecommendTarget,
-  type DeckRecommendSkillOrderStrategy,
-  type DeckRecommendSkillReferenceStrategy,
   type DeckRecommendSupportUnitType,
-  type DeckRecommendUnitType,
 } from "../lib/recommend-options"
 import {
   applyDeckRecommendLiveBoost,
@@ -60,7 +57,7 @@ import {
   type DeckRecommendExecutionMode,
 } from "../lib/worker-pool-policy"
 import { readDeckRecommendMainThreadMaster } from "../lib/main-thread-master"
-import type { CardTrainingConfig } from "../lib/training-config"
+import type { DeckRunSettings } from "../lib/run-settings"
 import { normalizeDeckRecommendWorkerError } from "../lib/worker-error"
 import {
   fetchGameProfileWithCache,
@@ -70,11 +67,6 @@ import {
 import {
   applyChallengeScoreDelta,
   createPreparedDeckRecommendUserDataString,
-  type DeckRecommendAreaItemLevelOverride,
-  type DeckRecommendCharacterRankOverride,
-  type DeckRecommendMysekaiFixtureBonusRateOverride,
-  type DeckRecommendMysekaiGateLevelOverride,
-  type DeckRecommendSingleCardOverride,
 } from "../lib/user-data-preparation"
 import { prepareRecommendUserDataForWasm } from "../lib/wasm-user-data"
 
@@ -85,7 +77,8 @@ export type DeckRecommendRunnerAccount = {
   uid: string
 }
 
-export type DeckRecommendRunnerInput = {
+/** One run: the question asked, and in `DeckRunSettings` the cards and account state it is asked for. */
+export type DeckRecommendRunnerInput = DeckRunSettings & {
   account: DeckRecommendRunnerAccount | null
   dataRegion: SekaiRegion
   mode: DeckRecommendMode
@@ -102,37 +95,11 @@ export type DeckRecommendRunnerInput = {
   customBonusCharacterIds: readonly number[]
   customBonusCharacterSupportUnits: Readonly<Record<string, DeckRecommendSupportUnitType>>
   filterOtherUnit: boolean
-  multiLiveTeammatePower: number | null
-  multiLiveTeammateScoreUp: number | null
-  multiLiveScoreUpLowerBound: number | null
   boost: number | null
-  areaItemLevel: number | null
-  areaItemLevelOverrides: readonly DeckRecommendAreaItemLevelOverride[]
-  characterRank: number | null
-  characterRankOverrides: readonly DeckRecommendCharacterRankOverride[]
-  mysekaiGateLevel: number | null
-  mysekaiGateLevelOverrides: readonly DeckRecommendMysekaiGateLevelOverride[]
-  mysekaiFixtureBonusRate: number | null
-  mysekaiFixtureBonusRateOverrides: readonly DeckRecommendMysekaiFixtureBonusRateOverride[]
   resultLimit: number | null
   timeoutMs: number | null
-  unitFilters: readonly DeckRecommendUnitType[]
-  attrFilters: readonly DeckRecommendEventAttr[]
-  characterFilters: readonly number[]
-  fixedCards: readonly number[]
-  useCurrentDeck: boolean
-  fixedCharacters: readonly number[]
-  excludedCards: readonly number[]
-  singleCardOverrides: readonly DeckRecommendSingleCardOverride[]
-  skillOrderStrategy: DeckRecommendSkillOrderStrategy
-  skillReferenceStrategy: DeckRecommendSkillReferenceStrategy
-  specificSkillOrder: readonly number[]
-  keepAfterTrainingState: boolean
-  supportMasterMax: boolean
-  supportSkillMax: boolean
   musicId: string | null
   difficulty: string | null
-  trainingConfig: CardTrainingConfig[]
 }
 
 export type DeckRecommendAlgorithmTiming = {

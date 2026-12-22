@@ -1,74 +1,10 @@
 import { describe, expect, it } from "bun:test"
 import {
-  isDeckRecommendMode,
-  isDeckRecommendSimulatedEventUnit,
-  normalizeDeckRecommendSavedConfig,
-  normalizePersistedAlgorithms,
   resolveInitialAlgorithmSelectionIsManual,
+  resolveInitialDeckForm,
   resolveStoredDeckRecommendPreferences,
   resolveStoredDeckRecommendSavedConfig,
 } from "./saved-config"
-
-describe("validators", () => {
-  it("accepts only known modes", () => {
-    expect(isDeckRecommendMode("event")).toBe(true)
-    expect(isDeckRecommendMode("max")).toBe(true)
-    expect(isDeckRecommendMode("max-power")).toBe(false)
-  })
-
-  it("accepts units and the custom simulated unit", () => {
-    expect(isDeckRecommendSimulatedEventUnit("street")).toBe(true)
-    expect(isDeckRecommendSimulatedEventUnit("custom_bonus_characters")).toBe(true)
-    expect(isDeckRecommendSimulatedEventUnit("vocaloid")).toBe(false)
-  })
-})
-
-describe("normalizeDeckRecommendSavedConfig", () => {
-  it("preserves memory-event simulation and its unit when restoring a config", () => {
-    expect(normalizeDeckRecommendSavedConfig({
-      eventSimulationEnabled: true, simulatedEventMode: "memory_event", simulatedEventUnit: "street",
-    })).toMatchObject({
-      eventSimulationEnabled: true, simulatedEventMode: "memory_event", simulatedEventUnit: "street",
-    })
-  })
-
-  it("keeps valid fields and drops unknown values", () => {
-    const config = normalizeDeckRecommendSavedConfig({
-      dataRegion: "jp",
-      recommendMode: "challenge",
-      recommendTarget: "nonsense",
-      liveType: "multi",
-      selectedAlgorithms: ["ga", "bogus", "dfs"],
-      unitFilters: ["street", "invalid", "street"],
-      characterFilters: [1, 1, -2, "3"],
-      customBonusSupportUnits: { 21: "light_sound", 22: "piapro", x: "street" },
-      filterOtherUnit: true,
-      keepAfterTrainingState: "yes",
-    })
-    expect(config.dataRegion).toBe("jp")
-    expect(config.recommendMode).toBe("challenge")
-    expect(config.recommendTarget).toBeUndefined()
-    expect(config.liveType).toBe("multi")
-    expect(config.selectedAlgorithms).toEqual(["dfs", "ga"])
-    expect(config.unitFilters).toEqual(["street"])
-    expect(config.characterFilters).toEqual([1, 3])
-    expect(config.customBonusSupportUnits).toEqual({ "21": "light_sound" })
-    expect(config.filterOtherUnit).toBe(true)
-    expect(config.keepAfterTrainingState).toBeUndefined()
-  })
-
-  it("normalizes single card overrides", () => {
-    const config = normalizeDeckRecommendSavedConfig({
-      singleCardOverrides: [
-        { cardId: 12, disabled: false, level: 50, skillLevel: "2", masterRank: null, episodeState: "first", canvas: true },
-        { cardId: "not-a-card" },
-      ],
-    })
-    expect(config.singleCardOverrides).toEqual([
-      { cardId: 12, disabled: false, level: 50, skillLevel: 2, masterRank: null, episodeState: "first", canvas: true },
-    ])
-  })
-})
 
 describe("algorithm selection", () => {
   it("resolves manual selection from saved config first, then preferences", () => {
@@ -79,9 +15,14 @@ describe("algorithm selection", () => {
     expect(resolveInitialAlgorithmSelectionIsManual({}, {})).toBe(false)
   })
 
-  it("filters persisted algorithms to the known set in canonical order", () => {
-    expect(normalizePersistedAlgorithms(["rl", "dfs_ga", "nope", "xbb"])).toEqual(["xbb", "dfs_ga", "rl"])
-    expect(normalizePersistedAlgorithms("junk")).toBeUndefined()
+  it("opens with a selection that names an algorithm and with the default otherwise", () => {
+    expect(resolveInitialDeckForm({ selectedAlgorithms: ["dfs"], algorithmSelectionMode: "manual" }, {}))
+      .toMatchObject({ selectedAlgorithms: ["dfs"], algorithmSelectionMode: "manual", executionMode: "parallel" })
+    expect(resolveInitialDeckForm({}, { algorithms: ["ga"], executionMode: "sequential" }))
+      .toMatchObject({ selectedAlgorithms: ["ga"], algorithmSelectionMode: "manual", executionMode: "sequential" })
+    for (const saved of [{}, { selectedAlgorithms: [] }, { selectedAlgorithms: ["ga" as const], algorithmSelectionMode: "auto" as const }]) {
+      expect(resolveInitialDeckForm(saved, {})).toMatchObject({ selectedAlgorithms: ["xbb"], algorithmSelectionMode: "auto" })
+    }
   })
 })
 

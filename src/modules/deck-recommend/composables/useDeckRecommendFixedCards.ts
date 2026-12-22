@@ -15,7 +15,7 @@ export function useDeckRecommendFixedCards(input: {
   )
 
   watch(
-    [isChallenge, fixedCardOptions, () => [...input.fixedCardIds.value]],
+    [isChallenge, fixedCardOptions, () => input.fixedCardIds.value.join(",")],
     () => {
       // Saved selections must survive until the asynchronous card catalog arrives.
       if (input.cardOptions.value.length === 0) return

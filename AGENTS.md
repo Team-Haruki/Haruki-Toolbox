@@ -82,6 +82,7 @@ Bun is the runtime and package manager (README: Bun ≥ 1.2; CI pins 1.3.14). Sc
 
 - Keep feature code inside the owning module under `src/modules/<feature>/`.
 - Keep `views/` thin. Move async logic, API orchestration, and reusable state into `composables/` or `lib/`.
+- The deck form is one table, `src/modules/deck-recommend/lib/form-fields.ts` (default, parser and stored form per field); the page, "clear", the saved config, the result signature and the event planner derive from it. Its keys are stored in players' browsers: never rename one.
 - Put app-wide infrastructure in `src/core/` only when it truly spans multiple features.
 - Put reusable cross-feature state in `src/shared/stores/`.
 - Reuse `src/components/ui/*` and shared components before introducing new UI primitives.

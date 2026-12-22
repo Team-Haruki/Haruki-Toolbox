@@ -6,7 +6,7 @@ import {
 import { classifyAreaItemTarget, parseAreaItemLevels, type AreaItemTarget } from "@/shared/sekai/rules/area-items"
 import { readSekaiUnit, SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
-import { DECK_RECOMMEND_EVENT_ATTRS } from "./saved-config"
+import { DECK_RECOMMEND_EVENT_ATTRS } from "./form-fields"
 
 /** `unknown`: an item for something the game added after this build. Its level can still be set. */
 export type DeckRecommendAreaItemKind = "character" | "unit" | "attr" | "all" | "unknown"

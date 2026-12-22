@@ -46,18 +46,15 @@ import {
   type PlannerBrush,
   type PlannerRankedSong,
 } from "@/shared/sekai/event-planner/planner-calendar"
-import {
-  createDefaultPlannerDeckConfig,
-  readPlannerDeckConfig,
-  type PlannerDeckConfig,
-} from "../lib/planner-config"
+import { resolvePlannerDeckConfig, type PlannerDeckConfig } from "../lib/planner-config"
+import { readDeckRecommendSavedConfig } from "../lib/saved-config"
 import type { DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
 
 const props = defineProps<{
   open: boolean
   dataRegion: SekaiRegion
-  account: { server: SekaiRegion; uid: string } | null
+  account: { server: SekaiRegion; uid: string; ownership?: "own" | "granted" } | null
   eventId: string | null
   /** The World Bloom chapter's character. */
   characterId: string | null
@@ -79,10 +76,6 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const settingsStore = useSettingsStore()
 const runner = useDeckRecommendRunner()
-
-/** Reference chart for the deck search; the brush song comes from the ranking. */
-const FALLBACK_REFERENCE_MUSIC_ID = "226"
-const FALLBACK_REFERENCE_DIFFICULTY = "hard"
 
 const regionRef = toRef(props, "dataRegion")
 const musics = useMusicsIndex(regionRef)
@@ -196,9 +189,9 @@ async function runDeck() {
   rawDeck.value = null
   rankingRows.value = []
   selectedSong.value = null
-  const config: PlannerDeckConfig = useSavedConfig.value
-    ? readPlannerDeckConfig()
-    : createDefaultPlannerDeckConfig()
+  const config = resolvePlannerDeckConfig(useSavedConfig.value ? readDeckRecommendSavedConfig() : {}, {
+    ownAccount: props.account.ownership !== "granted",
+  })
   try {
     await runner.run({
       account: props.account,
@@ -225,38 +218,13 @@ async function runDeck() {
       customBonusCharacterIds: [],
       customBonusCharacterSupportUnits: {},
       filterOtherUnit: false,
-      multiLiveTeammatePower: config.multiLiveTeammatePower,
-      multiLiveTeammateScoreUp: config.multiLiveTeammateScoreUp,
-      multiLiveScoreUpLowerBound: config.multiLiveScoreUpLowerBound,
       // Boost stays unset so scores are base per-play values.
       boost: null,
-      areaItemLevel: config.areaItemLevel,
-      areaItemLevelOverrides: config.areaItemLevelOverrides,
-      characterRank: config.characterRank,
-      characterRankOverrides: config.characterRankOverrides,
-      mysekaiGateLevel: config.mysekaiGateLevel,
-      mysekaiGateLevelOverrides: config.mysekaiGateLevelOverrides,
-      mysekaiFixtureBonusRate: config.mysekaiFixtureBonusRate,
-      mysekaiFixtureBonusRateOverrides: config.mysekaiFixtureBonusRateOverrides,
       resultLimit: 1,
       timeoutMs: null,
-      unitFilters: config.unitFilters,
-      attrFilters: config.attrFilters,
-      characterFilters: config.characterFilters,
-      fixedCards: config.fixedCards,
-      useCurrentDeck: false,
-      fixedCharacters: config.fixedCharacters,
-      excludedCards: config.excludedCards,
-      singleCardOverrides: config.singleCardOverrides,
-      skillOrderStrategy: config.skillOrderStrategy,
-      skillReferenceStrategy: config.skillReferenceStrategy,
-      specificSkillOrder: config.specificSkillOrder,
-      keepAfterTrainingState: config.keepAfterTrainingState,
-      supportMasterMax: config.supportMasterMax,
-      supportSkillMax: config.supportSkillMax,
-      musicId: config.referenceMusicId ?? FALLBACK_REFERENCE_MUSIC_ID,
-      difficulty: config.referenceDifficulty ?? FALLBACK_REFERENCE_DIFFICULTY,
-      trainingConfig: config.trainingConfig,
+      musicId: config.musicId,
+      difficulty: config.difficulty,
+      ...config.settings,
     })
 
     const deckViews = buildDeckResultViews(
@@ -274,7 +242,7 @@ async function runDeck() {
 
     deckView.value = topDeck
     rawDeck.value = topRawDeck as RecommendDeck
-    await loadRanking(topRawDeck as RecommendDeck, config)
+    await loadRanking(topRawDeck as RecommendDeck, config.settings)
   } catch (error) {
     missingDataType.value = getMissingUploadDataType(error)
     if (missingDataType.value) return
@@ -285,7 +253,7 @@ async function runDeck() {
   }
 }
 
-async function loadRanking(deck: RecommendDeck, config: PlannerDeckConfig) {
+async function loadRanking(deck: RecommendDeck, settings: PlannerDeckConfig["settings"]) {
   rankingLoading.value = true
   try {
     const [results, metas] = await Promise.all([
@@ -297,17 +265,15 @@ async function loadRanking(deck: RecommendDeck, config: PlannerDeckConfig) {
           region: props.dataRegion,
           live_type: "multi",
           event_id: props.eventId != null ? Number(props.eventId) : undefined,
-          skill_order_choose_strategy: config.skillOrderStrategy === "specific" && config.specificSkillOrder.length === 0
-            ? "average"
-            : config.skillOrderStrategy,
-          ...(config.skillOrderStrategy === "specific" && config.specificSkillOrder.length > 0
-            ? { specific_skill_order: config.specificSkillOrder }
+          skill_order_choose_strategy: settings.skillOrderStrategy,
+          ...(settings.specificSkillOrder.length > 0
+            ? { specific_skill_order: [...settings.specificSkillOrder] }
             : {}),
-          ...(config.multiLiveTeammateScoreUp != null
-            ? { multi_live_teammate_score_up: config.multiLiveTeammateScoreUp }
+          ...(settings.multiLiveTeammateScoreUp != null
+            ? { multi_live_teammate_score_up: settings.multiLiveTeammateScoreUp }
             : {}),
-          ...(config.multiLiveTeammatePower != null
-            ? { multi_live_teammate_power: config.multiLiveTeammatePower }
+          ...(settings.multiLiveTeammatePower != null
+            ? { multi_live_teammate_power: settings.multiLiveTeammatePower }
             : {}),
         },
       }),
@@ -416,6 +382,9 @@ function save() {
             <span>{{ t("eventPlanner.dialog.deckPower") }} {{ formatInteger(Number(deckView.deck.total_power) || 0) }}</span>
             <span>{{ t("eventPlanner.dialog.deckBonus", { value: deckBonusTotal(deckView).toFixed(1) }) }}</span>
           </div>
+          <p v-if="runner.currentDeckSource.value === 'uploaded'" class="text-xs text-amber-700 dark:text-amber-300">
+            {{ t("deckRecommend.result.uploadedDeckWarning") }}
+          </p>
           <div class="flex flex-wrap gap-1.5">
             <CardThumbnail
               v-for="entry in deckView.cards"
