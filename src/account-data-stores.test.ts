@@ -7,7 +7,7 @@ import { FakeSessionServices, account, pendingReply } from "@/core/session/sessi
 import { DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY, RANK_BORDER_STATE_STORAGE_KEY } from "@/lib/storage-keys"
 import { fetchUserSuiteWithCache } from "@/shared/sekai/user-snapshot/fetch"
 import { fetchGameProfileWithCache } from "@/shared/sekai/user-snapshot/game-account-data"
-import { memoryIndexedDb } from "@/shared/sekai/user-snapshot/memory-indexed-db"
+import { memoryIndexedDb } from "@/shared/sekai/user-snapshot/indexed-db-test-support"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { accountDataStores, dropSavedField } from "./account-data-stores"
 

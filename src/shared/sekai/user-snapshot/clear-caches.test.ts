@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from "bu
 import { makeUserSuiteSubsetCacheKey, writeUserSuiteSubsetCache } from "./cache"
 import { clearGameAccountCaches, gameAccountCaches } from "./clear-caches"
 import { makeGameProfileCacheKey, writeGameProfileCache } from "./game-profile-cache"
-import { memoryIndexedDb } from "./memory-indexed-db"
+import { memoryIndexedDb } from "./indexed-db-test-support"
 
 // The real caches, on a database in memory.
 beforeAll(memoryIndexedDb.install)
