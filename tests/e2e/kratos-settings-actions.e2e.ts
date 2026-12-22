@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page, type Request } from "./test"
+import { isUpdateHeld } from "./app-update"
 import { signIn } from "./session"
 
 // The identity-settings page draws every group of the Kratos settings flow
@@ -119,4 +120,12 @@ test("Enter in the authenticator code posts the authenticator method", async ({ 
   expect(body.get("method")).toBe("totp")
   expect(body.get("totp_code")).toBe("123456")
   expect(body.has("lookup_secret_confirm")).toBe(false)
+})
+
+test("only new backup codes that are not confirmed yet hold the page", async ({ page }) => {
+  await openSettings(page, "settings-lookup-generated")
+  expect(await isUpdateHeld(page)).toBe(true)
+
+  await openSettings(page, "settings-keys-registered")
+  expect(await isUpdateHeld(page)).toBe(false)
 })

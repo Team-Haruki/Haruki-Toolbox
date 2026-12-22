@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { deflateSync } from "node:zlib"
+import { isUpdateHeld } from "./app-update"
 import { expect, test, type Download, type Page } from "./test"
 
 // The full-screen image viewer over one mocked song: its jacket is a small
@@ -250,9 +251,11 @@ test("the selection and a drawn line follow the pointer while zoomed in", async 
 
 test("an adjustment is previewed, confirmed, undone and redone", async ({ page }) => {
   const viewer = await openViewer(page)
+  expect(await isUpdateHeld(page)).toBe(false)
 
   await page.getByTestId("image-viewer-adjust-start").click()
   await expect(viewer.confirm).toBeDisabled()
+  expect(await isUpdateHeld(page)).toBe(true)
   await page.locator('[data-adjust="brightness"] input').fill("100")
   // Previewed at once: twice as bright.
   await expect.poll(() => viewer.pixel({ x: 0.1, y: 0.5 })).toEqual([102, 255, 255])
@@ -268,6 +271,7 @@ test("an adjustment is previewed, confirmed, undone and redone", async ({ page }
   await viewer.confirm.click()
   // The tone and the look are one step each.
   await expect(viewer.viewer).toHaveAttribute("data-ops", "2")
+  expect(await isUpdateHeld(page)).toBe(true)
   await expect(viewer.undo).toBeEnabled()
   await expect(viewer.redo).toBeDisabled()
   const [red, green, blue] = await viewer.pixel({ x: 0.1, y: 0.5 })
@@ -294,6 +298,7 @@ test("an adjustment is previewed, confirmed, undone and redone", async ({ page }
   await page.getByTestId("image-viewer-reset").click()
   await expect(viewer.viewer).toHaveAttribute("data-ops", "0")
   await expect(viewer.redo).toBeEnabled()
+  expect(await isUpdateHeld(page)).toBe(false)
 })
 
 test("straightening trims the picture and is off at zero", async ({ page }) => {
