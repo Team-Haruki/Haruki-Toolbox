@@ -79,12 +79,24 @@ export function deleteFriendGroup(groupId: string) {
   return request(`${BASE}/friend-groups/${encodePathSegment(groupId)}`, { method: "DELETE" })
 }
 
-export function createFriendGroupItem(groupId: string, data: Omit<AdminFriendGroupItem, "id">) {
-  return request(`${BASE}/friend-groups/${encodePathSegment(groupId)}/items`, { method: "POST", data })
+/**
+ * `linkKept` is false when the item was saved without its link: backends up to
+ * v9.8.1 have no column for it and drop the field without an error.
+ */
+type SavedFriendGroupItem = { linkKept: boolean }
+
+function readSavedItem(res: APIResponse<{ item?: { url?: string } }>, sentUrl: string | undefined): SavedFriendGroupItem {
+  return { linkKept: !sentUrl || !!res.updatedData?.item?.url }
 }
 
-export function updateFriendGroupItem(groupId: string, itemId: string, data: Partial<AdminFriendGroupItem>) {
-  return request(`${BASE}/friend-groups/${encodePathSegment(groupId)}/items/${encodePathSegment(itemId)}`, { method: "PUT", data })
+export async function createFriendGroupItem(groupId: string, data: Omit<AdminFriendGroupItem, "id">) {
+  const path = `${BASE}/friend-groups/${encodePathSegment(groupId)}/items`
+  return readSavedItem(await request(path, { method: "POST", data }), data.url)
+}
+
+export async function updateFriendGroupItem(groupId: string, itemId: string, data: Partial<AdminFriendGroupItem>) {
+  const path = `${BASE}/friend-groups/${encodePathSegment(groupId)}/items/${encodePathSegment(itemId)}`
+  return readSavedItem(await request(path, { method: "PUT", data }), data.url)
 }
 
 export function deleteFriendGroupItem(groupId: string, itemId: string) {

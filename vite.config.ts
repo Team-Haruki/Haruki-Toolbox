@@ -35,10 +35,6 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         test: packagePattern('@unovis/ts', '@unovis/vue'),
     },
     {
-        name: 'vendor-monaco',
-        test: packagePattern('@guolao/vue-monaco-editor'),
-    },
-    {
         // The primitives the layout is made of (sidebar, sheet, menus,
         // tooltips), which every page loads. A primitive missing from this
         // list still works; it only lands in `vendor-ui-more`.
@@ -70,9 +66,10 @@ const chunkGroups: Rolldown.CodeSplittingGroup[] = [
         tags: ['$initial'],
     },
     {
-        // Code several pages share, again split by who uses it.
+        // Code several pages share, again split by who uses it. Without the
+        // admin kit, or public pages would load the chunks it is merged into.
         name: 'app-common',
-        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/)/,
+        test: /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|(?:components|lib)\/admin\/)/,
         minShareCount: 2,
         entriesAware: true,
         entriesAwareMergeThreshold: 8 * 1024,

@@ -8,9 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDate } from "@/lib/date-time"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
-import AdminAnimatedNumber from "@/modules/admin/components/AdminAnimatedNumber.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
-import { percentChange } from "@/modules/admin/lib/stat-visuals"
+import AdminAnimatedNumber from "@/shared/components/admin/AdminAnimatedNumber.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
+import { percentChange } from "@/shared/lib/admin/stat-visuals"
 import type { DashboardTrend } from "@/modules/admin-statistics/composables/useDashboardStats"
 import {
   compareHalves,

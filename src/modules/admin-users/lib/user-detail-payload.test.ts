@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
-import { isUnexpectedPayloadError } from "@/modules/admin/lib/unexpected-payload"
+import { isUnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import { assertUserDetailPayload, isUserDetailPayload } from "./user-detail-payload"
 
 beforeAll(() => {

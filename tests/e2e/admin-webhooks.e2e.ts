@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test"
 
 // The admin webhook page against a mocked backend that answers like
-// adminwebhook does: GET /api/admin/webhooks lists the endpoints (with their
-// bearer token in clear text and a subscriptionCount), GET …/settings the
+// adminwebhook does: GET /api/admin/webhooks lists the endpoints (up to v9.8.1
+// with their secrets in clear text, later with a masked credential and
+// `bearerSet`) and a subscriptionCount, GET …/settings the
 // global switch and whether a JWT secret is set, GET …/:id/subscribers the
 // subscriptions of one endpoint. There is no delivery log on the backend, so
 // the page's figures are all counted from these three responses.
@@ -16,6 +17,7 @@ type MockEndpoint = {
   credential: string
   callbackUrl: string
   bearer?: string
+  bearerSet?: boolean
   enabled: boolean
   subscriptionCount: number
   createdAt: string
@@ -56,6 +58,10 @@ type MockState = {
   settings: { enabled: boolean; jwtSecretConfigured: boolean }
   /** Fails the endpoint list with a 500 while true. */
   failEndpoints?: boolean
+  /** Fails the subscriber list with a 500 while true. */
+  failSubscribers?: boolean
+  /** Subscribers per answer, with a cursor for the next page. */
+  subscriberPageSize?: number
 }
 
 async function openWebhookAdmin(
@@ -88,7 +94,7 @@ async function openWebhookAdmin(
     if (!url.pathname.startsWith(WEBHOOKS_PATH)) {
       return route.abort()
     }
-    const call: ApiCall = { method: request.method(), path: url.pathname, body: request.postDataJSON() }
+    const call: ApiCall = { method: request.method(), path: url.pathname + url.search, body: request.postDataJSON() }
     calls.push(call)
     if (call.method === "GET" && call.path === `${WEBHOOKS_PATH}/settings`) {
       return fulfill({ status: 200, message: "success", updatedData: state.settings })
@@ -103,11 +109,19 @@ async function openWebhookAdmin(
         updatedData: { generatedAt: "2026-11-10T00:00:00Z", total: state.endpoints.length, items: state.endpoints },
       })
     }
-    if (call.method === "GET" && call.path.endsWith("/subscribers")) {
+    if (call.method === "GET" && url.pathname.endsWith("/subscribers")) {
+      if (state.failSubscribers) {
+        return fulfill({ status: 500, message: "failed to query webhook subscribers" })
+      }
+      // The mock's cursor is the number of rows left; the real one is a row id.
+      const left = Number(url.searchParams.get("before_id") ?? SUBSCRIBERS.length)
+      const start = SUBSCRIBERS.length - left
+      const items = SUBSCRIBERS.slice(start, start + (state.subscriberPageSize ?? 200))
+      const nextBeforeId = left - items.length
       return fulfill({
         status: 200,
         message: "success",
-        updatedData: { generatedAt: "2026-11-10T00:00:00Z", webhookId: "1", total: SUBSCRIBERS.length, items: SUBSCRIBERS },
+        updatedData: { generatedAt: "2026-11-10T00:00:00Z", webhookId: "1", total: SUBSCRIBERS.length, items, ...(nextBeforeId ? { nextBeforeId } : {}) },
       })
     }
     const answer = reply(call)
@@ -220,6 +234,32 @@ test.describe("admin webhooks", () => {
     await expect(summary.locator("dd").nth(1)).toHaveText("4")
     await expect(summary.getByRole("listitem").filter({ hasText: /日服|JP/ })).toContainText(/3 · 60%/)
     await expect(summary.getByRole("listitem").filter({ hasText: /^Suite/ })).toContainText(/3 · 60%/)
+    await expect(dialog.getByTestId("admin-webhook-subscriber-coverage")).toHaveCount(0)
+  })
+
+  test("says what the subscriber figures cover until every page is loaded", async ({ page }) => {
+    const state: MockState = { endpoints: ENDPOINTS, settings: { enabled: true, jwtSecretConfigured: true }, subscriberPageSize: 3, failSubscribers: true }
+    await openWebhookAdmin(page, state)
+    await expect(endpointRow(page, "1")).toBeVisible({ timeout: 30_000 })
+    await endpointRow(page, "1").getByRole("button", { name: /^(查看订阅者|Subscribers)$/ }).click()
+    const dialog = page.getByRole("dialog", { name: /1 的订阅者|Subscribers for 1/ })
+
+    // A failed load is not "no subscribers".
+    await expect(dialog).toContainText("加载订阅者失败")
+    await expect(dialog).not.toContainText("暂无订阅者")
+    state.failSubscribers = false
+    await dialog.getByRole("button", { name: "重试" }).click()
+
+    const rows = dialog.getByTestId("admin-webhook-subscriber-row")
+    const summary = dialog.getByTestId("admin-webhook-subscriber-summary")
+    await expect(rows).toHaveCount(3)
+    await expect(summary.locator("dd").nth(0)).toHaveText("5")
+    await expect(dialog.getByTestId("admin-webhook-subscriber-coverage")).toContainText("3 / 5")
+    await dialog.getByRole("button", { name: "加载更多" }).click()
+    await expect(rows).toHaveCount(5)
+    await expect(summary.locator("dd").nth(1)).toHaveText("4")
+    await expect(dialog.getByTestId("admin-webhook-subscriber-coverage")).toHaveCount(0)
+    await expect(dialog.getByRole("button", { name: "加载更多" })).toHaveCount(0)
   })
 
   test("saves an edit and shows the returned token once", async ({ page }) => {
@@ -248,21 +288,57 @@ test.describe("admin webhooks", () => {
     const tokenDialog = page.getByRole("alertdialog", { name: /Webhook Token|Webhook token/ })
     await expect(tokenDialog).toContainText("signed.webhook.token")
     await expect(tokenDialog).toContainText("X-Haruki-Suite-Webhook-Token")
-    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ callbackUrl: "http://10.0.0.8:8080/hook", credential: "cred-four", enabled: false })
+    expect(calls.find((call) => call.method === "PUT")?.body).toEqual({ enabled: false })
 
     // The reloaded list and the figures follow the change.
     await expect(endpointRow(page, "4")).toContainText(/禁用|Disabled/)
     await expect(statTile(page, "delivering")).toContainText("2")
   })
 
-  test("hides the mutating actions from a plain admin", async ({ page }) => {
-    await openWebhookAdmin(page, { endpoints: ENDPOINTS, settings: { enabled: true, jwtSecretConfigured: true } }, () => undefined, "admin")
-    await expect(endpointRow(page, "1")).toBeVisible({ timeout: 30_000 })
+  test("edits an endpoint whose secrets the backend masks", async ({ page }) => {
+    const masked = { ...ENDPOINTS[3]!, credential: "cred••••••••", bearerSet: true }
+    const state: MockState = { endpoints: [masked], settings: { enabled: true, jwtSecretConfigured: true } }
+    const calls = await openWebhookAdmin(page, state, (call) => {
+      if (call.method !== "PUT") return undefined
+      const reissued = "credential" in (call.body as object)
+      return {
+        status: 200,
+        message: "webhook updated",
+        updatedData: { webhook: masked, ...(reissued ? { token: "new.webhook.token" } : {}), tokenHeaderName: "X-Haruki-Suite-Webhook-Token" },
+      }
+    })
+    const row = endpointRow(page, "4")
+    await expect(row.getByText("Bearer", { exact: true })).toBeVisible({ timeout: 30_000 })
+    await row.getByRole("button", { name: /^(编辑|Edit)$/ }).click()
+    const dialog = page.getByRole("dialog", { name: /编辑 webhook endpoint/ })
+    const save = dialog.getByRole("button", { name: /^(保存|Save)$/ })
 
-    await expect(endpointRow(page, "1").getByRole("button", { name: /^(查看订阅者|Subscribers)$/ })).toBeVisible()
-    await expect(endpointRow(page, "1").getByRole("button", { name: /^(编辑|Edit)$/ })).toHaveCount(0)
-    await expect(page.getByRole("button", { name: /创建 endpoint|Create endpoint/ })).toHaveCount(0)
-    await expect(page.getByTestId("admin-webhook-settings").getByRole("switch")).toBeDisabled()
-    await expect(page.getByTestId("admin-webhook-settings").getByRole("button", { name: /^(保存|Save)$/ })).toHaveCount(0)
+    // Neither secret is filled in: blank keeps the stored one.
+    await expect(dialog.getByLabel("凭证", { exact: true })).toHaveValue("")
+    await expect(dialog.getByLabel("Bearer Token", { exact: true })).toHaveValue("")
+    await dialog.getByLabel("回调地址").fill("https://moved.example/hook")
+    await save.click()
+    await expect(dialog).toHaveCount(0)
+    // No token came back, and none was due.
+    await expect(page.getByRole("alertdialog")).toHaveCount(0)
+
+    await row.getByRole("button", { name: /^(编辑|Edit)$/ }).click()
+    await dialog.getByLabel("凭证", { exact: true }).fill("replacement")
+    await save.click()
+    await expect(page.getByRole("alertdialog", { name: "Webhook Token" })).toContainText("new.webhook.token")
+    expect(calls.filter((call) => call.method === "PUT").map((call) => call.body)).toEqual([
+      { callbackUrl: "https://moved.example/hook" },
+      { credential: "replacement" },
+    ])
+  })
+
+  test("is not offered to a plain admin", async ({ page }) => {
+    // The backend answers a plain admin with a 403 on the endpoint list itself.
+    const calls = await openWebhookAdmin(page, { endpoints: ENDPOINTS, settings: { enabled: true, jwtSecretConfigured: true } }, () => undefined, "admin")
+    await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 30_000 })
+    await expect(page.getByText(/需要超级管理员|super[- ]admin/i).first()).toBeVisible()
+    await expect(page.locator('a[href="/admin/users"]').first()).toBeVisible()
+    await expect(page.locator('a[href="/admin/webhooks"]')).toHaveCount(0)
+    expect(calls).toHaveLength(0)
   })
 })

@@ -12,7 +12,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import type { AdminUserDetail } from "@/types/admin"
 import type { UserRole } from "@/types/common"
 import { isUserRole, roleLabel } from "@/modules/admin-users/constants"

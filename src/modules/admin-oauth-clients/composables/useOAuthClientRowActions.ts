@@ -17,6 +17,7 @@ import {
   describeOAuthClientActionError,
   readApiErrorCode,
 } from "@/modules/admin-oauth-clients/lib/client-actions"
+import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
 
 type UseOAuthClientRowActionsOptions = {
   loadClients: () => Promise<void>
@@ -60,20 +61,10 @@ export function useOAuthClientRowActions(options: UseOAuthClientRowActionsOption
     })
   }
 
-  /**
-   * Shows a warning, in place of the success toast, when grants were left behind.
-   * It stays until the admin closes it: the leftover grants need a retry, and
-   * nothing else on the page shows that they exist.
-   */
+  /** Shows a lasting warning, in place of the success toast, when grants were left behind. */
   function warnIfRevocationIncomplete(outcome: RevocationOutcome, title: string) {
     const description = describeIncompleteRevocation(outcome, t)
-    if (description) {
-      toast.warning(title, {
-        description,
-        duration: Number.POSITIVE_INFINITY,
-        cancel: { label: t("common.close"), onClick: () => undefined },
-      })
-    }
+    if (description) showPersistentWarning(title, description)
   }
 
   /** Enabling is harmless and runs at once; disabling revokes grants, so it is confirmed first. */

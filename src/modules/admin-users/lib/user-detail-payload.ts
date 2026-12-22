@@ -1,5 +1,5 @@
 import { asRecord } from "@/lib/record-utils"
-import { UnexpectedPayloadError } from "@/modules/admin/lib/unexpected-payload"
+import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import type { AdminUserDetail } from "@/types/admin"
 
 /** True when the payload has the `userData` block the detail page renders. */

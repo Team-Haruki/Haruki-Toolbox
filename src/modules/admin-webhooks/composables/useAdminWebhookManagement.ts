@@ -1,12 +1,12 @@
 import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
-import { useUserStore } from "@/shared/stores/user"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { formatLocalizedDateTime } from "@/lib/date-time"
 import { focusInvalidField } from "@/lib/form-focus"
 import { toastErrorWithExtractedMessage } from "@/lib/toast-utils"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
+import { buildWebhookUpdate, type WebhookFormValues } from "@/modules/admin-webhooks/lib/webhook-form"
 import {
   createAdminWebhookEndpoint,
   deleteAdminWebhookEndpoint,
@@ -22,7 +22,6 @@ import type {
   AdminWebhookMutationResponse,
   AdminWebhookSettings,
   AdminWebhookSubscriber,
-  AdminWebhookUpdatePayload,
 } from "@/types/admin"
 
 type WebhookFormMode = "create" | "edit"
@@ -48,16 +47,7 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-type FormSnapshot = {
-  credential: string
-  callbackUrl: string
-  bearer: string
-  enabled: boolean
-  clearBearer: boolean
-}
-
 export function useAdminWebhookManagement() {
-  const userStore = useUserStore()
   const { t } = useI18n()
 
   const settingsLoading = ref(true)
@@ -82,7 +72,6 @@ export function useAdminWebhookManagement() {
 
   const formOpen = ref(false)
   const formMode = ref<WebhookFormMode>("create")
-  const editingWebhookId = ref("")
   const formId = ref("")
   const formCredential = ref("")
   const formCallbackUrl = ref("")
@@ -91,8 +80,8 @@ export function useAdminWebhookManagement() {
   const formClearBearer = ref(false)
   const formSaving = ref(false)
   const formErrors = ref<WebhookFormErrors>({})
-  // What the edit dialog opened with: an unchanged form has nothing to PUT.
-  const formInitial = ref<FormSnapshot | null>(null)
+  /** The endpoint an edit started from: only what differs from it is sent. */
+  const formTarget = ref<AdminWebhookEndpoint | null>(null)
 
   const deleteOpen = ref(false)
   const deleting = ref(false)
@@ -105,18 +94,20 @@ export function useAdminWebhookManagement() {
 
   const subscribersOpen = ref(false)
   const subscribersLoading = ref(false)
+  const subscribersLoadingMore = ref(false)
+  const subscribersError = ref<ErrorDescription | null>(null)
   const subscribers = ref<AdminWebhookSubscriber[]>([])
+  const subscribersTotal = ref(0)
+  const subscribersNextBeforeId = ref<number | null>(null)
   const subscribersGeneratedAt = ref("")
   const subscribersWebhook = ref<AdminWebhookEndpoint | null>(null)
-
-  const canMutate = computed(() => userStore.isSuperAdmin)
 
   /** Saving with nothing changed would only re-PUT the same values. */
   const settingsDirty = computed(() =>
     settingsEnabled.value !== settings.value.enabled || jwtSecretInput.value.trim() !== ""
   )
 
-  function currentFormSnapshot(): FormSnapshot {
+  function readForm(): WebhookFormValues {
     return {
       credential: formCredential.value.trim(),
       callbackUrl: formCallbackUrl.value.trim(),
@@ -126,20 +117,12 @@ export function useAdminWebhookManagement() {
     }
   }
 
-  const formDirty = computed(() => {
-    if (formMode.value === "create") return true
-    const initial = formInitial.value
-    if (!initial) return true
-    const current = currentFormSnapshot()
-    return current.credential !== initial.credential
-      || current.callbackUrl !== initial.callbackUrl
-      || current.bearer !== initial.bearer
-      || current.enabled !== initial.enabled
-      || current.clearBearer !== initial.clearBearer
-  })
+  const formHasBearer = computed(() => formTarget.value?.hasBearer === true)
+  const formDirty = computed(() =>
+    !formTarget.value || Object.keys(buildWebhookUpdate(formTarget.value, readForm())).length > 0
+  )
 
   function resetForm() {
-    editingWebhookId.value = ""
     formId.value = ""
     formCredential.value = ""
     formCallbackUrl.value = ""
@@ -147,7 +130,7 @@ export function useAdminWebhookManagement() {
     formEnabled.value = true
     formClearBearer.value = false
     formErrors.value = {}
-    formInitial.value = null
+    formTarget.value = null
   }
 
   function clearFormError(field: WebhookFormField) {
@@ -201,13 +184,11 @@ export function useAdminWebhookManagement() {
   function openEditDialog(webhook: AdminWebhookEndpoint) {
     resetForm()
     formMode.value = "edit"
-    editingWebhookId.value = webhook.id
+    formTarget.value = webhook
     formId.value = webhook.id
-    formCredential.value = webhook.credential
+    // The credential and the bearer token stay blank: blank keeps the stored one.
     formCallbackUrl.value = webhook.callbackUrl
-    formBearer.value = webhook.bearer
     formEnabled.value = webhook.enabled
-    formInitial.value = currentFormSnapshot()
     formOpen.value = true
   }
 
@@ -256,9 +237,10 @@ export function useAdminWebhookManagement() {
     jwtSecretError.value = ""
   }
 
-  function showReturnedToken(result: AdminWebhookMutationResponse) {
+  /** `expected`: a new endpoint or a new credential comes with a new token, if the JWT secret is set. */
+  function showReturnedToken(result: AdminWebhookMutationResponse, expected: boolean) {
     if (!result.token) {
-      if (!settings.value.jwtSecretConfigured) {
+      if (expected && !settings.value.jwtSecretConfigured) {
         toast.info(t("adminWebhooks.toast.savedWithoutToken"))
       }
       return
@@ -271,7 +253,7 @@ export function useAdminWebhookManagement() {
   }
 
   async function saveWebhook() {
-    if (!canMutate.value || formSaving.value) {
+    if (formSaving.value) {
       return
     }
     if (!validateWebhookForm()) {
@@ -284,7 +266,9 @@ export function useAdminWebhookManagement() {
     formSaving.value = true
     try {
       let result: AdminWebhookMutationResponse
-      if (formMode.value === "create") {
+      let tokenExpected = true
+      const target = formTarget.value
+      if (!target) {
         const payload: AdminWebhookCreatePayload = {
           id: formId.value.trim() || undefined,
           credential: formCredential.value.trim() || undefined,
@@ -295,25 +279,16 @@ export function useAdminWebhookManagement() {
         result = await createAdminWebhookEndpoint(payload)
         toast.success(t("adminWebhooks.toast.created"))
       } else {
-        const payload: AdminWebhookUpdatePayload = {
-          callbackUrl: formCallbackUrl.value.trim(),
-          credential: formCredential.value.trim() || undefined,
-          enabled: formEnabled.value,
-          clearBearer: formClearBearer.value || undefined,
-        }
-
-        if (!formClearBearer.value && formBearer.value.trim()) {
-          payload.bearer = formBearer.value.trim()
-        }
-
-        result = await updateAdminWebhookEndpoint(editingWebhookId.value, payload)
+        const payload = buildWebhookUpdate(target, readForm())
+        tokenExpected = payload.credential !== undefined
+        result = await updateAdminWebhookEndpoint(target.id, payload)
         toast.success(t("adminWebhooks.toast.saved"))
       }
 
       formOpen.value = false
       resetForm()
       await loadEndpoints()
-      showReturnedToken(result)
+      showReturnedToken(result, tokenExpected)
     } catch (error: unknown) {
       toastErrorWithExtractedMessage(
         formMode.value === "create"
@@ -337,7 +312,7 @@ export function useAdminWebhookManagement() {
    * shows a failure inline, so this lets the error propagate instead of toasting.
    */
   async function executeDelete() {
-    if (!canMutate.value || deleting.value || !deleteTarget.value) {
+    if (deleting.value || !deleteTarget.value) {
       return
     }
 
@@ -353,7 +328,7 @@ export function useAdminWebhookManagement() {
 
   /** The PUT itself; rethrows so the disable ConfirmDialog can report inline. */
   async function executeSaveSettings() {
-    if (!canMutate.value || settingsSaving.value) {
+    if (settingsSaving.value) {
       return
     }
 
@@ -377,7 +352,7 @@ export function useAdminWebhookManagement() {
 
   /** Switching global delivery off is confirmed first; everything else saves directly. */
   async function saveSettings() {
-    if (!canMutate.value || settingsSaving.value || !settingsDirty.value) {
+    if (settingsSaving.value || !settingsDirty.value) {
       return
     }
     if (!validateSettingsForm()) {
@@ -398,25 +373,63 @@ export function useAdminWebhookManagement() {
     }
   }
 
-  async function openSubscribers(webhook: AdminWebhookEndpoint) {
-    subscribersWebhook.value = webhook
-    subscribersOpen.value = true
+  // Closing the dialog and opening another endpoint must not mix their answers.
+  let subscribersRequestId = 0
+
+  async function loadSubscribers() {
+    const webhookId = subscribersWebhook.value?.id
+    if (!webhookId) return
+    const requestId = ++subscribersRequestId
     subscribersLoading.value = true
+    subscribersLoadingMore.value = false
+    subscribersError.value = null
     subscribers.value = []
+    subscribersTotal.value = 0
+    subscribersNextBeforeId.value = null
     subscribersGeneratedAt.value = ""
 
     try {
-      const response = await getAdminWebhookSubscribers(webhook.id)
+      const response = await getAdminWebhookSubscribers(webhookId)
+      if (requestId !== subscribersRequestId) return
       subscribers.value = response.items
+      subscribersTotal.value = response.total
+      subscribersNextBeforeId.value = response.nextBeforeId
       subscribersGeneratedAt.value = response.generatedAt
     } catch (error: unknown) {
+      if (requestId !== subscribersRequestId) return
+      subscribersError.value = describeError(error, t("adminWebhooks.toast.loadFailedFallback"))
+    } finally {
+      if (requestId === subscribersRequestId) subscribersLoading.value = false
+    }
+  }
+
+  function openSubscribers(webhook: AdminWebhookEndpoint) {
+    subscribersWebhook.value = webhook
+    subscribersOpen.value = true
+    void loadSubscribers()
+  }
+
+  async function loadMoreSubscribers() {
+    const webhookId = subscribersWebhook.value?.id
+    const beforeId = subscribersNextBeforeId.value
+    if (!webhookId || beforeId === null || subscribersLoadingMore.value) return
+    const requestId = subscribersRequestId
+    subscribersLoadingMore.value = true
+    try {
+      const response = await getAdminWebhookSubscribers(webhookId, beforeId)
+      if (requestId !== subscribersRequestId) return
+      subscribers.value = [...subscribers.value, ...response.items]
+      subscribersTotal.value = response.total
+      subscribersNextBeforeId.value = response.nextBeforeId
+    } catch (error: unknown) {
+      if (requestId !== subscribersRequestId) return
       toastErrorWithExtractedMessage(
         t("adminWebhooks.toast.loadSubscribersFailedTitle"),
         error,
         t("adminWebhooks.toast.loadFailedFallback")
       )
     } finally {
-      subscribersLoading.value = false
+      if (requestId === subscribersRequestId) subscribersLoadingMore.value = false
     }
   }
 
@@ -471,8 +484,6 @@ export function useAdminWebhookManagement() {
   })
 
   return {
-    userStore,
-    canMutate,
     settingsLoading,
     settingsSaving,
     settingsError,
@@ -500,6 +511,7 @@ export function useAdminWebhookManagement() {
     formSaving,
     formErrors,
     formDirty,
+    formHasBearer,
     deleteOpen,
     deleting,
     deleteTarget,
@@ -509,7 +521,11 @@ export function useAdminWebhookManagement() {
     latestTokenWebhook,
     subscribersOpen,
     subscribersLoading,
+    subscribersLoadingMore,
+    subscribersError,
     subscribers,
+    subscribersTotal,
+    subscribersNextBeforeId,
     subscribersGeneratedAt,
     subscribersWebhook,
     refreshAll,
@@ -523,6 +539,8 @@ export function useAdminWebhookManagement() {
     executeSaveSettings,
     updateJwtSecretInput,
     openSubscribers,
+    loadSubscribers,
+    loadMoreSubscribers,
     copyLatestToken,
     formatDate,
     serverLabel,

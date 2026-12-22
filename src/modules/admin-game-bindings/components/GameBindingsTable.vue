@@ -25,12 +25,14 @@ import { useI18n } from "vue-i18n"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminPagination from "@/modules/admin/components/AdminPagination.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminBatchResult from "@/shared/components/admin/AdminBatchResult.vue"
+import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import type { GlobalGameBinding } from "@/modules/admin-game-bindings/api/binding"
 import GameBindingServerBadge from "@/modules/admin-game-bindings/components/GameBindingServerBadge.vue"
 import { countSharing, hasPublicApiSharing } from "@/modules/admin-game-bindings/lib/binding-stats"
 import type { ErrorDescription } from "@/lib/error-utils"
+import type { AdminBatchReport } from "@/shared/lib/admin/batch-result"
 import { formatNumberCN } from "@/lib/number-format"
 
 /**
@@ -53,6 +55,8 @@ interface Props {
   serverLabel: (server: string) => string
   /** Confirmed in a dialog; rejects on failure so the dialog stays open with the error. */
   batchDelete: () => Promise<void>
+  /** What the last batch deletion left in place, or null. */
+  batchReport: AdminBatchReport | null
 }
 
 const props = defineProps<Props>()
@@ -63,6 +67,7 @@ const emit = defineEmits<{
   (event: "open-edit", binding: GlobalGameBinding): void
   (event: "open-reassign", binding: GlobalGameBinding): void
   (event: "open-delete", binding: GlobalGameBinding): void
+  (event: "dismiss-batch-report"): void
   (event: "retry"): void
   (event: "prev-page"): void
   (event: "next-page"): void
@@ -128,6 +133,8 @@ const UNVERIFIED_CHIP = "bg-amber-500/15 text-amber-800 dark:text-amber-300"
         {{ t("adminGameBindings.table.batchUnbind") }}
       </Button>
     </template>
+
+    <AdminBatchResult v-if="props.batchReport" :report="props.batchReport" @dismiss="emit('dismiss-batch-report')" />
 
     <div class="@container">
       <div v-if="props.loading" class="flex flex-col divide-y divide-border/60" aria-busy="true">

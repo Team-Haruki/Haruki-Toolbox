@@ -8,6 +8,9 @@ import {
   type GlobalGameBinding,
 } from "@/modules/admin-game-bindings/api/binding"
 import { updateGameAccountBinding } from "@/modules/admin-users/api/game-binding"
+import { buildBatchDeleteReport } from "@/modules/admin-game-bindings/lib/batch-delete-report"
+import { toBindingKey } from "@/modules/admin-game-bindings/lib/management-meta"
+import { isBatchComplete, type AdminBatchReport } from "@/shared/lib/admin/batch-result"
 import type { MysekaiDataPrivacySettings, SekaiRegion, SuiteDataPrivacySettings } from "@/types/store"
 
 type ParsedBinding = {
@@ -16,6 +19,8 @@ type ParsedBinding = {
 }
 
 type UseGameBindingActionsOptions = {
+  bindings: Ref<GlobalGameBinding[]>
+  serverLabel: (server: string) => string
   loadBindings: () => Promise<void>
   selected: Ref<Set<string>>
   parseSelectedBindings: () => ParsedBinding[]
@@ -30,10 +35,10 @@ type UseGameBindingActionsOptions = {
   isEditMode: Ref<boolean>
 }
 
-type RunActionOptions = {
-  successMessage?: string
+type RunActionOptions<T> = {
+  successMessage?: string | ((result: T) => string | null)
   errorTitle: string
-  onSuccess?: () => void | Promise<void>
+  onSuccess?: (result: T) => void | Promise<void>
   /** Rethrow instead of toasting: the ConfirmDialog running it reports the failure inline. */
   throwOnError?: boolean
 }
@@ -45,21 +50,20 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
   const reassignTargetUserId = ref("")
   const actionLoading = ref(false)
 
+  // The bindings the last batch left in place; kept until it is dismissed.
+  const batchReport = ref<AdminBatchReport | null>(null)
+
   const deleteDialogOpen = ref(false)
   const deleteTarget = ref<GlobalGameBinding | null>(null)
 
-  async function runAction(task: () => Promise<unknown>, actionOptions: RunActionOptions) {
+  async function runAction<T>(task: () => Promise<T>, actionOptions: RunActionOptions<T>) {
     await runAsyncAction(actionLoading, task, {
       successMessage: actionOptions.successMessage,
       successAfterOnSuccess: true,
       errorTitle: actionOptions.errorTitle,
       fallbackError: actionOptions.errorTitle,
       throwOnError: actionOptions.throwOnError,
-      onSuccess: async () => {
-        if (actionOptions.onSuccess) {
-          await actionOptions.onSuccess()
-        }
-      },
+      onSuccess: actionOptions.onSuccess,
     })
   }
 
@@ -122,13 +126,24 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
       throw new Error(t("adminGameBindings.toast.invalidSelectedRecords"))
     }
 
+    batchReport.value = null
     await runAction(
       () => batchDeleteGameBindings(items),
       {
         throwOnError: true,
-        successMessage: t("adminGameBindings.toast.batchUnbound", { count: items.length }),
+        successMessage: (outcome) => isBatchComplete(outcome)
+          ? t("adminGameBindings.toast.batchUnbound", { count: outcome.succeeded })
+          : null,
         errorTitle: t("adminGameBindings.toast.batchUnbindFailedTitle"),
-        onSuccess: options.loadBindings,
+        onSuccess: async (outcome) => {
+          // Set before the reload: the report must not depend on it.
+          batchReport.value = buildBatchDeleteReport(outcome, options.serverLabel, t)
+          await options.loadBindings()
+          // Loading the list clears the selection; what failed and is still
+          // listed stays selected, ready for a retry.
+          const failedKeys = new Set(outcome.failed.map((item) => toBindingKey(item)))
+          options.selected.value = new Set(options.bindings.value.map((binding) => toBindingKey(binding)).filter((key) => failedKeys.has(key)))
+        },
       }
     )
   }
@@ -167,6 +182,7 @@ export function useGameBindingActions(options: UseGameBindingActionsOptions) {
     reassignTarget,
     reassignTargetUserId,
     actionLoading,
+    batchReport,
     deleteDialogOpen,
     deleteTarget,
     openDeleteConfirm,

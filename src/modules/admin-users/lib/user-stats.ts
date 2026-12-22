@@ -6,7 +6,7 @@
  * page) and the code must keep that promise.
  */
 import { asRecord } from "@/lib/record-utils"
-import { sharePercent } from "@/modules/admin/lib/stat-visuals"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 
 function readCount(record: Record<string, unknown> | null, key: string): number | null {
   const value = record?.[key]

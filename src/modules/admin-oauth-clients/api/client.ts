@@ -14,13 +14,10 @@ import type {
     OAuthClient,
     OAuthClientStatistics,
     OAuthClientTrendPoint,
-    OAuthClientAuthorization,
-    OAuthAuditLog,
     OAuthClientWebhookCreatePayload,
     OAuthClientWebhookListResponse,
     OAuthClientWebhookMutationResponse,
     OAuthClientWebhookUpdatePayload,
-    PaginatedResponse,
 } from "@/types/admin"
 import type { APIResponse } from "@/types/response"
 import {
@@ -214,14 +211,6 @@ export async function getOAuthClientStatistics(clientId: string, params?: QueryP
     return normalizeOAuthClientStatistics(updatedData)
 }
 
-export async function getOAuthClientAuthorizations(clientId: string, params?: QueryParams) {
-    const res = await request<APIResponse<PaginatedResponse<OAuthClientAuthorization>>>(`${BASE}/${encodePathSegment(clientId)}/authorizations`, {
-        method: "GET",
-        params,
-    })
-    return unwrapUpdatedData(res, translate("adminOAuthClients.toast.loadAuthorizationsFailedTitle"))
-}
-
 export async function revokeOAuthClient(clientId: string): Promise<RevocationOutcome> {
     const res = await request<APIResponse<UnknownRecord>>(`${BASE}/${encodePathSegment(clientId)}/revoke`, {
         method: "POST",
@@ -231,14 +220,6 @@ export async function revokeOAuthClient(clientId: string): Promise<RevocationOut
 
 export function restoreOAuthClient(clientId: string) {
     return request(`${BASE}/${encodePathSegment(clientId)}/restore`, { method: "POST" })
-}
-
-export async function getOAuthClientAuditLogs(clientId: string, params?: QueryParams) {
-    const res = await request<APIResponse<PaginatedResponse<OAuthAuditLog>>>(`${BASE}/${encodePathSegment(clientId)}/audit-logs`, {
-        method: "GET",
-        params,
-    })
-    return unwrapUpdatedData(res, translate("adminOAuthClients.toast.loadAuditLogsFailedTitle"))
 }
 
 /** Counts of the audit log entries that target the client; `from` / `to` narrow the range like the statistics. */

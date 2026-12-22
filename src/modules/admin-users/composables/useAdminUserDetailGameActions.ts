@@ -4,7 +4,7 @@ import {
   updateGameAccountBinding,
 } from "@/modules/admin-users/api/game-binding"
 import { deleteIOSUploadCode, regenerateIOSUploadCode } from "@/modules/admin-users/api/ios-upload-code"
-import type { AdminGameAccountBinding } from "@/types/admin"
+import type { AdminUserGameBinding } from "@/modules/admin-users/api/shared"
 import { normalizeMysekaiPermissions, normalizeSuitePermissions } from "@/lib/game-binding-permissions"
 import type { CreateActionsParams } from "@/modules/admin-users/composables/useAdminUserDetailActionTypes"
 import { translate } from "@/shared/i18n"
@@ -20,7 +20,7 @@ export function createAdminUserDetailGameActions({
   const strictRefreshOptions = { throwOnError: true, notifyOnError: false } as const
 
   /** Runs from the game tab's ConfirmDialog, which reports a failure inline. */
-  async function handleDeleteGameBinding(server: AdminGameAccountBinding["server"], gameUserId: string) {
+  async function handleDeleteGameBinding(server: AdminUserGameBinding["server"], gameUserId: string) {
     await runTask(
       translate("adminUsers.detail.toast.deleteGameBindingFailedTitle"),
       () => deleteGameAccountBinding(userId(), server, gameUserId),
@@ -52,7 +52,7 @@ export function createAdminUserDetailGameActions({
   }
 
   function openEditGameBinding(
-    binding: Pick<AdminGameAccountBinding, "server" | "gameUserId" | "suite" | "mysekai">
+    binding: Pick<AdminUserGameBinding, "server" | "gameUserId" | "suite" | "mysekai">
   ) {
     refs.editGameIsEditMode.value = true
     refs.editGameServer.value = binding.server

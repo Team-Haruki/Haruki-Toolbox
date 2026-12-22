@@ -16,7 +16,8 @@ function sponsorRow(index: number, overrides: Record<string, unknown> = {}) {
   }
 }
 
-async function setup(page: Page, options: { listFail?: boolean; saveFail?: boolean; sponsors?: ReturnType<typeof sponsorRow>[] } = {}) {
+async function setup(page: Page, options: { listFail?: boolean; saveFail?: boolean; sponsors?: ReturnType<typeof sponsorRow>[]; role?: "admin" | "super_admin" } = {}) {
+  const role = options.role ?? "admin"
   const orderUser: SponsorUser = { userId: "order-user", name: "订单赞助用户", email: "order@example.test", banned: false, eligible: true, accessOverride: "", verificationMethod: "order", afdianUserId: "afdian-verified-user", category: "former", note: "", updatedBy: "", updatedAt: null }
   const candidate: SponsorUser = { ...orderUser, userId: "offline-user", name: "线下赞助用户", email: "offline@example.test", eligible: false, verificationMethod: "", afdianUserId: null, category: "none" }
   const users = [orderUser, candidate]
@@ -25,16 +26,16 @@ async function setup(page: Page, options: { listFail?: boolean; saveFail?: boole
   const sponsorWrites: { id: string; body: unknown }[] = []
   let listFail = options.listFail ?? false
   let saveFail = options.saveFail ?? false
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({ userId: "admin-1", name: "Admin", role: "admin", sessionToken: "test-token", tokenExpiration: 4_102_444_800 }))
+  await page.addInitScript((role) => {
+    sessionStorage.setItem("user", JSON.stringify({ userId: "admin-1", name: "Admin", role, sessionToken: "test-token", tokenExpiration: 4_102_444_800 }))
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
-  })
+  }, role)
   await page.route("**/*", route => {
     const req = route.request()
     const url = new URL(req.url())
     if (url.host === "127.0.0.1:4173") return route.continue()
     const reply = (data: unknown, code = 200) => route.fulfill({ status: code, contentType: "application/json", body: JSON.stringify({ status: code, message: code === 200 ? "success" : "temporary failure", updatedData: data }) })
-    if (url.pathname === "/api/user/admin-1/get-settings") return reply({ userId: "admin-1", name: "Admin", role: "admin" })
+    if (url.pathname === "/api/user/admin-1/get-settings") return reply({ userId: "admin-1", name: "Admin", role })
     if (url.pathname === "/api/admin/tickets") return reply({ items: [], total: 0 })
     if (url.pathname === "/api/admin/sponsors") {
       return reply({ boundCount: sponsors.filter(row => row.toolboxBound).length, generatedAt: "2026-11-10T00:00:00Z", items: sponsors, total: sponsors.length })
@@ -199,6 +200,17 @@ test.describe("Sponsor list overview", () => {
     await expect(panel("当前赞助到期").locator("li").filter({ hasText: "90 天以上" })).toContainText("7 · 78%")
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await page.screenshot({ path: testInfo.outputPath("admin-sponsors-overview.png"), fullPage: true, animations: "disabled" })
+  })
+
+  test("offers the Afdian sync to super admins only", async ({ page }) => {
+    await setup(page)
+    await page.goto("/admin/sponsors")
+    const table = page.getByTestId("sponsor-list")
+    await expect(table.getByRole("button", { name: "新增赞助者" })).toBeEnabled()
+    await expect(table.getByRole("button", { name: "从爱发电同步" })).toHaveCount(0)
+    await setup(page, { role: "super_admin" })
+    await page.goto("/admin/sponsors")
+    await expect(table.getByRole("button", { name: "从爱发电同步" })).toHaveCount(2)
   })
 
   test("searches, filters and pages the table without changing the figures", async ({ page }) => {

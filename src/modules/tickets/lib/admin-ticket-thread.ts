@@ -102,7 +102,7 @@ function elapsed(from: number | null, to: number | null): number | null {
 
 /**
  * Counts and waiting times of one ticket's thread. `messages` is the whole
- * conversation (the detail endpoint is not paged), `now` the moment the
+ * conversation (`getAdminTicketDetail` reads every page), `now` the moment the
  * figures are read at.
  */
 export function summarizeTicketThread(

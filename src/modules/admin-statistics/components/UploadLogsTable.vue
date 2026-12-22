@@ -17,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminPagination from "@/modules/admin/components/AdminPagination.vue"
+import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
 import LogsResultChip from "@/modules/admin-statistics/components/LogsResultChip.vue"
 import type { UploadLog } from "@/types/admin"
 import type { ErrorDescription } from "@/lib/error-utils"

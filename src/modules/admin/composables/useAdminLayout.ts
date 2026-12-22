@@ -13,7 +13,7 @@ export function useAdminLayout() {
   const pendingTicketCount = ref<number | null>(null)
   let pendingTicketCountLoading = false
   let pendingTicketCountRefreshQueued = false
-  let pendingTicketRefreshTimer: ReturnType<typeof window.setInterval> | null = null
+  let pendingTicketRefreshTimer: number | null = null
 
   const visibleSections = computed(() =>
     ADMIN_NAV_SECTIONS

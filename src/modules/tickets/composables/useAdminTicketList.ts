@@ -17,7 +17,7 @@ import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { createPageQuery } from "@/core/http/query"
 import { describeError, extractErrorMessage, type ErrorDescription } from "@/lib/error-utils"
 import { readQueryEnum, readQueryString, writeQueryValue } from "@/lib/query-codec"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 import { useUserStore } from "@/shared/stores/user"
 import { useAdminTicketListStats } from "@/modules/tickets/composables/useAdminTicketListStats"
 import {

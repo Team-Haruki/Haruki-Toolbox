@@ -24,7 +24,7 @@ export type WebhookEndpointSummary = {
   withBearer: number
 }
 
-type ListedEndpoint = Pick<AdminWebhookEndpoint, "enabled" | "subscriptionCount" | "bearer">
+type ListedEndpoint = Pick<AdminWebhookEndpoint, "enabled" | "subscriptionCount" | "hasBearer">
 
 function subscriptionCountOf(endpoint: Pick<AdminWebhookEndpoint, "subscriptionCount">): number {
   return Number.isFinite(endpoint.subscriptionCount) && endpoint.subscriptionCount > 0 ? endpoint.subscriptionCount : 0
@@ -52,7 +52,7 @@ export function summarizeWebhookEndpoints(endpoints: readonly ListedEndpoint[]):
     if (subscriptions > 0) {
       summary.withSubscribers += 1
     }
-    if (endpoint.bearer.trim() !== "") {
+    if (endpoint.hasBearer) {
       summary.withBearer += 1
     }
   }
@@ -85,8 +85,9 @@ export function rankEndpointsBySubscriptions(
   }
 }
 
+/** Counted from the subscriptions loaded so far, which may not be all of them. */
 export type WebhookSubscriberSummary = {
-  total: number
+  loaded: number
   /** Distinct toolbox users among the subscriptions. */
   users: number
   byServer: KeyCount[]
@@ -110,7 +111,7 @@ export function summarizeWebhookSubscribers(
   subscribers: readonly Pick<AdminWebhookSubscriber, "userId" | "server" | "dataType">[],
 ): WebhookSubscriberSummary {
   return {
-    total: subscribers.length,
+    loaded: subscribers.length,
     users: new Set(subscribers.map((subscriber) => subscriber.userId)).size,
     byServer: countBy(subscribers, (subscriber) => subscriber.server),
     byDataType: countBy(subscribers, (subscriber) => subscriber.dataType),

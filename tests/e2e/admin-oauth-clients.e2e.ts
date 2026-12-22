@@ -62,7 +62,7 @@ function toListItem(client: MockClient) {
 }
 
 /**
- * Opens the page as a super admin. `clients` is read on every list request, so
+ * Opens the page, by default as a super admin. `clients` is read on every list request, so
  * a test can change it to model what the backend holds after an action.
  * `reply` answers every other admin OAuth client call.
  */
@@ -70,19 +70,20 @@ async function openOAuthClientAdmin(
   page: Page,
   clients: { current: MockClient[] },
   reply: (call: ApiCall) => MockReply | undefined,
+  role: "super_admin" | "admin" = "super_admin",
 ) {
   const calls: ApiCall[] = []
   // Time runs normally until a test fast-forwards it past a toast's lifetime.
   await page.clock.install()
-  await page.addInitScript((userId) => {
+  await page.addInitScript(({ userId, role }) => {
     sessionStorage.setItem("user", JSON.stringify({
       name: "Super admin",
       userId,
-      role: "super_admin",
+      role,
       sessionToken: "test-token",
       tokenExpiration: 4_102_444_800,
     }))
-  }, ADMIN_USER_ID)
+  }, { userId: ADMIN_USER_ID, role })
   await page.addInitScript(() => {
     // Records every toast that is ever rendered, as "type:text". Sonner removes
     // a toast after 4 s, so a toast that is gone may still have been shown.
@@ -108,7 +109,7 @@ async function openOAuthClientAdmin(
       return route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ status: 200, message: "ok", updatedData: { userId: ADMIN_USER_ID, name: "Super admin", role: "super_admin" } }),
+        body: JSON.stringify({ status: 200, message: "ok", updatedData: { userId: ADMIN_USER_ID, name: "Super admin", role } }),
       })
     }
     if (!url.pathname.startsWith(CLIENTS_PATH)) {
@@ -202,6 +203,14 @@ async function disableClientThroughConfirm(page: Page, clientId: string) {
 
 test.describe("admin OAuth clients", () => {
   test.describe.configure({ timeout: 60_000 })
+
+  test("offers a plain admin only what the backend lets them do", async ({ page }) => {
+    await openOAuthClientAdmin(page, { current: [CONFIDENTIAL_CLIENT] }, () => undefined, "admin")
+    const card = clientCard(page, CONFIDENTIAL_CLIENT.clientId)
+    await expect(card.getByRole("button", { name: /^(访问统计|View stats)$/ })).toBeVisible()
+    await expect(card.getByRole("button", { name: EDIT_BUTTON })).toHaveCount(0)
+    await expect(card.getByRole("button", { name: /^(打开菜单|Open menu)$/ })).toHaveCount(0)
+  })
 
   test("offers secret rotation for confidential clients only", async ({ page }) => {
     await openOAuthClientAdmin(page, { current: [PUBLIC_CLIENT, CONFIDENTIAL_CLIENT] }, () => undefined)

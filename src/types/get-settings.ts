@@ -1,4 +1,4 @@
-import { AuthorizeSocialPlatformInfo, EmailInfo, GameAccountBinding, SocialPlatformInfo } from "@/types/store";
+import type { AuthorizeSocialPlatformInfo, EmailInfo, GameAccountBinding, SocialPlatformInfo } from "@/types/store";
 import type { UserRole } from "@/types/common";
 
 export interface UserSettings {

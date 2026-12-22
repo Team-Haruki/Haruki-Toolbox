@@ -1,4 +1,4 @@
-import { sharePercent } from "@/modules/admin/lib/stat-visuals"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 
 /**
  * Time windows, severities and the small figures of the risk events page.

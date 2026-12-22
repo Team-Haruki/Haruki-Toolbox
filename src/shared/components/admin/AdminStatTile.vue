@@ -2,7 +2,7 @@
 import type { Component } from "vue"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LucideArrowDownRight, LucideArrowUpRight, LucideMinus } from "lucide-vue-next"
-import AdminAnimatedNumber from "./AdminAnimatedNumber.vue"
+import AdminAnimatedNumber from "@/shared/components/admin/AdminAnimatedNumber.vue"
 
 export type AdminStatTone = "default" | "primary" | "success" | "warning" | "danger" | "info"
 export type AdminStatTrend = {

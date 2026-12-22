@@ -15,6 +15,11 @@ export default {
       "search": "Search",
       "reset": "Reset filters"
     },
+    "batchResult": {
+      "succeeded": "{count} succeeded",
+      "failed": "{count} failed",
+      "incomplete": "{count} partly done"
+    },
     "reauth": {
       "title": "Confirm your password",
       "description": "Sensitive admin actions need your account password again. Once confirmed, the action you started continues automatically.",
@@ -115,6 +120,9 @@ export default {
     "runtime": {
       "title": "Runtime configuration",
       "description": "Edit the runtime configuration as JSON; saving applies it immediately. Fields you leave out stay as they are. The allowed data keys are edited in their own list.",
+      "format": "Format",
+      "invalidJson": "JSON syntax error at line {line}, column {column}",
+      "invalidSchema": "The runtime configuration must be a JSON object",
       "saveDialogTitle": "Apply runtime configuration?",
       "saveDialogDescription": "This change takes effect immediately and applies system-wide. Make sure the JSON is correct before continuing.",
       "saveDialogConfirm": "Apply"
@@ -137,8 +145,6 @@ export default {
     "toast": {
       "loadRuntimeFailedTitle": "Failed to load runtime configuration",
       "runtimeUpdated": "Runtime configuration updated",
-      "invalidJson": "Invalid JSON format",
-      "invalidRuntimeSchema": "Runtime configuration must be a JSON object",
       "saveFailedTitle": "Failed to save",
       "saveFailedFallback": "Save failed",
       "deviceFlowEnabled": "OAuth2 device authorization turned on",
@@ -146,14 +152,7 @@ export default {
       "switchNotApplied": "The backend did not apply the switch (it may not support it yet); the value it reports is shown"
     },
     "loadError": "Failed to load configuration",
-    "unsavedChanges": "Unsaved changes",
-    "editor": {
-      "loading": "Loading editor…",
-      "loadFailedTitle": "Code editor failed to load",
-      "loadFailedDescription": "The editor is loaded from a CDN, which your network may block. Switch to the plain text editor to keep editing the configuration, or reload the page to try loading it again.",
-      "usePlainEditor": "Use plain text editor",
-      "useCodeEditor": "Back to code editor"
-    }
+    "unsavedChanges": "Unsaved changes"
   },
   "adminRisk": {
     "tabs": {
@@ -272,7 +271,6 @@ export default {
     },
     "rules": {
       "title": "Risk rules",
-      "description": "View and edit risk rules (super admins only)",
       "editorLabel": "Rules JSON",
       "editorHint": "Each rule has a key (1–64 characters), a description and a config. Saving only adds or updates the rules listed.",
       "formatButton": "Tidy JSON",
@@ -284,7 +282,6 @@ export default {
         "saved": "Saved"
       },
       "saveButton": "Save rules",
-      "superAdminOnly": "Risk rules are only available to super admins",
       "loadError": "Failed to load risk rules",
       "retry": "Retry",
       "validation": {
@@ -620,6 +617,8 @@ export default {
       "groupUpdated": "Group updated",
       "groupDeleted": "Group deleted",
       "itemUpdated": "Item updated",
+      "itemLinkDroppedTitle": "Item saved, but not its link",
+      "itemLinkDropped": "This backend version cannot store item links yet, enter it again after the backend is updated",
       "itemCreated": "Item created",
       "itemDeleted": "Item deleted"
     }
@@ -910,8 +909,6 @@ export default {
     "toast": {
       "loadClientsFailedTitle": "Failed to load OAuth clients",
       "loadStatsFailedTitle": "Failed to load statistics",
-      "loadAuthorizationsFailedTitle": "Failed to load OAuth client authorizations",
-      "loadAuditLogsFailedTitle": "Failed to load OAuth client audit logs",
       "loadWebhooksFailedTitle": "Failed to load OAuth client webhooks",
       "actionFailedFallback": "Action failed",
       "createFailedTitle": "Create failed",
@@ -986,15 +983,13 @@ export default {
       "globalStatus": "Global delivery status",
       "globalStatusHint": "Both the global switch and endpoint switch must be enabled before callbacks are sent",
       "jwtSecretStatus": "JWT secret status",
-      "jwtSecretStatusHint": "Webhook subscription tokens are available only after the secret is configured",
+      "jwtSecretStatusHint": "With a JWT secret configured, creating an endpoint or changing its credential returns a usable token",
       "secretAlertTitle": "JWT secret is not configured",
       "secretAlertDescription": "You can still create and edit endpoints, but the backend will not return a usable webhook token until a JWT secret is configured",
       "enableSwitchLabel": "Enable webhook delivery globally",
       "jwtSecretLabel": "Webhook JWT secret",
       "jwtSecretPlaceholder": "Leave empty to keep the current secret",
       "jwtSecretHelp": "Only enter a value when you want to replace the current JWT secret",
-      "readOnlyNoticeTitle": "Read-only view",
-      "readOnlyNoticeDescription": "You can view webhook settings and endpoints, but modifying them requires super-admin permission",
       "noChanges": "No changes to save",
       "disableDialog": {
         "title": "Disable global webhook delivery?",
@@ -1047,6 +1042,8 @@ export default {
       "credentialLabel": "Credential",
       "credentialPlaceholder": "Optional; leave empty to auto-generate",
       "credentialHelp": "If left empty, the backend will generate a random credential",
+      "credentialEditHelp": "A new credential makes the current token invalid at once and issues a new one",
+      "keepPlaceholder": "Leave empty to keep the current one",
       "bearerLabel": "Bearer token",
       "bearerPlaceholder": "Optional; leave empty for no Authorization header",
       "bearerHelp": "When set, the backend will send `Authorization: Bearer TOKEN` on callback requests",
@@ -1064,7 +1061,7 @@ export default {
     },
     "tokenDialog": {
       "title": "Webhook token",
-      "description": "Save the current webhook token for endpoint {id}",
+      "description": "Save the webhook token for endpoint {id}, it will not be shown again",
       "headerNameLabel": "Header name",
       "tokenLabel": "Webhook token",
       "tokenHelp": "This token is used when calling webhook subscriber APIs. Store it securely.",
@@ -1082,7 +1079,9 @@ export default {
       "totalLabel": "Subscriptions",
       "usersLabel": "Users",
       "byServer": "By region",
-      "byDataType": "By data type"
+      "byDataType": "By data type",
+      "partial": "{loaded} of {total} subscriptions loaded; users and splits count only these",
+      "loadMore": "Load more"
     },
     "toast": {
       "loadFailedFallback": "Operation failed",
@@ -1864,6 +1863,13 @@ export default {
       "description": "This will unbind game account {gameUserId} on {server}",
       "confirm": "Confirm unbind"
     },
+    "batchReport": {
+      "title": "The batch unbind did not finish for every account",
+      "notFound": "This binding no longer exists",
+      "permissionDenied": "You may not manage the owner of this binding",
+      "failed": "Unbinding failed",
+      "failedWithDetail": "Unbinding failed: {detail}"
+    },
     "toast": {
       "loadFailedTitle": "Failed to load game bindings",
       "loadFailedFallback": "Load failed",
@@ -1909,6 +1915,25 @@ export default {
       "copyId": "Copy user ID",
       "idCopied": "User ID copied",
       "copyFailed": "Copy failed"
+    },
+    "outcome": {
+      "batchTitle": {
+        "ban": "The batch ban did not finish for everyone",
+        "unban": "The batch unban did not finish for everyone",
+        "forceLogout": "The batch logout did not finish for everyone",
+        "role": "The batch role change did not finish for everyone",
+        "allowCN": "The batch CN permission change did not finish for everyone"
+      },
+      "userNotFound": "This user does not exist and may have been deleted",
+      "permissionDenied": "You may not manage this user",
+      "failed": "Action failed",
+      "failedWithDetail": "Action failed: {detail}",
+      "sessionsMaybeLeft": "Could not confirm that the sessions were ended, please try again. This also appears when the user was not signed in.",
+      "banSessionsLeft": "Banned, but the sessions were not ended. A banned user still cannot use the account.",
+      "banTokensLeft": "Banned, but the grants of third-party apps were not revoked. A banned user still cannot use the account.",
+      "banSessionsAndTokensLeft": "Banned, but the sessions were not ended and the grants of third-party apps were not revoked. A banned user still cannot use the account.",
+      "emailTaken": "Another account already uses this address",
+      "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change."
     },
     "management": {
       "title": "User management",
@@ -2088,7 +2113,7 @@ export default {
         "forceLogoutDialogDescription": "Force logout for user {name}? All of their active sessions will be invalidated and they will need to sign in again.",
         "forceLogoutDialogConfirm": "Confirm logout",
         "resetPasswordDialogTitle": "Confirm password reset",
-        "resetPasswordDialogDescription": "Reset the password of user {name}? Their current password stops working immediately and they must set a new one before signing in.",
+        "resetPasswordDialogDescription": "Reset the password of {name}? The current password stops working at once and all sessions end. Passkeys and linked sign-ins keep working.",
         "resetPasswordDialogConfirm": "Confirm reset",
         "roleDialogTitle": "Confirm role change",
         "roleDialogDescription": "Change the role of user {name} to {role}? The new permissions take effect immediately.",
@@ -2187,10 +2212,23 @@ export default {
         "email": {
           "title": "Change email",
           "description": "Update email address for user {name}",
+          "currentEmail": "Current email",
           "newEmail": "New email address",
           "placeholder": "Enter email address",
           "invalid": "Enter a valid email address, e.g. name{'@'}example.com",
+          "unchanged": "This is already the current address",
+          "confirmTitle": "Change the sign-in email?",
+          "confirmDescription": "{name} will be signed out and must use the new address from then on",
+          "from": "From",
+          "to": "To",
           "confirm": "Confirm"
+        },
+        "temporaryPassword": {
+          "title": "Password reset",
+          "description": "This temporary password for {name} is shown only once. Pass it on through a safe channel and ask them to change it right after signing in.",
+          "copy": "Copy",
+          "copied": "Temporary password copied",
+          "confirm": "I have saved it"
         },
         "gameBinding": {
           "title": "Add game binding",
@@ -2232,20 +2270,25 @@ export default {
         "loadAuthSocialFailedTitle": "Failed to load authorized social platforms",
         "banFailedTitle": "Ban failed",
         "banSuccess": "User banned",
+        "banIncompleteTitle": "Banned, but the clean-up did not finish",
         "unbanFailedTitle": "Unban failed",
         "unbanSuccess": "User unbanned",
         "forceLogoutFailedTitle": "Force logout failed",
         "forceLogoutSuccess": "Forced logout completed",
+        "forceLogoutIncompleteTitle": "The forced logout may not be complete",
         "deleteFailedTitle": "Delete failed",
         "deleteSuccess": "Account and bindings permanently deleted",
         "restoreFailedTitle": "Restore failed",
         "restoreSuccess": "User restored",
         "resetPasswordFailedTitle": "Password reset failed",
         "resetPasswordSuccess": "Password reset completed",
+        "resetPasswordNextStep": "The user sets a new password through email recovery",
+        "resetPasswordIncompleteTitle": "Password reset, but the user may still be signed in",
         "updateRoleFailedTitle": "Role update failed",
         "updateRoleSuccess": "Role updated to {role}",
         "updateEmailFailedTitle": "Email update failed",
         "updateEmailSuccess": "Email updated",
+        "updateEmailIncompleteTitle": "Email updated, but the user may still be signed in",
         "revokeOAuthFailedTitle": "Revoke failed",
         "revokeOAuthSuccess": "OAuth authorizations revoked",
         "deleteGameBindingFailedTitle": "Delete failed",
@@ -2267,7 +2310,10 @@ export default {
         "deleteAuthSocialFailedTitle": "Delete failed",
         "deleteAuthSocialSuccess": "Authorized social platform deleted",
         "saveAuthSocialFailedTitle": "Save failed",
-        "saveAuthSocialSuccess": "Authorized social platform saved"
+        "saveAuthSocialSuccess": "Authorized social platform saved",
+        "authSocialFull": "This user has the maximum of {max} authorized accounts, delete one that is no longer used first",
+        "authSocialReplacedTitle": "Saved, but an account added just now was replaced",
+        "authSocialReplaced": "Someone added another authorized account for this user at the same moment and this save overwrote it. Check the list and add it again."
       }
     }
   }

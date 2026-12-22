@@ -5,9 +5,11 @@ export interface AdminWebhookSettings {
 
 export interface AdminWebhookEndpoint {
   id: string
+  /** Masked since the backend after v9.8.1, in full before: for display only. */
   credential: string
   callbackUrl: string
-  bearer: string
+  /** Whether callbacks carry a bearer token. The token itself is not kept. */
+  hasBearer: boolean
   enabled: boolean
   subscriptionCount: number
   createdAt: string
@@ -37,6 +39,7 @@ export interface AdminWebhookUpdatePayload {
 
 export interface AdminWebhookMutationResponse {
   webhook: AdminWebhookEndpoint
+  /** Empty when the backend issued none. */
   token: string
   tokenHeaderName: string
 }
@@ -51,6 +54,9 @@ export interface AdminWebhookSubscriber {
 export interface AdminWebhookSubscriberListResponse {
   generatedAt: string
   webhookId: string
+  /** All subscriptions of the endpoint, not only the ones in `items`. */
   total: number
   items: AdminWebhookSubscriber[]
+  /** Cursor of the next (older) page, or null on the last one. */
+  nextBeforeId: number | null
 }

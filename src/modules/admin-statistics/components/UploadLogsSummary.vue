@@ -9,9 +9,9 @@ import {
   LucideTimer,
   LucideUpload,
 } from "lucide-vue-next"
-import AdminSparkline from "@/modules/admin/components/AdminSparkline.vue"
-import AdminStatGrid from "@/modules/admin/components/AdminStatGrid.vue"
-import AdminStatTile from "@/modules/admin/components/AdminStatTile.vue"
+import AdminSparkline from "@/shared/components/admin/AdminSparkline.vue"
+import AdminStatGrid from "@/shared/components/admin/AdminStatGrid.vue"
+import AdminStatTile from "@/shared/components/admin/AdminStatTile.vue"
 import LogsBreakdownPanel from "@/modules/admin-statistics/components/LogsBreakdownPanel.vue"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
