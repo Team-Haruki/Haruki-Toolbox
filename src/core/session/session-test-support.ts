@@ -8,6 +8,7 @@ import { apiClient } from "@/core/http/call-api"
 export interface FakeReply {
   status: number
   body?: unknown
+  headers?: Record<string, string>
 }
 
 type Answer = FakeReply | Promise<FakeReply> | "network-error"
@@ -68,7 +69,7 @@ export class FakeSessionServices {
     if (answer === "network-error") {
       throw new AxiosError("Network Error", AxiosError.ERR_NETWORK, config)
     }
-    const response = { status: answer.status, statusText: "", data: answer.body ?? null, headers: {}, config } as AxiosResponse
+    const response = { status: answer.status, statusText: "", data: answer.body ?? null, headers: answer.headers ?? {}, config } as AxiosResponse
     if (answer.status >= 400) {
       throw new AxiosError(`Request failed with status code ${answer.status}`, AxiosError.ERR_BAD_REQUEST, config, null, response)
     }

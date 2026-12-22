@@ -960,7 +960,7 @@ export default {
         "reissue_login_failed": "The saved sign-in info no longer signs in to the game; it may have expired",
         "reissue_rejected": "The game server refused the request; please try again later",
         "client_update_required": "This page is out of date; please reload it",
-        "retryAfter": "{message} (retry in {seconds} s)",
+        "retryAfter": "{message} (retry in {wait})",
         "network": "Cannot reach the server; check your connection and try again",
         "unknown": "The request failed (HTTP {status}); please try again later"
       }
@@ -1089,7 +1089,7 @@ export default {
       "mailHint": "The code goes to {mail}",
       "hintQqPlaceholder": "your QQ number",
       "sendButton": "Send verification code",
-      "cooldownButton": "Retry in {seconds}s"
+      "cooldownButton": "Retry in {wait}"
     },
     "verify": {
       "sentTo": "Code sent to {mail}, valid for 10 minutes",
@@ -1098,7 +1098,7 @@ export default {
       "changeNumber": "Change QQ number",
       "submit": "Finish registration",
       "resend": "Resend",
-      "resendCooldown": "Resend in {seconds}s"
+      "resendCooldown": "Resend in {wait}"
     },
     "result": {
       "successTitle": "Registration successful",
@@ -1123,7 +1123,7 @@ export default {
       "missingQQNumber": "Enter your QQ number",
       "invalidQQNumber": "Please enter a valid QQ number (5–12 digits)",
       "rateLimitedTitle": "Rate limited",
-      "rateLimitedDescription": "Too many requests. Please retry after {seconds} seconds.",
+      "rateLimitedDescription": "Too many requests. Try again in {wait}.",
       "alreadyRegisteredTitle": "Already registered",
       "alreadyRegisteredDescription": "This QQ number already has a registered Bot",
       "registrationDisabledTitle": "Registration disabled",

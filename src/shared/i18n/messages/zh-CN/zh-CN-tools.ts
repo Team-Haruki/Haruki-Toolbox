@@ -960,7 +960,7 @@ export default {
         "reissue_login_failed": "保存的登录信息已无法登录游戏，可能已经失效",
         "reissue_rejected": "游戏服务器拒绝了这次请求，请稍后再试",
         "client_update_required": "页面版本过旧，请刷新页面",
-        "retryAfter": "{message}（{seconds} 秒后可重试）",
+        "retryAfter": "{message}（{wait}后可重试）",
         "network": "无法连接到服务器，请检查网络后重试",
         "unknown": "请求失败（HTTP {status}），请稍后再试"
       }
@@ -1089,7 +1089,7 @@ export default {
       "mailHint": "验证码会发到 {mail}",
       "hintQqPlaceholder": "你的QQ号",
       "sendButton": "发送验证码",
-      "cooldownButton": "{seconds} 秒后可重试"
+      "cooldownButton": "{wait}后可重试"
     },
     "verify": {
       "sentTo": "验证码已发到 {mail}，10 分钟内有效",
@@ -1098,7 +1098,7 @@ export default {
       "changeNumber": "换一个 QQ 号",
       "submit": "完成注册",
       "resend": "重新发送",
-      "resendCooldown": "{seconds} 秒后可重新发送"
+      "resendCooldown": "{wait}后可重新发送"
     },
     "result": {
       "successTitle": "注册成功",
@@ -1123,7 +1123,7 @@ export default {
       "missingQQNumber": "请输入 QQ 号",
       "invalidQQNumber": "请输入有效的 QQ 号（5–12 位数字）",
       "rateLimitedTitle": "请求过于频繁",
-      "rateLimitedDescription": "请求次数过多，请在 {seconds} 秒后重试",
+      "rateLimitedDescription": "请求次数过多，请在 {wait}后重试",
       "alreadyRegisteredTitle": "已注册",
       "alreadyRegisteredDescription": "该 QQ 号已有注册的 Bot",
       "registrationDisabledTitle": "注册已关闭",

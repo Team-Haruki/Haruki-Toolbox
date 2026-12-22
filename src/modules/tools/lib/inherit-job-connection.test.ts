@@ -127,6 +127,7 @@ function setup(options: { ticket?: (jobId: string) => Promise<string>; snapshot?
       return socket
     },
     errorCode: (error) => (error as { code?: string }).code ?? "",
+    retryAfter: (error) => (error as { retryAfter?: number }).retryAfter ?? null,
     commandError: ({ code, message }) => Object.assign(new Error(message), { code }),
     setTimer: timers.set,
     clearTimer: timers.clear,
@@ -270,6 +271,26 @@ describe("InheritJobConnection", () => {
     await ctx.timers.advance(0)
     await ctx.timers.advance(INHERIT_POLL_INTERVAL_MS)
     expect(ctx.snapshotCalls).toBe(2)
+  })
+
+  it("asks again only after the time a refusal names", async () => {
+    let tickets = 0
+    const refuse = (seconds: number) => Promise.reject(Object.assign(new Error("busy"), { retryAfter: seconds }))
+    const ctx = setup({
+      ticket: () => {
+        tickets += 1
+        return refuse(20)
+      },
+      snapshot: () => refuse(10),
+    })
+    ctx.connection.start()
+    await flush()
+    await ctx.timers.advance(9_999)
+    expect([tickets, ctx.snapshotCalls]).toEqual([1, 1])
+    await ctx.timers.advance(1)
+    expect([tickets, ctx.snapshotCalls]).toEqual([1, 2])
+    await ctx.timers.advance(10_000)
+    expect(tickets).toBe(2)
   })
 
   it("ends at once when the ticket says the job is gone", async () => {

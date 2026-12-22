@@ -1,4 +1,3 @@
-import { isAxiosError } from "axios"
 import type { RegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
 import type { BotNeoRegistrationResult } from "@/modules/haruki-bot-neo/api/registration"
 
@@ -33,20 +32,6 @@ export function checkVerificationCode(input: string): BotNeoFieldCheck<string> {
   if (!code) return { ok: false, issue: "missing" }
   if (!VERIFICATION_CODE_PATTERN.test(code)) return { ok: false, issue: "invalid" }
   return { ok: true, value: code }
-}
-
-/** Seconds to wait after a 429, from its `Retry-After` header; null for anything else. */
-export function parseRetryAfterSeconds(error: unknown): number | null {
-  if (!isAxiosError(error) || error.response?.status !== 429) return null
-  const header = error.response.headers?.["retry-after"]
-  if (!header) return null
-  const seconds = Number(header)
-  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
-}
-
-/** The HTTP status of a failed request, or null when it never got a response. */
-export function readErrorStatus(error: unknown): number | null {
-  return isAxiosError(error) ? error.response?.status ?? null : null
 }
 
 /** Where a step sits relative to the current one, for the step strip. */

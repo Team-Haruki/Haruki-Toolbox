@@ -18,6 +18,7 @@ import { syncAccount } from "@/core/session/bootstrap"
 import { useI18n } from "vue-i18n"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { createLogger } from "@/lib/logger"
+import { readRetryAfter } from "@/lib/retry-after"
 import { claimSessionOnce } from "@/lib/session-once"
 import { useRoute, useRouter } from "vue-router"
 import {
@@ -128,12 +129,12 @@ function needsAccountSync() {
   return userStore.isLoggedIn && userStore.settingsSyncState !== "synced"
 }
 
-function scheduleSyncRetry() {
+function scheduleSyncRetry(error: unknown) {
   if (syncRetryCount >= MAX_SYNC_RETRIES) {
     return false
   }
 
-  const delayMs = 1000 * 2 ** syncRetryCount
+  const delayMs = 1000 * Math.max(2 ** syncRetryCount, readRetryAfter(error) ?? 0)
   syncRetryCount += 1
   syncRetryTimer = setTimeout(() => {
     syncRetryTimer = null
@@ -157,7 +158,7 @@ async function syncUserSettings() {
     stopSyncRetry()
   } catch (e) {
     // The bootstrap's own request may have settled it, or the session ended.
-    if (!needsAccountSync() || scheduleSyncRetry()) return
+    if (!needsAccountSync() || scheduleSyncRetry(e)) return
     userStore.setSettingsSyncState("failed")
     logger.error("Failed to sync settings", e)
     // The retries above run silently; a backend that stays unreachable is

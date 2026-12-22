@@ -1,19 +1,10 @@
 import { describe, expect, it } from "bun:test"
-import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import {
   checkQQNumber,
   checkVerificationCode,
-  parseRetryAfterSeconds,
-  readErrorStatus,
   resolveStepState,
   toRegisteredBot,
 } from "./registration"
-
-function httpError(status: number, headers: Record<string, string> = {}): AxiosError {
-  const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig
-  const response = { status, statusText: "", headers, config, data: {} } as AxiosResponse
-  return new AxiosError("request failed", "ERR_BAD_REQUEST", config, null, response)
-}
 
 describe("bot neo registration helpers", () => {
   it("accepts a 5–12 digit QQ number and trims it", () => {
@@ -36,22 +27,6 @@ describe("bot neo registration helpers", () => {
     expect(checkVerificationCode("12345")).toEqual({ ok: false, issue: "invalid" })
     expect(checkVerificationCode("1234567")).toEqual({ ok: false, issue: "invalid" })
     expect(checkVerificationCode("12a456")).toEqual({ ok: false, issue: "invalid" })
-  })
-
-  it("reads the wait from a 429 and nothing from other failures", () => {
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "42" }))).toBe(42)
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "1.2" }))).toBe(2)
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "0" }))).toBeNull()
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "soon" }))).toBeNull()
-    expect(parseRetryAfterSeconds(httpError(429))).toBeNull()
-    expect(parseRetryAfterSeconds(httpError(503, { "retry-after": "42" }))).toBeNull()
-    expect(parseRetryAfterSeconds(new Error("offline"))).toBeNull()
-  })
-
-  it("reads the status of a failed request", () => {
-    expect(readErrorStatus(httpError(409))).toBe(409)
-    expect(readErrorStatus(new AxiosError("offline"))).toBeNull()
-    expect(readErrorStatus(new Error("offline"))).toBeNull()
   })
 
   it("places each step before, at or after the current one", () => {

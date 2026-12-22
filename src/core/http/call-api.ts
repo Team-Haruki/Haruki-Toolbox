@@ -1,7 +1,8 @@
-import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from "axios"
+import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from "axios"
 import type { APIResponse } from "@/types/response"
 import { translate } from "@/shared/i18n"
 import { withAdminReauthRetry } from "@/lib/admin-reauth"
+import { readRetryAfter } from "@/lib/retry-after"
 import { TranslatedError } from "@/lib/translated-error"
 import { requestAdminReauth } from "@/core/http/admin-reauth"
 
@@ -36,7 +37,7 @@ function isIdempotentMethod(method?: string): boolean {
 }
 
 /** A failure that sending the same request again may cure. */
-export function isTransientRequestError(error: unknown): error is AxiosError {
+function isTransientRequestError(error: unknown): boolean {
     if (!axios.isAxiosError(error)) {
         return false
     }
@@ -49,9 +50,22 @@ export function isTransientRequestError(error: unknown): error is AxiosError {
     return error.code === "ECONNABORTED" || error.code === "ERR_NETWORK"
 }
 
-async function retryDelay(attempt: number) {
-    const delayMs = 150 * 2 ** Math.max(attempt - 1, 0)
-    await new Promise((resolve) => setTimeout(resolve, delayMs))
+/** The longest wait a caller sits through; a longer one is for the person to decide. */
+const MAX_RETRY_WAIT_SECONDS = 2
+
+/**
+ * The pause before `request()` sends a failed request again, or null when it
+ * does not. A refusal that names its wait is never repeated earlier.
+ */
+export function transientRetryDelayMs(error: unknown, retriesDone: number, maxRetries: number): number | null {
+    if (retriesDone >= maxRetries || !isTransientRequestError(error)) {
+        return null
+    }
+    const wait = readRetryAfter(error)
+    if (wait === null) {
+        return 150 * 2 ** retriesDone
+    }
+    return wait <= MAX_RETRY_WAIT_SECONDS ? wait * 1000 : null
 }
 
 export async function request<T = unknown>(
@@ -97,12 +111,13 @@ async function sendWithTransientRetry<T>(
             const config = { ...requestOptions, url, retryAttempt: attempt, retryMax: maxRetries }
             return await apiClient.request<T>(config)
         } catch (error) {
-            if (!isTransientRequestError(error) || attempt >= maxRetries) {
+            const delayMs = transientRetryDelayMs(error, attempt, maxRetries)
+            if (delayMs === null) {
                 throw error
             }
 
             attempt += 1
-            await retryDelay(attempt)
+            await new Promise((resolve) => setTimeout(resolve, delayMs))
         }
     }
 }

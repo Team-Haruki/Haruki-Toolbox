@@ -1,7 +1,7 @@
 import type { AxiosError } from "axios"
 import { toast } from "vue-sonner"
 import type { Router } from "vue-router"
-import { apiClient, isTransientRequestError } from "@/core/http/call-api"
+import { apiClient, transientRetryDelayMs } from "@/core/http/call-api"
 import { routeNeedsSession } from "@/core/router/navigation"
 import {
     decideSecondFactor,
@@ -184,7 +184,7 @@ export function setupInterceptors(router: Router) {
         async (error: AxiosError) => {
             const retryAttempt = Number(error.config?.retryAttempt ?? 0)
             const retryMax = Number(error.config?.retryMax ?? 0)
-            const willRetry = isTransientRequestError(error) && retryAttempt < retryMax
+            const willRetry = transientRetryDelayMs(error, retryAttempt, retryMax) !== null
             if (willRetry) {
                 throw error
             }

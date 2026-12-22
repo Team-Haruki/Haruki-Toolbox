@@ -1,9 +1,11 @@
-import { computed, nextTick, onUnmounted, ref } from "vue"
+import { nextTick, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
 import { runAsyncAction } from "@/composables/useAsyncAction"
+import { useRetryWait } from "@/composables/useRetryWait"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
-import { describeError } from "@/lib/error-utils"
+import { describeError, readApiErrorStatus } from "@/lib/error-utils"
+import { formatWait, readRetryAfter } from "@/lib/retry-after"
 import {
   getBotNeoStatus,
   sendBotNeoVerificationMail,
@@ -13,8 +15,6 @@ import {
 import {
   checkQQNumber,
   checkVerificationCode,
-  parseRetryAfterSeconds,
-  readErrorStatus,
   type BotNeoStep,
 } from "@/modules/haruki-bot-neo/lib/registration"
 
@@ -41,31 +41,20 @@ export function useBotNeoRegistration() {
   /** A failed request that no single field explains, shown above the step's buttons. */
   const formError = ref("")
 
-  const cooldownSeconds = ref(0)
-  let cooldownTimer: ReturnType<typeof setInterval> | null = null
+  // Two limits: a refused resend leaves the code that already arrived usable.
+  const sendWait = useRetryWait()
+  const registerWait = useRetryWait()
 
-  const isCooldown = computed(() => cooldownSeconds.value > 0)
-
-  function startCooldown(seconds: number) {
-    stopCooldown()
-    cooldownSeconds.value = seconds
-    cooldownTimer = setInterval(() => {
-      cooldownSeconds.value -= 1
-      if (cooldownSeconds.value <= 0) {
-        stopCooldown()
-      }
-    }, 1000)
+  /** Starts the wait a refusal asks for; false when it does not name one. */
+  function waitAfterRefusal(error: unknown, wait: typeof sendWait): boolean {
+    const seconds = readRetryAfter(error)
+    if (!seconds) return false
+    wait.start(seconds)
+    toast.error(t("botNeo.toast.rateLimitedTitle"), {
+      description: t("botNeo.toast.rateLimitedDescription", { wait: formatWait(seconds) }),
+    })
+    return true
   }
-
-  function stopCooldown() {
-    cooldownSeconds.value = 0
-    if (cooldownTimer) {
-      clearInterval(cooldownTimer)
-      cooldownTimer = null
-    }
-  }
-
-  onUnmounted(stopCooldown)
 
   function focusField(id: string) {
     void nextTick(() => {
@@ -129,16 +118,9 @@ export function useBotNeoRegistration() {
       {
         errorTitle: t("botNeo.toast.sendFailedTitle"),
         onError(error) {
-          const retryAfter = parseRetryAfterSeconds(error)
-          if (retryAfter) {
-            startCooldown(retryAfter)
-            toast.error(t("botNeo.toast.rateLimitedTitle"), {
-              description: t("botNeo.toast.rateLimitedDescription", { seconds: retryAfter }),
-            })
-            return
-          }
+          if (waitAfterRefusal(error, sendWait)) return
 
-          if (readErrorStatus(error) === 409) {
+          if (readApiErrorStatus(error) === 409) {
             qqError.value = t("botNeo.toast.alreadyRegisteredDescription")
             toast.error(t("botNeo.toast.alreadyRegisteredTitle"), {
               description: t("botNeo.toast.alreadyRegisteredDescription"),
@@ -146,7 +128,7 @@ export function useBotNeoRegistration() {
             return
           }
 
-          if (readErrorStatus(error) === 403) {
+          if (readApiErrorStatus(error) === 403) {
             toast.error(t("botNeo.toast.registrationDisabledTitle"), {
               description: t("botNeo.toast.registrationDisabledDescription"),
             })
@@ -196,16 +178,9 @@ export function useBotNeoRegistration() {
       {
         errorTitle: t("botNeo.toast.registerFailedTitle"),
         onError(error) {
-          const retryAfter = parseRetryAfterSeconds(error)
-          if (retryAfter) {
-            startCooldown(retryAfter)
-            toast.error(t("botNeo.toast.rateLimitedTitle"), {
-              description: t("botNeo.toast.rateLimitedDescription", { seconds: retryAfter }),
-            })
-            return
-          }
+          if (waitAfterRefusal(error, registerWait)) return
 
-          if (readErrorStatus(error) === 409) {
+          if (readApiErrorStatus(error) === 409) {
             formError.value = t("botNeo.toast.alreadyRegisteredDescription")
             toast.error(t("botNeo.toast.alreadyRegisteredTitle"), {
               description: t("botNeo.toast.alreadyRegisteredDescription"),
@@ -215,7 +190,7 @@ export function useBotNeoRegistration() {
 
           const message = describeError(error, t("botNeo.toast.registerFailedFallback")).message
           // A wrong code is the usual reason: say so next to the field too.
-          if (readErrorStatus(error) === 400) {
+          if (readApiErrorStatus(error) === 400) {
             codeError.value = message
             focusField(BOT_NEO_CODE_INPUT_ID)
           } else {
@@ -261,7 +236,6 @@ export function useBotNeoRegistration() {
     qqError.value = ""
     codeError.value = ""
     formError.value = ""
-    stopCooldown()
   }
 
   function handleBackToInput() {
@@ -284,8 +258,8 @@ export function useBotNeoRegistration() {
     sending,
     registering,
     result,
-    isCooldown,
-    cooldownSeconds,
+    sendWaitSeconds: sendWait.seconds,
+    registerWaitSeconds: registerWait.seconds,
     checkStatus,
     clearQQError,
     clearCodeError,

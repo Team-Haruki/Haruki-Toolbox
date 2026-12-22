@@ -11,13 +11,14 @@ function axiosError(options: {
   url?: string
   status?: number
   data?: unknown
+  headers?: Record<string, string>
   code?: string
   message?: string
 }): AxiosError {
   const config = { url: options.url ?? "/api/user/1/upload", headers: new AxiosHeaders() } as InternalAxiosRequestConfig
   const response = options.status === undefined
     ? undefined
-    : ({ data: options.data, status: options.status, statusText: "", headers: {}, config } as AxiosResponse)
+    : ({ data: options.data, status: options.status, statusText: "", headers: options.headers ?? {}, config } as AxiosResponse)
   return new AxiosError(
     options.message ?? (response ? `Request failed with status code ${response.status}` : "Network Error"),
     options.code ?? (response ? AxiosError.ERR_BAD_REQUEST : AxiosError.ERR_NETWORK),
@@ -53,6 +54,8 @@ describe("classifyTransportError", () => {
     expect(classifyTransportError(axiosError({ code: "ETIMEDOUT", message: "timeout exceeded" }))).toEqual({ kind: "timeout" })
     expect(classifyTransportError(backend(429, "rate limited"))).toEqual({ kind: "rateLimited", status: 429 })
     expect(classifyTransportError(backend(502, "bad gateway"))).toEqual({ kind: "serverUnavailable", status: 502 })
+    // Refused before any handler: fasthttp answers in plain text.
+    expect(classifyTransportError(axiosError({ status: 413, data: "Request body is too large" }))).toEqual({ kind: "tooLarge", status: 413 })
     expect(classifyTransportError(axiosError({ status: 404, data: "<html>not found</html>" }))).toEqual({ kind: "serverUnavailable", status: 404 })
   })
 
@@ -89,6 +92,27 @@ describe("describeError", () => {
       message: zhCNCore.core.errors.serverUnavailable.replace("{status}", "502"),
     })
     expect(describeError(backend(429, "slow down"), "fallback")).toEqual({ message: zhCNCore.core.errors.rateLimited, detail: "slow down" })
+  })
+
+  test("says how long to wait when the refusal names it", () => {
+    const { rateLimitedFor, busyFor } = zhCNCore.core.errors
+    expect(describeError(backend(429, "too many verification emails sent by this user (retry after 1740s)"), "fallback"))
+      .toEqual({ message: rateLimitedFor.replace("{wait}", "29 分钟") })
+    const deviceLimit = { status: 429, message: "too many requests, retry later", updatedData: { code: "rate_limited", retryAfter: 42 } }
+    expect(describeError(axiosError({ status: 429, data: deviceLimit }), "fallback"))
+      .toEqual({ message: rateLimitedFor.replace("{wait}", "42 秒") })
+    // A known limit without a readable wait keeps its own words.
+    expect(describeError(backend(429, "too many playlist requests"), "fallback")).toEqual({ message: zhCNCore.backendMessages.playlistRateLimited })
+
+    expect(describeError(axiosError({ status: 503, data: "Service Unavailable", headers: { "retry-after": "10" } }), "fallback"))
+      .toEqual({ message: busyFor.replace("{wait}", "10 秒") })
+    expect(describeError(backend(503, "too many large uploads are being processed, please try again later"), "fallback"))
+      .toEqual({ message: zhCNCore.backendMessages.uploadsBusy.replace("{wait}", "10 秒") })
+  })
+
+  test("calls a refused size a size, not a broken server", () => {
+    expect(describeError(axiosError({ status: 413, data: "Request body is too large" }), "fallback")).toEqual({ message: zhCNCore.core.errors.tooLarge })
+    expect(describeError(backend(413, "upload is too large"), "fallback")).toEqual({ message: zhCNCore.backendMessages.uploadTooLarge })
   })
 
   test("keeps an unknown backend message as detail under the caller's fallback", () => {

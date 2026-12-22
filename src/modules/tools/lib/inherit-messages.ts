@@ -1,3 +1,4 @@
+import { formatWait } from "@/lib/retry-after"
 import {
   hasJobTransferred,
   isKnownApiErrorCode,
@@ -28,7 +29,7 @@ export function describeInheritApiError(t: Translate, error: InheritErrorLike): 
     if (error.retryAfter && error.retryAfter > 0) {
       // The wait is a parenthetical on the error, not a second sentence: the
       // error copy ends without a period.
-      return t("tools.uploadData.inheritErrors.retryAfter", { message: text, seconds: error.retryAfter })
+      return t("tools.uploadData.inheritErrors.retryAfter", { message: text, wait: formatWait(error.retryAfter) })
     }
     return text
   }
