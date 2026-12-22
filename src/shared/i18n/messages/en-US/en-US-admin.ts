@@ -1755,7 +1755,6 @@ export default {
         "suitePublicApi": "Suite · public query",
         "suiteBots": "Suite · synced to a bot",
         "mysekaiPublicApi": "MySekai · public query",
-        "mysekaiFixtureApi": "MySekai · furniture sharing",
         "mysekaiBots": "MySekai · synced to a bot"
       }
     },
@@ -1846,8 +1845,7 @@ export default {
           "allowPublicApi": "When on, anyone who knows this UID can read the account data this user uploaded through the Toolbox API"
         },
         "mysekai": {
-          "allowPublicApi": "When on, anyone who knows this UID can read the MySekai data this user uploaded through the Toolbox API",
-          "allowFixtureApi": "When on, this UID is listed for MySekai furniture sharing and other players can visit"
+          "allowPublicApi": "When on, anyone who knows this UID can read the MySekai data this user uploaded through the Toolbox API"
         }
       }
     },

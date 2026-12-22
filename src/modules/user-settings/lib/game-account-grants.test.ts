@@ -4,6 +4,7 @@ import {
   canGrantWrite,
   isFutureIsoDateTime,
   isGrantDataType,
+  latestGrantExpiry,
   normalizeGameAccountDataGrant,
   normalizeGrantDataType,
   normalizeGrantPermissions,
@@ -96,5 +97,14 @@ describe("game account data grant helpers", () => {
     expect(isFutureIsoDateTime("2026-06-11T00:00:00Z", now)).toBe(true)
     expect(isFutureIsoDateTime("2026-06-09T00:00:00Z", now)).toBe(false)
     expect(isFutureIsoDateTime("not-a-date", now)).toBe(false)
+  })
+
+  test("caps the expiry at one year, except for a grant that already runs longer", () => {
+    const now = new Date("2026-06-10T08:00:00Z")
+    const inOneYear = new Date("2027-06-10T08:00:00Z")
+    expect(latestGrantExpiry(null, now)).toEqual(inOneYear)
+    expect(latestGrantExpiry({ expiresAt: "2026-12-01T00:00:00Z" }, now)).toEqual(inOneYear)
+    expect(latestGrantExpiry({ expiresAt: "2040-01-01T00:00:00Z" }, now)).toEqual(new Date("2040-01-01T00:00:00Z"))
+    expect(latestGrantExpiry({ expiresAt: "" }, now)).toEqual(inOneYear)
   })
 })

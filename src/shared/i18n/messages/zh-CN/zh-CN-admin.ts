@@ -1755,7 +1755,6 @@ export default {
         "suitePublicApi": "账号数据 · 公开查询",
         "suiteBots": "账号数据 · 同步给 Bot",
         "mysekaiPublicApi": "烤森数据 · 公开查询",
-        "mysekaiFixtureApi": "烤森数据 · 家具互助",
         "mysekaiBots": "烤森数据 · 同步给 Bot"
       }
     },
@@ -1846,8 +1845,7 @@ export default {
           "allowPublicApi": "开启后，任何知道这个 UID 的人都能通过工具箱接口查看该用户上传的账号数据"
         },
         "mysekai": {
-          "allowPublicApi": "开启后，任何知道这个 UID 的人都能通过工具箱接口查看该用户上传的烤森数据",
-          "allowFixtureApi": "开启后，这个 UID 会出现在烤森家具互助列表，其他玩家可以来访"
+          "allowPublicApi": "开启后，任何知道这个 UID 的人都能通过工具箱接口查看该用户上传的烤森数据"
         }
       }
     },

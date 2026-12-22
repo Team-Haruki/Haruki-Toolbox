@@ -539,7 +539,7 @@ export default {
       },
       "deleteDialog": {
         "title": "Confirm deletion",
-        "description": "Delete game UID {userId} on {server}? This action cannot be undone."
+        "description": "Game UID {userId} on {server} will be unbound. Uploaded data stays on the server, and whoever verifies and binds this UID next can read it."
       },
       "verifyDialog": {
         "title": "Verification code generated",
@@ -557,6 +557,10 @@ export default {
       },
       "permissions": {
         "botsTitle": "Sync to QQ group bots",
+        "botsHelp": {
+          "suite": "Every upload goes in full to the third-party bots you pick, including birthday, device details and login token; switching off stops new uploads but takes nothing back",
+          "mysekai": "Every upload goes in full to the third-party bots you pick; switching off stops new uploads but takes nothing back"
+        },
         "unsafeBadge": "Unsafe",
         "bots": {
           "allowSakura": "SakuraBot",
@@ -590,10 +594,6 @@ export default {
           "allowPublicApi": {
             "title": "Allow public lookups by other sites/bots",
             "description": "Anyone who knows your UID can view your uploaded MySekai data through the toolbox API"
-          },
-          "allowFixtureApi": {
-            "title": "Join fixture sharing",
-            "description": "Your UID appears in the fixture-sharing list and other players can visit your MySekai"
           },
           "allow8823": {
             "title": "Sync to Kaosen Bot (QQ group bot)",
@@ -652,10 +652,11 @@ export default {
           "granteeUserIdPlaceholder": "For example 1234567890",
           "dataType": "Data type",
           "expiresAt": "Expires at",
-          "expiresAtHelp": "Permanent grants are not available",
+          "expiresAtHelp": "Up to one year",
           "profileHint": "Each view by the grantee fetches live from the game server through your account",
           "permissions": "Permissions",
           "writeHint": "“Allow uploads” only uploads and updates data: no reading, binding or privacy changes, or re-granting",
+          "reachHint": "Apps the grantee has authorized and their iOS module can use this grant too",
           "profileReadOnlyHint": "Profile grants are read-only",
           "writeTargetNotice": "Uploads by the grantee will directly update {dataType} for {account}. Double-check the server and game account.",
           "writeOnlyNotice": "Read is unchecked: the grantee can upload but cannot view this account's existing data"
@@ -665,7 +666,7 @@ export default {
         },
         "revokeDialog": {
           "title": "Revoke data grant",
-          "description": "This revokes {grantee}'s “{dataType}” grant ({permissions}) for {account}. They lose access immediately; you can grant it again later.",
+          "description": "This revokes {grantee}'s “{dataType}” grant ({permissions}) for {account}. They lose access immediately, but data already fetched is not deleted.",
           "confirm": "Revoke grant"
         },
         "validation": {
@@ -676,7 +677,8 @@ export default {
           "permissionRequired": "Tick at least one permission; use “Revoke grant” in the list to remove a grant",
           "profileReadOnly": "Profile does not support upload permission",
           "expiryRequired": "Pick an expiry time",
-          "futureExpiry": "Expiry must be a future time"
+          "futureExpiry": "Expiry must be a future time",
+          "maxExpiry": "Expiry can be at most one year from now"
         },
         "toast": {
           "loadFailedTitle": "Failed to load data grants",

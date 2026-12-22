@@ -3,13 +3,18 @@ import { buildUserApiPath } from "@/core/http/path"
 import type {
     SekaiRegion,
     APIResponse,
-    SuiteDataPrivacySettings,
-    CreateGameAccountBindingPayload,
-    MysekaiDataPrivacySettings,
+    GameBindingSwitches,
+    UpdateGameAccountBindingPayload,
     GameAccountBindingsUpdatedData,
     GenerateGameAccountCodeResponse
 } from "@/types"
-import type { AxiosRequestConfig } from "axios"
+import { getApiErrorMessage } from "@/lib/error-utils"
+import { isAxiosError, type AxiosRequestConfig } from "axios"
+
+/** True when an update was refused because the switches it expected are no longer the stored ones. */
+export function isBindingConflict(error: unknown): boolean {
+    return isAxiosError(error) && error.response?.status === 409 && getApiErrorMessage(error.response.data)?.trim() === "binding settings changed"
+}
 
 const gameAccountPath = (userId: string, server: SekaiRegion, gameUserId: string) =>
     buildUserApiPath(userId, "game-account", server, gameUserId)
@@ -19,16 +24,9 @@ export async function addGameAccount(
     server: SekaiRegion,
     gameUserId: string,
     userId: string,
-    options?: {
-        suite?: SuiteDataPrivacySettings | null
-        mysekai?: MysekaiDataPrivacySettings | null
-    },
+    payload: GameBindingSwitches,
     axiosOptions?: AxiosRequestConfig
 ): Promise<APIResponse<GameAccountBindingsUpdatedData>> {
-    const payload: CreateGameAccountBindingPayload = {
-        suite: options?.suite ?? null,
-        mysekai: options?.mysekai ?? null,
-    }
     return await request<APIResponse<GameAccountBindingsUpdatedData>>(
         gameAccountPath(userId, server, gameUserId),
         {
@@ -43,18 +41,9 @@ export async function updateGameAccount(
     server: SekaiRegion,
     gameUserId: string,
     userId: string,
-    options?: {
-        suite?: SuiteDataPrivacySettings | null
-        mysekai?: MysekaiDataPrivacySettings | null
-        isDefault?: boolean
-    },
+    payload: UpdateGameAccountBindingPayload,
     axiosOptions?: AxiosRequestConfig
 ): Promise<APIResponse<GameAccountBindingsUpdatedData>> {
-    const payload: CreateGameAccountBindingPayload = {
-        suite: options?.suite ?? null,
-        mysekai: options?.mysekai ?? null,
-        ...(options?.isDefault !== undefined ? { isDefault: options.isDefault } : {}),
-    }
     return await request<APIResponse<GameAccountBindingsUpdatedData>>(
         gameAccountPath(userId, server, gameUserId),
         {

@@ -16,6 +16,7 @@ import {
   canGrantWrite,
   isFutureIsoDateTime,
   isGrantDataType,
+  latestGrantExpiry,
 } from "@/modules/user-settings/lib/game-account-grants"
 import type {
   GameAccountBinding,
@@ -222,6 +223,8 @@ export function useGameAccountDataGrants(currentUserId: () => string | null | un
       fieldErrors.expiresAt = t("userSettings.gameBinding.grants.validation.expiryRequired")
     } else if (!isFutureIsoDateTime(expiry.toISOString())) {
       fieldErrors.expiresAt = t("userSettings.gameBinding.grants.validation.futureExpiry")
+    } else if (expiry > latestGrantExpiry(editingGrant.value)) {
+      fieldErrors.expiresAt = t("userSettings.gameBinding.grants.validation.maxExpiry")
     }
 
     const firstInvalid = (["granteeUserId", "permissions", "expiresAt"] as const).find((field) => fieldErrors[field])

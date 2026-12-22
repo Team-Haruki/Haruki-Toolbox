@@ -88,6 +88,17 @@ export function readGameAccountDataGrantMutation(raw: UnknownRecord): GameAccoun
   return normalizeGameAccountDataGrant(grant ?? raw)
 }
 
+/**
+ * The latest expiry the backend takes: one year from now. A grant that already
+ * runs longer (made before that rule) may keep its date.
+ */
+export function latestGrantExpiry(editing?: Pick<GameAccountDataGrant, "expiresAt"> | null, now = new Date()): Date {
+  const latest = new Date(now)
+  latest.setFullYear(latest.getFullYear() + 1)
+  const current = new Date(editing?.expiresAt ?? "")
+  return current > latest ? current : latest
+}
+
 export function isFutureIsoDateTime(value: string, now = new Date()): boolean {
   const date = new Date(value)
   return !Number.isNaN(date.getTime()) && date.getTime() > now.getTime()

@@ -23,7 +23,6 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import {
-  Armchair,
   Bot,
   Globe,
   ShieldAlert,
@@ -129,11 +128,6 @@ type PermissionGroupView = {
   update: (key: string, value: boolean) => void
 }
 
-const ROW_ICONS: Record<string, Component> = {
-  allowPublicApi: Globe,
-  allowFixtureApi: Armchair,
-}
-
 /**
  * Switches that expose the upload to anyone who knows the UID. They are
  * marked as unsafe (red icon well and a badge) so nobody turns one on
@@ -158,7 +152,7 @@ function buildPermissionGroup<K extends string>(
     } else {
       rows.push({
         key: option.key,
-        icon: ROW_ICONS[option.key] ?? Globe,
+        icon: Globe,
         title: t(option.titleKey),
         description: t(option.descriptionKey),
         value,
@@ -321,6 +315,7 @@ const permissionGroups = computed<PermissionGroupView[]>(() => {
             v-if="group.bots.length > 0"
             :icon="Bot"
             :label="t('userSettings.gameBinding.permissions.botsTitle')"
+            :help="t(`userSettings.gameBinding.permissions.botsHelp.${group.key}`)"
           >
             <template #below>
               <!-- On a phone the tiles take the row's full width (the slot is

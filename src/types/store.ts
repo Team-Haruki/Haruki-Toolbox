@@ -32,7 +32,6 @@ export interface SuiteDataPrivacySettings {
 
 export interface MysekaiDataPrivacySettings {
     allowPublicApi: boolean,
-    allowFixtureApi: boolean,
     allow8823: boolean,
     allowResona: boolean,
     allowLuna: boolean,

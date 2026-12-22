@@ -3,6 +3,8 @@ import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
 import { unwrapUpdatedData } from "@/core/http/call-api"
+import { syncAccount } from "@/core/session/bootstrap"
+import type { GameBindingSwitches } from "@/types/game-account"
 import type { GameAccountBinding, SekaiRegion } from "@/types/store"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { extractErrorMessage } from "@/lib/error-utils"
@@ -12,6 +14,7 @@ import { resolveRequiredUserId } from "@/modules/user-settings/lib/current-user"
 import {
   addGameAccount,
   generateGameAccountVerificationCode,
+  isBindingConflict,
   removeGameAccount,
   updateGameAccount,
 } from "@/modules/user-settings/api/game-account"
@@ -19,13 +22,20 @@ import {
 /** DOM id of the UID field in the edit dialog; validation focuses it. */
 export const BINDING_UID_INPUT_ID = "binding-user-id"
 
+/** The switches as this page shows them; a stored switch the page does not know is not among them. */
+function switchesOf(account?: GameAccountBinding | null): GameBindingSwitches {
+  return {
+    suite: normalizeSuitePermissions(account?.suite),
+    mysekai: normalizeMysekaiPermissions(account?.mysekai),
+  }
+}
+
 function toEditableAccount(account?: GameAccountBinding | null): GameAccountBinding {
   return {
     server: account?.server ?? "jp",
     userId: account?.userId ?? "",
     verified: account?.verified ?? false,
-    suite: normalizeSuitePermissions(account?.suite),
-    mysekai: normalizeMysekaiPermissions(account?.mysekai),
+    ...switchesOf(account),
   }
 }
 
@@ -69,12 +79,17 @@ export function useGameAccountBindingManagement() {
   const isDeleting = ref(false)
   const isVerifying = ref(false)
   const settingDefaultKey = ref<string | null>(null)
-  const editIdentitySnapshot = ref<{ server: SekaiRegion; userId: string } | null>(null)
+  /** The binding as it was when the edit dialog opened. */
+  const editSnapshot = ref<{ server: SekaiRegion; userId: string; switches: GameBindingSwitches } | null>(null)
   const verifiedBindingSnapshot = ref<{ server: SekaiRegion; userId: string } | null>(null)
 
   const data = computed<GameAccountBinding[]>(() =>
     Array.isArray(userStore.gameAccountBindings) ? userStore.gameAccountBindings : []
   )
+
+  function findBinding(target: { server: SekaiRegion; userId: string }) {
+    return data.value.find((item) => item.server === target.server && String(item.userId) === String(target.userId))
+  }
 
   function requireCurrentUserId(errorTitle: string) {
     return resolveRequiredUserId(userStore.userId, errorTitle)
@@ -130,7 +145,7 @@ export function useGameAccountBindingManagement() {
     verificationInvalidated.value = false
     userIdError.value = ""
     suppressNextEditClose.value = false
-    editIdentitySnapshot.value = null
+    editSnapshot.value = null
     editTarget.value = toEditableAccount()
     userIdInput.value = ""
     showEditDialog.value = true
@@ -142,9 +157,10 @@ export function useGameAccountBindingManagement() {
     verificationInvalidated.value = false
     userIdError.value = ""
     suppressNextEditClose.value = false
-    editIdentitySnapshot.value = {
+    editSnapshot.value = {
       server: account.server,
       userId: String(account.userId),
+      switches: switchesOf(account),
     }
     editTarget.value = toEditableAccount(account)
     userIdInput.value = String(account.userId)
@@ -231,26 +247,16 @@ export function useGameAccountBindingManagement() {
 
     isSaving.value = true
     try {
-      const currentServer = editTarget.value.server
-      const identity = !isCreating.value ? editIdentitySnapshot.value : null
-      const server = identity?.server ?? currentServer
-      const gameUid = identity?.userId ?? currentGameUid
-
-      const suitePayload = normalizeSuitePermissions(editTarget.value.suite)
-      const mysekaiPayload =
-        currentServer === "cn" && userStore.allowCNMysekai !== true
-          ? normalizeMysekaiPermissions(null)
-          : normalizeMysekaiPermissions(editTarget.value.mysekai)
-
-      const payload = {
-        suite: suitePayload,
-        mysekai: mysekaiPayload,
+      const switches = switchesOf(editTarget.value)
+      if (editTarget.value.server === "cn" && userStore.allowCNMysekai !== true) {
+        switches.mysekai = normalizeMysekaiPermissions(null)
       }
-      const requestOptions = { skipErrorToast: true }
 
-      const resp = isCreating.value
-        ? await addGameAccount(server, gameUid, currentUserId, payload, requestOptions)
-        : await updateGameAccount(server, gameUid, currentUserId, payload, requestOptions)
+      const snapshot = editSnapshot.value
+      const requestOptions = { skipErrorToast: true }
+      const resp = snapshot
+        ? await updateGameAccount(snapshot.server, snapshot.userId, currentUserId, { ...switches, expected: snapshot.switches }, requestOptions)
+        : await addGameAccount(editTarget.value.server, currentGameUid, currentUserId, switches, requestOptions)
 
       const updatedData = unwrapUpdatedData(resp, t("userSettings.gameBinding.title"))
       const updated = updatedData.gameAccountBindings
@@ -259,11 +265,24 @@ export function useGameAccountBindingManagement() {
       toast.success(t("userSettings.gameBinding.toast.saveSuccessTitle"))
       showEditDialog.value = false
     } catch (error: unknown) {
+      if (isBindingConflict(error)) await showLatestSwitches()
       toast.error(t("userSettings.gameBinding.toast.saveFailedTitle"), {
         description: extractErrorMessage(error, t("userSettings.gameBinding.toast.saveFailedFallback")),
       })
     } finally {
       isSaving.value = false
+    }
+  }
+
+  /** The switches changed elsewhere: nothing was saved, and the dialog shows old ones. */
+  async function showLatestSwitches() {
+    const synced = await syncAccount().catch(() => false)
+    if (!showEditDialog.value || !editSnapshot.value) return
+    const latest = synced ? findBinding(editSnapshot.value) : undefined
+    if (latest) {
+      startEdit(latest)
+    } else {
+      showEditDialog.value = false
     }
   }
 
@@ -274,9 +293,13 @@ export function useGameAccountBindingManagement() {
 
     settingDefaultKey.value = `${account.server}:${account.userId}`
     try {
+      // The update stores the switches it carries: read them again first, so a
+      // page left open cannot bring back one that was turned off elsewhere.
+      if (!await syncAccount()) return
+      const switches = switchesOf(findBinding(account) ?? account)
       const resp = await updateGameAccount(account.server, String(account.userId), currentUserId, {
-        suite: normalizeSuitePermissions(account.suite),
-        mysekai: normalizeMysekaiPermissions(account.mysekai),
+        ...switches,
+        expected: switches,
         isDefault: true,
       }, { skipErrorToast: true })
 
@@ -284,6 +307,7 @@ export function useGameAccountBindingManagement() {
       userStore.setUser({ gameAccountBindings: updatedData.gameAccountBindings })
       toast.success(t("userSettings.gameBinding.toast.setDefaultSuccessTitle"))
     } catch (error: unknown) {
+      if (isBindingConflict(error)) await syncAccount().catch(() => false)
       toast.error(t("userSettings.gameBinding.toast.setDefaultFailedTitle"), {
         description: extractErrorMessage(error, t("userSettings.gameBinding.toast.setDefaultFailedFallback")),
       })

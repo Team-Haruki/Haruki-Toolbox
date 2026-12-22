@@ -18,6 +18,8 @@ import { type DateValue, CalendarDate } from "@internationalized/date"
 const props = defineProps<{
   id?: string
   modelValue?: Date
+  /** Later days cannot be picked. */
+  max?: Date
   placeholder?: string
   /** Marks the trigger as failing validation (aria-invalid + destructive border). */
   invalid?: boolean
@@ -32,9 +34,12 @@ const { locale, t } = useI18n()
 const isOpen = ref(false)
 const hours = Array.from({ length: 24 }, (_, i) => i)
 
-function placeholderFromModel(): CalendarDate {
-  const date = props.modelValue ?? new Date()
+function toCalendarDate(date: Date): CalendarDate {
   return new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
+}
+
+function placeholderFromModel(): CalendarDate {
+  return toCalendarDate(props.modelValue ?? new Date())
 }
 
 // Controlled placeholder so reopening the popover lands on the selected
@@ -61,12 +66,7 @@ watch(isOpen, (open) => {
 
 const calendarDate = computed({
   get: () => {
-    if (!props.modelValue) return undefined
-    return new CalendarDate(
-      props.modelValue.getFullYear(),
-      props.modelValue.getMonth() + 1,
-      props.modelValue.getDate()
-    )
+    return props.modelValue ? toCalendarDate(props.modelValue) : undefined
   },
   set: (val: DateValue | undefined) => {
     if (!val) {
@@ -116,6 +116,7 @@ const handleTimeChange = (type: "hour" | "minute", value: string) => {
           v-model:placeholder="calendarPlaceholder"
           layout="month-and-year"
           :year-range="calendarYearRange"
+          :max-value="props.max && toCalendarDate(props.max)"
           :locale="locale"
           initial-focus
         />

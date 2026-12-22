@@ -10,10 +10,15 @@ export type InheritServer = Extract<SekaiRegion, "jp" | "en">
 export type GameAccountGrantDataType = "suite" | "mysekai" | "profile"
 export type GameAccountGrantPermission = "read" | "write"
 
-// Used for create/update binding endpoints (server and game_user_id come from URL params)
-export interface CreateGameAccountBindingPayload {
-    suite?: SuiteDataPrivacySettings | null
-    mysekai?: MysekaiDataPrivacySettings | null
+/** Every sharing switch of a binding. The backend turns off a switch that is left out, so both objects always travel whole. */
+export interface GameBindingSwitches {
+    suite: SuiteDataPrivacySettings
+    mysekai: MysekaiDataPrivacySettings
+}
+
+export interface UpdateGameAccountBindingPayload extends GameBindingSwitches {
+    /** The switches the person had on screen: a backend that knows it refuses the update when they changed since. */
+    expected: GameBindingSwitches
     isDefault?: boolean
 }
 

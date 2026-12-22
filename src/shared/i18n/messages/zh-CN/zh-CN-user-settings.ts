@@ -539,7 +539,7 @@ export default {
       },
       "deleteDialog": {
         "title": "确认删除",
-        "description": "确认删除 {server} 的游戏UID {userId} 吗？此操作无法撤销。"
+        "description": "{server} 的游戏UID {userId} 将被解绑。已上传的数据会保留在服务器，之后验证并绑定这个 UID 的人可以读取。"
       },
       "verifyDialog": {
         "title": "验证码生成成功",
@@ -557,6 +557,10 @@ export default {
       },
       "permissions": {
         "botsTitle": "同步给 QQ 群 Bot",
+        "botsHelp": {
+          "suite": "每次上传的完整数据都会发给所选的第三方 Bot，包括生日、设备信息和登录令牌；关闭后不再发送，已发送的不会收回",
+          "mysekai": "每次上传的完整数据都会发给所选的第三方 Bot；关闭后不再发送，已发送的不会收回"
+        },
         "unsafeBadge": "不安全",
         "bots": {
           "allowSakura": "SakuraBot",
@@ -590,10 +594,6 @@ export default {
           "allowPublicApi": {
             "title": "允许其他网站/Bot 公开查询",
             "description": "任何知道你 UID 的人都能通过工具箱接口查看你上传的烤森数据"
-          },
-          "allowFixtureApi": {
-            "title": "参与家具互助",
-            "description": "你的 UID 会出现在家具互助列表，其他玩家可以来你的烤森"
           },
           "allow8823": {
             "title": "同步给烤森Bot（QQ 群 Bot）",
@@ -652,10 +652,11 @@ export default {
           "granteeUserIdPlaceholder": "例如 1234567890",
           "dataType": "数据类型",
           "expiresAt": "过期时间",
-          "expiresAtHelp": "不提供永久授权",
+          "expiresAtHelp": "最长一年",
           "profileHint": "对方每次查看都会以你的账号向游戏服务器实时拉取",
           "permissions": "权限",
           "writeHint": "「允许上传」只能上传和更新数据，不含读取、改绑定、改隐私设置或转授",
+          "reachHint": "对方授权过的第三方应用和对方的 iOS 模块也能使用这个授权",
           "profileReadOnlyHint": "「个人档案」只支持读取授权",
           "writeTargetNotice": "对方上传的数据将直接更新 {account} 的{dataType}，请确认区服和游戏账号无误",
           "writeOnlyNotice": "未勾选读取：对方只能上传，不能查看该账号已有的数据"
@@ -665,7 +666,7 @@ export default {
         },
         "revokeDialog": {
           "title": "撤销数据授权",
-          "description": "将撤销 {grantee} 对 {account} 的「{dataType}」授权（{permissions}）。撤销后对方立即无法访问；之后可以重新授权。",
+          "description": "将撤销 {grantee} 对 {account} 的「{dataType}」授权（{permissions}）。撤销后对方立即无法访问，但已经获取的数据不会被删除。",
           "confirm": "撤销授权"
         },
         "validation": {
@@ -676,7 +677,8 @@ export default {
           "permissionRequired": "请至少勾选一种权限；要撤销授权请用列表里的「撤销授权」",
           "profileReadOnly": "「个人档案」不支持上传权限",
           "expiryRequired": "请选择过期时间",
-          "futureExpiry": "过期时间必须是未来时间"
+          "futureExpiry": "过期时间必须是未来时间",
+          "maxExpiry": "过期时间最晚为一年后"
         },
         "toast": {
           "loadFailedTitle": "加载数据授权失败",
