@@ -17,10 +17,10 @@ import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.v
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
-import { CARD_RARITY_TYPES } from "@/shared/sekai/rules/rarity"
-import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
+import { resolveCardRarityRank } from "@/shared/sekai/rules/rarity"
+import { compareUnits } from "@/shared/sekai/rules/units"
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
-import { createDeckRecommendCardTags } from "../lib/card-tags"
+import { createDeckRecommendCardTags, resolveCardRarityLabel, resolveCardUnitLabel } from "../lib/card-tags"
 
 const props = defineProps<{
   open: boolean
@@ -65,17 +65,13 @@ const characterFieldOptions = computed<CatalogFieldOption[]>(() => {
 })
 
 const unitFieldOptions = computed<CatalogFieldOption[]>(() => {
-  const present = new Map(
-    props.cardOptions
-      .filter((option) => option.unit != null)
-      .map((option) => [option.unit as string, option] as const),
-  )
-  return SEKAI_UNITS
-    .filter((unit) => present.has(unit))
+  const taggedWith = new Map(props.cardOptions.map((option) => [option.unit, option] as const))
+  return [...new Set(props.cardOptions.flatMap((option) => option.units))]
+    .sort(compareUnits)
     .map((unit) => ({
       value: unit,
-      label: present.get(unit)?.unitProfileName ?? t(`deckRecommend.eventUnits.${unit}`),
-      color: present.get(unit)?.unitColorCode ?? null,
+      label: taggedWith.get(unit)?.unitProfileName ?? resolveCardUnitLabel(unit, t),
+      color: taggedWith.get(unit)?.unitColorCode ?? null,
     }))
 })
 
@@ -95,10 +91,10 @@ const attrFieldOptions = computed<CatalogFieldOption[]>(() => {
 })
 
 const rarityFieldOptions = computed<CatalogFieldOption[]>(() => {
-  const present = new Set(props.cardOptions.map((option) => option.rarity))
-  return CARD_RARITY_TYPES
-    .filter((rarity) => present.has(rarity))
-    .map((rarity) => ({ value: rarity, label: t(`deckRecommend.training.rarities.${rarity}`) }))
+  const present = new Set(props.cardOptions.map((option) => option.rarity).filter((rarity) => rarity != null))
+  return [...present]
+    .sort((a, b) => resolveCardRarityRank(a) - resolveCardRarityRank(b))
+    .map((rarity) => ({ value: rarity, label: resolveCardRarityLabel(rarity, t) }))
 })
 
 const browseResults = computed(() => {
@@ -113,7 +109,7 @@ const browseResults = computed(() => {
       return false
     }
 
-    if (browseUnits.value.length > 0 && (option.unit == null || !browseUnits.value.includes(option.unit))) {
+    if (browseUnits.value.length > 0 && !browseUnits.value.some((unit) => option.units.includes(unit))) {
       return false
     }
 

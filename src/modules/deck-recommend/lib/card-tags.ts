@@ -1,5 +1,7 @@
 import type { CSSProperties } from "vue"
 import type { ComposerTranslation } from "vue-i18n"
+import { isCardRarityType } from "@/shared/sekai/rules/rarity"
+import { isSekaiUnit } from "@/shared/sekai/rules/units"
 import type { DeckRecommendMasterCardOption } from "./card-options"
 
 export type DeckRecommendCardTag = {
@@ -15,7 +17,7 @@ export function createDeckRecommendCardTags(
   const tags: Array<DeckRecommendCardTag | null> = [
     option.rarity
       ? {
-          label: t(`deckRecommend.training.rarities.${option.rarity}`),
+          label: resolveCardRarityLabel(option.rarity, t),
           class: "border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200",
         }
       : null,
@@ -33,12 +35,21 @@ export function createDeckRecommendCardTags(
       : null,
     option.unit
       ? {
-          label: option.unitProfileName ?? t(`deckRecommend.eventUnits.${option.unit}`),
+          label: option.unitProfileName ?? resolveCardUnitLabel(option.unit, t),
           style: createColorTagStyle(option.unitColorCode),
         }
       : null,
   ]
   return tags.filter((tag): tag is DeckRecommendCardTag => tag != null)
+}
+
+/** A rarity or unit this build does not know shows its raw name. */
+export function resolveCardRarityLabel(rarity: string, t: ComposerTranslation): string {
+  return isCardRarityType(rarity) ? t(`deckRecommend.training.rarities.${rarity}`) : rarity
+}
+
+export function resolveCardUnitLabel(unit: string, t: ComposerTranslation): string {
+  return isSekaiUnit(unit) ? t(`deckRecommend.eventUnits.${unit}`) : unit
 }
 
 function resolveAttrTagClass(attr: NonNullable<DeckRecommendMasterCardOption["attr"]>) {

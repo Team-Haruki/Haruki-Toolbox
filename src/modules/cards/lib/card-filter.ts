@@ -5,18 +5,9 @@ import {
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
 import type { SekaiCardAttr } from "@/shared/sekai/rules/attributes"
-import { isCardRarityType, resolveCardRareCount, type CardRarityType } from "@/shared/sekai/rules/rarity"
-import type { SekaiUnit } from "@/shared/sekai/rules/units"
+import { resolveCardRareCount, resolveCardRarityRank, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { resolveCardUnits, type SekaiUnit } from "@/shared/sekai/rules/units"
 import { matchesCommandSearch } from "@/lib/search-match"
-
-/** Display order of rarities (`cardRarities.seq`): birthday sits between 3★ and 4★. */
-const CARD_RARITY_RANK: Record<CardRarityType, number> = {
-  rarity_1: 1,
-  rarity_2: 2,
-  rarity_3: 3,
-  rarity_birthday: 4,
-  rarity_4: 5,
-}
 
 export const CARD_SUPPLY_TYPES = [
   "normal",
@@ -165,21 +156,13 @@ export function resolveCardUnit(
   return characterMap.get(card.characterId)?.unit ?? null
 }
 
-/**
- * Bot-compatible unit matching: a unit matches when the card's character
- * belongs to it, or when the card is a virtual singer support card for
- * that unit (supportUnit matches).
- */
+/** Whether the unit filter lets the card through (see `resolveCardUnits`). */
 export function cardMatchesUnit(
   card: CatalogMasterCard,
   unit: SekaiUnit,
   characterMap: Map<number, CatalogCharacter>,
 ): boolean {
-  if (resolveCardUnit(card, characterMap) === unit) {
-    return true
-  }
-
-  return card.supportUnit !== "none" && card.supportUnit === unit
+  return resolveCardUnits(resolveCardUnit(card, characterMap), card.supportUnit).includes(unit)
 }
 
 /** Searchable text parts of a card: title, skill name, character name and `#id`. */
@@ -320,10 +303,6 @@ export function sortCards(
   }
 
   return sorted.sort(compareReleaseDesc)
-}
-
-export function resolveCardRarityRank(cardRarityType: string): number {
-  return isCardRarityType(cardRarityType) ? CARD_RARITY_RANK[cardRarityType] : 0
 }
 
 /**

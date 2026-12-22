@@ -14,19 +14,22 @@ import { resolveCharacterIconUrl } from "@/shared/sekai/data-sources"
  */
 const props = withDefaults(defineProps<{
   characterId: number
+  /** The unit the character is shown for: Miku has an icon per unit. */
+  unit?: string | null
   name?: string | null
   size?: "xs" | "sm" | "md" | "lg" | "xl"
   /** Ring color (unit / character color); omit for a neutral border ring. */
   ringColor?: string | null
   class?: string
 }>(), {
+  unit: null,
   name: null,
   size: "md",
   ringColor: null,
   class: undefined,
 })
 
-const url = computed(() => resolveCharacterIconUrl(props.characterId))
+const url = computed(() => resolveCharacterIconUrl(props.characterId, props.unit))
 const failed = ref(false)
 const loaded = ref(false)
 

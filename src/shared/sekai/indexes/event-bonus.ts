@@ -30,15 +30,6 @@ export type CharacterUnitEntry = {
   unit: string | null
 }
 
-/** Miku (game character 21) has dedicated per-unit icon variants at these character icon ids. */
-const MIKU_UNIT_ICON_IDS: Record<string, number> = {
-  light_sound: 27,
-  idol: 28,
-  street: 29,
-  theme_park: 30,
-  school_refusal: 31,
-}
-
 export function normalizeEventDeckBonus(record: Record<string, unknown>): NormalizedDeckBonus | null {
   const eventId = normalizeCatalogNumber(record.eventId)
   const bonusRate = normalizeCatalogNumber(record.bonusRate)
@@ -193,18 +184,6 @@ export function buildEventBonusAttrMap(rawEventDeckBonuses: unknown): Map<number
   }
 
   return map
-}
-
-/**
- * Resolves which character icon id to display for a bonus character.
- * Miku restricted to a specific sekai unit uses her per-unit icon variant.
- */
-export function resolveBonusCharacterIconId(character: EventBonusCharacter): number {
-  if (character.gameCharacterId === 21 && character.unit != null) {
-    return MIKU_UNIT_ICON_IDS[character.unit] ?? character.gameCharacterId
-  }
-
-  return character.gameCharacterId
 }
 
 export function formatBonusRate(bonusRate: number): string {

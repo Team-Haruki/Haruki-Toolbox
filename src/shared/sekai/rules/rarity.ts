@@ -26,3 +26,18 @@ export function resolveCardRareCount(cardRarityType: string): number {
   const match = cardRarityType.match(/\d+/)
   return match ? Number(match[0]) : 0
 }
+
+/** Weakest first, `cardRarities.seq` in the master data: birthday cards sit between 3 and 4 stars. */
+const RARITY_ORDER = [
+  "rarity_1",
+  "rarity_2",
+  "rarity_3",
+  "rarity_birthday",
+  "rarity_4",
+] as const satisfies readonly CardRarityType[]
+
+/** Sorts rarities from weak to strong; one the game adds ranks above the known ones, by its stars. */
+export function resolveCardRarityRank(cardRarityType: string): number {
+  const index = (RARITY_ORDER as readonly string[]).indexOf(cardRarityType)
+  return index >= 0 ? index : RARITY_ORDER.length + resolveCardRareCount(cardRarityType)
+}

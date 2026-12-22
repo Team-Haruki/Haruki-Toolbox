@@ -13,7 +13,6 @@ import {
   filterCards,
   isCardUnreleased,
   paginateCards,
-  resolveCardRarityRank,
   resolveCardReleaseYear,
   resolveCardSupplyType,
   resolveCardUnit,
@@ -121,7 +120,7 @@ describe("card unit matching", () => {
     expect(cardMatchesUnit(makeCard(), "idol", characterMap)).toBe(false)
   })
 
-  it("matches virtual singer support cards through supportUnit (bot semantics)", () => {
+  it("matches a Virtual Singer's card under both units", () => {
     expect(cardMatchesUnit(vsSupportCard, "light_sound", characterMap)).toBe(true)
     expect(cardMatchesUnit(vsSupportCard, "piapro", characterMap)).toBe(true)
     expect(cardMatchesUnit(vsSupportCard, "idol", characterMap)).toBe(false)
@@ -282,12 +281,6 @@ describe("sortCardsBy", () => {
     makeCard({ id: 2, cardRarityType: "rarity_birthday", releaseAt: 2000 }),
     makeCard({ id: 7, cardRarityType: "rarity_3", releaseAt: null }),
   ]
-
-  it("ranks birthday between 3★ and 4★", () => {
-    expect(resolveCardRarityRank("rarity_3")).toBeLessThan(resolveCardRarityRank("rarity_birthday"))
-    expect(resolveCardRarityRank("rarity_birthday")).toBeLessThan(resolveCardRarityRank("rarity_4"))
-    expect(resolveCardRarityRank("rarity_9")).toBe(0)
-  })
 
   it("sorts by release in both directions with unknown releases last", () => {
     expect(sortCardsBy(cards, "release", "desc").map((card) => card.id)).toEqual([5, 2, 9, 7])

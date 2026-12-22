@@ -53,6 +53,7 @@ import {
   type DeckRecommendUnitType,
   type DeckRecommendSingleCardOverride,
   parseDeckBonusTargetsInput,
+  normalizeCustomBonusCharacterIds,
   parseDeckSkillOrderInput,
 } from "../lib/recommend-options"
 import { didDeckRecommendSearchTimeOut } from "../lib/recommend-results"
@@ -543,7 +544,7 @@ const hasEventSimulationError = computed(() => {
   }
 
   if (isCustomBonusSimulation.value) {
-    return !simulatedEventAttr.value || customBonusCharacterIds.value.length === 0
+    return !simulatedEventAttr.value || normalizeCustomBonusCharacterIds(customBonusCharacterIds.value).length === 0
   }
 
   return !simulatedEventAttr.value || !activeSimulatedEventUnit.value

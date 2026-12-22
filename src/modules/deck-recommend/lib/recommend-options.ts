@@ -664,7 +664,8 @@ function normalizeTargetBonuses(values: readonly number[] | undefined): number[]
   return targets
 }
 
-function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined): number[] {
+/** The picked characters a custom bonus can go to: the engine skips every card of the others. */
+export function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined): number[] {
   if (!values) {
     return []
   }

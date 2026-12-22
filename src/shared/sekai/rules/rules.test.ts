@@ -4,9 +4,18 @@ import { buildCardsIndex } from "../indexes/use-cards-index"
 import { classifyAreaItemTarget, collectUserAreaItemLevels, parseAreaItemLevels } from "./area-items"
 import { normalizeAttrName, readSekaiCardAttr, resolveCardAttrColor } from "./attributes"
 import { readMysekaiGateUnits } from "./gates"
-import { cardRarityHasTrainedArt, isCardRarityType, resolveCardRareCount } from "./rarity"
+import { cardRarityHasTrainedArt, isCardRarityType, resolveCardRareCount, resolveCardRarityRank } from "./rarity"
+import { readCardRarityCaps } from "./rarity-caps"
 import { collectVirtualSingerIds, isKnownCharacterId, listRosterIds } from "./roster"
-import { compareUnits, isSekaiUnit, normalizeUnitName, readSekaiUnit, resolveUnitColor, SEKAI_UNITS } from "./units"
+import {
+  compareUnits,
+  isSekaiUnit,
+  normalizeUnitName,
+  readSekaiUnit,
+  resolveCardUnits,
+  resolveUnitColor,
+  SEKAI_UNITS,
+} from "./units"
 
 const NEW_UNIT = "seventh_unit"
 const NEW_CHARACTER_ID = 27
@@ -19,6 +28,14 @@ describe("units", () => {
     expect(["any", "none", "", undefined, null, 3].map(normalizeUnitName)).toEqual(["", "", "", "", "", ""])
     expect(normalizeUnitName(" Piapro ")).toBe("piapro")
     expect(normalizeUnitName("constructor")).toBe("constructor")
+  })
+
+  test("a Virtual Singer's card counts for their own unit and the one it supports", () => {
+    expect(resolveCardUnits("piapro", "light_sound")).toEqual(["piapro", "light_sound"])
+    expect(resolveCardUnits("piapro", "none")).toEqual(["piapro"])
+    expect(resolveCardUnits("piapro", "piapro")).toEqual(["piapro"])
+    expect(resolveCardUnits("idol", undefined)).toEqual(["idol"])
+    expect(resolveCardUnits(null, "")).toEqual([])
   })
 
   test("has a colour per unit, not the colour of one member", () => {
@@ -40,6 +57,24 @@ describe("attributes and rarities", () => {
   test("read no attribute as nothing", () => {
     expect([" Cool ", "any", "", null].map(normalizeAttrName)).toEqual(["cool", "", "", ""])
     expect(resolveCardAttrColor("cute")).toBe("#FF6BA1")
+  })
+
+  test("rank birthday cards between 3 and 4 stars, like cardRarities.seq", () => {
+    expect(["rarity_4", "rarity_birthday", "rarity_1", "rarity_3", "rarity_2"]
+      .sort((a, b) => resolveCardRarityRank(a) - resolveCardRarityRank(b)))
+      .toEqual(["rarity_1", "rarity_2", "rarity_3", "rarity_birthday", "rarity_4"])
+  })
+
+  test("read the caps of a rarity with and without training", () => {
+    const caps = readCardRarityCaps([
+      { cardRarityType: "rarity_2", maxLevel: 30, maxSkillLevel: 4 },
+      { cardRarityType: "rarity_4", maxLevel: 50, trainingMaxLevel: 60, maxSkillLevel: 4 },
+      { maxLevel: 99 },
+    ])
+    expect(caps.get("rarity_2")).toEqual({ maxLevel: 30, trainingMaxLevel: null, maxSkillLevel: 4 })
+    expect(caps.get("rarity_4")).toEqual({ maxLevel: 60, trainingMaxLevel: 60, maxSkillLevel: 4 })
+    expect(caps.size).toBe(2)
+    expect(readCardRarityCaps(undefined).size).toBe(0)
   })
 })
 
@@ -135,6 +170,8 @@ describe("a member the game adds after this build", () => {
     expect(index.list[0]).toMatchObject({ cardRarityType: NEW_RARITY, attr: "seventh_attr" })
     expect(resolveCardRareCount(NEW_RARITY)).toBe(5)
     expect(cardRarityHasTrainedArt(NEW_RARITY)).toBe(false)
+    expect(resolveCardRarityRank(NEW_RARITY)).toBeGreaterThan(resolveCardRarityRank("rarity_4"))
+    expect(readCardRarityCaps([{ cardRarityType: NEW_RARITY, maxLevel: 70 }]).get(NEW_RARITY)?.maxLevel).toBe(70)
     expect(reports()).toEqual([
       "[master-data] cards.attr has values this build does not know: seventh_attr",
       `[master-data] cards.cardRarityType has values this build does not know: ${NEW_RARITY}`,

@@ -1,5 +1,6 @@
 import type { SingleCardConfig } from "haruki-sekai-deck-recommend-cpp"
-import { readSekaiUnit } from "@/shared/sekai/rules/units"
+import { readCardRarityCaps, type CardRarityCaps } from "@/shared/sekai/rules/rarity-caps"
+import { normalizeUnitName, resolveCardUnits } from "@/shared/sekai/rules/units"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
 import type { CardTrainingConfig } from "./training-config"
 
@@ -82,13 +83,6 @@ type MasterCardEpisodeRecord = {
   cardEpisodePartType?: string
 }
 
-type MasterCardRarityRecord = {
-  cardRarityType?: string
-  maxLevel?: number
-  trainingMaxLevel?: number
-  maxSkillLevel?: number
-}
-
 type UserAreaRecord = Record<string, unknown> & {
   areaId?: number
   areaItems?: Array<Record<string, unknown>>
@@ -135,7 +129,7 @@ export function prepareDeckRecommendUserData(input: PrepareDeckRecommendUserData
   const userData = deepCloneRecord(input.userData)
   const cardMap = buildMasterCardMap(input.masterData.cards)
   const characterUnitMap = buildCharacterUnitMap(input.masterData.gameCharacters)
-  const rarityMap = buildRarityMap(input.masterData.cardRarities)
+  const rarityCaps = readCardRarityCaps(input.masterData.cardRarities)
   const episodeMap = buildCardEpisodeMap(input.masterData.cardEpisodes)
   const singleCardConfigs = buildSingleCardConfigs(input.singleCardOverrides, cardMap, input.trainingConfig)
   const unitFilters = createFilterSet(input.unitFilters)
@@ -146,7 +140,7 @@ export function prepareDeckRecommendUserData(input: PrepareDeckRecommendUserData
     userCards: userData.userCards,
     cardMap,
     characterUnitMap,
-    rarityMap,
+    rarityCaps,
     episodeMap,
     unitFilters,
     attrFilters,
@@ -227,10 +221,10 @@ export function applyChallengeScoreDelta<T extends { score: number; live_score?:
 function prepareUserCards(input: {
   userCards: unknown
   cardMap: ReadonlyMap<number, MasterCardRecord>
-  characterUnitMap: ReadonlyMap<number, DeckRecommendUnitType>
-  rarityMap: ReadonlyMap<string, MasterCardRarityRecord>
+  characterUnitMap: ReadonlyMap<number, string>
+  rarityCaps: ReadonlyMap<string, CardRarityCaps>
   episodeMap: ReadonlyMap<number, MasterCardEpisodeRecord[]>
-  unitFilters: ReadonlySet<DeckRecommendUnitType>
+  unitFilters: ReadonlySet<string>
   attrFilters: ReadonlySet<DeckRecommendEventAttr>
   characterFilters: ReadonlySet<number>
   singleCardOverrides: readonly DeckRecommendSingleCardOverride[]
@@ -263,7 +257,7 @@ function prepareUserCards(input: {
       continue
     }
 
-    preparedCards.push(applySingleCardOverride(rawCard, masterCard, input.rarityMap, input.episodeMap, override))
+    preparedCards.push(applySingleCardOverride(rawCard, masterCard, input.rarityCaps, input.episodeMap, override))
   }
 
   const existingIds = new Set(preparedCards.map((card) => normalizePositiveInteger(card.cardId)).filter(Boolean))
@@ -277,7 +271,7 @@ function prepareUserCards(input: {
       continue
     }
 
-    preparedCards.push(applySingleCardOverride(createSyntheticUserCard(override.cardId), masterCard, input.rarityMap, input.episodeMap, override))
+    preparedCards.push(applySingleCardOverride(createSyntheticUserCard(override.cardId), masterCard, input.rarityCaps, input.episodeMap, override))
   }
 
   return preparedCards
@@ -285,8 +279,8 @@ function prepareUserCards(input: {
 
 function matchesFilters(
   masterCard: MasterCardRecord | undefined,
-  characterUnitMap: ReadonlyMap<number, DeckRecommendUnitType>,
-  unitFilters: ReadonlySet<DeckRecommendUnitType>,
+  characterUnitMap: ReadonlyMap<number, string>,
+  unitFilters: ReadonlySet<string>,
   attrFilters: ReadonlySet<DeckRecommendEventAttr>,
   characterFilters: ReadonlySet<number>,
 ): boolean {
@@ -303,8 +297,8 @@ function matchesFilters(
     return false
   }
   if (unitFilters.size > 0) {
-    const cardUnit = resolveCardUnit(masterCard, characterUnitMap)
-    if (!cardUnit || !unitFilters.has(cardUnit)) {
+    const characterUnit = masterCard.characterId ? characterUnitMap.get(masterCard.characterId) : null
+    if (!resolveCardUnits(characterUnit, masterCard.supportUnit).some((unit) => unitFilters.has(unit))) {
       return false
     }
   }
@@ -329,7 +323,7 @@ function createPositiveIntegerFilterSet(values: readonly number[] | null | undef
 function applySingleCardOverride(
   rawCard: Record<string, unknown>,
   masterCard: MasterCardRecord | undefined,
-  rarityMap: ReadonlyMap<string, MasterCardRarityRecord>,
+  rarityCaps: ReadonlyMap<string, CardRarityCaps>,
   episodeMap: ReadonlyMap<number, MasterCardEpisodeRecord[]>,
   override: DeckRecommendSingleCardOverride | undefined,
 ): UserCardRecord {
@@ -338,12 +332,9 @@ function applySingleCardOverride(
     return card
   }
 
-  const rarity = masterCard?.cardRarityType
-  const rarityConfig = rarity ? rarityMap.get(rarity) : null
-  const maxLevel = rarityConfig?.trainingMaxLevel || rarityConfig?.maxLevel || null
-  const maxSkillLevel = rarityConfig?.maxSkillLevel || null
-  const level = normalizeBoundedInteger(override.level, 1, maxLevel)
-  const skillLevel = normalizeBoundedInteger(override.skillLevel, 1, maxSkillLevel)
+  const caps = masterCard?.cardRarityType ? rarityCaps.get(masterCard.cardRarityType) : undefined
+  const level = normalizeBoundedInteger(override.level, 1, caps?.maxLevel ?? null)
+  const skillLevel = normalizeBoundedInteger(override.skillLevel, 1, caps?.maxSkillLevel ?? null)
   const masterRank = normalizeBoundedInteger(override.masterRank, 0, 5)
   if (level != null) {
     card.level = level
@@ -354,7 +345,7 @@ function applySingleCardOverride(
   if (masterRank != null) {
     card.masterRank = masterRank
   }
-  if (masterCard && card.level && rarityConfig?.trainingMaxLevel && card.level >= rarityConfig.trainingMaxLevel) {
+  if (card.level && caps?.trainingMaxLevel != null && card.level >= caps.trainingMaxLevel) {
     card.specialTrainingStatus = "done"
     card.defaultImage = "special_training"
   }
@@ -1143,8 +1134,8 @@ function buildMasterCardMap(rawCards: unknown): Map<number, MasterCardRecord> {
   return map
 }
 
-function buildCharacterUnitMap(rawCharacters: unknown): Map<number, DeckRecommendUnitType> {
-  const map = new Map<number, DeckRecommendUnitType>()
+function buildCharacterUnitMap(rawCharacters: unknown): Map<number, string> {
+  const map = new Map<number, string>()
   if (!Array.isArray(rawCharacters)) {
     return map
   }
@@ -1153,33 +1144,10 @@ function buildCharacterUnitMap(rawCharacters: unknown): Map<number, DeckRecommen
       continue
     }
     const id = normalizePositiveInteger(rawCharacter.id)
-    const unit = readSekaiUnit(rawCharacter.unit)
+    const unit = normalizeUnitName(rawCharacter.unit)
     if (id && unit) {
       map.set(id, unit)
     }
-  }
-  return map
-}
-
-function buildRarityMap(rawRarities: unknown): Map<string, MasterCardRarityRecord> {
-  const map = new Map<string, MasterCardRarityRecord>()
-  if (!Array.isArray(rawRarities)) {
-    return map
-  }
-  for (const rawRarity of rawRarities) {
-    if (!isRecord(rawRarity)) {
-      continue
-    }
-    const rarity = normalizeText(rawRarity.cardRarityType)
-    if (!rarity) {
-      continue
-    }
-    map.set(rarity, {
-      cardRarityType: rarity,
-      maxLevel: normalizePositiveInteger(rawRarity.maxLevel) ?? undefined,
-      trainingMaxLevel: normalizePositiveInteger(rawRarity.trainingMaxLevel) ?? undefined,
-      maxSkillLevel: normalizePositiveInteger(rawRarity.maxSkillLevel) ?? undefined,
-    })
   }
   return map
 }
@@ -1207,18 +1175,6 @@ function buildCardEpisodeMap(rawEpisodes: unknown): Map<number, MasterCardEpisod
     map.set(cardId, items)
   }
   return map
-}
-
-function resolveCardUnit(
-  masterCard: MasterCardRecord,
-  characterUnitMap: ReadonlyMap<number, DeckRecommendUnitType>,
-): DeckRecommendUnitType | null {
-  const supportUnit = readSekaiUnit(masterCard.supportUnit)
-  if (supportUnit && supportUnit !== "piapro") {
-    return supportUnit
-  }
-
-  return masterCard.characterId ? characterUnitMap.get(masterCard.characterId) ?? null : null
 }
 
 function deepCloneRecord(value: unknown): Record<string, unknown> {

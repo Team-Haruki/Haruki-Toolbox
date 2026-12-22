@@ -6,8 +6,8 @@ import {
 } from "@/shared/sekai/catalog"
 import { isCardUnreleased } from "./card-filter"
 import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
-import { CARD_RARITY_TYPES, isCardRarityType, type CardRarityType } from "@/shared/sekai/rules/rarity"
-import { compareUnits, isSekaiUnit, type SekaiUnit } from "@/shared/sekai/rules/units"
+import { CARD_RARITY_TYPES, isCardRarityType, resolveCardRarityRank, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { compareUnits, resolveCardUnits, type SekaiUnit } from "@/shared/sekai/rules/units"
 
 /** Normalized entry from the user's suite `userCards` record. */
 export type UserCardRecord = {
@@ -326,7 +326,8 @@ export type UnitDistributionRow = {
 
 /**
  * Per-unit owned/total rows following the canonical unit order, units this
- * build does not know last. Cards whose character is unknown (or has no
+ * build does not know last. A card counts once, under its character's unit,
+ * also when it supports another. Cards whose character is unknown (or has no
  * unit) are skipped.
  */
 export function buildUnitDistribution(
@@ -430,7 +431,7 @@ export function filterCardsByAttr(
   return cards.filter((card) => attrs.includes(card.attr))
 }
 
-/** Restricts to the given units by the card's character; an empty selection keeps every card. */
+/** Restricts to the given units (see `resolveCardUnits`); an empty selection keeps every card. */
 export function filterCardsByUnit(
   cards: readonly CatalogMasterCard[],
   units: readonly SekaiUnit[],
@@ -441,8 +442,8 @@ export function filterCardsByUnit(
   }
 
   return cards.filter((card) => {
-    const unit = card.characterId != null ? unitOf(card.characterId) : null
-    return isSekaiUnit(unit) && units.includes(unit)
+    const cardUnits = resolveCardUnits(card.characterId != null ? unitOf(card.characterId) : null, card.supportUnit)
+    return units.some((unit) => cardUnits.includes(unit))
   })
 }
 
@@ -471,14 +472,6 @@ export function applyCardBoxFilters(
   return { scoped, visible: applyOwnershipFilter(scoped, ownedMap, filters.ownership) }
 }
 
-const RARITY_RANK: Record<CardRarityType, number> = {
-  rarity_1: 1,
-  rarity_2: 2,
-  rarity_3: 3,
-  rarity_birthday: 3.5,
-  rarity_4: 4,
-}
-
 /**
  * Sorted copy. `id` is the catalog order; the other keys put the player's
  * strongest copies first and fall back to id, with unowned cards after owned
@@ -496,7 +489,7 @@ export function sortCardBoxCards(
 
   if (sort === "rarity") {
     return sorted.sort((a, b) =>
-      (RARITY_RANK[b.cardRarityType as CardRarityType] ?? 0) - (RARITY_RANK[a.cardRarityType as CardRarityType] ?? 0)
+      resolveCardRarityRank(b.cardRarityType) - resolveCardRarityRank(a.cardRarityType)
       || a.id - b.id)
   }
 

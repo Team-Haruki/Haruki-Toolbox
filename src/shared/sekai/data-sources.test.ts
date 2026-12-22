@@ -136,6 +136,18 @@ describe("Sekai data source helpers", () => {
     )
   })
 
+  it("picks a character's icon, and Miku's for the unit she is shown with", () => {
+    const icon = (characterId: number, unit?: string | null) =>
+      resolveCharacterIconUrl(characterId, unit).split("/").at(-1)
+
+    expect(icon(21, "light_sound")).toBe("miku_light_sound.png")
+    expect(icon(21, "school_refusal")).toBe("miku_school_refusal.png")
+    expect([icon(21), icon(21, null), icon(21, "piapro"), icon(21, "seventh_unit")]).toEqual(Array(4).fill("miku.png"))
+    expect([icon(18, "school_refusal"), icon(26)]).toEqual(["mfy.png", "kaito.png"])
+    // A character the game adds is not one of Miku's versions.
+    expect(icon(27)).toBe("chr_icon_27.png")
+  })
+
   it("builds toolbox static image URLs for deck recommend UI assets", () => {
     expect(resolveRarityTrainingIconUrl("rarity_4")).toBe(
       "https://images.haruki.seiunx.com/sekai-toolbox/static_images/card/rare_star_after_training.png",

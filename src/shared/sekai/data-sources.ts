@@ -1,5 +1,7 @@
 import type { SekaiRegion } from "@/types"
 import { SEKAI_CHINA_ASSET_ROOT, SEKAI_GLOBAL_ASSET_ROOT, TOOLBOX_IMAGE_ROOT } from "@/lib/sekai-image-hosts"
+import { cardRarityHasTrainedArt } from "./rules/rarity"
+import { isSekaiUnit, VIRTUAL_SINGER_UNIT } from "./rules/units"
 import type { SekaiAssetEndpointPreference, SekaiMasterVersionInfo } from "./types"
 import { resolveUnitEmblemDataUrl } from "./unit-emblems"
 
@@ -68,12 +70,9 @@ const CHARACTER_ICON_NICKNAMES: Record<number, string> = {
   24: "luka",
   25: "meiko",
   26: "kaito",
-  27: "miku_light_sound",
-  28: "miku_idol",
-  29: "miku_street",
-  30: "miku_theme_park",
-  31: "miku_school_refusal",
 }
+/** Miku, the only character with an icon per unit she sings with. */
+const MIKU_CHARACTER_ID = 21
 
 export function resolveSekaiMasterRepo(region: SekaiRegion): string {
   return SEKAI_MASTER_REPOS[region]
@@ -279,11 +278,7 @@ export function resolveRarityTrainingIconUrl(rarity: string): string {
     return resolveRareBirthdayImageUrl()
   }
 
-  if (rarity === "rarity_3" || rarity === "rarity_4") {
-    return resolveRareStarImageUrl(true)
-  }
-
-  return resolveRareStarImageUrl(false)
+  return resolveRareStarImageUrl(cardRarityHasTrainedArt(rarity))
 }
 
 /**
@@ -368,8 +363,11 @@ export function resolveUnitLogoUrl(unit: string): string {
   return resolveUnitEmblemDataUrl(unit) ?? resolveToolboxStaticImageUrl(`static_images/icon_${unit}.png`)
 }
 
-export function resolveCharacterIconUrl(characterId: number): string {
-  const nickname = CHARACTER_ICON_NICKNAMES[characterId] ?? `chr_icon_${characterId}`
+/** `unit` picks the icon of a character's version for one unit, where there is one. */
+export function resolveCharacterIconUrl(characterId: number, unit: string | null = null): string {
+  const nickname = characterId === MIKU_CHARACTER_ID && isSekaiUnit(unit) && unit !== VIRTUAL_SINGER_UNIT
+    ? `miku_${unit}`
+    : CHARACTER_ICON_NICKNAMES[characterId] ?? `chr_icon_${characterId}`
   return resolveToolboxStaticImageUrl(`static_images/chara_icon/${nickname}.png`)
 }
 

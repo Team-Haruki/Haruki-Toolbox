@@ -11,7 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
+import { isKnownCharacterId, KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
 import type { SekaiRegion } from "@/types"
 import {
   DECK_RECOMMEND_SUPPORT_UNITS,
@@ -35,8 +35,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const regionRef = toRef(props, "region")
-const { options, state } = useCharacterOptions(regionRef)
+const { options: rosterOptions, state } = useCharacterOptions(regionRef)
 const { loading } = state
+
+/** The deck engine skips every card of a character it does not know, so a bonus for one could do nothing. */
+const options = computed(() => rosterOptions.value.filter((option) => isKnownCharacterId(option.id)))
 
 const selectedIds = computed(() => props.modelValue ?? [])
 const selectedIdSet = computed(() => new Set(selectedIds.value))

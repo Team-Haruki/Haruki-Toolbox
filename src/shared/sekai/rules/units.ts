@@ -64,6 +64,18 @@ export function normalizeUnitName(value: unknown): string {
 }
 
 /**
+ * The units a card counts for: its character's, and on a Virtual Singer's
+ * card the unit it supports as well. The deck engine reads a card the same
+ * way, so every unit filter goes through here. The unit a card is drawn or
+ * tallied under, where it may appear only once, is the character's.
+ */
+export function resolveCardUnits(characterUnit: unknown, supportUnit: unknown): string[] {
+  const units = new Set([normalizeUnitName(characterUnit), normalizeUnitName(supportUnit)])
+  units.delete("")
+  return [...units]
+}
+
+/**
  * Sorts units the pages' way: the known ones first, then what the game added.
  * Usable as a `sort` comparator.
  */

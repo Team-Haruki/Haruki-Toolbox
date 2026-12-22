@@ -107,13 +107,13 @@ function numberComboboxValue(value: number | null) {
 }
 
 function levelOptions(cardId: number): ComboboxOption[] {
-  return createNumberOptions(1, cardOption(cardId)?.maxLevel ?? 1, (value) =>
+  return createNumberOptions(1, cardOption(cardId)?.maxLevel ?? null, (value) =>
     t("deckRecommend.singleCard.levelOption", { value }),
   )
 }
 
 function skillLevelOptions(cardId: number): ComboboxOption[] {
-  return createNumberOptions(1, cardOption(cardId)?.maxSkillLevel ?? 4, (value) =>
+  return createNumberOptions(1, cardOption(cardId)?.maxSkillLevel ?? null, (value) =>
     t("deckRecommend.singleCard.skillLevelOption", { value }),
   )
 }
@@ -124,14 +124,15 @@ function masterRankOptions(): ComboboxOption[] {
   )
 }
 
-function createNumberOptions(min: number, max: number, label: (value: number) => string): ComboboxOption[] {
+/** Without a known maximum only "inherit" is left: a guess would set the card to a level it does not have. */
+function createNumberOptions(min: number, max: number | null, label: (value: number) => string): ComboboxOption[] {
   const options: ComboboxOption[] = [
     {
       value: INHERIT_OPTION_VALUE,
       label: t("deckRecommend.singleCard.inherit"),
     },
   ]
-  for (let value = min; value <= max; value += 1) {
+  for (let value = min; value <= (max ?? min - 1); value += 1) {
     options.push({
       value: String(value),
       label: label(value),
@@ -156,7 +157,7 @@ function clampOverride(value: DeckRecommendSingleCardOverride): DeckRecommendSin
   return {
     ...value,
     level: clampNumber(value.level, 1, option?.maxLevel ?? null),
-    skillLevel: clampNumber(value.skillLevel, 1, option?.maxSkillLevel ?? 4),
+    skillLevel: clampNumber(value.skillLevel, 1, option?.maxSkillLevel ?? null),
     masterRank: clampNumber(value.masterRank, 0, 5),
   }
 }

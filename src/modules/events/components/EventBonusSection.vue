@@ -19,7 +19,6 @@ import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveSekaiAttrLabel, resolveSekaiRarityLabel } from "@/shared/sekai/labels"
 import {
   formatBonusRate,
-  resolveBonusCharacterIconId,
   type EventBonusCharacter,
   type EventBonusGroup,
 } from "@/shared/sekai/indexes/event-bonus"
@@ -91,7 +90,8 @@ function groupLabel(group: EventBonusGroup): string {
           <SekaiCharacterAvatar
             v-for="character in group.characters"
             :key="character.gameCharacterId"
-            :character-id="resolveBonusCharacterIconId(character)"
+            :character-id="character.gameCharacterId"
+            :unit="character.unit"
             :name="characterName(character)"
             size="md"
           />

@@ -362,6 +362,16 @@ describe("applyCardBoxFilters", () => {
     expect(visible).toEqual(scoped)
   })
 
+  it("lists a Virtual Singer's card under the unit it supports as well, like the card list", () => {
+    const support = makeCard({ id: 5, characterId: 21, supportUnit: "light_sound" })
+    const idsOf = (units: ("light_sound" | "piapro" | "idol")[]) =>
+      applyCardBoxFilters([...cards, support], owned, { ...createCardBoxFilters(), units }, unitOf).scoped.map((card) => card.id)
+
+    expect(idsOf(["light_sound"])).toEqual([1, 2, 5])
+    expect(idsOf(["piapro"])).toEqual([3, 5])
+    expect(idsOf(["idol"])).toEqual([])
+  })
+
   it("intersects character, unit, attribute, rarity and ownership", () => {
     const filters = { ...createCardBoxFilters(), units: ["light_sound" as const], attrs: ["cool"], ownership: "missing" as const }
     expect(countActiveCardBoxFilters(filters)).toBe(3)
