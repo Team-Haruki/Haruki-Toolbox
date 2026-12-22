@@ -20,6 +20,7 @@ import {
   type QueueItem,
   type RepeatMode,
 } from "@/modules/music-library/player/play-queue"
+import { MUSIC_QUEUE_STORAGE_KEY } from "@/modules/music-library/lib/music-dock"
 import { parseStoredNowPlaying, type PlayerTrack } from "@/modules/music-library/player/player-track"
 import { peekQueueTrack, pickQueueVocal, resolveQueueTrack } from "./queue-track-resolver"
 import { setPlayerQueueHooks, useGlobalMusicPlayer } from "./useGlobalMusicPlayer"
@@ -66,7 +67,6 @@ export type MusicQueue = {
   isSettledOn: (item: Pick<QueueItem, "region" | "musicId">) => boolean
 }
 
-const QUEUE_STORAGE_KEY = "haruki-toolbox:music-player:queue"
 const NOW_STORAGE_KEY = "haruki-toolbox:music-player:now"
 /** Past this point "previous" restarts the song instead of leaving it. */
 const PREVIOUS_RESTART_SECONDS = 3
@@ -116,7 +116,7 @@ function readStorage(key: string): string | null {
 }
 
 function saveQueue() {
-  writeStorage(QUEUE_STORAGE_KEY, queue.value.items.length > 0 ? serializePlayQueue(queue.value, repeat.value) : null)
+  writeStorage(MUSIC_QUEUE_STORAGE_KEY, queue.value.items.length > 0 ? serializePlayQueue(queue.value, repeat.value) : null)
 }
 
 function saveNowPlaying() {
@@ -403,7 +403,7 @@ const hasNext = computed(() => (
 
 /** Brings back the queue this tab had before a reload, paused where it was. */
 function restore() {
-  const stored = parseStoredPlayQueue(readStorage(QUEUE_STORAGE_KEY))
+  const stored = parseStoredPlayQueue(readStorage(MUSIC_QUEUE_STORAGE_KEY))
   if (!stored) return
   queue.value = stored.queue
   repeat.value = stored.repeat

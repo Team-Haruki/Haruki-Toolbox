@@ -626,6 +626,29 @@ export function reportLazyPartError(error: unknown) {
   }
 }
 
+const loadedAheadErrors = new WeakSet<Error>()
+let loadsAhead = 0
+
+/**
+ * Loads a part that nobody has asked for yet; null when it does not come,
+ * which is no reason to reload the page or to say anything. Whoever needs the
+ * part asks for it again, and then a failure counts.
+ */
+export async function loadAhead<T>(load: () => Promise<T>): Promise<T | null> {
+  loadsAhead += 1
+  try {
+    return await load()
+  } catch (error) {
+    if (error instanceof Error) {
+      loadedAheadErrors.add(error)
+    }
+    logger.warn("A part could not be loaded ahead", error)
+    return null
+  } finally {
+    loadsAhead -= 1
+  }
+}
+
 export function installChunkLoadRecovery(router: Router) {
   // In development Vite reloads the page itself when dependencies change.
   if (!import.meta.env.PROD) {
@@ -652,10 +675,21 @@ export function installChunkLoadRecovery(router: Router) {
   // Vite reports whatever makes a dynamic import fail, so also an error in the
   // chunk's own code. The event is left alone: the import still rejects, and
   // whoever waits for it deals with that.
-  window.addEventListener("vite:preloadError", (event) => {
-    if (isChunkLoadError(event.payload)) {
-      recoverFromChunkLoadError(event.payload, pendingNavigation ?? undefined)
+  window.addEventListener("vite:preloadError", ({ payload }) => {
+    if (!isChunkLoadError(payload)) {
+      return
     }
+    const target = pendingNavigation ?? undefined
+    if (loadsAhead === 0) {
+      recoverFromChunkLoadError(payload, target)
+      return
+    }
+    // The event does not say whose import it was; `loadAhead` sees the error right after it.
+    setTimeout(() => {
+      if (!loadedAheadErrors.has(payload)) {
+        recoverFromChunkLoadError(payload, target)
+      }
+    })
   })
   window.addEventListener("unhandledrejection", (event) => {
     if (!isChunkLoadError(event.reason)) {

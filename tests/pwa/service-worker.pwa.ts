@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { leavePausedSong, player, playSong } from "../e2e/song"
-import { expect, pageInstead, test, type Answer } from "./site"
+import { expect, pageInstead, serverError, test, type Answer } from "./site"
 
 const HOME = /^(Haruki 工具箱|Haruki Toolbox)$/
 const ABOUT = /^(关于|About)/
@@ -256,4 +256,59 @@ test("lets a script read an image that an <img> stored first", async ({ context,
   expect(answered).toBe(1)
 
   expect(await page.evaluate(async (url) => (await (await fetch(url)).blob()).type, image)).toBe("image/png")
+})
+
+test("does without the music that was playing before a reload when its code does not come", async ({ page, site }) => {
+  const restore = site.override(site.chunk("useMusicQueue"), serverError)
+  await leavePausedSong(page)
+  await openControlled(page)
+  const documents = countDocuments(page)
+  const refused = page.waitForResponse((response) => response.url().endsWith(site.chunk("useMusicQueue")))
+  await openAbout(page)
+  await refused
+  await expect(page.getByRole("heading", { name: ABOUT, level: 1 })).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(documents.loads).toBe(0)
+  await expect(page.getByText(CHUNK_ERROR)).toHaveCount(0)
+  await expect(player(page)).toHaveCount(0)
+
+  // The next page asks again.
+  restore()
+  await page.locator("[data-slot=sidebar]").getByRole("link", { name: /^首页$/ }).click()
+  await expect(player(page)).toBeVisible()
+  expect(documents.loads).toBe(0)
+})
+
+test("loads nothing of the music player for a visitor without music", async ({ context, page, site }) => {
+  const asked: string[] = []
+  // The background download asks with `fetch`; the app imports its parts.
+  context.on("request", (request) => {
+    if (request.resourceType() === "script") asked.push(new URL(request.url()).pathname)
+  })
+  await openControlled(page)
+  await openAbout(page)
+  await expect(page.getByRole("heading", { name: ABOUT, level: 1 })).toBeVisible()
+  expect(asked).toContain(site.chunk("About"))
+  for (const name of ["useMusicQueue", "GlobalMusicPlayer", "MusicPlaylistAddDialog"]) {
+    expect(asked).not.toContain(site.chunk(name))
+  }
+})
+
+test("reports a dialog that did not come only once it was asked for", async ({ page, site }) => {
+  const restore = site.override(site.chunk("HomeSettingsDialog"), serverError)
+  await openControlled(page)
+  const documents = countDocuments(page)
+  const settings = page.getByRole("button", { name: /^(设置|Settings)$/ })
+
+  const refused = page.waitForResponse((response) => response.url().endsWith(site.chunk("HomeSettingsDialog")))
+  await settings.hover()
+  await refused
+  await page.waitForTimeout(500)
+  expect(documents.loads).toBe(0)
+  await expect(page.getByText(CHUNK_ERROR)).toHaveCount(0)
+
+  restore()
+  await settings.click()
+  await expect(page.getByRole("dialog")).toBeVisible()
+  expect(documents.loads).toBe(0)
 })
