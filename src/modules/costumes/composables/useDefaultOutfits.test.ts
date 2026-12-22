@@ -36,7 +36,7 @@ test("loads the lenders' outfits when they are wanted, and only the failed one a
   await until(() => lent.outfits.value.size > 0 && lent.loading.value.size === 0)
   expect(lent.outfits.value.get(1)?.map(({ bodyCostume3dId, preset }) => [bodyCostume3dId, preset])).toEqual([[101, true]])
   expect([...lent.errors.value.keys()]).toEqual([2])
-  expect(lent.errors.value.get(2)).toEndWith("/raw-bundles/cn/ios/master/characters/2.json: HTTP 404")
+  expect(lent.errors.value.get(2)).toEndWith("/raw-bundles/cn/android/master/characters/2.json: HTTP 404")
 
   mirror.missing.clear()
   const before = mirror.requested.length

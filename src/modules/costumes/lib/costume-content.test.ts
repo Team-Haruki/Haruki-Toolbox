@@ -22,27 +22,27 @@ beforeEach(() => {
 describe("resolveCostumeContentBaseUrl", () => {
   it("points the 3D kernel at the region's raw-bundle mirror on the chosen asset CDN", () => {
     expect(resolveCostumeContentBaseUrl("global", "jp")).toBe(
-      "https://sekai-assets-haruki.seiunx.net/raw-bundles/jp/ios/",
+      "https://sekai-assets-haruki.seiunx.net/raw-bundles/jp/android/",
     )
     expect(resolveCostumeContentBaseUrl("china_cdn", "tw")).toBe(
-      "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles/tw/ios/",
+      "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles/tw/android/",
     )
   })
 
   it("takes another mirror root when one is configured", () => {
     process.env[ROOT] = " http://localhost:4200/raw-bundles/ "
     expect(resolveCostumeContentBaseUrl("global", "kr")).toBe(
-      "http://localhost:4200/raw-bundles/kr/ios/",
+      "http://localhost:4200/raw-bundles/kr/android/",
     )
     process.env[ROOT] = "  "
     expect(resolveCostumeContentBaseUrl("global", "jp")).toBe(
-      "https://sekai-assets-haruki.seiunx.net/raw-bundles/jp/ios/",
+      "https://sekai-assets-haruki.seiunx.net/raw-bundles/jp/android/",
     )
   })
 })
 
-const china = "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles/tw/ios/"
-const global = "https://sekai-assets-haruki.seiunx.net/raw-bundles/tw/ios/"
+const china = "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles/tw/android/"
+const global = "https://sekai-assets-haruki.seiunx.net/raw-bundles/tw/android/"
 
 const realFetch = globalThis.fetch
 const leases: CostumeContentLease[] = []
@@ -101,7 +101,7 @@ const paths = (version: string) => [`catalogs/${version}.msgpack`, "master/chara
 
 describe("acquireCostumeContent", () => {
   it("shares one content per mirror root and counts the bundles it downloads", async () => {
-    const base = "https://shared.example/raw-bundles/jp/ios/"
+    const base = "https://shared.example/raw-bundles/jp/android/"
     const requested = serve({ [base]: { version: "1" } })
     const first = acquire(base)
     const second = acquire(base)
@@ -114,7 +114,7 @@ describe("acquireCostumeContent", () => {
   })
 
   it("does not keep a failed opening, so the next call asks again", async () => {
-    const base = "https://flaky.example/raw-bundles/jp/ios/"
+    const base = "https://flaky.example/raw-bundles/jp/android/"
     const requested = serve({ [base]: { status: 503 } })
     const lease = acquire(base)
     await expect(lease.open()).rejects.toThrow("HTTP 503")
@@ -123,7 +123,7 @@ describe("acquireCostumeContent", () => {
   })
 
   it("keeps the content a while after its last user, then opens it anew", async () => {
-    const base = "https://idle.example/raw-bundles/jp/ios/"
+    const base = "https://idle.example/raw-bundles/jp/android/"
     const requested = serve({ [base]: { version: "1" } })
     const first = acquire(base, 20)
     const { content } = await first.open()
@@ -139,8 +139,8 @@ describe("acquireCostumeContent", () => {
   })
 
   it("drops an unused content as soon as another region's is in use", async () => {
-    const jp = "https://regions.example/raw-bundles/jp/ios/"
-    const en = "https://regions.example/raw-bundles/en/ios/"
+    const jp = "https://regions.example/raw-bundles/jp/android/"
+    const en = "https://regions.example/raw-bundles/en/android/"
     const requested = serve({ [jp]: { version: "1" }, [en]: { version: "1" } })
     const left = acquire(jp, 60_000)
     await left.open()
@@ -152,7 +152,7 @@ describe("acquireCostumeContent", () => {
   })
 
   it("starts over after renew, and repeats a read the old content failed", async () => {
-    const base = "https://renewed.example/raw-bundles/jp/ios/"
+    const base = "https://renewed.example/raw-bundles/jp/android/"
     serve({ [base]: { version: "1" } })
     const lease = acquire(base)
     const { content } = await lease.open()
@@ -172,7 +172,7 @@ describe("acquireCostumeContent", () => {
 })
 
 describe("renew", () => {
-  const base = "https://stale.example/raw-bundles/jp/ios/"
+  const base = "https://stale.example/raw-bundles/jp/android/"
   const opens = (requested: string[]) => requested.filter((url) => url.endsWith("current.json")).length
 
   it("gets past a current.json that names a catalog the mirror no longer has", async () => {
