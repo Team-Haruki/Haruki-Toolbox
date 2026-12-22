@@ -209,7 +209,8 @@ test("a signed-in person is served by the socket, from subscribing to giving it 
     sockets.push(socket)
     socket.onMessage((data) => {
       const message = JSON.parse(String(data)) as { id: string; type: string; server: string; eventId: number }
-      controls.push(`${message.type} ${message.server} ${message.eventId}`)
+      // A quiet socket is asked for a sign of life now and then.
+      if (message.type !== "ping") controls.push(`${message.type} ${message.server} ${message.eventId}`)
       socket.send(JSON.stringify({ id: message.id, ok: true, data: { total: 3, topic: 2 } }))
     })
   })

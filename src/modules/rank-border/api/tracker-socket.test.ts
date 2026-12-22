@@ -134,11 +134,83 @@ describe("tracker socket", () => {
     expect(await second).toMatchObject({ online: { total: 1, topic: 1 } })
   })
 
-  test("a request the tracker never answers fails after its limit", async () => {
-    useTracker({ answer: () => undefined })
-    const failure = createSocket().request("/private").catch((error: Error) => error.message)
+  test("a request the tracker never answers fails after its limit, and the next one gets a new socket", async () => {
+    let silent = true
+    useTracker({ answer: () => (silent ? undefined : { ok: true, data: "answer" }) })
+    const socket = createSocket()
+    const failure = socket.request("/private").catch((error: Error) => error.message)
     await settle()
     jest.advanceTimersByTime(15_000)
     expect(await failure).toBe("Tracker WebSocket request timed out")
+    expect(tracker.sockets[0]?.readyState).toBe(3)
+
+    silent = false
+    expect(await socket.request("/private")).toBe("answer")
+    expect(tracker.sockets).toHaveLength(2)
+  })
+
+  test("one slow answer does not end a socket on which pushes go on arriving", async () => {
+    useTracker({ answer: (message) => (message.path ? undefined : { ok: true, data: {} }) })
+    const socket = createSocket()
+    const events: RankBorderRealtimeEvent[] = []
+    await socket.subscribe(topic, (event) => events.push(event))
+    const failure = socket.request("/private").catch((error: Error) => error.message)
+    await settle()
+    jest.advanceTimersByTime(10_000)
+    tracker.sockets[0]?.push({ type: "updated", server: "cn", eventId: 180, timestamp: 1_700_000_000, version: 77 })
+    jest.advanceTimersByTime(5_000)
+
+    expect(await failure).toBe("Tracker WebSocket request timed out")
+    expect(tracker.sockets[0]?.readyState).toBe(1)
+    expect(events.map((event) => event.type)).toEqual(["updated"])
+  })
+
+  test("a subscribed socket gone silent is asked for a sign of life, and ended without one", async () => {
+    let silent = false
+    useTracker({ answer: () => (silent ? undefined : { ok: true, data: {} }) })
+    const events: RankBorderRealtimeEvent[] = []
+    await createSocket().subscribe(topic, (event) => events.push(event))
+    const pings = () => tracker.sockets[0]?.sent.filter((message) => message.type === "ping").length
+
+    jest.advanceTimersByTime(20_000)
+    tracker.sockets[0]?.push({ type: "online", server: "cn", eventId: 180, online: { total: 2, topic: 2 } })
+    jest.advanceTimersByTime(29_000)
+    expect(pings()).toBe(0)
+    jest.advanceTimersByTime(1_000)
+    expect(pings()).toBe(1)
+    jest.advanceTimersByTime(60_000)
+    expect(pings()).toBe(3)
+    expect(tracker.sockets[0]?.readyState).toBe(1)
+
+    silent = true
+    jest.advanceTimersByTime(45_000)
+    expect(tracker.sockets[0]?.readyState).toBe(3)
+    expect(events.map((event) => event.type)).toEqual(["online", "closed"])
+  })
+
+  test("a session that begins while a socket opens for the last one gets its own", async () => {
+    const tickets: Array<(ticket: string) => void> = []
+    useTracker({
+      ticket: () => new Promise((resolve) => {
+        tickets.push((ticket) => resolve(Response.json({ ticket })))
+      }),
+    })
+    const socket = createSocket()
+    const old = socket.request("/old").catch((error: Error) => error.message)
+    await settle()
+    clearLocalSession()
+    const current = socket.request("/new")
+    await settle()
+    expect(tickets).toHaveLength(2)
+
+    tickets[1]?.("new")
+    await current
+    tickets[0]?.("old")
+    expect(await old).toBe("The session ended while the tracker WebSocket was opening")
+    expect(tracker.sockets.map((opened) => [opened.url.split("ticket=")[1], opened.readyState, opened.sent.map((message) => message.path)]))
+      .toEqual([["new", 1, ["/new"]], ["old", 3, []]])
+    // The late failure does not touch the connection in use.
+    await socket.request("/again")
+    expect(tracker.sockets).toHaveLength(2)
   })
 })

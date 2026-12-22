@@ -24,8 +24,12 @@ export type RankBorderRealtimeHandler = (event: RankBorderRealtimeEvent) => void
 /** The ticket and the handshake together. */
 const OPEN_TIMEOUT_MS = 10_000
 const REQUEST_TIMEOUT_MS = 15_000
-/** An unused socket is kept this long, so moving between the list and a detail page does not dial again. */
-const IDLE_CLOSE_MS = 30_000
+/**
+ * After this long without a message either way, a socket nobody uses is closed
+ * (moving between the list and a detail page does not dial again), and one
+ * that pages listen on is asked for a sign of life.
+ */
+const SILENCE_MS = 30_000
 
 type PendingRequest = {
   resolve: (value: unknown) => void
@@ -48,6 +52,15 @@ type Connection = {
   sessionEpoch: number
   pending: Map<string, PendingRequest>
   topics: Map<string, Set<RankBorderRealtimeHandler>>
+  /** Messages heard so far: tells a slow answer from a socket that is dead but still counts as open. */
+  heard: number
+  silenceTimer?: ReturnType<typeof setTimeout>
+}
+
+/** A connection being made, for the session that asked for it. */
+type Opening = {
+  sessionEpoch: number
+  connection: Promise<Connection>
 }
 
 /**
@@ -59,8 +72,7 @@ export class TrackerSocket {
   private readonly url: string
   private readonly ticketUrl: string
   private connection: Connection | null = null
-  private opening: Promise<Connection> | null = null
-  private idleTimer: ReturnType<typeof setTimeout> | null = null
+  private opening: Opening | null = null
   private nextId = 1
 
   constructor(url: string, ticketUrl: string) {
@@ -116,27 +128,39 @@ export class TrackerSocket {
     if (this.connection) {
       return this.connection
     }
-    this.opening ??= this.open().finally(() => {
-      this.opening = null
-    })
-    return this.opening
+    const sessionEpoch = currentSessionEpoch()
+    if (this.opening?.sessionEpoch !== sessionEpoch) {
+      const opening: Opening = {
+        sessionEpoch,
+        connection: this.open(sessionEpoch).finally(() => {
+          if (this.opening === opening) {
+            this.opening = null
+          }
+        }),
+      }
+      this.opening = opening
+    }
+    return this.opening.connection
   }
 
-  private async open(): Promise<Connection> {
+  private async open(sessionEpoch: number): Promise<Connection> {
     if (typeof WebSocket === "undefined") {
       throw new Error("Tracker WebSocket is unavailable")
     }
 
     const deadline = Date.now() + OPEN_TIMEOUT_MS
-    const sessionEpoch = currentSessionEpoch()
     const url = new URL(this.url)
     url.searchParams.set("ticket", await fetchTicket(this.ticketUrl))
 
     const socket = new WebSocket(url.toString())
-    const connection: Connection = { socket, sessionEpoch, pending: new Map(), topics: new Map() }
+    const connection: Connection = { socket, sessionEpoch, pending: new Map(), topics: new Map(), heard: 0 }
     socket.addEventListener("message", (event) => this.handleMessage(connection, event.data))
     socket.addEventListener("close", () => this.disconnect(connection))
     await waitForOpen(socket, deadline - Date.now())
+    if (isSessionOver(connection)) {
+      socket.close()
+      throw new Error("The session ended while the tracker WebSocket was opening")
+    }
 
     this.connection = connection
     return connection
@@ -149,6 +173,7 @@ export class TrackerSocket {
     }
     const pending = [...connection.pending.values()]
     const listeners = [...connection.topics.values()].flatMap((topic) => [...topic])
+    clearTimeout(connection.silenceTimer)
     connection.pending.clear()
     connection.topics.clear()
     connection.socket.close()
@@ -161,16 +186,16 @@ export class TrackerSocket {
     }
   }
 
-  private closeWhenIdle(connection: Connection) {
-    if (this.idleTimer) {
-      clearTimeout(this.idleTimer)
-    }
-    this.idleTimer = setTimeout(() => {
-      this.idleTimer = null
-      if (connection.topics.size === 0 && connection.pending.size === 0) {
+  private watchSilence(connection: Connection) {
+    clearTimeout(connection.silenceTimer)
+    connection.silenceTimer = setTimeout(() => {
+      if (connection.topics.size === 0) {
         this.disconnect(connection)
+      } else {
+        // Without an answer the request limit ends the connection.
+        this.send(connection, { type: "ping" }).catch(() => {})
       }
-    }, IDLE_CLOSE_MS)
+    }, SILENCE_MS)
   }
 
   private send(connection: Connection, payload: Record<string, unknown>): Promise<unknown> {
@@ -181,12 +206,17 @@ export class TrackerSocket {
 
     const id = `${Date.now().toString(36)}-${this.nextId}`
     this.nextId += 1
-    this.closeWhenIdle(connection)
+    this.watchSilence(connection)
+    const heardBefore = connection.heard
 
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pending.delete(id)
         reject(new Error("Tracker WebSocket request timed out"))
+        // With other messages coming in, only this answer is slow.
+        if (connection.heard === heardBefore) {
+          this.disconnect(connection)
+        }
       }, REQUEST_TIMEOUT_MS)
       pending.set(id, { resolve, reject, timer })
 
@@ -201,6 +231,8 @@ export class TrackerSocket {
   }
 
   private handleMessage(connection: Connection, data: unknown) {
+    connection.heard += 1
+    this.watchSilence(connection)
     const message = parseMessage(data)
     if (!message) {
       return

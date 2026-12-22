@@ -88,9 +88,9 @@ export function installFakeTracker(options: {
 
   return {
     sockets,
-    /** The types of the control messages sent on every socket, in order. */
+    /** What was asked for on every socket, in order; the signs of life asked for in between do not count. */
     get controls() {
-      return sockets.flatMap((socket) => socket.sent.map((message) => message.type))
+      return sockets.flatMap((socket) => socket.sent.map((message) => message.type)).filter((type) => type !== "ping")
     },
     restore() {
       globalThis.fetch = originalFetch
