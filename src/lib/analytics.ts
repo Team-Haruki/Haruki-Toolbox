@@ -1,71 +1,86 @@
-import type { Router } from "vue-router"
-
 /** Google Analytics 4 property of the site (the gtag.js loader is in index.html). */
 export const GA_MEASUREMENT_ID = "G-3VHNZT3G3P"
 
-/** Google's own opt-out: while this window property is true, gtag sends nothing for the site. */
-export const GA_DISABLE_KEY = `ga-disable-${GA_MEASUREMENT_ID}`
+// Query parameters that must never reach analytics: the OAuth2 device user
+// code and every Hydra challenge. Login and register pages carry them inside
+// their redirect target, so those values are cleaned as well.
+const SENSITIVE_PARAMS = new Set(["user_code"])
+const NESTED_TARGET_PARAMS = ["redirect", "return_to"]
 
-/** Parameters that give access to something: device codes, one-time codes, credentials; plus every Hydra challenge. */
-const SECRET_PARAMS = new Set(["user_code", "code", "state", "credential"])
+function isSensitiveParam(name: string): boolean {
+  return SENSITIVE_PARAMS.has(name) || name.endsWith("_challenge")
+}
 
-type AnalyticsWindow = Window & { gtag?: (...args: unknown[]) => void; [GA_DISABLE_KEY]?: boolean }
+function stripSensitiveParams(url: URL): boolean {
+  let changed = false
+  for (const name of [...new Set(url.searchParams.keys())]) {
+    if (isSensitiveParam(name)) {
+      url.searchParams.delete(name)
+      changed = true
+    }
+  }
+  return changed
+}
 
-function parseUrl(value: string, base?: URL): URL | null {
+/** Cleans a redirect target, keeping it relative when it was relative. */
+function sanitizeNestedTarget(value: string, base: URL): string {
+  let target: URL
   try {
-    return new URL(value, base)
+    target = new URL(value, base)
   } catch {
-    return null
+    return value
   }
-}
-
-function carriesSecret(url: URL): boolean {
-  return [...url.searchParams].some(([name, value]) => {
-    if (SECRET_PARAMS.has(name) || name.endsWith("_challenge")) return true
-    // Sign-in pages carry the page they return to, with its own parameters.
-    const target = /^(?:\/|https?:)/.test(value) ? parseUrl(value, url) : null
-    return target !== null && carriesSecret(target)
-  })
-}
-
-/** Addresses analytics must not see: those with a secret, and the admin area with other people's ids. */
-export function isPrivateAddress(href: string): boolean {
-  const url = parseUrl(href)
-  return url !== null && (url.pathname.startsWith("/admin") || carriesSecret(url))
-}
-
-/** The address a page view is reported with: the path and campaign tags, nothing else of the query. */
-export function toReportedAddress(href: string): string {
-  const url = parseUrl(href)
-  if (!url) return ""
-  for (const name of [...url.searchParams.keys()]) {
-    if (!name.startsWith("utm_")) url.searchParams.delete(name)
+  if (!stripSensitiveParams(target)) {
+    return value
   }
-  url.hash = ""
-  return url.toString()
+  const isRelative = value.startsWith("/") && !value.startsWith("//")
+  return isRelative ? `${target.pathname}${target.search}${target.hash}` : target.toString()
 }
 
 /**
- * Tells gtag which address its next events belong to. gtag also reports in-app
- * navigations by itself, with the full address and the one before it, so a
- * private address switches it off for the rest of this document.
+ * The page address as analytics may record it: without `user_code` or any
+ * `*_challenge` parameter, also inside a `redirect` / `return_to` target.
+ * Returns the input unchanged when there is nothing to remove.
  */
-function reportAddress(view: AnalyticsWindow, href: string) {
-  if (isPrivateAddress(href)) {
-    view[GA_DISABLE_KEY] = true
-  } else {
-    view.gtag?.("set", { page_location: toReportedAddress(href) })
+export function sanitizeAnalyticsLocation(href: string): string {
+  let url: URL
+  try {
+    url = new URL(href)
+  } catch {
+    return href
   }
+  let changed = stripSensitiveParams(url)
+  for (const name of NESTED_TARGET_PARAMS) {
+    const value = url.searchParams.get(name)
+    if (value === null) {
+      continue
+    }
+    const sanitized = sanitizeNestedTarget(value, url)
+    if (sanitized !== value) {
+      url.searchParams.set(name, sanitized)
+      changed = true
+    }
+  }
+  return changed ? url.toString() : href
 }
 
-/** Sends the GA config, and so the first page view. */
-export function configureAnalytics(view: AnalyticsWindow = window): void {
-  reportAddress(view, view.location.href)
-  view.gtag?.("set", { page_referrer: toReportedAddress(view.document.referrer) })
-  view.gtag?.("config", GA_MEASUREMENT_ID)
-}
+type Gtag = (...args: unknown[]) => void
 
-/** Follows the router; each address is judged before the browser shows it. */
-export function followRouterInAnalytics(router: Router, view: AnalyticsWindow = window): void {
-  router.beforeResolve((to) => reportAddress(view, new URL(router.resolve(to).href, view.location.href).href))
+/**
+ * Sends the GA config (and so the first page view). A landing address that
+ * carries a device code or a challenge is reported without it; any other
+ * address is left to gtag's own `page_location`, as before.
+ */
+export function configureAnalytics(view: Window = window): void {
+  const gtag = (view as Window & { gtag?: Gtag }).gtag
+  if (typeof gtag !== "function") {
+    return
+  }
+  const href = view.location.href
+  const pageLocation = sanitizeAnalyticsLocation(href)
+  if (pageLocation === href) {
+    gtag("config", GA_MEASUREMENT_ID)
+  } else {
+    gtag("config", GA_MEASUREMENT_ID, { page_location: pageLocation })
+  }
 }
