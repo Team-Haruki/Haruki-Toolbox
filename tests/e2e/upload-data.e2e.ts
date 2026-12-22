@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises"
 import { expect, test } from "@playwright/test"
 import { signIn } from "./session"
 import type { Page } from "@playwright/test"
@@ -164,6 +165,46 @@ test("a file the server found too large is not offered again", async ({ page }) 
   await page.locator("#file-upload").setInputFiles(captureFile("suite.bin"))
   await expect(page.locator("#file-upload-error")).toHaveCount(0)
   await expect(submit).toBeEnabled()
+})
+
+// A new capture is often saved over the refused one. Chromium itself picks the
+// file here: Playwright's setInputFiles sends a change event the browser would not.
+test("a new capture under the name of a refused one can be chosen", async ({ page }, testInfo) => {
+  await mockManualUploadTargets(page)
+  const replies = [{ status: 413, message: "upload is too large" }, { status: 200, message: "ok" }]
+  await page.route("**/api/manual/jp/123456/suite/upload", (route) => {
+    const headers = {
+      "access-control-allow-origin": route.request().headers().origin,
+      "access-control-allow-credentials": "true",
+      "access-control-allow-headers": "content-type",
+    }
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers })
+    const reply = replies.shift()!
+    return route.fulfill({ status: reply.status, headers, json: reply })
+  })
+  const capture = testInfo.outputPath("suite.bin")
+  const devtools = await page.context().newCDPSession(page)
+  const choose = async (content: string) => {
+    await writeFile(capture, content)
+    const { root } = await devtools.send("DOM.getDocument")
+    const { nodeId } = await devtools.send("DOM.querySelector", { nodeId: root.nodeId, selector: "#file-upload" })
+    await devtools.send("DOM.setFileInputFiles", { nodeId, files: [capture] })
+  }
+
+  await page.goto("/upload-data?tab=file")
+  await expect(page.getByRole("combobox").first()).toContainText("123456")
+  await choose("too large")
+  const submit = page.getByTestId("upload-submit")
+  await submit.click()
+  await expect(page.locator("#file-upload-error")).toBeVisible()
+  await expect(submit).toBeDisabled()
+
+  await choose("suite")
+  await expect(page.locator("#file-upload-error")).toHaveCount(0)
+  await expect(page.getByTestId("upload-file-name")).toContainText("suite.bin")
+  await submit.click()
+  await expect(page.getByTestId("upload-file-name")).toContainText(/未选择文件|No file selected/)
+  expect(replies).toHaveLength(0)
 })
 
 // The method picker is the page's tab list: choosing a method swaps the panel

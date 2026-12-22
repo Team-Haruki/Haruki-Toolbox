@@ -25,7 +25,6 @@ export function useUploadDataTool() {
   const isSubmittingFile = ref(false)
   const uploadProgress = ref(0)
   const uploadStatus = ref("")
-  const fileInputElement = ref<HTMLInputElement | null>(null)
   const { seconds: retryWaitSeconds, start: startRetryWait } = useRetryWait()
 
   const {
@@ -72,17 +71,18 @@ export function useUploadDataTool() {
   function onFileChange(event: Event) {
     const target = event.target
     if (!(target instanceof HTMLInputElement)) {
-      fileInputElement.value = null
       selectedFile.value = null
       selectedFileName.value = ""
       fileError.value = ""
       return
     }
-    fileInputElement.value = target
     resetUploadOutcome()
     selectedFile.value = target.files?.[0] ?? null
     selectedFileName.value = selectedFile.value?.name ?? ""
     fileError.value = selectedFile.value ? describeOversizedUpload(selectedFile.value) : ""
+    // The browser reports no change for the path it already holds, and a new
+    // capture is often saved over the refused one.
+    target.value = ""
   }
 
   function dataTypeLabel(value: UploadDataType): string {
@@ -150,9 +150,6 @@ export function useUploadDataTool() {
       }
       selectedFile.value = null
       selectedFileName.value = ""
-      if (fileInputElement.value) {
-        fileInputElement.value.value = ""
-      }
       toast.success(t("tools.uploadData.toast.uploadSuccessTitle"))
     } catch (error: unknown) {
       // A stuck bar at 100% after a 403 reads as "uploaded"; reset it.
