@@ -149,14 +149,38 @@ describe("import guard", () => {
     })).toEqual([])
   })
 
-  it("rejects an own axios and paths that climb out of the folder's neighbourhood", () => {
-    const report = check({
-      "modules/cards/api/a.ts": 'import axios from "axios"\nimport { isAxiosError } from "axios"\nimport { b } from "../lib/b"\n',
+  it("rejects every way to a second axios client, but not the look at an error or a type", () => {
+    const client = {
+      "modules/cards/api/default.ts": 'import axios from "axios"\n',
+      "modules/cards/api/renamed.ts": 'import { default as http } from "axios"\n',
+      "modules/cards/api/namespace.ts": 'import * as http from "axios"\n',
+      "modules/cards/api/class.ts": 'import { Axios, isAxiosError } from "axios"\n',
+      "modules/cards/api/dynamic.ts": 'const http = (await import("axios")).default.create()\n',
+      "modules/cards/api/reexport.ts": 'export * from "axios"\n',
+      "modules/cards/api/file.ts": 'import axios from "axios/dist/browser/axios.cjs"\n',
+    }
+    const report = check(client)
+    expect(report.map((line) => line.split(":")[0])).toEqual(Object.keys(client).map((file) => `src/${file}`))
+    expect(report[0]).toStartWith('src/modules/cards/api/default.ts:1 "axios": Send requests through request()')
+
+    expect(check({
+      "core/http/call-api.ts": 'import axios, { Axios } from "axios"\n',
+      "modules/cards/api/a.ts": [
+        'import { isAxiosError, type AxiosInstance } from "axios"',
+        'import type { AxiosRequestConfig } from "axios"',
+        'import type axios from "axios"',
+        'export type { AxiosResponse } from "axios"',
+        'type Client = import("axios").Axios',
+      ].join("\n"),
+    })).toEqual([])
+  })
+
+  it("rejects paths that climb out of the folder's neighbourhood", () => {
+    expect(check({
+      "modules/cards/api/a.ts": 'import { b } from "../lib/b"\n',
       "modules/cards/lib/b.ts": "",
       "modules/cards/components/list/C.vue": '<script setup lang="ts">\nimport { b } from "../../lib/b"\n</script>\n',
-    })
-    expect(report).toEqual([
-      'src/modules/cards/api/a.ts:1 "axios": Send requests through request() of src/core/http/call-api.ts.',
+    })).toEqual([
       'src/modules/cards/components/list/C.vue:2 "../../lib/b": Write the path from src/ ("@/…").',
     ])
   })

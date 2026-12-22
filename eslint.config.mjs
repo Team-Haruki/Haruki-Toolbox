@@ -69,6 +69,10 @@ export default [
       "vue/no-restricted-syntax": ["error", {
         selector: "VElement[name='img']:has(VAttribute[directive=true][key.argument.name='src']):not(:has(VAttribute[directive=true][key.argument.name='crossorigin']))",
         message: "Use SekaiImage, or bind :crossorigin=\"imageCrossOrigin(url)\" in front of :src.",
+      }, {
+        // The TypeScript rules read only the script of a component.
+        selector: "TSAnyKeyword",
+        message: "Give the value its type, in a template too.",
       }],
     },
   },

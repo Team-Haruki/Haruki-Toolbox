@@ -79,8 +79,9 @@ function readScripts(file, source) {
 }
 
 /**
- * What a file imports: the specifier, its line, the imported names ("*" for all
- * of them) and whether the import runs the other file as this one starts.
+ * What a file imports: the specifier, its line, the imported values ("*" for all
+ * of them, none for types) and whether the import runs the other file as this
+ * one starts.
  */
 function readImports(file, source) {
     const imports = []
@@ -92,18 +93,18 @@ function readImports(file, source) {
                 imports.push({ path: specifier.text, line: firstLine + line, names, runs })
             }
         }
+        // `bindings` is what stands between the braces, or the `* as name` in their place.
+        const valuesOf = (bindings) => bindings.elements
+            ? bindings.elements.filter((element) => !element.isTypeOnly).map((element) => (element.propertyName ?? element.name).text)
+            : ["*"]
         const visit = (node) => {
             if (ts.isImportDeclaration(node)) {
-                const clause = node.importClause
-                const named = clause?.namedBindings && ts.isNamedImports(clause.namedBindings)
-                    ? clause.namedBindings.elements.map((element) => (element.propertyName ?? element.name).text)
-                    : clause?.namedBindings ? ["*"] : []
-                add(node.moduleSpecifier, clause?.name ? ["default", ...named] : named, !clause?.isTypeOnly)
+                const { name, namedBindings, isTypeOnly = false } = node.importClause ?? {}
+                const names = [...(name ? ["default"] : []), ...(namedBindings ? valuesOf(namedBindings) : [])]
+                add(node.moduleSpecifier, isTypeOnly ? [] : names, !isTypeOnly)
             } else if (ts.isExportDeclaration(node)) {
-                const named = node.exportClause && ts.isNamedExports(node.exportClause)
-                    ? node.exportClause.elements.map((element) => (element.propertyName ?? element.name).text)
-                    : ["*"]
-                add(node.moduleSpecifier, named, !node.isTypeOnly)
+                const names = node.exportClause ? valuesOf(node.exportClause) : ["*"]
+                add(node.moduleSpecifier, node.isTypeOnly ? [] : names, !node.isTypeOnly)
             } else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
                 add(node.arguments[0], ["*"], false)
             } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
@@ -189,8 +190,9 @@ export function checkImports(sources, borrowed = BORROWED) {
             if (item.path.startsWith("../../")) {
                 report(file, item, "Write the path from src/ (\"@/…\").")
             }
-            if (item.path === "axios" && item.names.includes("default") && !file.startsWith("src/core/http/") && !isTest(file)) {
-                report(file, item, "Send requests through request() of src/core/http/call-api.ts.")
+            if (/^axios(?:\/|$)/.test(item.path) && item.names.some((name) => name !== "isAxiosError")
+                && !file.startsWith("src/core/http/") && !isTest(file)) {
+                report(file, item, "Send requests through request() of src/core/http/call-api.ts. Outside src/core/http, only isAxiosError and types come from axios.")
             }
             const target = resolveImport(file, item.path, files)
             if (target === undefined || isTest(file)) {
