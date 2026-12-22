@@ -3,7 +3,7 @@ import { redirectToLogin } from "@/core/router/navigation";
 import {useUserStore} from "@/shared/stores/user";
 import { createKratosLogoutUrl, performKratosLogout, redirectToKratosLogout } from "@/modules/auth/lib/kratos";
 import { forgetKratosSessionState } from "@/modules/auth/lib/session-assurance";
-import { clearDeckRecommendUserDataCache } from "@/modules/deck-recommend/lib/user-data-cache";
+import { clearGameProfileCache as clearDeckRecommendUserDataCache } from "@/shared/sekai/user-snapshot/game-profile-cache";
 import { clearUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache";
 
 async function clearLocalUserState() {

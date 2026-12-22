@@ -4,30 +4,30 @@ import type { SekaiRegion } from "@/types"
 
 /**
  * The upload the deck engine reads. Every deck mode, MySekai included, runs
- * on the account data (Suite) upload alone; see `DECK_RECOMMEND_SUITE_KEYS`.
+ * on the account data (Suite) upload alone; see `DECK_ENGINE_SUITE_KEYS`.
  */
-export type DeckRecommendUserDataMode = "suite"
-export type DeckRecommendGameAccountDataType = "suite" | "mysekai" | "profile"
+export type GameAccountDataMode = "suite"
+export type GameAccountDataType = "suite" | "mysekai" | "profile"
 
-export type FetchDeckRecommendUserDataParams = {
+export type GameAccountDataParams = {
   toolboxUserId: string | number
   server: SekaiRegion
   gameUserId: string | number
-  mode: DeckRecommendUserDataMode
+  mode: GameAccountDataMode
 }
 
-export type FetchDeckRecommendGameAccountDataParams = {
+export type FetchGameAccountDataParams = {
   toolboxUserId: string | number
   server: SekaiRegion
   gameUserId: string | number
-  dataType: DeckRecommendGameAccountDataType
+  dataType: GameAccountDataType
   cacheBust?: boolean
 }
 
-export type DeckRecommendUserDataResponse = {
+export type GameAccountDataResponse = {
   server: SekaiRegion
   gameUserId: string
-  mode: DeckRecommendUserDataMode
+  mode: GameAccountDataMode
   userData: Record<string, unknown>
 }
 
@@ -52,8 +52,8 @@ export type GetUserProfileResponse = Record<string, unknown> & {
   isMysekaiOwnerAcceptVisit?: boolean
 }
 
-export function fetchDeckRecommendGameAccountData<T = unknown>(
-  params: FetchDeckRecommendGameAccountDataParams,
+export function fetchGameAccountData<T = unknown>(
+  params: FetchGameAccountDataParams,
 ): Promise<T> {
   return request<T>(
     buildUserApiPath(
@@ -70,33 +70,14 @@ export function fetchDeckRecommendGameAccountData<T = unknown>(
 }
 
 export async function getUserProfile(
-  params: Omit<FetchDeckRecommendGameAccountDataParams, "dataType" | "key">,
+  params: Omit<FetchGameAccountDataParams, "dataType" | "key">,
 ): Promise<GetUserProfileResponse> {
-  const response = await fetchDeckRecommendGameAccountData({
+  const response = await fetchGameAccountData({
     ...params,
     dataType: "profile",
     cacheBust: true,
   })
   return unwrapUserProfileResponse(response)
-}
-
-export function normalizeDeckRecommendUploadTime(value: unknown): number | null {
-  if (typeof value === "number" && Number.isFinite(value) && value > 0) {
-    return value
-  }
-  if (typeof value === "string" && value.trim() !== "") {
-    const parsed = Number(value)
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : null
-  }
-  if (isRecord(value)) {
-    const numberLong = value.$numberLong
-    if (typeof numberLong === "string" && numberLong.trim() !== "") {
-      const parsed = Number(numberLong)
-      return Number.isFinite(parsed) && parsed > 0 ? parsed : null
-    }
-  }
-
-  return null
 }
 
 export function unwrapUserProfileResponse(value: unknown): GetUserProfileResponse {

@@ -1,9 +1,10 @@
 import type { SekaiRegion } from "@/types"
 import type {
-  DeckRecommendUserDataMode,
+  GameAccountDataMode,
   GetUserProfileResponse,
-} from "../api/recommend-data"
+} from "./game-account-api"
 
+// Named after the deck page it was first written for; renaming it would strand the records.
 const DB_NAME = "haruki-deck-recommend-user-data"
 const DB_VERSION = 3
 const USER_DATA_STORE = "gameAccountData"
@@ -11,20 +12,20 @@ const LEGACY_SUITE_USER_DATA_STORE = "suiteUserData"
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
-export type DeckRecommendUserDataCacheKeyParams = {
+export type GameAccountDataKeyParams = {
   toolboxUserId: string | number
   server: SekaiRegion
   gameUserId: string | number
-  mode: DeckRecommendUserDataMode
+  mode: GameAccountDataMode
 }
 
-export type DeckRecommendProfileCacheKeyParams = {
+export type GameProfileCacheKeyParams = {
   toolboxUserId: string | number
   server: SekaiRegion
   gameUserId: string | number
 }
 
-export type DeckRecommendProfileCacheRecord = {
+export type GameProfileCacheRecord = {
   key: string
   toolboxUserId: string
   server: SekaiRegion
@@ -33,7 +34,7 @@ export type DeckRecommendProfileCacheRecord = {
   updatedAt: number
 }
 
-export function makeDeckRecommendUserDataCacheKey(params: DeckRecommendUserDataCacheKeyParams): string {
+export function makeGameAccountDataKey(params: GameAccountDataKeyParams): string {
   return [
     params.mode,
     String(params.toolboxUserId).trim(),
@@ -42,7 +43,7 @@ export function makeDeckRecommendUserDataCacheKey(params: DeckRecommendUserDataC
   ].join(":")
 }
 
-export function makeDeckRecommendProfileCacheKey(params: DeckRecommendProfileCacheKeyParams): string {
+export function makeGameProfileCacheKey(params: GameProfileCacheKeyParams): string {
   return [
     "profile",
     String(params.toolboxUserId).trim(),
@@ -51,22 +52,22 @@ export function makeDeckRecommendProfileCacheKey(params: DeckRecommendProfileCac
   ].join(":")
 }
 
-export async function readDeckRecommendProfileCache(
-  params: DeckRecommendProfileCacheKeyParams,
-): Promise<DeckRecommendProfileCacheRecord | null> {
-  const record = await readStoreRecord<DeckRecommendProfileCacheRecord>(
+export async function readGameProfileCache(
+  params: GameProfileCacheKeyParams,
+): Promise<GameProfileCacheRecord | null> {
+  const record = await readStoreRecord<GameProfileCacheRecord>(
     USER_DATA_STORE,
-    makeDeckRecommendProfileCacheKey(params),
+    makeGameProfileCacheKey(params),
   )
   return record ?? null
 }
 
-export async function writeDeckRecommendProfileCache(
-  params: DeckRecommendProfileCacheKeyParams,
+export async function writeGameProfileCache(
+  params: GameProfileCacheKeyParams,
   data: GetUserProfileResponse,
-): Promise<DeckRecommendProfileCacheRecord> {
-  const record: DeckRecommendProfileCacheRecord = {
-    key: makeDeckRecommendProfileCacheKey(params),
+): Promise<GameProfileCacheRecord> {
+  const record: GameProfileCacheRecord = {
+    key: makeGameProfileCacheKey(params),
     toolboxUserId: String(params.toolboxUserId).trim(),
     server: params.server,
     gameUserId: String(params.gameUserId).trim(),
@@ -77,8 +78,8 @@ export async function writeDeckRecommendProfileCache(
   return record
 }
 
-export async function clearDeckRecommendUserDataCache(toolboxUserId?: string | number | null): Promise<void> {
-  const db = await openDeckRecommendUserDataDatabase()
+export async function clearGameProfileCache(toolboxUserId?: string | number | null): Promise<void> {
+  const db = await openGameProfileDatabase()
   const storeNames = [USER_DATA_STORE, LEGACY_SUITE_USER_DATA_STORE]
     .filter((storeName) => db.objectStoreNames.contains(storeName))
   if (storeNames.length === 0) {
@@ -93,7 +94,7 @@ export async function clearDeckRecommendUserDataCache(toolboxUserId?: string | n
 }
 
 async function readStoreRecord<T>(storeName: string, key: IDBValidKey): Promise<T | undefined> {
-  const db = await openDeckRecommendUserDataDatabase()
+  const db = await openGameProfileDatabase()
   const transaction = db.transaction(storeName, "readonly")
   const request = transaction.objectStore(storeName).get(key)
   const result = await requestToPromise<T | undefined>(request)
@@ -102,13 +103,13 @@ async function readStoreRecord<T>(storeName: string, key: IDBValidKey): Promise<
 }
 
 async function writeStoreRecord<T extends { key: string }>(storeName: string, record: T): Promise<void> {
-  const db = await openDeckRecommendUserDataDatabase()
+  const db = await openGameProfileDatabase()
   const transaction = db.transaction(storeName, "readwrite")
   transaction.objectStore(storeName).put(record)
   await waitForTransaction(transaction)
 }
 
-function openDeckRecommendUserDataDatabase(): Promise<IDBDatabase> {
+function openGameProfileDatabase(): Promise<IDBDatabase> {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("IndexedDB is unavailable"))
   }
@@ -130,8 +131,8 @@ function openDeckRecommendUserDataDatabase(): Promise<IDBDatabase> {
     }
 
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("Failed to open deck recommend user data cache"))
-    request.onblocked = () => reject(new Error("Deck recommend user data cache upgrade is blocked"))
+    request.onerror = () => reject(request.error ?? new Error("Failed to open the game profile cache"))
+    request.onblocked = () => reject(new Error("Game profile cache upgrade is blocked"))
   })
 
   return dbPromise
@@ -141,7 +142,7 @@ function deleteMatchingRecords(store: IDBObjectStore, toolboxUserId?: string | n
   const normalizedToolboxUserId = toolboxUserId == null ? null : String(toolboxUserId).trim()
   return new Promise((resolve, reject) => {
     const request = store.openCursor()
-    request.onerror = () => reject(request.error ?? new Error("Failed to scan deck recommend user data cache"))
+    request.onerror = () => reject(request.error ?? new Error("Failed to scan the game profile cache"))
     request.onsuccess = () => {
       const cursor = request.result
       if (!cursor) {

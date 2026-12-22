@@ -22,18 +22,18 @@ afterAll(() => {
   mock.module("@/core/http/call-api", () => ({ ...callApi, request: realRequest }))
 })
 
-const { fetchDeckRecommendCachedUserData, DECK_RECOMMEND_SUITE_KEYS } = await import("./user-data")
-const { getUserProfile } = await import("../api/recommend-data")
+const { fetchCachedGameAccountData, DECK_ENGINE_SUITE_KEYS } = await import("./game-account-data")
+const { getUserProfile } = await import("./game-account-api")
 
 test("deck user data is one Suite subset read, with no MySekai request", async () => {
   // The cached-data helper accepts dependencies directly, even if another test
   // has already loaded user-data and captured its default fetchSuite reference.
-  const result = await fetchDeckRecommendCachedUserData({
+  const result = await fetchCachedGameAccountData({
     toolboxUserId: "u", server: "cn", gameUserId: "1", mode: "suite",
   }, "check-remote", { fetchSuite: fetchSuiteMock })
   expect(fetchSuiteMock).toHaveBeenCalledTimes(1)
   expect(fetchSuiteMock).toHaveBeenLastCalledWith({
-    toolboxUserId: "u", server: "cn", gameUserId: "1", keys: DECK_RECOMMEND_SUITE_KEYS,
+    toolboxUserId: "u", server: "cn", gameUserId: "1", keys: DECK_ENGINE_SUITE_KEYS,
   }, { strategy: "check-remote" })
   expect(result.data.mode).toBe("suite")
   expect(result.cacheable).toBe(true)

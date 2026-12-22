@@ -1,44 +1,44 @@
-import { getMissingUploadDataType } from "@/shared/sekai/user-snapshot/missing-data"
-import { markDeckRecommendUserDataAvailable, markDeckRecommendUserDataMissing } from "./user-data-availability"
+import { getMissingUploadDataType } from "./missing-data"
+import { markUploadedDataAvailable, markUploadedDataMissing } from "./upload-availability"
 import {
   getUserProfile,
-  type DeckRecommendUserDataResponse,
-  type FetchDeckRecommendUserDataParams,
+  type GameAccountDataResponse,
+  type GameAccountDataParams,
   type GetUserProfileResponse,
-} from "../api/recommend-data"
-import { fetchUserSuiteWithCache } from "@/shared/sekai/user-snapshot/fetch"
+} from "./game-account-api"
+import { fetchUserSuiteWithCache } from "./fetch"
 import type { SekaiRegion } from "@/types/store"
 import {
-  makeDeckRecommendUserDataCacheKey,
-  readDeckRecommendProfileCache,
-  writeDeckRecommendProfileCache,
-  type DeckRecommendProfileCacheRecord,
-  type DeckRecommendProfileCacheKeyParams,
-} from "./user-data-cache"
+  makeGameAccountDataKey,
+  readGameProfileCache,
+  writeGameProfileCache,
+  type GameProfileCacheRecord,
+  type GameProfileCacheKeyParams,
+} from "./game-profile-cache"
 
-export type DeckRecommendUserDataFetchResult = {
-  data: DeckRecommendUserDataResponse
+export type GameAccountDataFetchResult = {
+  data: GameAccountDataResponse
   cacheHit: boolean
   cacheable: boolean
   remoteUploadTime: number | null
   cacheUpdatedAt: number | null
 }
 
-export type DeckRecommendUserDataCacheStrategy = "prefer-cache" | "check-remote"
-export type DeckRecommendProfileCacheStrategy = "prefer-cache" | "refresh"
+export type GameAccountDataCacheStrategy = "prefer-cache" | "check-remote"
+export type GameProfileCacheStrategy = "prefer-cache" | "refresh"
 
-export type DeckRecommendProfileFetchResult = {
+export type GameProfileFetchResult = {
   data: GetUserProfileResponse
   cacheHit: boolean
   cacheUpdatedAt: number | null
 }
 
-export type RefreshDeckRecommendProfilesResult = {
+export type RefreshBoundAccountProfilesResult = {
   refreshed: number
   failed: number
 }
 
-export type RefreshDeckRecommendSuitesResult = {
+export type RefreshBoundAccountSuitesResult = {
   missing: number
   refreshed: number
   updated: number
@@ -46,13 +46,13 @@ export type RefreshDeckRecommendSuitesResult = {
   total: number
 }
 
-export type RefreshDeckRecommendSuitesProgress = {
+export type RefreshBoundAccountSuitesProgress = {
   completed: number
   total: number
 }
 
-const userDataRequests = new Map<string, Promise<DeckRecommendUserDataFetchResult>>()
-const profileRequests = new Map<string, Promise<DeckRecommendProfileFetchResult>>()
+const userDataRequests = new Map<string, Promise<GameAccountDataFetchResult>>()
+const profileRequests = new Map<string, Promise<GameProfileFetchResult>>()
 
 /**
  * Everything the deck engine reads from a player, for every mode. The MySekai
@@ -60,7 +60,7 @@ const profileRequests = new Map<string, Promise<DeckRecommendProfileFetchResult>
  * bonuses below come from the account data (Suite) upload, and the engine
  * reads nothing from the MySekai upload, so that upload is never required.
  */
-export const DECK_RECOMMEND_SUITE_KEYS = [
+export const DECK_ENGINE_SUITE_KEYS = [
   "userAreas",
   "userCards",
   "userCharacters",
@@ -73,36 +73,36 @@ export const DECK_RECOMMEND_SUITE_KEYS = [
   "userMysekaiGates",
 ] as const
 
-export type DeckRecommendUserDataCacheDependencies = {
+export type GameAccountDataDependencies = {
   fetchSuite: typeof fetchUserSuiteWithCache
 }
 
-const defaultUserDataCacheDependencies: DeckRecommendUserDataCacheDependencies = {
+const defaultDependencies: GameAccountDataDependencies = {
   fetchSuite: fetchUserSuiteWithCache,
 }
 
-export async function fetchDeckRecommendUserDataWithCache(
-  params: FetchDeckRecommendUserDataParams,
-  options: { strategy?: DeckRecommendUserDataCacheStrategy } = {},
-): Promise<DeckRecommendUserDataFetchResult> {
+export async function fetchGameAccountDataWithCache(
+  params: GameAccountDataParams,
+  options: { strategy?: GameAccountDataCacheStrategy } = {},
+): Promise<GameAccountDataFetchResult> {
   // Every fetch (the deck page, the home data panel's refresh, the session
   // prefetch) keeps the "no data uploaded" flag current for this account.
   try {
-    const result = await fetchDeckRecommendSingleUserDataWithCache(params, options.strategy ?? "check-remote")
-    markDeckRecommendUserDataAvailable(params.server, params.gameUserId, params.mode)
+    const result = await fetchSharedGameAccountData(params, options.strategy ?? "check-remote")
+    markUploadedDataAvailable(params.server, params.gameUserId, params.mode)
     return result
   } catch (error) {
     if (getMissingUploadDataType(error)) {
-      markDeckRecommendUserDataMissing(params.server, params.gameUserId, params.mode)
+      markUploadedDataMissing(params.server, params.gameUserId, params.mode)
     }
     throw error
   }
 }
 
-export async function fetchDeckRecommendProfileWithCache(
-  params: DeckRecommendProfileCacheKeyParams,
-  options: { strategy?: DeckRecommendProfileCacheStrategy } = {},
-): Promise<DeckRecommendProfileFetchResult> {
+export async function fetchGameProfileWithCache(
+  params: GameProfileCacheKeyParams,
+  options: { strategy?: GameProfileCacheStrategy } = {},
+): Promise<GameProfileFetchResult> {
   const strategy = options.strategy ?? "prefer-cache"
   const cacheKey = `${strategy}:profile:${makeProfileRequestKey(params)}`
   const runningRequest = profileRequests.get(cacheKey)
@@ -110,26 +110,26 @@ export async function fetchDeckRecommendProfileWithCache(
     return runningRequest
   }
 
-  const request = fetchCachedDeckRecommendProfile(params, strategy).finally(() => {
+  const request = fetchCachedGameProfile(params, strategy).finally(() => {
     profileRequests.delete(cacheKey)
   })
   profileRequests.set(cacheKey, request)
   return request
 }
 
-export async function refreshDeckRecommendProfilesForBoundAccounts(input: {
+export async function refreshBoundAccountProfiles(input: {
   toolboxUserId: string | number
   accounts: readonly { server: SekaiRegion; userId: string | number }[]
-}): Promise<RefreshDeckRecommendProfilesResult> {
+}): Promise<RefreshBoundAccountProfilesResult> {
   const uniqueAccounts = dedupeProfileAccounts(input.accounts)
   const results = await Promise.allSettled(uniqueAccounts.map((account) =>
-    fetchDeckRecommendProfileWithCache({
+    fetchGameProfileWithCache({
       toolboxUserId: input.toolboxUserId,
       server: account.server,
       gameUserId: account.userId,
     }, { strategy: "refresh" }),
   ))
-  return results.reduce<RefreshDeckRecommendProfilesResult>((acc, result) => {
+  return results.reduce<RefreshBoundAccountProfilesResult>((acc, result) => {
     if (result.status === "fulfilled") {
       acc.refreshed += 1
     } else {
@@ -139,13 +139,13 @@ export async function refreshDeckRecommendProfilesForBoundAccounts(input: {
   }, { refreshed: 0, failed: 0 })
 }
 
-export async function refreshDeckRecommendSuitesForBoundAccounts(input: {
+export async function refreshBoundAccountSuites(input: {
   toolboxUserId: string | number
   accounts: readonly { server: SekaiRegion; userId: string | number }[]
-  onProgress?: (progress: RefreshDeckRecommendSuitesProgress) => void
-}, fetchUserData: typeof fetchDeckRecommendUserDataWithCache = fetchDeckRecommendUserDataWithCache): Promise<RefreshDeckRecommendSuitesResult> {
+  onProgress?: (progress: RefreshBoundAccountSuitesProgress) => void
+}, fetchUserData: typeof fetchGameAccountDataWithCache = fetchGameAccountDataWithCache): Promise<RefreshBoundAccountSuitesResult> {
   const uniqueAccounts = dedupeProfileAccounts(input.accounts)
-  const result: RefreshDeckRecommendSuitesResult = {
+  const result: RefreshBoundAccountSuitesResult = {
     missing: 0,
     refreshed: 0,
     updated: 0,
@@ -166,11 +166,11 @@ export async function refreshDeckRecommendSuitesForBoundAccounts(input: {
       if (!fetchResult.cacheHit) {
         result.updated += 1
       }
-      markDeckRecommendUserDataAvailable(account.server, account.userId, "suite")
+      markUploadedDataAvailable(account.server, account.userId, "suite")
     } catch (error) {
       if (getMissingUploadDataType(error)) {
         result.missing += 1
-        markDeckRecommendUserDataMissing(account.server, account.userId, "suite")
+        markUploadedDataMissing(account.server, account.userId, "suite")
       } else {
         result.failed += 1
       }
@@ -182,27 +182,27 @@ export async function refreshDeckRecommendSuitesForBoundAccounts(input: {
   return result
 }
 
-async function fetchDeckRecommendSingleUserDataWithCache(
-  params: FetchDeckRecommendUserDataParams,
-  strategy: DeckRecommendUserDataCacheStrategy,
-): Promise<DeckRecommendUserDataFetchResult> {
-  const cacheKey = `${strategy}:${makeDeckRecommendUserDataCacheKey(params)}`
+async function fetchSharedGameAccountData(
+  params: GameAccountDataParams,
+  strategy: GameAccountDataCacheStrategy,
+): Promise<GameAccountDataFetchResult> {
+  const cacheKey = `${strategy}:${makeGameAccountDataKey(params)}`
   const runningRequest = userDataRequests.get(cacheKey)
   if (runningRequest) {
     return runningRequest
   }
 
-  const request = fetchDeckRecommendCachedUserData(params, strategy).finally(() => {
+  const request = fetchCachedGameAccountData(params, strategy).finally(() => {
     userDataRequests.delete(cacheKey)
   })
   userDataRequests.set(cacheKey, request)
   return request
 }
 
-async function fetchCachedDeckRecommendProfile(
-  params: DeckRecommendProfileCacheKeyParams,
-  strategy: DeckRecommendProfileCacheStrategy,
-): Promise<DeckRecommendProfileFetchResult> {
+async function fetchCachedGameProfile(
+  params: GameProfileCacheKeyParams,
+  strategy: GameProfileCacheStrategy,
+): Promise<GameProfileFetchResult> {
   const cachedRecord = await safeReadProfileCache(params)
   if (strategy === "prefer-cache" && cachedRecord) {
     return {
@@ -226,26 +226,26 @@ async function fetchCachedDeckRecommendProfile(
   }
 }
 
-export async function fetchDeckRecommendCachedUserData(
-  params: FetchDeckRecommendUserDataParams,
-  strategy: DeckRecommendUserDataCacheStrategy,
-  dependencies: DeckRecommendUserDataCacheDependencies = defaultUserDataCacheDependencies,
-): Promise<DeckRecommendUserDataFetchResult> {
-  return fetchDeckRecommendSuiteUserDataFromSnapshot(params, strategy, dependencies)
+export async function fetchCachedGameAccountData(
+  params: GameAccountDataParams,
+  strategy: GameAccountDataCacheStrategy,
+  dependencies: GameAccountDataDependencies = defaultDependencies,
+): Promise<GameAccountDataFetchResult> {
+  return fetchGameAccountDataFromSnapshot(params, strategy, dependencies)
 }
 
-async function fetchDeckRecommendSuiteUserDataFromSnapshot(
-  params: FetchDeckRecommendUserDataParams,
-  strategy: DeckRecommendUserDataCacheStrategy,
-  dependencies: DeckRecommendUserDataCacheDependencies,
-): Promise<DeckRecommendUserDataFetchResult> {
+async function fetchGameAccountDataFromSnapshot(
+  params: GameAccountDataParams,
+  strategy: GameAccountDataCacheStrategy,
+  dependencies: GameAccountDataDependencies,
+): Promise<GameAccountDataFetchResult> {
   const result = await dependencies.fetchSuite({
     toolboxUserId: params.toolboxUserId,
     server: params.server,
     gameUserId: params.gameUserId,
-    keys: DECK_RECOMMEND_SUITE_KEYS,
+    keys: DECK_ENGINE_SUITE_KEYS,
   }, { strategy })
-  const data: DeckRecommendUserDataResponse = {
+  const data: GameAccountDataResponse = {
     server: params.server,
     gameUserId: String(params.gameUserId),
     mode: "suite",
@@ -254,32 +254,32 @@ async function fetchDeckRecommendSuiteUserDataFromSnapshot(
   return {
     data,
     cacheHit: result.cacheHit,
-    cacheable: result.cacheable && isDeckRecommendUserDataResponseComplete(data),
+    cacheable: result.cacheable && isGameAccountDataComplete(data),
     remoteUploadTime: result.remoteUploadTime,
     cacheUpdatedAt: result.cacheUpdatedAt,
   }
 }
 
 async function safeReadProfileCache(
-  params: DeckRecommendProfileCacheKeyParams,
-): Promise<DeckRecommendProfileCacheRecord | null> {
+  params: GameProfileCacheKeyParams,
+): Promise<GameProfileCacheRecord | null> {
   try {
-    return await readDeckRecommendProfileCache(params)
+    return await readGameProfileCache(params)
   } catch {
     return null
   }
 }
 
-export function isDeckRecommendUserDataResponseComplete(value: DeckRecommendUserDataResponse): boolean {
+export function isGameAccountDataComplete(value: GameAccountDataResponse): boolean {
   return isCompleteSuiteUserData(value.userData)
 }
 
 async function safeWriteProfileCache(
-  params: DeckRecommendProfileCacheKeyParams,
+  params: GameProfileCacheKeyParams,
   data: GetUserProfileResponse,
-): Promise<DeckRecommendProfileCacheRecord | null> {
+): Promise<GameProfileCacheRecord | null> {
   try {
-    return await writeDeckRecommendProfileCache(params, data)
+    return await writeGameProfileCache(params, data)
   } catch {
     return null
   }
@@ -303,7 +303,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-function makeProfileRequestKey(params: DeckRecommendProfileCacheKeyParams): string {
+function makeProfileRequestKey(params: GameProfileCacheKeyParams): string {
   return [
     String(params.toolboxUserId).trim(),
     params.server,

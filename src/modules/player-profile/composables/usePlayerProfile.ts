@@ -11,7 +11,7 @@ import {
   normalizeCatalogRecords,
 } from "@/shared/sekai/catalog"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
-import { fetchDeckRecommendProfileWithCache } from "@/modules/deck-recommend/lib/user-data"
+import { fetchGameProfileWithCache } from "@/shared/sekai/user-snapshot/game-account-data"
 import { useUserStore } from "@/shared/stores/user"
 import type { SekaiRegion } from "@/types"
 
@@ -166,7 +166,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
     profileStatus.value = "loading"
     profileError.value = null
     try {
-      const result = await fetchDeckRecommendProfileWithCache({
+      const result = await fetchGameProfileWithCache({
         toolboxUserId,
         server: target.server,
         gameUserId: target.userId,

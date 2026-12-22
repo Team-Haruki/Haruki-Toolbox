@@ -13,22 +13,11 @@ Object.defineProperty(globalThis, "localStorage", { value: storage, configurable
 Object.defineProperty(globalThis, "sessionStorage", { value: storage, configurable: true })
 
 const {
-  normalizeDeckRecommendUploadTime,
   unwrapGameAccountDataResponse,
   unwrapUserProfileResponse,
-} = await import("./recommend-data")
+} = await import("./game-account-api")
 
-describe("deck recommend data api helpers", () => {
-  it("normalizes suite upload_time values", () => {
-    expect(normalizeDeckRecommendUploadTime(1712345678)).toBe(1712345678)
-    expect(normalizeDeckRecommendUploadTime("1712345678")).toBe(1712345678)
-    expect(normalizeDeckRecommendUploadTime({ $numberLong: "1712345678" })).toBe(1712345678)
-    expect(normalizeDeckRecommendUploadTime(0)).toBeNull()
-    expect(normalizeDeckRecommendUploadTime(-1)).toBeNull()
-    expect(normalizeDeckRecommendUploadTime("")).toBeNull()
-    expect(normalizeDeckRecommendUploadTime({ value: 1712345678 })).toBeNull()
-  })
-
+describe("game account api helpers", () => {
   it("unwraps direct or updatedData user profile responses", () => {
     const directProfile = {
       userDeck: {

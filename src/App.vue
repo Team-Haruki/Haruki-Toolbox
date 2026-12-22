@@ -15,9 +15,9 @@ import { createLogger } from "@/lib/logger"
 import { claimSessionOnce } from "@/lib/session-once"
 import { useRoute, useRouter } from "vue-router"
 import {
-  refreshDeckRecommendProfilesForBoundAccounts,
-  refreshDeckRecommendSuitesForBoundAccounts,
-} from "@/modules/deck-recommend/lib/user-data"
+  refreshBoundAccountProfiles,
+  refreshBoundAccountSuites,
+} from "@/shared/sekai/user-snapshot/game-account-data"
 import type { SekaiRegion } from "@/types/store"
 import { consumeLoginSuccessPendingFlag } from "@/modules/auth/lib/login-success"
 import {
@@ -245,7 +245,7 @@ watch(
       return
     }
     const accounts = Array.isArray(userStore.gameAccountBindings) ? userStore.gameAccountBindings : []
-    void refreshDeckRecommendProfilesForBoundAccounts({
+    void refreshBoundAccountProfiles({
       toolboxUserId: userId,
       accounts,
     })
@@ -271,7 +271,7 @@ async function prefetchBoundAccountSuites(
 
   let failed: number
   try {
-    const result = await refreshDeckRecommendSuitesForBoundAccounts({
+    const result = await refreshBoundAccountSuites({
       toolboxUserId,
       accounts,
     })

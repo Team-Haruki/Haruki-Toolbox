@@ -2,7 +2,7 @@ import { computed, ref, shallowRef } from "vue"
 import { getMissingUploadDataType } from "@/shared/sekai/user-snapshot/missing-data"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { describeDeckRecommendError } from "../lib/engine-errors"
-import { markDeckRecommendUserDataAvailable, markDeckRecommendUserDataMissing } from "../lib/user-data-availability"
+import { markUploadedDataAvailable, markUploadedDataMissing } from "@/shared/sekai/user-snapshot/upload-availability"
 import type {
   MusicRecommendOptions,
   RecommendDeck,
@@ -62,10 +62,10 @@ import { readDeckRecommendMainThreadMaster } from "../lib/main-thread-master"
 import type { CardTrainingConfig } from "../lib/training-config"
 import { normalizeDeckRecommendWorkerError } from "../lib/worker-error"
 import {
-  fetchDeckRecommendProfileWithCache,
-  fetchDeckRecommendUserDataWithCache,
-  type DeckRecommendUserDataFetchResult,
-} from "../lib/user-data"
+  fetchGameProfileWithCache,
+  fetchGameAccountDataWithCache,
+  type GameAccountDataFetchResult,
+} from "@/shared/sekai/user-snapshot/game-account-data"
 import {
   applyChallengeScoreDelta,
   createPreparedDeckRecommendUserDataString,
@@ -424,19 +424,19 @@ export function useDeckRecommendRunner() {
     // tables, and nothing it reads comes from the MySekai upload.
     const mode = "suite"
     try {
-      const fetched = await fetchDeckRecommendUserDataWithCache({
+      const fetched = await fetchGameAccountDataWithCache({
         toolboxUserId: userStore.userId || "",
         server,
         gameUserId: uid,
         mode,
       }, { strategy: "prefer-cache" })
       applyUserDataCacheStatus(fetched)
-      markDeckRecommendUserDataAvailable(server, uid, mode)
+      markUploadedDataAvailable(server, uid, mode)
       return fetched.data
     } catch (fetchError) {
       userDataMissing.value = getMissingUploadDataType(fetchError) != null
       if (userDataMissing.value) {
-        markDeckRecommendUserDataMissing(server, uid, mode)
+        markUploadedDataMissing(server, uid, mode)
       }
       throw fetchError
     }
@@ -444,7 +444,7 @@ export function useDeckRecommendRunner() {
 
   async function fetchUserProfile(input: DeckRecommendRunnerInput): Promise<unknown | null> {
     try {
-      const fetched = await fetchDeckRecommendProfileWithCache({
+      const fetched = await fetchGameProfileWithCache({
         toolboxUserId: userStore.userId || "",
         server: input.account?.server ?? input.dataRegion,
         gameUserId: input.account?.uid ?? "",
@@ -465,7 +465,7 @@ export function useDeckRecommendRunner() {
 
     userDataRefreshing.value = true
     try {
-      const fetched = await fetchDeckRecommendUserDataWithCache({
+      const fetched = await fetchGameAccountDataWithCache({
         toolboxUserId: userStore.userId,
         server: input.account.server,
         gameUserId: input.account.uid,
@@ -582,7 +582,7 @@ export function useDeckRecommendRunner() {
     }
   }
 
-  function applyUserDataCacheStatus(fetched: DeckRecommendUserDataFetchResult) {
+  function applyUserDataCacheStatus(fetched: GameAccountDataFetchResult) {
     userDataCacheHit.value = fetched.cacheable ? fetched.cacheHit : null
     userDataCacheUpdatedAt.value = fetched.cacheUpdatedAt
     userDataRemoteUploadTime.value = fetched.remoteUploadTime
