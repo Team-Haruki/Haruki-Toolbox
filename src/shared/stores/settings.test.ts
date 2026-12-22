@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test"
 import { createPinia, setActivePinia } from "pinia"
 import {
   buildAssetEndpointProbeUrl,
+  chooseAssetEndpoint,
   normalizeAssetEndpointLatencyResults,
   normalizeAssetEndpointPreference,
   useSettingsStore,
@@ -62,6 +63,27 @@ describe("settings endpoint helpers", () => {
     expect(store.preferredAssetEndpoint).toBe("china_cdn")
     expect(store.currentAssetEndpoint).toBe("china_cdn")
     expect(Object.keys(store.assetEndpointLatencyResults).sort()).toEqual(["china_cdn", "global"])
+  })
+})
+
+describe("the automatic choice of the picture host", () => {
+  const ok = (elapsedMs: number) => ({ status: "ok" as const, elapsedMs, checkedAt: 1 })
+  const failed = { status: "failed" as const, elapsedMs: null, checkedAt: 1 }
+
+  it("takes the fastest one on the first visit", () => {
+    expect(chooseAssetEndpoint({ china_cdn: ok(120), global: ok(90) }, null)).toBe("global")
+    expect(chooseAssetEndpoint({ china_cdn: ok(80), global: ok(90) }, null)).toBe("china_cdn")
+  })
+
+  it("stays with the one in use unless the other is clearly faster", () => {
+    expect(chooseAssetEndpoint({ china_cdn: ok(120), global: ok(90) }, "china_cdn")).toBe("china_cdn")
+    expect(chooseAssetEndpoint({ china_cdn: ok(80), global: ok(90) }, "global")).toBe("global")
+    expect(chooseAssetEndpoint({ china_cdn: ok(400), global: ok(90) }, "china_cdn")).toBe("global")
+  })
+
+  it("leaves a host that does not answer, if the other one does", () => {
+    expect(chooseAssetEndpoint({ china_cdn: failed, global: ok(900) }, "china_cdn")).toBe("global")
+    expect(chooseAssetEndpoint({ china_cdn: failed, global: failed }, "global")).toBe("global")
   })
 })
 

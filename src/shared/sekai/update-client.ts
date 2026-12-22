@@ -24,7 +24,9 @@ type SekaiDataWorkerRequestInput<Request = SekaiDataWorkerRequest> = Request ext
 export function postSekaiDataWorkerRequest(request: SekaiDataWorkerRequestInput): string {
   const requestId = request.requestId ?? createRequestId()
   const workerRequest = { ...request, requestId } as SekaiDataWorkerRequest
-  pendingRequests.set(requestId, workerRequest.region)
+  if (workerRequest.type !== "prepare-region") {
+    pendingRequests.set(requestId, workerRequest.region)
+  }
   try {
     ensureWorker().postMessage(workerRequest)
   } catch (error) {

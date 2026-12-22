@@ -356,6 +356,14 @@ describe("requests of one page", () => {
     expect(manifestRequests).toBe(2)
   })
 
+  test("find the manifest there when the start-up asked for it ahead", async () => {
+    publish("v2", { cards: "e", events: "d", gachas: "f" })
+    manifestRequests = 0
+    handleRequest({ data: { type: "prepare-region", requestId: "ahead", region: "jp" } })
+    expect(await ensure(["cards"])).toMatchObject({ type: "done" })
+    expect(manifestRequests).toBe(1)
+  })
+
   test("do not wait for each other's downloads", async () => {
     publish("v2", { cards: "e", events: "d", gachas: "c" })
     let open: () => void = () => {}

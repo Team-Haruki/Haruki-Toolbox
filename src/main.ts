@@ -12,7 +12,7 @@ import { syncStoresAcrossTabs } from "@/shared/stores/sync-tabs";
 import { setupInterceptors } from "@/core/http/interceptors";
 import { DEFAULT_LOCALE, i18n, isAppLocale, setI18nLocale, type AppLocale, type I18nBundle } from "@/shared/i18n";
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles";
-import { preloadInitialRoute } from "@/core/router/preload";
+import { prepareMasterData, preloadInitialRoute } from "@/core/router/preload";
 import { openBrowserStorage } from "@/lib/browser-storage";
 import { createLogger } from "@/lib/logger";
 import { resolvePreMountDark, resolvePreMountLocale } from "@/lib/pre-mount-preferences";
@@ -111,6 +111,7 @@ async function startApp() {
         resolveI18nBundlesForPath(window.location.pathname),
     )
     preloadInitialRoute(router, !!userStore.userId)
+    prepareMasterData(router, settingsStore.expectedCatalogRegion)
     watch(
         () => settingsStore.locale,
         (locale) => {

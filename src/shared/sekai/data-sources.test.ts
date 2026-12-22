@@ -26,6 +26,12 @@ function legacyVersionInfo(dataVersion: string, cdnVersion: string | null) {
 }
 
 describe("Sekai data source helpers", () => {
+  it("fetches master data from the host index.html connects to ahead", async () => {
+    const page = await Bun.file(new URL("../../../index.html", import.meta.url)).text()
+    const { origin } = new URL(resolveSekaiMasterVersionUrl("jp"))
+    expect(page).toContain(`<link rel="preconnect" href="${origin}" crossorigin />`)
+  })
+
   it("uses dataVersion for JP and EN master files without a manifest hash", () => {
     const versionInfo = legacyVersionInfo("2026052001", "cdn-1")
     expect(resolveSekaiMasterFetchVersion("jp", versionInfo)).toBe("2026052001")

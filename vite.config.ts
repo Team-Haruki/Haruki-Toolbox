@@ -7,6 +7,7 @@ import { defineConfig, loadEnv, type Plugin, type ProxyOptions, type Rolldown } 
 import { VitePWA } from 'vite-plugin-pwa'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { cubismCorePlugin } from './scripts/cubism-core-plugin.ts'
+import { pageScriptsPlugin } from './scripts/page-scripts-plugin.ts'
 
 const packagePattern = (...packages: string[]) =>
     new RegExp(`node_modules/(?:${packages.map((name) => name.replace(/[/@.]/g, (ch) => `\\${ch}`)).join('|')})/`)
@@ -398,6 +399,7 @@ export default defineConfig(({ command, mode }) => {
             assetManifestPlugin(),
             cubismCorePlugin(),
             preloadDefaultLocalePlugin(),
+            pageScriptsPlugin(),
             VitePWA({
                 includeManifestIcons: false,
                 manifest: {

@@ -68,6 +68,12 @@ async function withStage<T>(stage: SekaiDataWorkerErrorStage, task: () => Promis
 
 async function handleRequest(request: SekaiDataWorkerRequest): Promise<void> {
   try {
+    if (request.type === "prepare-region") {
+      // The request that needs the answer reports what went wrong.
+      await loadVersionInfo(request.region, false).catch(() => undefined)
+      return
+    }
+
     if (request.type === "clear-region") {
       postProgress(request.requestId, request.region, "clearing", 5)
       await withStage("cache", () => clearSekaiRegionCache(request.region))

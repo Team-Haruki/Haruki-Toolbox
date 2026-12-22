@@ -5,7 +5,7 @@ export const eventsRoutes: RouteRecordRaw[] = [
         path: "/events",
         name: "events.list",
         component: () => import("@/modules/events/views/EventList.vue"),
-        meta: { titleKey: "route.events.list", scrollMemory: true },
+        meta: { titleKey: "route.events.list", scrollMemory: true, masterData: true },
     },
     {
         path: "/events/records",
@@ -17,7 +17,7 @@ export const eventsRoutes: RouteRecordRaw[] = [
         path: "/events/:eventId",
         name: "events.detail",
         component: () => import("@/modules/events/views/EventDetail.vue"),
-        meta: { titleKey: "route.events.detail" },
+        meta: { titleKey: "route.events.detail", masterData: true },
         props: true,
     },
 ]
