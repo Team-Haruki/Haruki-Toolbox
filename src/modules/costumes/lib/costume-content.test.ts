@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "bun:test"
-import { isAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
+import { isAssetHostDown, markAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import {
   acquireCostumeContent,
   resolveCostumeContentBaseUrl,
@@ -12,21 +12,30 @@ import type {
   HarukiOriginalAssetBundleElement,
 } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
 
+const ROOT = "VITE_HARUKI_COSTUME3D_CONTENT_ROOT"
+
+// import.meta.env is process.env under bun: a developer's own mirror root stays out of the tests.
+beforeEach(() => {
+  delete process.env[ROOT]
+})
+
 describe("resolveCostumeContentBaseUrl", () => {
   it("points the 3D kernel at the region's raw-bundle mirror on the chosen asset CDN", () => {
-    expect(resolveCostumeContentBaseUrl("global", "jp", undefined)).toBe(
+    expect(resolveCostumeContentBaseUrl("global", "jp")).toBe(
       "https://sekai-assets-haruki.seiunx.net/raw-bundles/jp/android/",
     )
-    expect(resolveCostumeContentBaseUrl("china_cdn", "tw", undefined)).toBe(
+    expect(resolveCostumeContentBaseUrl("china_cdn", "tw")).toBe(
       "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles/tw/android/",
     )
   })
 
   it("takes another mirror root when one is configured", () => {
-    expect(resolveCostumeContentBaseUrl("global", "kr", " http://localhost:4200/raw-bundles/ ")).toBe(
+    process.env[ROOT] = " http://localhost:4200/raw-bundles/ "
+    expect(resolveCostumeContentBaseUrl("global", "kr")).toBe(
       "http://localhost:4200/raw-bundles/kr/android/",
     )
-    expect(resolveCostumeContentBaseUrl("global", "jp", "  ")).toBe(
+    process.env[ROOT] = "  "
+    expect(resolveCostumeContentBaseUrl("global", "jp")).toBe(
       "https://sekai-assets-haruki.seiunx.net/raw-bundles/jp/android/",
     )
   })
@@ -259,6 +268,23 @@ describe("the China route", () => {
   it("ends in a clear error when both hosts lack the mirror", async () => {
     serve({})
     await expect(acquire(china).open()).rejects.toThrow(`${global}current.json: HTTP 404`)
+  })
+})
+
+describe("a configured root on the China host", () => {
+  const configured = "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles"
+
+  it("stands alone: its files and the backdrop are never asked from global", async () => {
+    process.env[ROOT] = configured
+    const requested = serve({ [china]: { version: "1", missing: ["bundles/"] }, [global]: { version: "2" } })
+    const { content } = await acquire(resolveCostumeContentBaseUrl("global", "tw")).open()
+    await expect(readAll(content)).rejects.toThrow("HTTP 404")
+    expect(requested).toEqual(["current.json", ...paths("1")].map((path) => china + path))
+
+    markAssetHostDown(china)
+    const kernel = { setBackground: async () => { throw new Error("image") } } as unknown as Haruki3DKernel
+    await expect(showArchiveBackdrop(kernel, content, china, () => true)).rejects.toThrow("image")
+    expect(content.archiveBackgroundBaseUrl).toBe(china)
   })
 })
 

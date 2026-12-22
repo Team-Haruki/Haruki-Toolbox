@@ -3,22 +3,22 @@ import { resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
 import { BundleLoadTracker, trackBundleLoads } from "./costume-load-progress"
-import { fetchMirrorFile, mirrorRoutes, onMirrorRoutes, readMirrorFile, type FetchMirrorFile } from "./costume-mirror-files"
-
-/** A different root of the raw-bundle mirror (a staging or local copy); unset, the asset CDN's `/raw-bundles`. */
-const CONTENT_ROOT_OVERRIDE: string | undefined = import.meta.env?.VITE_HARUKI_COSTUME3D_CONTENT_ROOT
+import {
+  configuredContentRoot,
+  fetchMirrorFile,
+  mirrorRoutes,
+  onMirrorRoutes,
+  readMirrorFile,
+  type FetchMirrorFile,
+} from "./costume-mirror-files"
 
 /**
  * The 3D costume kernel reads the game's own content: the AssetBundleInfo, original bundles and master rows, from the
  * raw-bundle mirror on the asset CDN: `<root>/<region>/android/` with `current.json`, `catalogs/`, `bundles/` and one
  * character's master rows at `master/characters/<id>.json`.
  */
-export function resolveCostumeContentBaseUrl(
-  preference: SekaiAssetEndpointPreference,
-  region: SekaiRegion,
-  rootOverride: string | undefined = CONTENT_ROOT_OVERRIDE,
-): string {
-  const root = rootOverride?.trim() ? rootOverride.trim().replace(/\/+$/, "") : `${resolveSekaiAssetRootUrl(preference)}/raw-bundles`
+export function resolveCostumeContentBaseUrl(preference: SekaiAssetEndpointPreference, region: SekaiRegion): string {
+  const root = configuredContentRoot() ?? `${resolveSekaiAssetRootUrl(preference)}/raw-bundles`
   return `${root}/${region}/android/`
 }
 

@@ -1,10 +1,15 @@
-import { afterEach, describe, expect, it } from "bun:test"
+import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { isAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import { fetchMirrorFile, MirrorFileError, readMirrorFile } from "./costume-mirror-files"
 
 const FILE = "/raw-bundles/jp/android/bundles/shader/live.bundle"
 const china = `https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com${FILE}`
 const global = `https://sekai-assets-haruki.seiunx.net${FILE}`
+
+// import.meta.env is process.env under bun: a developer's own mirror root stays out of the tests.
+beforeEach(() => {
+  delete process.env.VITE_HARUKI_COSTUME3D_CONTENT_ROOT
+})
 afterEach(() => resetAssetHostState())
 
 type Answer = () => Response | Error

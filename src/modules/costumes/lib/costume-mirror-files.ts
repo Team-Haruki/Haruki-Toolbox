@@ -24,13 +24,18 @@ const STALL_CHECKS = 3
  */
 let received = 0
 
+/** A different root of the raw-bundle mirror (a staging or local copy); null: the asset CDN's `/raw-bundles`. */
+export function configuredContentRoot(): string | null {
+  return import.meta.env?.VITE_HARUKI_COSTUME3D_CONTENT_ROOT?.trim().replace(/\/+$/, "") || null
+}
+
 /**
  * The routes of a mirror URL in the order to try them. The China route has a second one, the same path on `global`
  * (first while the China host is down); the other roots stand alone, so newer content never falls back to the China
- * mirror, which can lag behind.
+ * mirror, which can lag behind. So does a configured root, whatever its host.
  */
 export function mirrorRoutes(url: string): string[] {
-  const twin = resolveAssetHostTwinUrl(url)
+  const twin = configuredContentRoot() == null ? resolveAssetHostTwinUrl(url) : null
   if (!twin) {
     return [url]
   }
