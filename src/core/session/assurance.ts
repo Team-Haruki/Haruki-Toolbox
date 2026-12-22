@@ -19,8 +19,8 @@ import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
  */
 
 /** `?aal=aal2` on the sign-in page: ask for the second factor of the current session. */
-export const SECOND_FACTOR_AAL_QUERY = "aal"
-export const SECOND_FACTOR_AAL = "aal2"
+const SECOND_FACTOR_AAL_QUERY = "aal"
+const SECOND_FACTOR_AAL = "aal2"
 
 /**
  * Added to the target a second-factor sign-in returns to. Arriving with it

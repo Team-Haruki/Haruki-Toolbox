@@ -9,18 +9,16 @@ import { confirmedEmail, describeEmail } from "@/lib/email"
 import { useUserStore } from "@/shared/stores/user"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import {
-  UserDetailDialogTemporaryPassword,
-  UserDetailDialogs,
-  UserDetailHeader,
-  UserDetailSectionAccount,
-  UserDetailSectionActivity,
-  UserDetailSectionAuthorizedSocial,
-  UserDetailSectionGameBindings,
-  UserDetailSectionOAuth,
-  UserDetailSectionSocial,
-  UserDetailStats,
-} from "@/modules/admin-users/components"
+import UserDetailDialogTemporaryPassword from "@/modules/admin-users/components/UserDetailDialogTemporaryPassword.vue"
+import UserDetailDialogs from "@/modules/admin-users/components/UserDetailDialogs.vue"
+import UserDetailHeader from "@/modules/admin-users/components/UserDetailHeader.vue"
+import UserDetailSectionAccount from "@/modules/admin-users/components/UserDetailSectionAccount.vue"
+import UserDetailSectionActivity from "@/modules/admin-users/components/UserDetailSectionActivity.vue"
+import UserDetailSectionAuthorizedSocial from "@/modules/admin-users/components/UserDetailSectionAuthorizedSocial.vue"
+import UserDetailSectionGameBindings from "@/modules/admin-users/components/UserDetailSectionGameBindings.vue"
+import UserDetailSectionOAuth from "@/modules/admin-users/components/UserDetailSectionOAuth.vue"
+import UserDetailSectionSocial from "@/modules/admin-users/components/UserDetailSectionSocial.vue"
+import UserDetailStats from "@/modules/admin-users/components/UserDetailStats.vue"
 import type { UserDetailHeaderActions } from "@/modules/admin-users/components/UserDetailHeader.vue"
 import type { UserDetailAccountActions } from "@/modules/admin-users/components/UserDetailSectionAccount.vue"
 import { useAdminUserDetail } from "@/modules/admin-users/composables/useAdminUserDetail"

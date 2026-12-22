@@ -62,7 +62,7 @@ export const KRATOS_TEXT_IDS_NEWER: readonly number[] = [
 
 export const KRATOS_TEXT_IDS: readonly number[] = [...KRATOS_TEXT_IDS_V25_4, ...KRATOS_TEXT_IDS_NEWER]
 
-/** Error ids (`error.id`) a self-service error or the error page can carry (text/message_error.go and herodot). */
+/** @internal For the locale test: error ids (`error.id`) a self-service error or the error page can carry (text/message_error.go and herodot). */
 export const KRATOS_ERROR_IDS: readonly string[] = [
   "security_csrf_violation",
   "security_identity_mismatch",

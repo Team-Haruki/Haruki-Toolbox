@@ -27,11 +27,6 @@ export const SOFTWARE_OPTIONS: Option<ClientSoftware>[] = [
   { value: "stash" },
 ]
 
-export const ENDPOINT_OPTIONS: Option<EndpointType>[] = [
-  { value: "direct" },
-  { value: "cdn" },
-]
-
 export const UPLOAD_MODE_OPTIONS: Option<UploadMode>[] = [
   { value: "proxy" },
   { value: "script" },

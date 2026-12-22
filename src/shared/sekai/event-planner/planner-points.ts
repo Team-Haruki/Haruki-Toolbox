@@ -1,7 +1,3 @@
-import { resolveSekaiLiveBoostMultiplier } from "@/shared/sekai/live-boost"
-
-export const EVENT_PLANNER_BOOST_LEVELS: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-
 const EVENT_PLANNER_MS_PER_DAY = 86_400_000
 
 const EVENT_PLANNER_NUMBER_SUFFIXES: Readonly<Record<string, number>> = {
@@ -47,39 +43,6 @@ export function parseEventPlannerPointInput(raw: string): EventPlannerPointParse
   }
 
   return { value: Math.round(value * multiplier), invalid: false }
-}
-
-export function resolveEventPlannerRemainingPoint(targetPoint: number, currentPoint: number): number {
-  return Math.max(0, targetPoint - currentPoint)
-}
-
-export type EventPlannerBoostRow = {
-  boost: number
-  multiplier: number
-  pointPerPlay: number
-  plays: number
-  energy: number
-}
-
-/**
- * Builds one row per live-boost level (0-10): point per play, plays needed to
- * cover `remainingPoint`, and total energy cost (`plays * boost`).
- */
-export function buildEventPlannerBoostRows(basePoint: number, remainingPoint: number): EventPlannerBoostRow[] {
-  return EVENT_PLANNER_BOOST_LEVELS.map((boost) => {
-    const multiplier = resolveSekaiLiveBoostMultiplier(boost)
-    const pointPerPlay = basePoint * multiplier
-    const plays = remainingPoint > 0 && pointPerPlay > 0
-      ? Math.ceil(remainingPoint / pointPerPlay)
-      : 0
-    return {
-      boost,
-      multiplier,
-      pointPerPlay,
-      plays,
-      energy: plays * boost,
-    }
-  })
 }
 
 export type EventPlannerDailyPointInput = {

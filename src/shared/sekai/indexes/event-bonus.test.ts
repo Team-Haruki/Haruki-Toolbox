@@ -1,12 +1,19 @@
 import { describe, expect, test } from "bun:test"
+import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import {
   aggregateEventDeckBonusRows,
-  aggregateEventDeckBonuses,
-  buildCharacterUnitMap,
   buildEventBonusAttrMap,
   formatBonusRate,
   normalizeEventDeckBonus,
+  type EventDeckBonusRow,
 } from "./event-bonus"
+
+function aggregateEventDeckBonuses(eventId: number, rawBonuses: unknown, characterUnits: typeof GAME_CHARACTER_UNITS) {
+  const rows = normalizeCatalogRecords(rawBonuses)
+    .map(normalizeEventDeckBonus)
+    .filter((bonus) => bonus?.eventId === eventId) as EventDeckBonusRow[]
+  return aggregateEventDeckBonusRows(rows, new Map(characterUnits.map(({ id, ...entry }) => [id, entry])))
+}
 
 // Mirrors the real gameCharacterUnits master shape: sekai members have one
 // unit entry; virtual singers (e.g. miku = 21) have one entry per unit.
@@ -22,20 +29,7 @@ const GAME_CHARACTER_UNITS = [
   { id: 56, gameCharacterId: 26, unit: "piapro" },
 ]
 
-describe("buildCharacterUnitMap", () => {
-  test("maps unit ids to character and unit", () => {
-    const map = buildCharacterUnitMap(GAME_CHARACTER_UNITS)
-    expect(map.get(30)).toEqual({ gameCharacterId: 21, unit: "idol" })
-    expect(map.get(2)).toEqual({ gameCharacterId: 2, unit: "light_sound" })
-  })
-
-  test("ignores malformed records", () => {
-    const map = buildCharacterUnitMap([{ id: 1 }, { gameCharacterId: 2 }, "junk", null])
-    expect(map.size).toBe(0)
-  })
-})
-
-describe("aggregateEventDeckBonuses", () => {
+describe("aggregateEventDeckBonusRows", () => {
   // Real shape of a cheerful carnival event (kr event 30): combo rows at 50%,
   // character-only rows at 20%, one attribute-only row at 20%.
   const CHEERFUL_BONUSES = [
@@ -125,7 +119,7 @@ describe("aggregateEventDeckBonuses", () => {
   })
 
   test("handles malformed input", () => {
-    expect(aggregateEventDeckBonuses(1, null, null)).toEqual([])
+    expect(aggregateEventDeckBonuses(1, null, [])).toEqual([])
     expect(aggregateEventDeckBonuses(1, [{ eventId: 1 }], GAME_CHARACTER_UNITS)).toEqual([])
   })
 })

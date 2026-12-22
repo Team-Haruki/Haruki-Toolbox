@@ -279,21 +279,6 @@ export function formatCardSkillAtLevel(
   return formatSkillDescription(record.description, record.effects, { ...context, level })
 }
 
-export function normalizeCardSkill(
-  rawSkills: unknown,
-  skillId: number | null,
-  context: CardSkillContext = {},
-): CardSkillView | null {
-  if (skillId == null) {
-    return null
-  }
-
-  const raw = normalizeCatalogRecords(rawSkills)
-    .find((candidate) => normalizeCatalogNumber(candidate.id) === skillId)
-  const record = raw ? normalizeCardSkillRecord(raw) : null
-  return record ? buildCardSkillView(record, context) : null
-}
-
 /**
  * Replaces master data placeholders with resolved values:
  * - `v` per-level value list (e.g. "70/75/80/90"), `d` per-level durations

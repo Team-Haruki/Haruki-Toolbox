@@ -164,18 +164,6 @@ export function summarizePlannerCells(
   return { plannedPoints: Math.round(plannedPoints), plannedHours, restHours, hoursByBrush }
 }
 
-export function resolvePlannerRemainingPoint(input: {
-  targetPoint: number | null
-  currentPoint: number
-  plannedPoints: number
-}): number | null {
-  if (input.targetPoint == null) {
-    return null
-  }
-
-  return Math.max(0, input.targetPoint - input.currentPoint - input.plannedPoints)
-}
-
 /** Picks the least-used palette color for a new brush. */
 export function pickPlannerBrushColor(existing: readonly PlannerBrush[]): string {
   const counts = new Map<string, number>()

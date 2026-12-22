@@ -83,14 +83,6 @@ export type RankBorderWebRankingPage = {
   nextCursor: string | null
 }
 
-export type RankBorderDetailTraceSource = "rank" | "user" | "line"
-
-export type RankBorderDetailTraceTarget = {
-  source: RankBorderDetailTraceSource
-  query: string
-  result: RankBorderLatest | RankBorderLine
-}
-
 export type RankBorderOverview = {
   topRankings: RankBorderLatest[]
   topPlayerGrowths: RankBorderTopPlayerGrowth[]
@@ -101,19 +93,6 @@ export type RankBorderOverview = {
   intervalSeconds: number | null
   /** Unix seconds the data is as of (`meta.fetchedAt`: newest ranking sample on split parts). */
   asOf: number | null
-}
-
-export type RankBorderSnapshot = {
-  rank: number
-  current: RankBorderLatest | null
-  previous: RankBorderLatest | null
-  next: RankBorderLatest | null
-  metrics: RankBorderGrowth | null
-}
-
-export type RankBorderSnapshotResponse = {
-  items: RankBorderSnapshot[]
-  intervalSeconds: number | null
 }
 
 export type RankBorderWebRankDetail = {
@@ -334,33 +313,6 @@ function normalizeUnixSeconds(value: unknown): number | null {
   return parsed > 1e12 ? Math.floor(parsed / 1000) : parsed
 }
 
-export function normalizeRankBorderSnapshots(value: unknown): RankBorderSnapshotResponse {
-  const record = isRecord(value) ? value : {}
-  const items = Array.isArray(record.items) ? record.items : []
-  return {
-    items: items
-      .map((item): RankBorderSnapshot | null => {
-        if (!isRecord(item)) {
-          return null
-        }
-        const rank = normalizePositiveInteger(item.rank)
-        if (!rank) {
-          return null
-        }
-        return {
-          rank,
-          current: normalizeRankBorderLatest(normalizeWebRankingItem(item.current)),
-          previous: normalizeRankBorderLatest(normalizeWebRankingItem(item.previous)),
-          next: normalizeRankBorderLatest(normalizeWebRankingItem(item.next)),
-          metrics: normalizeRankBorderGrowths([item.metrics])[0] ?? null,
-        }
-      })
-      .filter((item): item is RankBorderSnapshot => item != null)
-      .sort((a, b) => a.rank - b.rank),
-    intervalSeconds: normalizePositiveInteger(record.intervalSeconds),
-  }
-}
-
 export function normalizeRankBorderTrace(value: unknown): RankBorderTracePoint[] {
   const rankData = isRecord(value) && Array.isArray(value.rankData)
     ? value.rankData
@@ -531,39 +483,6 @@ export function isRankBorderLatestResult(result: RankBorderLatest | RankBorderLi
   return Array.isArray((result as RankBorderLatest | null | undefined)?.profileHonors)
 }
 
-export function resolveRankBorderDetailTraceKey(target: RankBorderDetailTraceTarget): string {
-  const userId = isRankBorderLatestResult(target.result)
-    ? normalizeText(target.result.userId)
-    : null
-  const identity = target.source === "line" || !userId
-    ? `rank:${target.result.rank}`
-    : `user:${userId}`
-  return `${target.source}:${identity}:${target.query}`
-}
-
-export function shouldCacheRankBorderDetailTraceByRank(target: RankBorderDetailTraceTarget): boolean {
-  return target.source === "line"
-    || (
-      target.source === "rank"
-      && (!isRankBorderLatestResult(target.result) || !normalizeText(target.result.userId))
-    )
-}
-
-export function isSameRankBorderTraceTimeline(previous: RankBorderTracePoint[], next: RankBorderTracePoint[]): boolean {
-  if (previous.length !== next.length) {
-    return false
-  }
-
-  return previous.every((record, index) => {
-    const nextRecord = next[index]
-    return record.timestamp === nextRecord.timestamp
-      && record.score === nextRecord.score
-      && record.rank === nextRecord.rank
-      && record.userId === nextRecord.userId
-      && record.characterId === nextRecord.characterId
-  })
-}
-
 export function resolveRankBorderTraceGrowth(records: RankBorderTracePoint[], startTime: number): RankBorderGrowth | null {
   if (records.length < 2) {
     return null
@@ -626,23 +545,6 @@ export function normalizeTrackerEndpoint(value: unknown): string {
 
 export function formatRankBorderPathSegment(value: string | number): string {
   return encodeURIComponent(String(value).trim())
-}
-
-export function parseRankBorderRankQuery(value: unknown): number | null {
-  if (typeof value !== "string" && typeof value !== "number") {
-    return null
-  }
-
-  const normalized = String(value)
-    .trim()
-    .replace(/^[#tT]\s*/, "")
-    .replace(/[,\s_]/g, "")
-  if (!normalized) {
-    return null
-  }
-
-  const parsed = Number(normalized)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

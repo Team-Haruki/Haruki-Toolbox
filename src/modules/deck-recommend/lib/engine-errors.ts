@@ -51,7 +51,7 @@ export function describeDeckRecommendError(error: unknown): ErrorDescription {
   return describeError(error, fallback)
 }
 
-/** The names of every `deckRecommend.errors.*` key the mapper can produce, for locale checks. */
+/** @internal The names of every `deckRecommend.errors.*` key the mapper can produce, for the locale test. */
 export const DECK_RECOMMEND_ERROR_KEYS: readonly string[] = [
   "unknown",
   "notEnoughCards",

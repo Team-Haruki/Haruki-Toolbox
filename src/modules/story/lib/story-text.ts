@@ -18,10 +18,6 @@ export const STORY_LANG_REGIONS: Partial<Record<StoryTextLang, SekaiRegion>> = {
   ko: "kr",
 }
 
-export function isStoryTextLang(value: unknown): value is StoryTextLang {
-  return typeof value === "string" && (STORY_TEXT_LANGS as readonly string[]).includes(value)
-}
-
 /**
  * Languages to try, in order, for a Toolbox locale: an explicit pick first,
  * then the locale's official text, then (for Chinese) the AI translation, and

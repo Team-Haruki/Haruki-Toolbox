@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n"
-import { OAuth2Authorizations } from "@/modules/user-settings/components/settings"
+import OAuth2Authorizations from "@/modules/user-settings/components/settings/OAuth2Authorizations.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 
 const { t } = useI18n()

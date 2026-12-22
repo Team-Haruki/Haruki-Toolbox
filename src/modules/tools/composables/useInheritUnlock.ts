@@ -150,5 +150,3 @@ export function createInheritUnlock(t: Translate) {
 
   return { state, configure, reset, validate, firstInvalidField, toInput, absorb }
 }
-
-export type InheritUnlockController = ReturnType<typeof useInheritUnlock>

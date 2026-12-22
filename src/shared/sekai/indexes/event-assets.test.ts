@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test"
 import {
   resolveEventBackgroundUrl,
   resolveEventBannerUrl,
-  resolveEventHonorRankOverlayUrl,
   resolveEventLogoUrl,
   resolveEventTeamImageUrl,
 } from "./event-assets"
@@ -50,12 +49,5 @@ describe("event-assets", () => {
     )
     expect(resolveEventTeamImageUrl("jp", "event_cheerfutest2_2025", null)).toBeNull()
     expect(resolveEventTeamImageUrl("jp", "", "team")).toBeNull()
-  })
-
-  test("resolveEventHonorRankOverlayUrl builds the rank plate path", () => {
-    expect(resolveEventHonorRankOverlayUrl("jp", "honor_top_000100")).toBe(
-      "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/jp-assets/startapp/honor/honor_top_000100/rank_main.png",
-    )
-    expect(resolveEventHonorRankOverlayUrl("jp", "  ")).toBeNull()
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { isBatchComplete, readBatchOutcome } from "./batch-result"
-import { isUnexpectedPayloadError } from "./unexpected-payload"
+import { UnexpectedPayloadError } from "./unexpected-payload"
 
 const PATH = "/api/admin/users/batch-ban"
 
@@ -42,7 +42,7 @@ describe("readBatchOutcome", () => {
       } catch (error) {
         thrown = error
       }
-      expect(isUnexpectedPayloadError(thrown)).toBe(true)
+      expect(thrown).toBeInstanceOf(UnexpectedPayloadError)
     }
   })
 })

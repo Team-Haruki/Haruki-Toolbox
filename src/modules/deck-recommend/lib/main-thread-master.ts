@@ -80,16 +80,6 @@ export function readDeckRecommendMainThreadMaster(
   return pending
 }
 
-export function peekDeckRecommendMainThreadMaster(region: SekaiRegion, masterVersion: string): Record<string, unknown> | null {
-  return cached?.key === cacheKey(region, masterVersion) ? cached.data : null
-}
-
-/** Test seam. */
-export function resetDeckRecommendMainThreadMasterCache(): void {
-  cached = null
-  inflight.clear()
-}
-
 async function loadMainThreadMaster(region: SekaiRegion, masterVersion: string): Promise<Record<string, unknown>> {
   const otherFiles = DECK_RECOMMEND_MAIN_THREAD_MASTER_FILES.filter((fileName) => fileName !== "cards")
   const [tables, cards] = await Promise.all([

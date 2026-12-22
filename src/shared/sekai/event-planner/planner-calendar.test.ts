@@ -12,7 +12,6 @@ import {
   resolvePlannerBrushPointsPerHour,
   resolvePlannerCountFromMs,
   resolvePlannerProgress,
-  resolvePlannerRemainingPoint,
   selectPlannerCellsFrom,
   summarizePlannerCells,
   summarizePlannerDays,
@@ -115,15 +114,6 @@ describe("summarizePlannerCells", () => {
     expect(summary.plannedHours).toBe(2)
     expect(summary.restHours).toBe(1)
     expect(summary.hoursByBrush.get("b1")).toBe(2)
-  })
-})
-
-describe("resolvePlannerRemainingPoint", () => {
-  it("subtracts current and planned points, clamping at zero", () => {
-    expect(resolvePlannerRemainingPoint({ targetPoint: 1_000_000, currentPoint: 200_000, plannedPoints: 300_000 }))
-      .toBe(500_000)
-    expect(resolvePlannerRemainingPoint({ targetPoint: 100, currentPoint: 90, plannedPoints: 50 })).toBe(0)
-    expect(resolvePlannerRemainingPoint({ targetPoint: null, currentPoint: 0, plannedPoints: 0 })).toBeNull()
   })
 })
 

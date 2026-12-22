@@ -186,7 +186,7 @@ export function mergeRankBorderLiveParts(
   return merged
 }
 
-/** Test hook: forget which trackers serve the split part resources. */
+/** @internal Test hook: forget which trackers serve the split part resources. */
 export function resetRankBorderSplitPartsSupport() {
   trackerSplitPartsSupport.clear()
 }

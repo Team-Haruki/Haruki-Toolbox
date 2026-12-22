@@ -440,11 +440,6 @@ export function tallyFromCounts(counts: ReadonlyMap<string, number>): GachaSimul
     .sort((a, b) => resolveGachaRarityOrder(b.rarity) - resolveGachaRarityOrder(a.rarity))
 }
 
-/** Counts per rarity, highest rarity first. */
-export function tallyDrawResults(results: readonly GachaDrawResult[]): GachaSimulatorTally[] {
-  return tallyFromCounts(addDrawResultsToCounts(new Map(), results))
-}
-
 /** Adds one pull's cost to the running per-resource total. */
 export function addSimulatorCost(
   spent: ReadonlyMap<string, number>,

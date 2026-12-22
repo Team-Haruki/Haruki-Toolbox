@@ -51,55 +51,6 @@ export function normalizeEventDeckBonus(record: Record<string, unknown>): Normal
   }
 }
 
-export function buildCharacterUnitMap(rawGameCharacterUnits: unknown): Map<number, CharacterUnitEntry> {
-  const map = new Map<number, CharacterUnitEntry>()
-  for (const record of normalizeCatalogRecords(rawGameCharacterUnits)) {
-    const id = normalizeCatalogNumber(record.id)
-    const gameCharacterId = normalizeCatalogNumber(record.gameCharacterId)
-    if (!id || !gameCharacterId) {
-      continue
-    }
-
-    map.set(id, {
-      gameCharacterId,
-      unit: normalizeCatalogString(record.unit) || null,
-    })
-  }
-
-  return map
-}
-
-/**
- * Aggregates the raw eventDeckBonuses rows of one event into display groups.
- *
- * Master data encodes three bonus shapes per event:
- * - character + attribute rows (e.g. +50%)
- * - character-only rows (e.g. +25%)
- * - attribute-only rows (e.g. +25%)
- *
- * Rows are grouped by (cardAttr, bonusRate); characters inside a group are
- * deduplicated by game character id. A character matched through several unit
- * variants (virtual singers) collapses into a single entry with `unit: null`.
- */
-export function aggregateEventDeckBonuses(
-  eventId: number,
-  rawEventDeckBonuses: unknown,
-  rawGameCharacterUnits: unknown,
-): EventBonusGroup[] {
-  const characterUnits = buildCharacterUnitMap(rawGameCharacterUnits)
-  const rows: EventDeckBonusRow[] = []
-
-  for (const record of normalizeCatalogRecords(rawEventDeckBonuses)) {
-    const bonus = normalizeEventDeckBonus(record)
-    if (!bonus || bonus.eventId !== eventId) {
-      continue
-    }
-    rows.push(bonus)
-  }
-
-  return aggregateEventDeckBonusRows(rows, characterUnits)
-}
-
 /**
  * Same aggregation over rows already scoped to one event (the events index
  * keeps them per event) and a character-unit lookup such as

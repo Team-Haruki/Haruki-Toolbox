@@ -402,5 +402,3 @@ export function useInheritJob(userId: () => string | null | undefined) {
     dismiss,
   }
 }
-
-export type InheritJobController = ReturnType<typeof useInheritJob>

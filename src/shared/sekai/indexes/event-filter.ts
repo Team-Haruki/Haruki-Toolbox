@@ -106,13 +106,6 @@ export function isEventUnreleased(event: SekaiEventItem, nowMs = Date.now()): bo
   return isUnreleasedContent(event.startAt, nowMs)
 }
 
-export function excludeUnreleasedEvents(
-  events: readonly SekaiEventItem[],
-  nowMs = Date.now(),
-): SekaiEventItem[] {
-  return events.filter((event) => !isEventUnreleased(event, nowMs))
-}
-
 export function resolveEventYear(event: SekaiEventItem): number | null {
   if (event.startAt == null) {
     return null
@@ -191,11 +184,4 @@ export function normalizeWorldBloomChapter(value: unknown): SekaiWorldBloomChapt
     chapterType: normalizeCatalogString(record.worldBloomChapterType) || null,
     isSupplemental: record.isSupplemental === true,
   }
-}
-
-export function normalizeWorldBloomChapters(value: unknown, eventId: number): SekaiWorldBloomChapter[] {
-  return normalizeCatalogRecords(value)
-    .map((record) => normalizeWorldBloomChapter(record))
-    .filter((chapter): chapter is SekaiWorldBloomChapter => chapter != null && chapter.eventId === eventId)
-    .sort((a, b) => (a.chapterNo ?? Number.MAX_SAFE_INTEGER) - (b.chapterNo ?? Number.MAX_SAFE_INTEGER) || a.id - b.id)
 }

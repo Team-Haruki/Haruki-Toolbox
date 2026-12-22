@@ -22,10 +22,8 @@ import { formatNumberCN } from "@/lib/number-format"
 import { countGroupItems, countLinkTags, summarizeContent } from "@/modules/admin-content/lib/content-stats"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import FieldError from "@/shared/components/FieldError.vue"
-import {
-  ContentFriendGroupsTab,
-  ContentFriendLinksTab,
-} from "@/modules/admin-content/components"
+import ContentFriendGroupsTab from "@/modules/admin-content/components/ContentFriendGroupsTab.vue"
+import ContentFriendLinksTab from "@/modules/admin-content/components/ContentFriendLinksTab.vue"
 import { useContentManagement } from "@/modules/admin-content/composables/useContentManagement"
 import { CONTENT_FIELD_IDS } from "@/modules/admin-content/lib/form-validation"
 

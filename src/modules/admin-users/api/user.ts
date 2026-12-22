@@ -59,11 +59,6 @@ export async function forceLogout(userId: string) {
   return unwrapUpdatedData(res, translate("adminUsers.detail.toast.forceLogoutFailedTitle"))
 }
 
-export async function getUserRole(userId: string) {
-  const res = await request<APIResponse<{ role: UserRole }>>(`${userBase(userId)}/role`, { method: "GET" })
-  return unwrapUpdatedData(res, translate("adminUsers.detail.toast.updateRoleFailedTitle"))
-}
-
 export function updateUserRole(userId: string, role: UserRole) {
   return request(`${userBase(userId)}/role`, {
     method: "PUT",

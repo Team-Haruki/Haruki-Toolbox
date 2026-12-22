@@ -6,23 +6,12 @@ import {
   buildGachaCeilItemIconCandidates,
   buildGachaImageCandidates,
   buildGachaLogoCandidates,
-  buildGachaRateSummary,
-  collectGachaRarities,
-  collectGachaYears,
   dedupGachaPickupCardIds,
-  excludeUnreleasedGachas,
-  filterGachas,
-  formatGachaRatePercent,
-  isGachaUnreleased,
   normalizeCatalogGacha,
   normalizeCatalogGachas,
   normalizeGachaCeilItems,
   normalizeGachaTimestamp,
   resolveGachaAssetKey,
-  resolveGachaCardRate,
-  resolveGachaGuaranteedRarity,
-  resolveGachaStatus,
-  sortGachas,
   stripGachaMarkup,
 } from "./gacha-catalog"
 
@@ -157,83 +146,6 @@ describe("normalizeGachaCeilItems", () => {
   })
 })
 
-describe("resolveGachaStatus", () => {
-  const gacha = makeGacha({ startAt: 100, endAt: 200 })
-
-  it("resolves upcoming, ongoing and ended", () => {
-    expect(resolveGachaStatus(gacha, 50)).toBe("upcoming")
-    expect(resolveGachaStatus(gacha, 150)).toBe("ongoing")
-    expect(resolveGachaStatus(gacha, 250)).toBe("ended")
-  })
-
-  it("falls back to ended without timestamps", () => {
-    expect(resolveGachaStatus(makeGacha({ startAt: null, endAt: null }), 50)).toBe("ended")
-  })
-})
-
-describe("unreleased gachas", () => {
-  it("flags gachas whose startAt is in the future", () => {
-    expect(isGachaUnreleased(makeGacha({ startAt: 100 }), 50)).toBe(true)
-    expect(isGachaUnreleased(makeGacha({ startAt: 100 }), 150)).toBe(false)
-    expect(isGachaUnreleased(makeGacha({ startAt: null }), 50)).toBe(false)
-  })
-
-  it("excludes unreleased gachas only when hiding is enabled", () => {
-    const gachas = [
-      makeGacha({ id: 1, startAt: 100 }),
-      makeGacha({ id: 2, startAt: 300 }),
-      makeGacha({ id: 3, startAt: null }),
-    ]
-    expect(excludeUnreleasedGachas(gachas, true, 200).map((gacha) => gacha.id)).toEqual([1, 3])
-    expect(excludeUnreleasedGachas(gachas, false, 200).map((gacha) => gacha.id)).toEqual([1, 2, 3])
-  })
-})
-
-describe("filterGachas / sortGachas", () => {
-  const gachas = [
-    makeGacha({ id: 1, name: "Alpha Fes", gachaType: "ceil", startAt: Date.UTC(2022, 5, 1), endAt: Date.UTC(2022, 5, 10) }),
-    makeGacha({ id: 2, name: "Beta", gachaType: "normal", startAt: 100, endAt: 200 }),
-    makeGacha({ id: 3, name: "Gamma", gachaType: "normal", startAt: Date.UTC(2023, 2, 1), endAt: Date.UTC(2099, 0, 1) }),
-  ]
-
-  it("filters by search text and id", () => {
-    expect(filterGachas(gachas, { search: "alpha" }).map((g) => g.id)).toEqual([1])
-    expect(filterGachas(gachas, { search: "2" }).map((g) => g.id)).toEqual([2])
-  })
-
-  it("filters by type, status and year", () => {
-    expect(filterGachas(gachas, { gachaType: "ceil" }).map((g) => g.id)).toEqual([1])
-    expect(filterGachas(gachas, { status: "ongoing" }, Date.UTC(2024, 0, 1)).map((g) => g.id)).toEqual([3])
-    expect(filterGachas(gachas, { status: "ended" }, Date.UTC(2024, 0, 1)).map((g) => g.id)).toEqual([1, 2])
-    expect(filterGachas(gachas, { year: 2022 }).map((g) => g.id)).toEqual([1])
-  })
-
-  it("filters by cards in the pool or pickups", () => {
-    const withCards = [
-      makeGacha({ id: 1, details: [{ cardId: 100, weight: 1, isWish: false }] }),
-      makeGacha({ id: 2, pickups: [{ cardId: 100, gachaPickupType: null }] }),
-      makeGacha({ id: 3, details: [{ cardId: 200, weight: 1, isWish: false }] }),
-      makeGacha({ id: 4, details: [{ cardId: 100, weight: 1, isWish: false }, { cardId: 200, weight: 1, isWish: false }] }),
-    ]
-    expect(filterGachas(withCards, { cardIds: [100] }).map((g) => g.id)).toEqual([1, 2, 4])
-    // Multiple selections require every card to be present.
-    expect(filterGachas(withCards, { cardIds: [100, 200] }).map((g) => g.id)).toEqual([4])
-    expect(filterGachas(withCards, { cardIds: [999] })).toEqual([])
-    expect(filterGachas(withCards, { cardIds: [] }).map((g) => g.id)).toEqual([1, 2, 3, 4])
-    expect(filterGachas(withCards, { cardIds: null }).map((g) => g.id)).toEqual([1, 2, 3, 4])
-  })
-
-  it("sorts by startAt desc by default and supports other keys", () => {
-    expect(sortGachas(gachas, "startDesc").map((g) => g.id)).toEqual([3, 1, 2])
-    expect(sortGachas(gachas, "startAsc").map((g) => g.id)).toEqual([2, 1, 3])
-    expect(sortGachas(gachas, "idAsc").map((g) => g.id)).toEqual([1, 2, 3])
-  })
-
-  it("collects years descending", () => {
-    expect(collectGachaYears(gachas)).toEqual([2023, 2022, 1970])
-  })
-})
-
 describe("dedupGachaPickupCardIds", () => {
   it("dedups by cardId preserving order", () => {
     expect(dedupGachaPickupCardIds([
@@ -241,110 +153,6 @@ describe("dedupGachaPickupCardIds", () => {
       { cardId: 3, gachaPickupType: null },
       { cardId: 5, gachaPickupType: "normal" },
     ])).toEqual([5, 3])
-  })
-})
-
-describe("gacha rate math", () => {
-  const cardRarities = new Map<number, string>([
-    [1, "rarity_2"],
-    [2, "rarity_2"],
-    [3, "rarity_3"],
-    [4, "rarity_4"],
-    [5, "rarity_4"],
-  ])
-
-  const gacha = makeGacha({
-    rarityRates: [
-      { cardRarityType: "rarity_2", lotteryType: "normal", rate: 88.5 },
-      { cardRarityType: "rarity_3", lotteryType: "normal", rate: 8.5 },
-      { cardRarityType: "rarity_4", lotteryType: "normal", rate: 3 },
-      { cardRarityType: "rarity_4", lotteryType: "guarantee", rate: 100 },
-    ],
-    details: [
-      { cardId: 1, weight: 1, isWish: false },
-      { cardId: 2, weight: 1, isWish: false },
-      { cardId: 3, weight: 1, isWish: false },
-      { cardId: 4, weight: 3, isWish: false },
-      { cardId: 5, weight: 1, isWish: false },
-      // duplicate row for card 5: weights accumulate, card counted once
-      { cardId: 5, weight: 1, isWish: false },
-    ],
-  })
-
-  it("computes base rates only from lotteryType normal rows", () => {
-    const summary = buildGachaRateSummary(gacha, cardRarities)
-    expect(summary.baseRates.get("rarity_2")).toBeCloseTo(0.885, 10)
-    expect(summary.baseRates.get("rarity_3")).toBeCloseTo(0.085, 10)
-    expect(summary.baseRates.get("rarity_4")).toBeCloseTo(0.03, 10)
-    expect(summary.baseRates.size).toBe(3)
-  })
-
-  it("buckets card counts and weights per rarity", () => {
-    const summary = buildGachaRateSummary(gacha, cardRarities)
-    expect(summary.rarityCardCounts.get("rarity_2")).toBe(2)
-    expect(summary.rarityCardCounts.get("rarity_4")).toBe(2)
-    expect(summary.rarityWeightTotals.get("rarity_4")).toBe(5)
-    expect(summary.cardWeights.get(5)).toBe(2)
-  })
-
-  it("resolves guaranteed rarity with rarity_4 winning", () => {
-    expect(resolveGachaGuaranteedRarity([
-      { id: null, gachaBehaviorType: "over_rarity_3_once", costResourceType: null, costResourceQuantity: null, spinCount: null, executeLimit: null, gachaSpinnableType: null },
-      { id: null, gachaBehaviorType: "over_rarity_4_once", costResourceType: null, costResourceQuantity: null, spinCount: null, executeLimit: null, gachaSpinnableType: null },
-    ])).toBe("rarity_4")
-    expect(resolveGachaGuaranteedRarity([
-      { id: null, gachaBehaviorType: "normal", costResourceType: null, costResourceQuantity: null, spinCount: null, executeLimit: null, gachaSpinnableType: null },
-    ])).toBeNull()
-  })
-
-  it("folds rarity_2 into a rarity_3 guarantee", () => {
-    const withGuarantee = makeGacha({
-      ...gacha,
-      behaviors: [
-        { id: 1, gachaBehaviorType: "over_rarity_3_once", costResourceType: "jewel", costResourceQuantity: 3000, spinCount: 10, executeLimit: null, gachaSpinnableType: "any" },
-      ],
-    })
-    const summary = buildGachaRateSummary(withGuarantee, cardRarities)
-    expect(summary.guaranteedRarity).toBe("rarity_3")
-    expect(summary.guaranteedRates?.get("rarity_3")).toBeCloseTo(0.885 + 0.085, 10)
-    expect(summary.guaranteedRates?.get("rarity_2")).toBe(0)
-    expect(summary.guaranteedRates?.get("rarity_4")).toBeCloseTo(0.03, 10)
-  })
-
-  it("folds rarity_2 and rarity_3 into a rarity_4 guarantee", () => {
-    const withGuarantee = makeGacha({
-      ...gacha,
-      behaviors: [
-        { id: 1, gachaBehaviorType: "over_rarity_3_once", costResourceType: null, costResourceQuantity: null, spinCount: null, executeLimit: null, gachaSpinnableType: null },
-        { id: 2, gachaBehaviorType: "over_rarity_4_once", costResourceType: null, costResourceQuantity: null, spinCount: null, executeLimit: null, gachaSpinnableType: null },
-      ],
-    })
-    const summary = buildGachaRateSummary(withGuarantee, cardRarities)
-    expect(summary.guaranteedRarity).toBe("rarity_4")
-    expect(summary.guaranteedRates?.get("rarity_4")).toBeCloseTo(0.885 + 0.085 + 0.03, 10)
-    expect(summary.guaranteedRates?.get("rarity_2")).toBe(0)
-    expect(summary.guaranteedRates?.get("rarity_3")).toBe(0)
-  })
-
-  it("computes per-card rates as weight share times rarity fraction", () => {
-    const summary = buildGachaRateSummary(gacha, cardRarities)
-    // card 4: weight 3 of 5 total rarity_4 weight, rarity rate 3%
-    expect(resolveGachaCardRate(summary, 4)).toBeCloseTo((3 / 5) * 0.03, 10)
-    // card 5 accumulated weight 2 of 5
-    expect(resolveGachaCardRate(summary, 5)).toBeCloseTo((2 / 5) * 0.03, 10)
-    // unknown card
-    expect(resolveGachaCardRate(summary, 999)).toBeNull()
-  })
-
-  it("formats percentages with 3 decimal places", () => {
-    expect(formatGachaRatePercent((3 / 5) * 0.03)).toBe("1.800%")
-    expect(formatGachaRatePercent(0.885, 1)).toBe("88.5%")
-    expect(formatGachaRatePercent(null)).toBe("—")
-  })
-
-  it("collects rarities highest first", () => {
-    const summary = buildGachaRateSummary(gacha, cardRarities)
-    expect(collectGachaRarities(summary)).toEqual(["rarity_4", "rarity_3", "rarity_2"])
   })
 })
 

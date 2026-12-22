@@ -6,7 +6,7 @@ import { LucideActivity, LucideArrowUpRight, LucideChevronDown } from "lucide-vu
 import { Button } from "@/components/ui/button"
 import { formatLocalizedDateRange, formatLocalizedDateTime } from "@/lib/date-time"
 import type { ErrorDescription } from "@/lib/error-utils"
-import { UploadLogsTable } from "@/modules/admin-statistics/components"
+import UploadLogsTable from "@/modules/admin-statistics/components/UploadLogsTable.vue"
 import {
   resolveUploadDataTypeLabel,
   resolveUploadMethodLabel,

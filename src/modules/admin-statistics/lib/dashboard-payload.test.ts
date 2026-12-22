@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
-import { isUnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
+import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import { assertDashboardPayload, isDashboardPayload } from "./dashboard-payload"
 
 beforeAll(() => {
@@ -40,7 +40,7 @@ describe("assertDashboardPayload", () => {
       assertDashboardPayload({ items: [] })
       throw new Error("expected a throw")
     } catch (error) {
-      expect(isUnexpectedPayloadError(error)).toBe(true)
+      expect(error).toBeInstanceOf(UnexpectedPayloadError)
       expect((error as Error).message).not.toMatch(/[a-z]{4,}/)
       expect((error as { path: string }).path).toContain("dashboard")
     }

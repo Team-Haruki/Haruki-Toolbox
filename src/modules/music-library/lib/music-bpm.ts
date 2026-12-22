@@ -202,8 +202,3 @@ export function formatBpmValue(value: number): string {
   const rounded = Math.round(value * 10) / 10
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
 }
-
-/** Distinct BPM values across events, ascending. */
-export function collectBpmRange(info: ChartBpmInfo): number[] {
-  return [...new Set(info.events.map((event) => event.bpm))].sort((a, b) => a - b)
-}

@@ -12,7 +12,7 @@ import { buildSelectableGameAccounts, type SelectableGameAccount } from "./selec
 import { fetchUserSuiteWithCache, resolveSuiteReloadChanged, type UserSuiteFetchStrategy } from "./fetch"
 import { isLapsedGrantError } from "./missing-data"
 
-export { buildSelectableGameAccounts, makeGameAccountKey, makeGrantedGameAccountKey, type SelectableGameAccount } from "./selectable-accounts"
+export type { SelectableGameAccount } from "./selectable-accounts"
 
 export type UseGameAccountSelectionOptions = {
   /**

@@ -227,17 +227,6 @@ export function deckMetricGridClass(count: number): string {
   }
 }
 
-export function deckBasicInfoGridClass(mode: DeckRecommendMode, deck: ResultDeck): string {
-  switch (Math.min(Math.max(deckBasicInfoMetricKinds(mode, deck).length, 2), 4)) {
-    case 2:
-      return "sm:grid-cols-2"
-    case 3:
-      return "sm:grid-cols-3"
-    default:
-      return "sm:grid-cols-4"
-  }
-}
-
 export function deckPowerDetailItems(t: ComposerTranslation, deck: ResultDeck) {
   return [
     { key: "total", label: t("deckRecommend.result.power.total"), value: deck.total_power },
@@ -385,10 +374,4 @@ export function cardDetailTitle(cardView: DeckResultCardView): string {
   const cardTitle = cardView.thumbnail.title ?? `#${cardView.card.card_id}`
   const characterName = cardView.masterCard?.characterName
   return characterName ? `${cardTitle} - ${characterName}` : cardTitle
-}
-
-export function readStateTagClass(read: boolean): string {
-  return read
-    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-200"
-    : "border-muted bg-muted/45 text-muted-foreground"
 }

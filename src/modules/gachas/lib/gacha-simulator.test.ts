@@ -12,7 +12,6 @@ import {
   mulberry32,
   resolveSimulatorPulls,
   selectDefaultWishCards,
-  tallyDrawResults,
   tallyFromCounts,
 } from "./gacha-simulator"
 
@@ -252,7 +251,7 @@ describe("drawing", () => {
   it("approximates the listed rates over many draws", () => {
     const rng = mulberry32(2024)
     const results = Array.from({ length: 20_000 }, () => drawOnce(model.buckets, rng)!)
-    const tally = tallyDrawResults(results)
+    const tally = tallyFromCounts(addDrawResultsToCounts(new Map(), results))
     const four = tally.find((entry) => entry.rarity === "rarity_4")?.count ?? 0
     expect(four / results.length).toBeGreaterThan(0.02)
     expect(four / results.length).toBeLessThan(0.04)
@@ -291,17 +290,6 @@ describe("running tally", () => {
       { rarity: "rarity_2", count: 5 },
     ])
     expect(tallyFromCounts(new Map())).toEqual([])
-  })
-
-  it("matches the one-shot tally over the same draws", () => {
-    const draws = [draw("rarity_2"), draw("rarity_4"), draw("rarity_2"), draw("rarity_3"), draw("rarity_4")]
-    const incremental = tallyFromCounts(addDrawResultsToCounts(addDrawResultsToCounts(new Map(), draws.slice(0, 2)), draws.slice(2)))
-    expect(incremental).toEqual(tallyDrawResults(draws))
-    expect(incremental).toEqual([
-      { rarity: "rarity_4", count: 2 },
-      { rarity: "rarity_3", count: 1 },
-      { rarity: "rarity_2", count: 2 },
-    ])
   })
 })
 

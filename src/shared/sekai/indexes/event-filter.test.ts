@@ -1,14 +1,12 @@
 import { describe, expect, test } from "bun:test"
 import {
   collectEventYears,
-  excludeUnreleasedEvents,
   filterEvents,
   isEventUnreleased,
   isSekaiEventType,
   normalizeEventItem,
   normalizeEventItems,
   normalizeEventTimestamp,
-  normalizeWorldBloomChapters,
   resolveEventStatus,
   resolveEventYear,
   sortEventsByStartAtDesc,
@@ -147,17 +145,6 @@ describe("unreleased helpers", () => {
     expect(isEventUnreleased(event, event.startAt! + DAY)).toBe(false)
     expect(isEventUnreleased(makeEvent({ startAt: null }), 0)).toBe(false)
   })
-
-  test("excludes unreleased events without mutating the input", () => {
-    const now = Date.UTC(2024, 0, 15)
-    const input = [
-      makeEvent({ id: 1, startAt: now - DAY }),
-      makeEvent({ id: 2, startAt: now + DAY }),
-      makeEvent({ id: 3, startAt: null }),
-    ]
-    expect(excludeUnreleasedEvents(input, now).map((item) => item.id)).toEqual([1, 3])
-    expect(input.map((item) => item.id)).toEqual([1, 2, 3])
-  })
 })
 
 describe("years", () => {
@@ -240,54 +227,5 @@ describe("filterEvents", () => {
     expect(
       filterEvents(events, { search: "carnival", eventType: "marathon" }, bonusAttrs),
     ).toEqual([])
-  })
-})
-
-describe("normalizeWorldBloomChapters", () => {
-  const worldBlooms = [
-    {
-      id: 11202,
-      eventId: 112,
-      gameCharacterId: 20,
-      chapterNo: 2,
-      chapterStartAt: 1731322800000,
-      aggregateAt: 1731581999000,
-      chapterEndAt: 1731582599000,
-      worldBloomChapterType: "game_character",
-      isSupplemental: false,
-    },
-    {
-      id: 11201,
-      eventId: 112,
-      gameCharacterId: 18,
-      chapterNo: 1,
-      chapterStartAt: 1731063600000,
-      aggregateAt: 1731322799000,
-      chapterEndAt: 1731323399000,
-      worldBloomChapterType: "game_character",
-      isSupplemental: false,
-    },
-    { id: 11301, eventId: 113, gameCharacterId: 1, chapterNo: 1 },
-  ]
-
-  test("selects and sorts chapters for the event", () => {
-    const chapters = normalizeWorldBloomChapters(worldBlooms, 112)
-    expect(chapters.map((chapter) => chapter.chapterNo)).toEqual([1, 2])
-    expect(chapters[0]).toEqual({
-      id: 11201,
-      eventId: 112,
-      gameCharacterId: 18,
-      chapterNo: 1,
-      chapterStartAt: 1731063600000,
-      aggregateAt: 1731322799000,
-      chapterEndAt: 1731323399000,
-      chapterType: "game_character",
-      isSupplemental: false,
-    })
-  })
-
-  test("returns empty array when no chapters match", () => {
-    expect(normalizeWorldBloomChapters(worldBlooms, 999)).toEqual([])
-    expect(normalizeWorldBloomChapters(null, 112)).toEqual([])
   })
 })

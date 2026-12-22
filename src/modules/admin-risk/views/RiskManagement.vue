@@ -2,13 +2,11 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useI18n } from "vue-i18n"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
-import {
-  RiskEventCreateDialog,
-  RiskEventDetailDialog,
-  RiskEventStats,
-  RiskEventsPanel,
-  RiskRulesPanel,
-} from "@/modules/admin-risk/components"
+import RiskEventCreateDialog from "@/modules/admin-risk/components/RiskEventCreateDialog.vue"
+import RiskEventDetailDialog from "@/modules/admin-risk/components/RiskEventDetailDialog.vue"
+import RiskEventStats from "@/modules/admin-risk/components/RiskEventStats.vue"
+import RiskEventsPanel from "@/modules/admin-risk/components/RiskEventsPanel.vue"
+import RiskRulesPanel from "@/modules/admin-risk/components/RiskRulesPanel.vue"
 import { useRiskEvents } from "@/modules/admin-risk/composables/useRiskEvents"
 import { useRiskRules } from "@/modules/admin-risk/composables/useRiskRules"
 

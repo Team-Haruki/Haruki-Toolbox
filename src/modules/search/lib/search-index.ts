@@ -13,8 +13,6 @@ export type SearchEntryType = (typeof SEARCH_ENTRY_TYPES)[number]
 
 export type SearchScope = "all" | SearchEntryType
 
-export const SEARCH_SCOPES: readonly SearchScope[] = ["all", ...SEARCH_ENTRY_TYPES]
-
 /** Rows per type while every type is listed together. */
 export const SEARCH_RESULTS_PER_TYPE = 5
 /** Rows when one type has the list to itself. */

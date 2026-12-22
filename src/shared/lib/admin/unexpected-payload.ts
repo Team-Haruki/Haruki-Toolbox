@@ -15,7 +15,3 @@ export class UnexpectedPayloadError extends TranslatedError {
     this.path = path
   }
 }
-
-export function isUnexpectedPayloadError(error: unknown): error is UnexpectedPayloadError {
-  return error instanceof UnexpectedPayloadError
-}

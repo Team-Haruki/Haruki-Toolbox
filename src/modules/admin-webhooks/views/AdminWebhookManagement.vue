@@ -6,15 +6,13 @@ import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
 import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
-import {
-  AdminWebhookDeleteDialog,
-  AdminWebhookFormDialog,
-  AdminWebhookOverview,
-  AdminWebhookSettingsCard,
-  AdminWebhookSubscribersDialog,
-  AdminWebhookTable,
-  AdminWebhookTokenDialog,
-} from "@/modules/admin-webhooks/components"
+import AdminWebhookDeleteDialog from "@/modules/admin-webhooks/components/AdminWebhookDeleteDialog.vue"
+import AdminWebhookFormDialog from "@/modules/admin-webhooks/components/AdminWebhookFormDialog.vue"
+import AdminWebhookOverview from "@/modules/admin-webhooks/components/AdminWebhookOverview.vue"
+import AdminWebhookSettingsCard from "@/modules/admin-webhooks/components/AdminWebhookSettingsCard.vue"
+import AdminWebhookSubscribersDialog from "@/modules/admin-webhooks/components/AdminWebhookSubscribersDialog.vue"
+import AdminWebhookTable from "@/modules/admin-webhooks/components/AdminWebhookTable.vue"
+import AdminWebhookTokenDialog from "@/modules/admin-webhooks/components/AdminWebhookTokenDialog.vue"
 import { useAdminWebhookManagement } from "@/modules/admin-webhooks/composables/useAdminWebhookManagement"
 import { rankEndpointsBySubscriptions, summarizeWebhookEndpoints } from "@/modules/admin-webhooks/lib/webhook-stats"
 

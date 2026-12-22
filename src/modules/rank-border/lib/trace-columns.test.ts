@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import {
   decodeRankBorderTraceColumns,
-  encodeRankBorderTraceColumns,
   isRankBorderTraceColumns,
   type RankBorderTraceColumns,
   type RankBorderTraceRow,
@@ -56,6 +55,66 @@ function generateRows(count: number, options: { rankMoves?: boolean; characters?
     rows.push(row)
   }
   return rows
+}
+
+/** Mirrors the tracker's encoder, to round-trip generated traces. Rows must be non-empty. */
+function encodeRankBorderTraceColumns(rows: readonly RankBorderTraceRow[]): RankBorderTraceColumns {
+  const first = rows[0]
+  if (!first) {
+    throw new Error("columns trace: cannot encode an empty trace")
+  }
+  const users: string[] = []
+  const userIndexes = new Map<string, number>()
+  const runs: [number, number][] = []
+  const dt: number[] = []
+  const ds: number[] = []
+  const dr: number[] = []
+  const cid: (number | null)[] = []
+  let rankMoves = false
+  let lastUserIndex = -1
+  rows.forEach((row, index) => {
+    let userIndex = userIndexes.get(row.userId)
+    if (userIndex == null) {
+      userIndex = users.length
+      users.push(row.userId)
+      userIndexes.set(row.userId, userIndex)
+    }
+    if (userIndex !== lastUserIndex) {
+      runs.push([index, userIndex])
+      lastUserIndex = userIndex
+    }
+    if (index > 0) {
+      const previous = rows[index - 1] as RankBorderTraceRow
+      dt.push(row.timestamp - previous.timestamp)
+      ds.push(row.score - previous.score)
+      dr.push(row.rank - previous.rank)
+      rankMoves ||= row.rank !== previous.rank
+    }
+    cid.push(row.characterId ?? null)
+  })
+  const columns: RankBorderTraceColumns = {
+    format: "columns",
+    n: rows.length,
+    t0: first.timestamp,
+    dt,
+    s0: first.score,
+    ds,
+    users,
+    u: runs,
+  }
+  if (rankMoves) {
+    columns.r0 = first.rank
+    columns.dr = dr
+  } else {
+    columns.rank = first.rank
+  }
+  const characterIds = new Set(cid)
+  if (characterIds.size === 1 && first.characterId != null) {
+    columns.characterId = first.characterId
+  } else if (characterIds.size > 1) {
+    columns.cid = cid
+  }
+  return columns
 }
 
 describe("compact trace columns", () => {

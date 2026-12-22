@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import {
-  GameBindingDeleteDialog,
-  GameBindingEditDialog,
-  GameBindingFilters,
-  GameBindingReassignDialog,
-  GameBindingStats,
-  GameBindingsTable,
-} from "@/modules/admin-game-bindings/components"
+import GameBindingDeleteDialog from "@/modules/admin-game-bindings/components/GameBindingDeleteDialog.vue"
+import GameBindingEditDialog from "@/modules/admin-game-bindings/components/GameBindingEditDialog.vue"
+import GameBindingFilters from "@/modules/admin-game-bindings/components/GameBindingFilters.vue"
+import GameBindingReassignDialog from "@/modules/admin-game-bindings/components/GameBindingReassignDialog.vue"
+import GameBindingStats from "@/modules/admin-game-bindings/components/GameBindingStats.vue"
+import GameBindingsTable from "@/modules/admin-game-bindings/components/GameBindingsTable.vue"
 import { useGameBindingManagement } from "@/modules/admin-game-bindings/composables/useGameBindingManagement"
 import type { MysekaiPermissionKey, SuitePermissionKey } from "@/lib/game-binding-permission-meta"
 

@@ -12,7 +12,6 @@ import { isKnownCharacterId, KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rul
 import { SEKAI_UNITS, VIRTUAL_SINGER_UNIT } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
 import type { CardTrainingConfig } from "./training-config"
-import type { DeckRecommendSingleCardOverride } from "./user-data-preparation"
 
 export type DeckRecommendMode =
   | "event"
@@ -298,8 +297,6 @@ export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput)
   return options
 }
 
-export type { DeckRecommendSingleCardOverride }
-
 export type DeckBonusTargetsParseResult = {
   targets: number[]
   invalidTokens: string[]
@@ -341,30 +338,6 @@ export function parseDeckBonusTargetsInput(value: string): DeckBonusTargetsParse
   }
 
   return { targets, invalidTokens }
-}
-
-export function parseDeckIntegerListInput(value: string): DeckIntegerListParseResult {
-  const tokens = value
-    .split(/[\s,，、]+/)
-    .map((token) => token.trim())
-    .filter(Boolean)
-
-  const values: number[] = []
-  const invalidTokens: string[] = []
-  const seen = new Set<number>()
-  for (const token of tokens) {
-    const value = Number(token)
-    if (!Number.isInteger(value) || value <= 0) {
-      invalidTokens.push(token)
-      continue
-    }
-    if (!seen.has(value)) {
-      seen.add(value)
-      values.push(value)
-    }
-  }
-
-  return { values, invalidTokens }
 }
 
 export function parseDeckCustomBonusCharacterIdsInput(value: string): DeckIntegerListParseResult {

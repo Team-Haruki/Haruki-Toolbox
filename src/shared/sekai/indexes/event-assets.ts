@@ -83,21 +83,3 @@ export function resolveEventTeamImageUrl(
 
   return resolveSekaiGameAssetUrl(region, `ondemand/event/${eventName}/team_image/${teamName}.png`, preference)
 }
-
-/**
- * Event ranking honors (`honor_top_*`) ship no `degree_main.png` of their
- * own: the rank plate is a transparent overlay on the honor group's
- * background image.
- */
-export function resolveEventHonorRankOverlayUrl(
-  region: SekaiRegion,
-  honorAssetbundleName: string | null | undefined,
-  preference: SekaiAssetEndpointPreference = "china_cdn",
-): string | null {
-  const name = normalizeAssetbundleName(honorAssetbundleName)
-  if (!name) {
-    return null
-  }
-
-  return resolveSekaiGameAssetUrl(region, `startapp/honor/${name}/rank_main.png`, preference)
-}

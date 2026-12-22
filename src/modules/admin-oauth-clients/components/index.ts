@@ -1,8 +1,0 @@
-export { default as OAuthClientFormFields } from "./OAuthClientFormFields.vue"
-export { default as OAuthClientCreateDialog } from "./OAuthClientCreateDialog.vue"
-export { default as OAuthClientEditDialog } from "./OAuthClientEditDialog.vue"
-export { default as OAuthClientSecretDialog } from "./OAuthClientSecretDialog.vue"
-export { default as OAuthClientStatsDialog } from "./OAuthClientStatsDialog.vue"
-export { default as OAuthClientList } from "./OAuthClientList.vue"
-export { default as OAuthClientOverview } from "./OAuthClientOverview.vue"
-export { default as OAuthClientWebhooksDialog } from "./OAuthClientWebhooksDialog.vue"

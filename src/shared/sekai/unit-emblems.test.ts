@@ -1,10 +1,9 @@
 import { describe, expect, it } from "bun:test"
 import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { resolveUnitLogoUrl } from "./data-sources"
+import { SEKAI_UNIT_EMBLEM_SVGS } from "./unit-emblems.data"
 import {
-  SEKAI_UNIT_EMBLEMS,
   buildSekaiUnitEmblemSvg,
-  isSekaiUnitWithEmblem,
   resolveUnitEmblemDataUrl,
 } from "./unit-emblems"
 
@@ -17,7 +16,7 @@ import {
 describe("unit emblems", () => {
   it("falls back to the hosted PNG for every unit that has no emblem", () => {
     for (const unit of SEKAI_UNITS) {
-      if (isSekaiUnitWithEmblem(unit)) {
+      if (SEKAI_UNIT_EMBLEM_SVGS[unit]) {
         continue
       }
       expect(resolveUnitEmblemDataUrl(unit)).toBeNull()
@@ -27,13 +26,12 @@ describe("unit emblems", () => {
   })
 
   it("never claims an emblem for an unknown unit", () => {
-    expect(isSekaiUnitWithEmblem("mystery")).toBe(false)
     expect(buildSekaiUnitEmblemSvg("mystery")).toBeNull()
     expect(resolveUnitLogoUrl("mystery")).toEndWith("static_images/icon_mystery.png")
   })
 
   it("inlines any emblem that is present as a self-contained data URL", () => {
-    for (const [unit, svg] of Object.entries(SEKAI_UNIT_EMBLEMS)) {
+    for (const [unit, svg] of Object.entries(SEKAI_UNIT_EMBLEM_SVGS)) {
       // Inlined into `data:` URLs, so nothing may be fetched at render time.
       expect(svg).not.toContain("<script")
       expect(svg).not.toMatch(/<(image|use)\b/)
@@ -54,7 +52,7 @@ describe("unit emblems", () => {
   it("scopes ids and class names per unit so inlined emblems cannot collide", () => {
     // Editors emit the same `cls-1` in every export.
     const seen = new Map<string, string>()
-    for (const [unit, svg] of Object.entries(SEKAI_UNIT_EMBLEMS)) {
+    for (const [unit, svg] of Object.entries(SEKAI_UNIT_EMBLEM_SVGS)) {
       for (const [, , value] of svg.matchAll(/\b(id|class)="([^"]*)"/g)) {
         for (const name of value.trim().split(/\s+/).filter(Boolean)) {
           expect(name).toStartWith(`${unit}-`)

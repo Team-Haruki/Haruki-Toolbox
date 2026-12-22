@@ -6,12 +6,10 @@ import { useUserStore } from "@/shared/stores/user"
 import AdminBatchResult from "@/shared/components/admin/AdminBatchResult.vue"
 import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
 import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
-import {
-  UserManagementBatchActions,
-  UserManagementFilters,
-  UserManagementStats,
-  UserManagementTable,
-} from "@/modules/admin-users/components"
+import UserManagementBatchActions from "@/modules/admin-users/components/UserManagementBatchActions.vue"
+import UserManagementFilters from "@/modules/admin-users/components/UserManagementFilters.vue"
+import UserManagementStats from "@/modules/admin-users/components/UserManagementStats.vue"
+import UserManagementTable from "@/modules/admin-users/components/UserManagementTable.vue"
 import type { UserBatchActions } from "@/modules/admin-users/components/UserManagementBatchActions.vue"
 import { useAdminUserManagement } from "@/modules/admin-users/composables/useAdminUserManagement"
 import { REGISTRATION_TREND_DAYS, useAdminUserDirectoryStats } from "@/modules/admin-users/composables/useAdminUserDirectoryStats"

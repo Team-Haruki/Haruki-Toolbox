@@ -114,7 +114,6 @@ const CALLS: Record<string, unknown[]> = {
   banUser: [USER],
   unbanUser: [USER],
   forceLogout: [USER],
-  getUserRole: [USER],
   updateUserRole: [USER, "admin"],
   deleteUser: [USER, USER],
   restoreUser: [USER],

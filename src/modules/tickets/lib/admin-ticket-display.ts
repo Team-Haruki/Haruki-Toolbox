@@ -3,7 +3,7 @@
  * tone of the small tinted chip and the colour of the matching share bar.
  * The labels and icons stay the shared ones in `./display`.
  */
-import type { TicketPriority, TicketSenderRole, TicketStatus } from "@/types/ticket"
+import type { TicketPriority, TicketStatus } from "@/types/ticket"
 import { parseAdminTicketSystemMessage } from "@/modules/tickets/lib/admin-ticket-thread"
 import { ticketStatusLabel } from "@/modules/tickets/lib/display"
 import { describeSystemMessage } from "@/modules/tickets/lib/messages"
@@ -53,10 +53,6 @@ export function adminTicketStatusTone(status: TicketStatus): AdminTicketTone {
 
 export function adminTicketPriorityTone(priority: TicketPriority | string): AdminTicketTone {
   return PRIORITY_TONE[priority as TicketPriority] ?? "neutral"
-}
-
-export function adminTicketSenderTone(role: TicketSenderRole | undefined): AdminTicketTone {
-  return role === "admin" ? "primary" : "neutral"
 }
 
 // Share bars of the status breakdown. The colours are CSS variables set (per

@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { LucideBookOpen } from "lucide-vue-next"
 import { useI18n } from "vue-i18n"
-import {
-  IMAuthorization,
-  IMBindingSettings,
-} from "@/modules/user-settings/components/settings"
+import IMAuthorization from "@/modules/user-settings/components/settings/IMAuthorization.vue"
+import IMBindingSettings from "@/modules/user-settings/components/settings/IMBindingSettings.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsLinkRow from "@/shared/components/settings/SettingsLinkRow.vue"

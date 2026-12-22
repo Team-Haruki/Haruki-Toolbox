@@ -103,10 +103,6 @@ export function prepareRecommendUserDataForWasm(value: unknown): Record<string, 
   }
 }
 
-export function createRecommendUserDataStringForWasm(value: unknown): string {
-  return JSON.stringify(prepareRecommendUserDataForWasm(value))
-}
-
 function compactUserArea(value: unknown): unknown {
   if (!isRecord(value)) {
     return value

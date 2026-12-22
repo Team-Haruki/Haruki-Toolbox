@@ -1,11 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import {
-  buildEventPlannerBoostRows,
-  EVENT_PLANNER_BOOST_LEVELS,
-  parseEventPlannerPointInput,
-  resolveEventPlannerDailyPoint,
-  resolveEventPlannerRemainingPoint,
-} from "./planner-points"
+import { parseEventPlannerPointInput, resolveEventPlannerDailyPoint } from "./planner-points"
 
 describe("parseEventPlannerPointInput", () => {
   it("parses plain integers", () => {
@@ -52,54 +46,6 @@ describe("parseEventPlannerPointInput", () => {
     expect(parseEventPlannerPointInput("1.2.3")).toEqual({ value: null, invalid: true })
     expect(parseEventPlannerPointInput("10万w")).toEqual({ value: null, invalid: true })
     expect(parseEventPlannerPointInput("1e5")).toEqual({ value: null, invalid: true })
-  })
-})
-
-describe("resolveEventPlannerRemainingPoint", () => {
-  it("subtracts current from target", () => {
-    expect(resolveEventPlannerRemainingPoint(1_000_000, 250_000)).toBe(750_000)
-  })
-
-  it("clamps to zero when current exceeds target", () => {
-    expect(resolveEventPlannerRemainingPoint(1_000_000, 1_200_000)).toBe(0)
-    expect(resolveEventPlannerRemainingPoint(0, 0)).toBe(0)
-  })
-})
-
-describe("buildEventPlannerBoostRows", () => {
-  it("covers all boost levels 0-10 with the Go multipliers", () => {
-    const rows = buildEventPlannerBoostRows(1_000, 100_000)
-    expect(rows.map((row) => row.boost)).toEqual([...EVENT_PLANNER_BOOST_LEVELS])
-    expect(rows.map((row) => row.multiplier)).toEqual([1, 5, 10, 15, 20, 25, 27, 29, 31, 33, 35])
-  })
-
-  it("computes point per play, plays and energy per boost", () => {
-    const rows = buildEventPlannerBoostRows(1_000, 100_000)
-    const byBoost = new Map(rows.map((row) => [row.boost, row]))
-
-    expect(byBoost.get(0)).toEqual({ boost: 0, multiplier: 1, pointPerPlay: 1_000, plays: 100, energy: 0 })
-    expect(byBoost.get(1)).toEqual({ boost: 1, multiplier: 5, pointPerPlay: 5_000, plays: 20, energy: 20 })
-    expect(byBoost.get(3)).toEqual({ boost: 3, multiplier: 15, pointPerPlay: 15_000, plays: 7, energy: 21 })
-    expect(byBoost.get(10)).toEqual({ boost: 10, multiplier: 35, pointPerPlay: 35_000, plays: 3, energy: 30 })
-  })
-
-  it("uses ceiling for partial plays", () => {
-    const rows = buildEventPlannerBoostRows(999, 1_000)
-    expect(rows[0].plays).toBe(2)
-  })
-
-  it("returns zero plays and energy when nothing remains", () => {
-    for (const row of buildEventPlannerBoostRows(1_000, 0)) {
-      expect(row.plays).toBe(0)
-      expect(row.energy).toBe(0)
-    }
-  })
-
-  it("returns zero plays when base point is not positive", () => {
-    for (const row of buildEventPlannerBoostRows(0, 100_000)) {
-      expect(row.plays).toBe(0)
-      expect(row.energy).toBe(0)
-    }
   })
 })
 

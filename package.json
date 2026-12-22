@@ -16,6 +16,7 @@
     "e2e:kratos": "playwright test -c playwright.kratos.config.ts",
     "lint": "eslint --max-warnings=0 \"src/**/*.{ts,vue}\" \"scripts/**/*.{ts,mjs}\" \"vite.config.ts\"",
     "check:imports": "bun scripts/check-imports.mjs",
+    "check:unused": "knip --no-progress && knip --no-progress --production --include files,exports,types",
     "build": "bun run check:imports && vue-tsc -b && vite build",
     "build:edgeone": "bun run check:imports && vite build",
     "preview": "vue-tsc -b && bunx --bun vite preview",
@@ -23,6 +24,7 @@
     "quality": "bun run lint && bun run typecheck && bun run test"
   },
   "dependencies": {
+    "@internationalized/date": "^3.12.3",
     "@tailwindcss/vite": "^4.3.5",
     "@unovis/ts": "^1.8.0",
     "@unovis/vue": "^1.8.0",
@@ -33,7 +35,6 @@
     "haruki-sekai-deck-recommend-cpp": "0.6.3",
     "image-edit-kit": "https://github.com/seiunx-dev/image-edit-kit/releases/download/v0.1.0/image-edit-kit-0.1.0.tgz",
     "lucide-vue-next": "^1.0.0",
-    "nanoid": "^6.0.2",
     "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.7.1",
     "pinyin-pro": "^3.29.5",
@@ -51,8 +52,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@iconify-json/radix-icons": "^1.2.6",
-    "@iconify/vue": "^5.0.6",
     "@playwright/test": "^1.66.0",
     "@types/bun": "1.4.5",
     "@types/node": "26.6.12",
@@ -62,6 +61,7 @@
     "eslint-plugin-vue": "^10.13.0",
     "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
+    "knip": "^6.57.0",
     "opencc-js": "^1.4.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",

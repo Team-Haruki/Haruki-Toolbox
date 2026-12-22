@@ -7,7 +7,6 @@ import {
   resolveEventTotalPowerLimit,
   resolveWorldBloomDefaultGameCharacterId,
   resolveWorldBloomGameCharacterIds,
-  resolveWorldBloomSupportDeckCount,
 } from "./master-options"
 
 describe("deck recommend master option helpers", () => {
@@ -110,16 +109,6 @@ describe("deck recommend master option helpers", () => {
 
     expect(resolveWorldBloomDefaultGameCharacterId("112", events, worldBlooms, 2_500)).toBe(20)
     expect(resolveWorldBloomDefaultGameCharacterId("112", events, worldBlooms, 6_000)).toBe(18)
-  })
-
-  it("resolves world bloom support deck count by turn and event id", () => {
-    expect(resolveWorldBloomSupportDeckCount(null, 1)).toBe(12)
-    expect(resolveWorldBloomSupportDeckCount(null, 2)).toBe(20)
-    expect(resolveWorldBloomSupportDeckCount(null, 3)).toBe(25)
-    expect(resolveWorldBloomSupportDeckCount(140)).toBe(12)
-    expect(resolveWorldBloomSupportDeckCount(180)).toBe(20)
-    expect(resolveWorldBloomSupportDeckCount(205)).toBe(25)
-    expect(resolveWorldBloomSupportDeckCount(3_200_001)).toBe(25)
   })
 
   it("resolves event total power limits from optional master data", () => {

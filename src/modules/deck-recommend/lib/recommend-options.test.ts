@@ -4,7 +4,6 @@ import {
   parseDeckBonusTargetsInput,
   parseDeckCustomBonusCharacterIdsInput,
   parseDeckCustomBonusSupportUnitsInput,
-  parseDeckIntegerListInput,
   parseDeckSkillOrderInput,
   resolveCurrentDeckCards,
   resolveCurrentDeckWithProfile,
@@ -516,11 +515,6 @@ describe("deck recommend wasm option helpers", () => {
     const outOfRange = build(10_000_001, -1)
     expect(outOfRange.multi_live_teammate_power).toBeUndefined()
     expect(outOfRange.multi_live_teammate_score_up).toBeUndefined()
-  })
-
-  it("parses integer list input with dedupe and invalid token tracking", () => {
-    expect(parseDeckIntegerListInput("101 102,103，101、104").values).toEqual([101, 102, 103, 104])
-    expect(parseDeckIntegerListInput("101 nope 102.5").invalidTokens).toEqual(["nope", "102.5"])
   })
 
   it("parses custom bonus character and support unit inputs", () => {

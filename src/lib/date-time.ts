@@ -100,18 +100,6 @@ export function formatLocalizedDateRange(
     return `${formatLocalizedDateTime(start, options, fallback)}${DATE_RANGE_SEPARATOR}${formatLocalizedDateTime(end, options, fallback)}`
 }
 
-export function formatDateTimeCN(value: DateInput, fallback = "—"): string {
-    return formatLocalizedDateTime(value, undefined, fallback)
-}
-
-export function formatDateCN(
-    value: DateInput,
-    options?: Intl.DateTimeFormatOptions,
-    fallback = "—"
-): string {
-    return formatLocalizedDate(value, options, fallback)
-}
-
 export function formatDateKey(value: DateInput): string {
     const date = toValidDate(value)
     if (!date) {

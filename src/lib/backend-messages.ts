@@ -134,7 +134,7 @@ export function resolveBackendMessage(message: string | null | undefined): Resol
   return null
 }
 
-/** Every i18n key the dictionary can produce (without params), for locale completeness checks. */
+/** @internal Every i18n key the dictionary can produce (without params), for the locale test. */
 export const BACKEND_MESSAGE_KEYS: readonly string[] = [
   ...new Set(Object.values(EXACT_MESSAGES)),
   "ticketQuotaExceeded",

@@ -14,7 +14,6 @@ import { normalizeAccessibleGameAccounts, type AccessibleGameAccount } from "./s
 
 export type {
   AccessibleGameAccount,
-  AccessibleGameAccountOwner,
   GameAccountCapabilityName,
 } from "./selectable-accounts"
 

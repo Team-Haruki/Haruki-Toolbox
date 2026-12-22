@@ -2,22 +2,18 @@ import { describe, expect, it } from "bun:test"
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
   buildCardSearchParts,
-  buildWorldBloomCardIds,
   cardMatchesQuery,
   cardMatchesUnit,
   collectCardReleaseYears,
   collectWorldBloomCardIds,
-  countCardPages,
-  createDefaultCardFilters,
   excludeUnreleasedCards,
   filterCards,
   isCardUnreleased,
-  paginateCards,
   resolveCardReleaseYear,
   resolveCardSupplyType,
   resolveCardUnit,
-  sortCards,
   sortCardsBy,
+  type CardListFilters,
 } from "./card-filter"
 import { buildCardSupplyTypeMap } from "@/shared/sekai/indexes/use-cards-index"
 
@@ -75,22 +71,6 @@ describe("card supply mapping", () => {
     expect(resolveCardSupplyType(makeCard({ cardSupplyId: null }), supplyTypeMap)).toBeNull()
     expect(resolveCardSupplyType(makeCard({ cardSupplyId: 77 }), supplyTypeMap)).toBeNull()
     expect(resolveCardSupplyType(makeCard({ cardSupplyId: 99 }), supplyTypeMap)).toBeNull()
-  })
-
-  it("collects card ids that belong to world_bloom events", () => {
-    const cardIds = buildWorldBloomCardIds(
-      [
-        { id: 202, eventType: "world_bloom" },
-        { id: 203, eventType: "marathon" },
-      ],
-      [
-        { eventId: 202, cardId: 1374 },
-        { eventId: 202, cardId: 1375 },
-        { eventId: 203, cardId: 1380 },
-        { eventId: null, cardId: 1381 },
-      ],
-    )
-    expect(cardIds).toEqual(new Set([1374, 1375]))
   })
 
   it("reclassifies term_limited world link cards as unit_event_limited", () => {
@@ -195,6 +175,16 @@ describe("release helpers", () => {
 })
 
 describe("filterCards", () => {
+  const NO_FILTERS: CardListFilters = {
+    query: "",
+    characterIds: [],
+    units: [],
+    attrs: [],
+    rarities: [],
+    supplyTypes: [],
+    skillTypes: [],
+    year: null,
+  }
   const supplyTypeMap = buildCardSupplyTypeMap([
     { id: 1, cardSupplyType: "normal" },
     { id: 3, cardSupplyType: "term_limited" },
@@ -224,39 +214,39 @@ describe("filterCards", () => {
   ]
 
   it("passes everything with default filters", () => {
-    expect(filterCards(cards, createDefaultCardFilters(), context)).toHaveLength(3)
+    expect(filterCards(cards, NO_FILTERS, context)).toHaveLength(3)
   })
 
   it("filters by character", () => {
-    const filters = { ...createDefaultCardFilters(), characterIds: [21] }
+    const filters = { ...NO_FILTERS, characterIds: [21] }
     expect(filterCards(cards, filters, context).map((card) => card.id)).toEqual([82, 200])
   })
 
   it("filters by unit including VS support cards", () => {
-    const filters = { ...createDefaultCardFilters(), units: ["light_sound" as const] }
+    const filters = { ...NO_FILTERS, units: ["light_sound" as const] }
     expect(filterCards(cards, filters, context).map((card) => card.id)).toEqual([1, 82])
   })
 
   it("filters by attr, rarity, supply type and year", () => {
     const context2 = { characterMap, supplyTypeMap }
-    expect(filterCards(cards, { ...createDefaultCardFilters(), attrs: ["cute"] }, context2)
+    expect(filterCards(cards, { ...NO_FILTERS, attrs: ["cute"] }, context2)
       .map((card) => card.id)).toEqual([82])
-    expect(filterCards(cards, { ...createDefaultCardFilters(), rarities: ["rarity_2"] }, context2)
+    expect(filterCards(cards, { ...NO_FILTERS, rarities: ["rarity_2"] }, context2)
       .map((card) => card.id)).toEqual([200])
-    expect(filterCards(cards, { ...createDefaultCardFilters(), supplyTypes: ["term_limited"] }, context2)
+    expect(filterCards(cards, { ...NO_FILTERS, supplyTypes: ["term_limited"] }, context2)
       .map((card) => card.id)).toEqual([82])
     const year = new Date(Date.UTC(2025, 0, 10)).getFullYear()
-    expect(filterCards(cards, { ...createDefaultCardFilters(), year }, context2)
+    expect(filterCards(cards, { ...NO_FILTERS, year }, context2)
       .map((card) => card.id)).toEqual([200])
   })
 
   it("filters by prefix query", () => {
-    const filters = { ...createDefaultCardFilters(), query: "sekai" }
+    const filters = { ...NO_FILTERS, query: "sekai" }
     expect(filterCards(cards, filters, context).map((card) => card.id)).toEqual([82])
   })
 
   it("filters by character name query through the context", () => {
-    const filters = { ...createDefaultCardFilters(), query: "miku" }
+    const filters = { ...NO_FILTERS, query: "miku" }
     expect(filterCards(cards, filters, context).map((card) => card.id)).toEqual([82, 200])
   })
 
@@ -268,7 +258,7 @@ describe("filterCards", () => {
       makeCard({ id: 4, skillId: null }),
     ]
     const skillTypeBySkillId = new Map([[1, "score_up"], [5, "judgment_up"]])
-    const filters = { ...createDefaultCardFilters(), skillTypes: ["judgment_up"] }
+    const filters = { ...NO_FILTERS, skillTypes: ["judgment_up"] }
     expect(filterCards(withSkills, filters, { ...context, skillTypeBySkillId }).map((card) => card.id)).toEqual([2])
     expect(filterCards(withSkills, filters, context)).toEqual([])
   })
@@ -305,50 +295,5 @@ describe("sortCardsBy", () => {
     const input = [...cards]
     sortCardsBy(input, "id", "asc")
     expect(input.map((card) => card.id)).toEqual([5, 9, 2, 7])
-  })
-})
-
-describe("sortCards", () => {
-  const cards = [
-    makeCard({ id: 5, cardRarityType: "rarity_2", releaseAt: 3000 }),
-    makeCard({ id: 9, cardRarityType: "rarity_4", releaseAt: 1000 }),
-    makeCard({ id: 2, cardRarityType: "rarity_birthday", releaseAt: 2000 }),
-    makeCard({ id: 7, cardRarityType: "rarity_3", releaseAt: null }),
-  ]
-
-  it("sorts by release date descending with null release last", () => {
-    expect(sortCards(cards, "releaseDesc").map((card) => card.id)).toEqual([5, 2, 9, 7])
-  })
-
-  it("sorts by rarity descending with release as tiebreak", () => {
-    expect(sortCards(cards, "rarityDesc").map((card) => card.id)).toEqual([9, 7, 5, 2])
-  })
-
-  it("sorts by id ascending", () => {
-    expect(sortCards(cards, "idAsc").map((card) => card.id)).toEqual([2, 5, 7, 9])
-  })
-
-  it("does not mutate the input", () => {
-    const input = [...cards]
-    sortCards(input, "idAsc")
-    expect(input.map((card) => card.id)).toEqual([5, 9, 2, 7])
-  })
-})
-
-describe("pagination", () => {
-  const items = Array.from({ length: 130 }, (_, index) => index + 1)
-
-  it("counts pages", () => {
-    expect(countCardPages(0, 60)).toBe(1)
-    expect(countCardPages(60, 60)).toBe(1)
-    expect(countCardPages(61, 60)).toBe(2)
-    expect(countCardPages(130, 60)).toBe(3)
-  })
-
-  it("slices pages and clamps out-of-range pages", () => {
-    expect(paginateCards(items, 1, 60)).toHaveLength(60)
-    expect(paginateCards(items, 3, 60)).toHaveLength(10)
-    expect(paginateCards(items, 99, 60)).toHaveLength(10)
-    expect(paginateCards(items, 0, 60)[0]).toBe(1)
   })
 })

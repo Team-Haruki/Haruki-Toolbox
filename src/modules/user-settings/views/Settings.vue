@@ -3,11 +3,9 @@ import { computed, onMounted } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
-import {
-  ProfileSettingsCard,
-  SecuritySettingsCard,
-  KratosSettingsFlow,
-} from "@/modules/user-settings/components/settings"
+import ProfileSettingsCard from "@/modules/user-settings/components/settings/ProfileSettingsCard.vue"
+import SecuritySettingsCard from "@/modules/user-settings/components/settings/SecuritySettingsCard.vue"
+import KratosSettingsFlow from "@/modules/user-settings/components/settings/KratosSettingsFlow.vue"
 import { getKratosPublicUrl } from "@/core/session/kratos-client"
 import { syncAccount } from "@/core/session/bootstrap"
 import AfdianBindingCard from "@/modules/user-settings/components/settings/AfdianBindingCard.vue"

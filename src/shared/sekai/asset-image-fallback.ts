@@ -69,7 +69,7 @@ export function isAssetHostDown(url: string | null | undefined, now = Date.now()
   return false
 }
 
-/** Forget every failed host (tests). */
+/** @internal Test hook: forget every failed host. */
 export function resetAssetHostState(): void {
   downUntil.clear()
   missing.clear()

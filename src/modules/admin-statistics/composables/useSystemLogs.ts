@@ -36,11 +36,6 @@ import {
 
 const QUERY_KEYS = ["q", "result", "actor", "range", "page", "size"] as const
 
-/** The detail JSON, pretty-printed when it parses; the raw text otherwise. */
-export function formatSystemLogDetail(detail: string | null | undefined): string {
-  return formatSystemLogMetadata({ detail })
-}
-
 export function useSystemLogs() {
   const { t } = useI18n()
   const route = useRoute()

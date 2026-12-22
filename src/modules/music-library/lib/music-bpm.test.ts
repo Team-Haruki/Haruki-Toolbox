@@ -3,7 +3,6 @@ import { AssetHttpError } from "@/shared/sekai/asset-fallback"
 import { isAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import {
   buildMusicScoreAssetPath,
-  collectBpmRange,
   fetchMusicScore,
   formatBpmValue,
   parseChartBpm,
@@ -51,7 +50,6 @@ describe("parseChartBpm", () => {
     // 120 for bars 0-4 and 8-16, 240 for bars 4-8.
     expect(info?.events.map((event) => event.bpm)).toEqual([120, 240, 120])
     expect(info?.mainBpm).toBe(120)
-    expect(collectBpmRange(info!)).toEqual([120, 240])
   })
 
   it("returns null when the chart has no BPM data", () => {

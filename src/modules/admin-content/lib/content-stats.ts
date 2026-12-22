@@ -70,12 +70,3 @@ export function countGroupItems(groups: readonly AdminFriendGroup[]): ContentCou
     count: group.groupList?.length ?? 0,
   }))
 }
-
-/** The host of a link for display under its name; the raw text when it is not a URL. */
-export function linkHost(url: string): string {
-  try {
-    return new URL(url).host || url
-  } catch {
-    return url
-  }
-}
