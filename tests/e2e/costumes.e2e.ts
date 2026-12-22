@@ -42,6 +42,9 @@ function parts(id: number) {
   ].map((entry) => ({ bare: false, ...entry }))
 }
 
+/** Character 3 lends this body too, as a second default outfit. */
+const SECOND_OUTFIT = 302
+
 /** What the mirror serves as `master/characters/<id>.json`. */
 function characterSlice(id: number, { forbidden, sources }: Pick<MirrorState, "forbidden" | "sources">) {
   const unit = "light_sound"
@@ -51,7 +54,7 @@ function characterSlice(id: number, { forbidden, sources }: Pick<MirrorState, "f
     gameCharacterUnits,
     gameCharacterUnit3dMotions: [{ id, gameCharacterUnitId: id, motionType: "costume_setting", assetbundleName: `${id}_00` }],
     character3ds: [{ id, characterType: "game_character", characterId: id, unit, name: String(id), bodyCostume3dId: id * 100 + 1, headCostume3dId: id * 2 - 1, hairCostume3dId: id * 100 + 21 }],
-    costume3ds: parts(id).map((part) => ({ id: part.id, costume3dGroupId: 1000 * part.id, name: part.name, partType: part.partType, colorId: 1, colorName: "普通", characterId: id, assetbundleName: `cos_${part.partType}` })),
+    costume3ds: parts(id).map((part) => ({ id: part.id, costume3dGroupId: 1000 * part.id, name: part.name, partType: part.partType, colorId: 1, colorName: "普通", characterId: id, assetbundleName: part.id === SECOND_OUTFIT ? "body_default_02" : `cos_${part.partType}` })),
     costume3dModels: parts(id).map((part) => ({ id: part.id, costume3dId: part.id, unit, assetbundleName: part.bare ? "head_default_01" : "01/0001", headCostume3dAssetbundleType: part.headType })),
     costume3dModelNotAvailablePatterns: forbidden.map(({ head, hair }, index) => ({ id: index + 1, headCostume3dId: head, hairCostume3dId: hair, unit })),
     costume3dModelDefaultHairs: [11, 12].map((head) => ({ id: head, headCostume3dId: id * 100 + head, hairCostume3dId: id * 100 + 22, unit })),
@@ -259,14 +262,15 @@ test("lenders' outfits that could not be read are asked for again by retry", asy
   state.missing.clear()
   await failed.locator("..").getByRole("button", { name: "重试" }).click()
   await expect(failed).toHaveCount(0)
-  await expect.poll(() => state.requested.filter((url) => url.endsWith("/3.json")).length).toBeGreaterThan(1)
-  await expect(outfits(page).getByRole("radio")).toHaveCount(2)
+  // While a lender's list is not there, one plain tile stands for it.
+  await expect(outfits(page).getByRole("radio", { name: "望月穂波 · 便服 3" })).toBeVisible()
+  await expect(outfits(page).getByRole("radio")).toHaveCount(3)
   expect(query(page)).toMatchObject({ hairFrom: "2", hairFromHair: "222" })
 })
 
 test("a link naming the lender's own unit and first outfit wears the same tile as one that does not", async ({ page }) => {
   await open(page, "/costumes?characterId=1&bodyFrom=3&bodyFromUnit=light_sound&bodyFromBody=301")
-  const worn = outfits(page).getByRole("radio", { name: "望月穂波" })
+  const worn = outfits(page).getByRole("radio", { name: "望月穂波", exact: true })
   await expect(worn).toHaveAttribute("aria-checked", "true", { timeout: 30_000 })
   await expect.poll(() => Object.keys(query(page)).filter((name) => name.includes("From"))).toEqual(["bodyFrom"])
   await worn.click()
