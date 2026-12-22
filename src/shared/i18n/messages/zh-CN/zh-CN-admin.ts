@@ -2314,7 +2314,10 @@ export default {
         "deleteAuthSocialFailedTitle": "删除失败",
         "deleteAuthSocialSuccess": "已删除授权社交平台",
         "saveAuthSocialFailedTitle": "保存失败",
-        "saveAuthSocialSuccess": "授权社交平台已保存"
+        "saveAuthSocialSuccess": "授权社交平台已保存",
+        "authSocialFull": "该用户的授权社交账号已达上限（{max} 个），请先删除不用的",
+        "authSocialReplacedTitle": "已保存，但替换了一条刚刚添加的授权",
+        "authSocialReplaced": "保存的同时有人为该用户添加了另一条授权，它已被这次保存覆盖。请核对列表后重新添加"
       }
     }
   }

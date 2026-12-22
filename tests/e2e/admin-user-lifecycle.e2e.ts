@@ -298,4 +298,36 @@ test.describe("admin user pages", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0)
     expect(writes).toEqual(Array(2).fill('PUT {"email":"new@example.test"}'))
   })
+
+  test("adds an authorized social account in a free slot", async ({ page }) => {
+    const accounts = [{ platformId: 1, platform: "qq", userId: "10001", comment: "", allowFastVerification: false }]
+    const writes: string[] = []
+    await setup(page, {
+      onAction: (method, path, body) => {
+        const slot = path.match(/\/authorized-social-platforms\/(\d+)$/)?.[1]
+        if (method !== "PUT" || !slot) return null
+        writes.push(`${slot} ${JSON.stringify(body)}`)
+        accounts.push({ platformId: Number(slot), allowFastVerification: false, ...(body as { platform: string; userId: string; comment: string }) })
+        return { data: { userId: targetId, platformId: Number(slot), created: true } }
+      },
+    })
+    await page.route(`**/api/admin/users/${targetId}/authorized-social-platforms`, (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: 200, message: "success", updatedData: { total: accounts.length, items: accounts } }),
+    }))
+    await page.goto(`/admin/users/${targetId}`)
+    const section = page.getByTestId("admin-user-authorized-socials")
+    await expect(section).toContainText("10001")
+    // Someone else adds one after the page has loaded the list: its slot must not be reused.
+    accounts.push({ platformId: 2, platform: "discord", userId: "20002", comment: "", allowFastVerification: false })
+    await section.getByRole("button", { name: "添加授权" }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByLabel("用户 ID").fill("30003")
+    await dialog.getByRole("button", { name: "保存" }).click()
+    await expect(page.getByText("授权社交平台已保存")).toBeVisible()
+    await expect(section).toContainText("30003")
+    await expect(section).toContainText("20002")
+    expect(writes).toEqual(['3 {"platform":"qq","userId":"30003","comment":""}'])
+  })
 })

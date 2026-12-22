@@ -2314,7 +2314,10 @@ export default {
         "deleteAuthSocialFailedTitle": "Delete failed",
         "deleteAuthSocialSuccess": "Authorized social platform deleted",
         "saveAuthSocialFailedTitle": "Save failed",
-        "saveAuthSocialSuccess": "Authorized social platform saved"
+        "saveAuthSocialSuccess": "Authorized social platform saved",
+        "authSocialFull": "This user has the maximum of {max} authorized accounts, delete one that is no longer used first",
+        "authSocialReplacedTitle": "Saved, but an account added just now was replaced",
+        "authSocialReplaced": "Someone added another authorized account for this user at the same moment and this save overwrote it. Check the list and add it again"
       }
     }
   }
