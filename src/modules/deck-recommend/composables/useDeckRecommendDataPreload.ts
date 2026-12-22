@@ -2,11 +2,11 @@ import type { ComputedRef, Ref, ShallowRef } from "vue"
 import { SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES } from "@/shared/sekai/worker-protocol"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import type { SekaiRegion } from "@/types"
+import { getDeviceProfile } from "@/lib/device-profile"
 import { mergeMasterFileNames } from "../lib/recommend-form-utils"
 import { DECK_RECOMMEND_MAIN_THREAD_MASTER_FILES, readDeckRecommendMainThreadMaster } from "../lib/main-thread-master"
 import type { DeckRecommendAlgorithm } from "../lib/recommend-options"
 import {
-  getDeckRecommendDeviceProfile,
   resolveDeckRecommendWorkerCount,
   type DeckRecommendExecutionMode,
 } from "../lib/worker-pool-policy"
@@ -32,7 +32,7 @@ export function useDeckRecommendDataPreload(input: {
   activeAlgorithms: ComputedRef<DeckRecommendAlgorithm[]>
 }) {
   const sekaiDataStore = useSekaiDataStore()
-  const deviceProfile = getDeckRecommendDeviceProfile()
+  const deviceProfile = getDeviceProfile()
   const { runner, dataRegion, cardOptionMasterData } = input
   let dataPreloadGeneration = 0
   let dataPreloadSignature = ""

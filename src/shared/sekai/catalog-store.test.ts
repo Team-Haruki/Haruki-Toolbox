@@ -2,6 +2,7 @@ import { afterAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:t
 import { createPinia, setActivePinia } from "pinia"
 import { effectScope, nextTick, ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { detectDeviceProfile } from "@/lib/device-profile"
 import { requireReadableRows } from "./master-shape"
 
 const storage = {
@@ -22,7 +23,7 @@ afterAll(() => {
   mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: realReadMasterFiles }))
 })
 
-const { useSekaiCatalogStore } = await import("./catalog-store")
+const { rawCacheLimit, useSekaiCatalogStore } = await import("./catalog-store")
 const { useCatalogResource } = await import("./use-catalog-resource")
 const { useSekaiDataStore } = await import("@/shared/stores/sekai-data")
 
@@ -92,6 +93,12 @@ describe("catalog store", () => {
     expect(build).toHaveBeenCalledTimes(2)
     expect(store.peek("jp", "test/index")).toBeNull()
     report.mockRestore()
+  })
+
+  test("keeps fewer raw files on a phone that does not report its memory", () => {
+    const iphone = detectDeviceProfile({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", maxTouchPoints: 5 })
+    const desktop = detectDeviceProfile({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", deviceMemory: 8 })
+    expect(rawCacheLimit(iphone)).toBeLessThan(rawCacheLimit(desktop))
   })
 
   test("a resource can drop its raw files and still serve the built value", async () => {

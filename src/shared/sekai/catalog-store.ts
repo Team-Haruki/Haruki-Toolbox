@@ -1,5 +1,6 @@
 import { defineStore } from "pinia"
 import type { SekaiRegion } from "@/types"
+import { getDeviceProfile, type DeviceProfile } from "@/lib/device-profile"
 import { readSekaiMasterFiles } from "@/shared/sekai/cache"
 import { normalizeSekaiMasterFileName } from "@/shared/sekai/data-sources"
 import { SEKAI_DATA_OPTIONAL_MASTER_FILES } from "@/shared/sekai/worker-protocol"
@@ -70,13 +71,10 @@ const MAX_CACHED_REGIONS = 2
  * gachas.json are tens of megabytes deserialized; a list→detail→list round
  * trip must not re-read them. Sized by device memory.
  */
-function rawCacheLimit(): number {
-  const memory = typeof navigator !== "undefined"
-    ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-    : undefined
+export function rawCacheLimit(device: DeviceProfile = getDeviceProfile()): number {
   // Detail pages read a handful of small files next to one big one; the
   // limit must leave room for both so the big array is not flushed by them.
-  return memory != null && memory <= 4 ? 5 : 10
+  return device.memoryConstrained ? 5 : 10
 }
 
 /**

@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef } from "vue"
 import { getMissingUploadDataType } from "@/shared/sekai/user-snapshot/missing-data"
+import { getDeviceProfile } from "@/lib/device-profile"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { describeDeckRecommendError } from "../lib/engine-errors"
 import { markUploadedDataAvailable, markUploadedDataMissing } from "@/shared/sekai/user-snapshot/upload-availability"
@@ -52,7 +53,6 @@ import type {
   DeckRecommendWorkerProgressPhase,
 } from "../lib/worker-protocol"
 import {
-  getDeckRecommendDeviceProfile,
   partitionDeckRecommendAlgorithms,
   resolveDeckRecommendWorkerCount,
   resolveDeckRecommendWorkerIdleDisposeMs,
@@ -168,7 +168,7 @@ export function createDeckRecommendRunKey(input: DeckRecommendRunnerInput): stri
 export function useDeckRecommendRunner() {
   const userStore = useUserStore()
   const sekaiDataStore = useSekaiDataStore()
-  const deviceProfile = getDeckRecommendDeviceProfile()
+  const deviceProfile = getDeviceProfile()
   const running = ref(false)
   const phase = ref<DeckRecommendRunnerPhase | null>(null)
   /** Raw engine/transport message of the last failure (for support); render `errorDescription` instead. */

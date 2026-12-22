@@ -1,3 +1,5 @@
+import type { DeviceProfile } from "@/lib/device-profile"
+
 export type DeckRecommendExecutionMode = "sequential" | "parallel"
 
 /**
@@ -8,58 +10,12 @@ export type DeckRecommendExecutionMode = "sequential" | "parallel"
  * tab somewhere around 1 GB, so phones get a single engine, touch devices
  * with unknown memory get two, and desktops scale with their cores.
  */
-export type DeckRecommendDeviceProfile = {
-  /** iOS/iPadOS, or any browser reporting 4 GB of device memory or less. */
-  memoryConstrained: boolean
-  touchDevice: boolean
-  hardwareConcurrency: number | null
-}
-
 export const DECK_RECOMMEND_MAX_WORKERS = 4
 /** Engines stay warm this long after the last page using them unmounts. */
 export const DECK_RECOMMEND_WORKER_IDLE_DISPOSE_MS = 3 * 60 * 1000
 
-type NavigatorLike = {
-  userAgent?: string
-  platform?: string
-  maxTouchPoints?: number
-  hardwareConcurrency?: number
-  deviceMemory?: number
-}
-
-export function detectDeckRecommendDeviceProfile(
-  nav: NavigatorLike | null | undefined = typeof navigator === "undefined" ? null : navigator,
-): DeckRecommendDeviceProfile {
-  if (!nav) {
-    return { memoryConstrained: false, touchDevice: false, hardwareConcurrency: null }
-  }
-
-  const userAgent = nav.userAgent ?? ""
-  const maxTouchPoints = nav.maxTouchPoints ?? 0
-  // iPadOS 13+ presents itself as a Mac; the touch points give it away.
-  const isApplePhoneOrTablet = /iPhone|iPad|iPod/i.test(userAgent)
-    || (/Macintosh|MacIntel/i.test(`${userAgent} ${nav.platform ?? ""}`) && maxTouchPoints > 1)
-  const deviceMemory = typeof nav.deviceMemory === "number" && Number.isFinite(nav.deviceMemory) ? nav.deviceMemory : null
-  const hardwareConcurrency = typeof nav.hardwareConcurrency === "number" && nav.hardwareConcurrency > 0
-    ? Math.floor(nav.hardwareConcurrency)
-    : null
-
-  return {
-    memoryConstrained: isApplePhoneOrTablet || (deviceMemory != null && deviceMemory <= 4),
-    touchDevice: maxTouchPoints > 1,
-    hardwareConcurrency,
-  }
-}
-
-let cachedProfile: DeckRecommendDeviceProfile | null = null
-
-export function getDeckRecommendDeviceProfile(): DeckRecommendDeviceProfile {
-  cachedProfile ??= detectDeckRecommendDeviceProfile()
-  return cachedProfile
-}
-
 /** Upper bound of engines for the device regardless of the requested mode. */
-export function resolveDeckRecommendWorkerCap(profile: DeckRecommendDeviceProfile): number {
+export function resolveDeckRecommendWorkerCap(profile: DeviceProfile): number {
   if (profile.memoryConstrained) {
     return 1
   }
@@ -76,7 +32,7 @@ export function resolveDeckRecommendWorkerCap(profile: DeckRecommendDeviceProfil
 export function resolveDeckRecommendWorkerCount(
   executionMode: DeckRecommendExecutionMode,
   algorithmCount: number,
-  profile: DeckRecommendDeviceProfile,
+  profile: DeviceProfile,
 ): number {
   const algorithms = Math.max(1, Math.floor(algorithmCount))
   if (executionMode !== "parallel") {
@@ -89,7 +45,7 @@ export function resolveDeckRecommendWorkerCount(
 export function isDeckRecommendParallelLimited(
   executionMode: DeckRecommendExecutionMode,
   algorithmCount: number,
-  profile: DeckRecommendDeviceProfile,
+  profile: DeviceProfile,
 ): boolean {
   return executionMode === "parallel"
     && algorithmCount > 1
@@ -110,6 +66,6 @@ export function partitionDeckRecommendAlgorithms<T>(items: readonly T[], workerC
   return groups.filter((group) => group.length > 0)
 }
 
-export function resolveDeckRecommendWorkerIdleDisposeMs(profile: DeckRecommendDeviceProfile): number {
+export function resolveDeckRecommendWorkerIdleDisposeMs(profile: DeviceProfile): number {
   return profile.memoryConstrained ? 0 : DECK_RECOMMEND_WORKER_IDLE_DISPOSE_MS
 }
