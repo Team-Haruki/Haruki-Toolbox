@@ -4,6 +4,7 @@ import { RouterLink } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { LucideChevronDown } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
 import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
@@ -101,7 +102,12 @@ const chaptersOpen = ref(false)
         :key="chapter.key"
         class="flex items-center gap-2 rounded-md bg-background/80 px-2 py-1.5 text-xs"
       >
-        <img v-if="chapter.iconUrl" :src="chapter.iconUrl" :alt="chapter.name" class="size-6 shrink-0 rounded-full ring-1 ring-border" loading="lazy" decoding="async">
+        <SekaiImage
+          v-if="chapter.iconUrl"
+          :src="chapter.iconUrl"
+          :alt="chapter.name"
+          class="size-6 shrink-0 rounded-full ring-1 ring-border"
+        />
         <span v-else class="size-6 shrink-0 rounded-full bg-muted" />
         <span class="min-w-0 flex-1 truncate">
           {{ chapter.name }}

@@ -2,9 +2,9 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { cn } from "@/lib/utils"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveCardRareCount } from "@/shared/sekai/catalog"
 import { resolveRareBirthdayImageUrl, resolveRareStarImageUrl } from "@/shared/sekai/data-sources"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 import { resolveSekaiRarityLabel } from "@/shared/sekai/labels"
 
 const props = withDefaults(defineProps<{
@@ -48,15 +48,11 @@ const iconClass = computed(() => {
     :aria-label="label"
     :title="label"
   >
-    <img
+    <SekaiImage
       v-for="index in count"
       :key="index"
       :src="iconUrl"
-      alt=""
       :class="iconClass"
-      loading="lazy"
-      decoding="async"
-      @error="handleSekaiImageError($event, iconUrl)"
-    >
+    />
   </span>
 </template>

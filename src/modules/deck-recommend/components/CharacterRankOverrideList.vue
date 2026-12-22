@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import LazyOverrideCombobox, { type LazyOverrideComboboxOption } from "./LazyOverrideCombobox.vue"
 import type { CharacterRankOption } from "../lib/master-options"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: Record<string, string>
@@ -78,13 +78,11 @@ function createRankOptions(maxRank: number): LazyOverrideComboboxOption[] {
       :key="character.id"
       class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_100px] items-center gap-2 rounded-md bg-muted/40 p-2 text-sm"
     >
-      <img
+      <SekaiImage
         :src="character.iconUrl"
         :alt="character.label"
         class="size-8 rounded object-cover"
-        loading="lazy"
-        @error="handleSekaiImageError($event, character.iconUrl)"
-      >
+      />
       <span class="min-w-0">
         <span class="block truncate font-medium">{{ character.label }}</span>
         <span class="block truncate text-xs text-muted-foreground">

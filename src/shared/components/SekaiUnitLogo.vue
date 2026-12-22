@@ -2,9 +2,9 @@
 import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { cn } from "@/lib/utils"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { SEKAI_UNIT_FALLBACK_COLORS, type SekaiUnit } from "@/shared/sekai/catalog"
 import { resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 
 /**
@@ -63,10 +63,6 @@ const dotClass = computed(() => {
       return "size-2.5"
   }
 })
-
-function handleError(event: Event) {
-  failed.value = !handleSekaiImageError(event, url.value)
-}
 </script>
 
 <template>
@@ -74,15 +70,13 @@ function handleError(event: Event) {
     :class="cn('inline-flex shrink-0 items-center gap-1.5', props.class)"
     :title="label"
   >
-    <img
+    <SekaiImage
       v-if="!failed"
       :src="url"
       :alt="showLabel ? '' : label"
       :class="cn('w-auto object-contain', logoClass)"
-      loading="lazy"
-      decoding="async"
-      @error="handleError"
-    >
+      @failed="failed = true"
+    />
     <span
       v-else
       :class="cn('rounded-full bg-muted-foreground/40', dotClass)"

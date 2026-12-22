@@ -2,8 +2,8 @@
 import type { AcceptableValue } from "reka-ui"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 import type { CatalogFieldOption } from "./types"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = withDefaults(defineProps<{
   label: string
@@ -45,15 +45,11 @@ function handleUpdate(value: AcceptableValue | AcceptableValue[] | undefined) {
         :value="option.value"
         class="h-auto min-h-7 min-w-0 max-w-full whitespace-normal py-1"
       >
-        <img
+        <SekaiImage
           v-if="option.iconUrl"
           :src="option.iconUrl"
-          alt=""
           class="h-4 w-auto max-w-9 shrink-0 object-contain"
-          loading="lazy"
-          decoding="async"
-          @error="handleSekaiImageError($event, option.iconUrl)"
-        >
+        />
         <span
           v-else-if="option.color"
           class="size-2.5 shrink-0 rounded-full"

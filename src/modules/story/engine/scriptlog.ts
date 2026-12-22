@@ -5,7 +5,7 @@
 // place telop) jumps playback there.
 
 import { Action, SpecialEffectType, type ScenarioSceneData } from "pjsk-scenario-player";
-import { storyUrls } from "./urls";
+import { imageSourceHtml, storyUrls } from "./urls";
 import { resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback";
 
 const MOB_ICON = "chr_ts_mob.png";
@@ -88,7 +88,7 @@ export class ScriptLog {
         const el = document.createElement("button");
         el.type = "button";
         el.className = "sl-cell";
-        el.innerHTML = `<img class="sl-icon" src="${iconDir}${icon}" alt="" loading="lazy" />
+        el.innerHTML = `<img class="sl-icon" ${imageSourceHtml(`${iconDir}${icon}`)} alt="" loading="lazy" />
           <div class="sl-name">${esc(t.WindowDisplayName)}</div><div class="sl-body"></div>`;
         const bodyEl = el.querySelector<HTMLElement>(".sl-body")!;
         bodyEl.textContent = t.Body;

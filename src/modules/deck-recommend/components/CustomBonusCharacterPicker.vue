@@ -17,7 +17,7 @@ import {
   type DeckRecommendSupportUnitType,
 } from "../lib/recommend-options"
 import { useCharacterOptions } from "../composables/useCharacterOptions"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: readonly number[]
@@ -117,7 +117,7 @@ function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {
           :disabled="props.disabled || loading"
           @update:model-value="checked => toggleCharacter(option.id, checked === true)"
         />
-        <img :src="option.iconUrl" alt="" aria-hidden="true" class="size-6 rounded-sm object-cover" loading="lazy" @error="handleSekaiImageError($event, option.iconUrl)">
+        <SekaiImage :src="option.iconUrl" aria-hidden="true" class="size-6 rounded-sm object-cover" />
         <span class="min-w-0 truncate">{{ option.label }}</span>
       </label>
     </div>
@@ -139,7 +139,7 @@ function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {
           class="grid gap-2 rounded-md bg-muted/40 p-2"
         >
           <div class="flex min-w-0 items-center gap-2 text-sm">
-            <img :src="option.iconUrl" alt="" aria-hidden="true" class="size-6 rounded-sm object-cover" loading="lazy" @error="handleSekaiImageError($event, option.iconUrl)">
+            <SekaiImage :src="option.iconUrl" aria-hidden="true" class="size-6 rounded-sm object-cover" />
             <span class="min-w-0 truncate">{{ option.label }}</span>
           </div>
           <Label

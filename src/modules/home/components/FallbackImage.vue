@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { LucideImageOff } from "lucide-vue-next"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 
 const props = withDefaults(defineProps<{
   /** Ordered candidate URLs; the next one is tried when the current fails. */
@@ -28,12 +29,13 @@ function handleError() {
 
 <template>
   <img
-    decoding="async"
     v-if="currentUrl"
+    decoding="async"
+    loading="lazy"
+    :crossorigin="imageCrossOrigin(currentUrl)"
     :src="currentUrl"
     :alt="alt"
     :class="imgClass"
-    loading="lazy"
     @error="handleError"
   >
   <div v-else class="flex h-full w-full items-center justify-center bg-muted text-muted-foreground">

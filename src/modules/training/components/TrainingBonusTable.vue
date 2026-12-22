@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 export type TrainingBonusRow = {
   key: string | number
@@ -52,15 +53,12 @@ function markIconFailed(key: string | number) {
       >
         <span class="h-5 w-1 shrink-0 rounded-full bg-border" :style="row.color ? { backgroundColor: row.color } : {}" aria-hidden="true" />
         <span :class="['flex shrink-0 items-center justify-center', icon === 'logo' ? 'h-5 w-8' : 'size-6']">
-          <img
+          <SekaiImage
             v-if="row.iconUrl && !failedIcons.has(row.key)"
             :src="row.iconUrl"
-            alt=""
             :class="icon === 'logo' ? 'max-h-5 max-w-8 object-contain' : 'size-6 rounded-full'"
-            loading="lazy"
-            decoding="async"
-            @error="markIconFailed(row.key)"
-          >
+            @failed="markIconFailed(row.key)"
+          />
         </span>
         <span class="min-w-0 flex-1 truncate text-sm" :title="row.name">{{ row.name }}</span>
         <span

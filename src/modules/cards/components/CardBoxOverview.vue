@@ -3,6 +3,7 @@ import { useI18n } from "vue-i18n"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import type { CollectionSummary } from "@/modules/cards/lib/card-box"
 
 export type CardBoxOverviewRow = {
@@ -57,15 +58,12 @@ const { t } = useI18n()
             <span class="flex w-14 shrink-0 items-center justify-center">
               <SekaiRarityStars v-if="row.rarity" :card-rarity-type="row.rarity" size="xs" />
               <template v-else>
-                <img
+                <SekaiImage
                   v-for="(iconUrl, index) in row.iconUrls"
                   :key="`${row.key}-${index}`"
                   :src="iconUrl"
-                  alt=""
                   class="h-4 w-auto max-w-9 object-contain"
-                  loading="lazy"
-                  decoding="async"
-                >
+                />
               </template>
             </span>
             <span class="w-20 shrink-0 truncate" :class="group.wide ? 'sm:w-40' : 'sm:w-28'">{{ row.label }}</span>

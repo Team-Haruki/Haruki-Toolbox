@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, type Component } from "vue"
 import { useI18n } from "vue-i18n"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge, type BadgeVariants } from "@/components/ui/badge"
@@ -115,6 +116,7 @@ function showTeamProjects(team: ProjectTeam) {
       <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex min-w-0 items-center gap-4">
           <img
+            :crossorigin="imageCrossOrigin(HARUKI_LOGO)"
             :src="HARUKI_LOGO"
             alt=""
             class="size-14 shrink-0 rounded-2xl border bg-card object-cover"

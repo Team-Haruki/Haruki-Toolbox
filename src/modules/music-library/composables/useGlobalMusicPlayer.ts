@@ -163,6 +163,8 @@ function bind(element: HTMLAudioElement) {
 
 function createElement(): HTMLAudioElement {
   const element = new Audio()
+  // Songs come from the asset hosts, which get no login cookie.
+  element.crossOrigin = "anonymous"
   element.preload = "auto"
   bind(element)
   return element

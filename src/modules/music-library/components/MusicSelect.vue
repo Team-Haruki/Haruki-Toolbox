@@ -26,10 +26,10 @@ import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.v
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 import MusicJacket from "@/modules/music-library/components/MusicJacket.vue"
 import { musicLevelLabel, parseMusicLevel } from "@/shared/sekai/indexes/music-level"
 import { listMusicDifficultyPills } from "@/modules/music-library/lib/music-view"
@@ -449,14 +449,11 @@ function tagLabel(tag: string): string {
                       :value="option.value"
                     >
                       <span class="flex items-center gap-2">
-                        <img
+                        <SekaiImage
                           v-if="option.iconUrl"
                           :src="option.iconUrl"
-                          alt=""
                           class="size-4 shrink-0 rounded-full"
-                          loading="lazy"
-                          @error="handleSekaiImageError($event, option.iconUrl)"
-                        >
+                        />
                         {{ option.label }}
                       </span>
                     </SelectItem>

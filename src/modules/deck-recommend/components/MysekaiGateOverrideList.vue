@@ -5,6 +5,7 @@ import LazyOverrideCombobox, { type LazyOverrideComboboxOption } from "./LazyOve
 import { resolveUnitIconUrl } from "../lib/area-item-options"
 import type { MysekaiGateOption } from "../lib/master-options"
 import type { DeckRecommendUnitType } from "../lib/recommend-options"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: Record<string, string>
@@ -87,13 +88,12 @@ function isDeckRecommendUnit(value: string): value is DeckRecommendUnitType {
       :key="gate.id"
       class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_100px] items-center gap-2 rounded-md bg-muted/40 p-2 text-sm"
     >
-      <img
+      <SekaiImage
         v-if="gateIconUrl(gate)"
         :src="gateIconUrl(gate) ?? ''"
         :alt="gate.unit ? t(`deckRecommend.eventUnits.${gate.unit}`) : gate.label"
         class="size-8 rounded object-contain"
-        loading="lazy"
-      >
+      />
       <span v-else class="size-8 rounded bg-muted" />
       <span class="min-w-0">
         <span class="block truncate font-medium">{{ gate.label }}</span>

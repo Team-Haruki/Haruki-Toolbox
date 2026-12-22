@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import MissingGameDataNotice from "@/shared/components/MissingGameDataNotice.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { useUserDataPageState } from "@/shared/sekai/user-snapshot/use-user-data-page-state"
 
 import { computed, ref } from "vue"
@@ -167,13 +168,11 @@ function retry() {
         data-testid="missions-summary"
       >
         <div class="flex min-w-0 items-center gap-3">
-          <img
+          <SekaiImage
             v-if="selectedCharacter?.iconUrl"
             :src="selectedCharacter.iconUrl"
-            alt=""
             class="size-10 shrink-0 rounded-full"
-            loading="lazy"
-          >
+          />
           <p class="min-w-0 truncate text-base font-medium" :title="characterName(selectedCharacterId)">
             {{ characterName(selectedCharacterId) }}
           </p>

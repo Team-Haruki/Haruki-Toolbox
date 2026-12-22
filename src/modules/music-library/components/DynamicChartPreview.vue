@@ -83,8 +83,10 @@ function ensureAudio(): HTMLAudioElement | null {
   }
   if (!audio || audio.src !== props.audioUrl) {
     disposeAudio()
-    audio = new Audio(props.audioUrl)
+    audio = new Audio()
+    audio.crossOrigin = "anonymous"
     audio.preload = "auto"
+    audio.src = props.audioUrl
     audio.addEventListener("ended", stop)
   }
 

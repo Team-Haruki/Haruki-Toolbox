@@ -1,4 +1,5 @@
 import type { SekaiRegion } from "@/types"
+import { SEKAI_CHINA_ASSET_ROOT, SEKAI_GLOBAL_ASSET_ROOT, TOOLBOX_IMAGE_ROOT } from "@/lib/sekai-image-hosts"
 import type { SekaiAssetEndpointPreference, SekaiMasterVersionInfo } from "./types"
 import { resolveUnitEmblemDataUrl } from "./unit-emblems"
 
@@ -31,12 +32,12 @@ export const SEKAI_MUSIC_METAS_URLS: Record<SekaiRegion, string> = {
  * `global` doubles as the fallback when the China host fails.
  */
 export const SEKAI_ASSET_ENDPOINT_ROOTS: Record<SekaiAssetEndpointPreference, string> = {
-  global: "https://sekai-assets-haruki.seiunx.net",
-  china_cdn: "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com",
+  global: SEKAI_GLOBAL_ASSET_ROOT,
+  china_cdn: SEKAI_CHINA_ASSET_ROOT,
 }
 /** The route used when a saved or missing preference names no known route. */
 export const DEFAULT_SEKAI_ASSET_ENDPOINT: SekaiAssetEndpointPreference = "china_cdn"
-const TOOLBOX_STATIC_IMAGE_BASE_URL = "https://images.haruki.seiunx.com/sekai-toolbox"
+const TOOLBOX_STATIC_IMAGE_BASE_URL = `${TOOLBOX_IMAGE_ROOT}/sekai-toolbox`
 /** Vite's base path; `import.meta.env.BASE_URL` is not defined under `bun test`. */
 const APP_BASE_URL: string = import.meta.env.BASE_URL ?? "/"
 const CDN_VERSION_REGIONS: readonly SekaiRegion[] = ["tw", "kr", "cn"]

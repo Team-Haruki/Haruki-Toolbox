@@ -20,6 +20,7 @@ import type {
   VoiceInfo,
   sharedVoicePaths,
 } from "pjsk-scenario-player"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
 
 /** One Live2D costume of the JP tree (the backend's jp-index entry). */
@@ -50,6 +51,12 @@ export interface StoryEpisodeContext {
   character2ds?: ReadonlyMap<number, { assetName: string; unit: string; characterType?: string; characterId?: number }>
   /** gameCharacterId → unit: which appearing characters bring a shared voice pack */
   units?: Readonly<Record<number, string>>
+}
+
+/** The address of an `<img>` written as HTML, with the `crossorigin` its host needs in front of it. */
+export function imageSourceHtml(url: string): string {
+  const crossOrigin = imageCrossOrigin(url)
+  return `${crossOrigin ? `crossorigin="${crossOrigin}" ` : ""}src="${url}"`
 }
 
 const PLAYER_DIR = "story-player/v1"

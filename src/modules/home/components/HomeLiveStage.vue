@@ -8,6 +8,7 @@ import SekaiCardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
 import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
 import { resolveSekaiEventTypeLabel } from "@/shared/sekai/labels"
 import { formatLocalizedDate } from "@/lib/date-time"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { useSettingsStore } from "@/shared/stores/settings"
 import FallbackImage from "@/modules/home/components/FallbackImage.vue"
 import type {
@@ -116,6 +117,7 @@ function songDate(publishedAt: number): string {
             />
             <img
               v-if="liveEvent.backgroundUrl && !artworkFailed"
+              :crossorigin="imageCrossOrigin(liveEvent.backgroundUrl)"
               :src="liveEvent.backgroundUrl"
               alt=""
               decoding="async"

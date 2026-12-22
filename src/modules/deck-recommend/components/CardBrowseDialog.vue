@@ -15,6 +15,7 @@ import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.v
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
 import { createDeckRecommendCardTags } from "../lib/card-tags"
 
@@ -238,13 +239,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
             ]"
             @click="handleSelect(option)"
           >
-            <img
+            <SekaiImage
               v-if="option.thumbnailUrl"
               :src="option.thumbnailUrl"
-              alt=""
               class="size-12 shrink-0 rounded-md object-cover"
-              loading="lazy"
-            >
+            />
             <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
               #{{ option.id }}
             </span>

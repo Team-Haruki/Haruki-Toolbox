@@ -46,6 +46,7 @@ import {
   summarizeChallengeLiveTop,
 } from "@/modules/player-profile/lib/player-profile"
 import CardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { buildCardThumbnailView, type DeckRecommendMasterCard } from "@/modules/deck-recommend/lib/card-thumbnail"
 import EventPointTrendChart from "@/modules/events/components/EventPointTrendChart.vue"
 import { useEventRecordsMaster } from "@/modules/events/composables/useEventRecordsMaster"
@@ -799,13 +800,11 @@ function retry() {
                   :data-character="cell.characterId"
                 >
                   <div class="flex min-w-0 items-center gap-1.5">
-                    <img
+                    <SekaiImage
                       v-if="cell.iconUrl"
                       :src="cell.iconUrl"
-                      alt=""
                       class="size-6 shrink-0 rounded-full bg-muted object-cover"
-                      loading="lazy"
-                    >
+                    />
                     <span v-else class="size-6 shrink-0 rounded-full bg-muted" />
                     <span class="min-w-0 flex-1 truncate text-xs font-medium" :title="cell.name">{{ cell.name }}</span>
                     <span v-if="cell.rank != null" class="shrink-0 text-xs font-semibold tabular-nums" :title="t('playerProfile.characters.title')">
