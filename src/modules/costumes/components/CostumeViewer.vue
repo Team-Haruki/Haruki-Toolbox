@@ -9,6 +9,7 @@ import { shouldRetryAssetOnFallback } from "@/shared/sekai/asset-fallback"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { Haruki3DKernel } from "../vendor/haruki-3d-engine/haruki-3d-engine.js"
+import { KernelOwner } from "../lib/kernel-owner"
 
 export type CostumeViewerRecipe = {
   characterId: number
@@ -37,7 +38,7 @@ const props = withDefaults(defineProps<{
 
 const { t } = useI18n()
 
-const canvasRef = ref<HTMLCanvasElement | null>(null)
+const stageRef = ref<HTMLDivElement | null>(null)
 const hostRef = ref<HTMLDivElement | null>(null)
 const status = ref<"idle" | "loading" | "ready" | "error">("idle")
 const errorMessage = ref<string | null>(null)
@@ -52,43 +53,36 @@ watch(primaryBaseUrl, () => {
 }, { flush: "sync" })
 const assetBaseUrl = computed(() => (onFallback.value && fallbackBaseUrl.value) || primaryBaseUrl.value)
 
-let kernel: Haruki3DKernel | null = null
-let kernelBaseUrl: string | null = null
 let resizeObserver: ResizeObserver | null = null
 let loadGeneration = 0
 
-async function ensureKernel(): Promise<Haruki3DKernel | null> {
-  const canvas = canvasRef.value
-  if (canvas == null) {
-    return null
-  }
+const owner = new KernelOwner({
+  loadEngine: async () => {
+    // The engine bundle (~450 kB + wasm) is loaded on demand.
+    const engine = await import("../vendor/haruki-3d-engine/haruki-3d-engine.js")
+    return (canvas, assetBaseUrl) => {
+      const kernel = engine.createHaruki3DKernel({ canvas, assetBaseUrl })
+      applySize(kernel)
+      return kernel
+    }
+  },
+  addCanvas: () => {
+    const canvas = document.createElement("canvas")
+    canvas.className = "block size-full"
+    // The browser took the graphics memory back (a phone in the background): start over.
+    canvas.addEventListener("webglcontextrestored", () => {
+      if (!canvas.isConnected) {
+        return
+      }
+      owner.release()
+      void loadRecipe()
+    })
+    stageRef.value?.append(canvas)
+    return canvas
+  },
+})
 
-  if (kernel != null && kernelBaseUrl === assetBaseUrl.value) {
-    return kernel
-  }
-
-  await disposeKernel()
-  // The engine bundle (~450 kB + wasm) is loaded on demand.
-  const engine = await import("../vendor/haruki-3d-engine/haruki-3d-engine.js")
-  kernel = engine.createHaruki3DKernel({
-    canvas,
-    assetBaseUrl: assetBaseUrl.value,
-  })
-  kernelBaseUrl = assetBaseUrl.value
-  applySize()
-  return kernel
-}
-
-async function disposeKernel() {
-  const current = kernel
-  kernel = null
-  kernelBaseUrl = null
-  if (current != null) {
-    await current.destroy().catch(() => {})
-  }
-}
-
-function applySize() {
+function applySize(kernel = owner.kernel) {
   const host = hostRef.value
   if (host != null && kernel != null) {
     const { width, height } = host.getBoundingClientRect()
@@ -107,6 +101,7 @@ async function loadRecipe() {
   const recipe = props.recipe
   const generation = ++loadGeneration
   if (recipe == null) {
+    owner.kernel?.pause()
     status.value = "idle"
     return
   }
@@ -114,7 +109,7 @@ async function loadRecipe() {
   status.value = "loading"
   errorMessage.value = null
   try {
-    const activeKernel = await ensureKernel()
+    const activeKernel = await owner.acquire(assetBaseUrl.value)
     if (activeKernel == null || generation !== loadGeneration) {
       return
     }
@@ -161,7 +156,7 @@ let yawDegrees = 0
 let zoom = 1
 let heightOffset = 0
 
-function applyView(target: Haruki3DKernel | null = kernel) {
+function applyView(target: Haruki3DKernel | null = owner.kernel) {
   if (target == null) {
     return
   }
@@ -177,12 +172,12 @@ function clamp(value: number, min: number, max: number) {
 /** Multiply the zoom by `factor` (>1 moves closer). */
 function zoomBy(factor: number) {
   zoom = clamp(zoom * factor, ZOOM_MIN, ZOOM_MAX)
-  kernel?.setViewZoom(zoom)
+  owner.kernel?.setViewZoom(zoom)
 }
 
 function panBy(metres: number) {
   heightOffset = clamp(heightOffset + metres, HEIGHT_MIN, HEIGHT_MAX)
-  kernel?.setViewHeightOffset(heightOffset)
+  owner.kernel?.setViewHeightOffset(heightOffset)
 }
 
 const activePointers = new Map<number, { x: number; y: number }>()
@@ -194,7 +189,7 @@ function pointerDistance() {
 }
 
 function handlePointerDown(event: PointerEvent) {
-  if (status.value !== "ready" || kernel == null) {
+  if (status.value !== "ready" || owner.kernel == null) {
     return
   }
   activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -204,6 +199,7 @@ function handlePointerDown(event: PointerEvent) {
 
 function handlePointerMove(event: PointerEvent) {
   const previous = activePointers.get(event.pointerId)
+  const kernel = owner.kernel
   if (previous == null || kernel == null) {
     return
   }
@@ -239,7 +235,7 @@ function handlePointerUp(event: PointerEvent) {
 }
 
 function handleWheel(event: WheelEvent) {
-  if (!props.wheelZoom || status.value !== "ready" || kernel == null) {
+  if (!props.wheelZoom || status.value !== "ready" || owner.kernel == null) {
     return
   }
   event.preventDefault()
@@ -252,7 +248,7 @@ function handleWheel(event: WheelEvent) {
 /** Turn the view by `degrees` (the character stays put; the camera orbits). */
 function rotateBy(degrees: number) {
   yawDegrees = (yawDegrees + degrees) % 360
-  kernel?.setViewYawDegrees(yawDegrees)
+  owner.kernel?.setViewYawDegrees(yawDegrees)
 }
 
 function resetView() {
@@ -265,6 +261,7 @@ function resetView() {
 defineExpose({ rotateBy, zoomBy, resetView })
 
 function handleVisibilityChange() {
+  const kernel = owner.kernel
   if (kernel == null || status.value !== "ready") {
     return
   }
@@ -292,15 +289,15 @@ onBeforeUnmount(() => {
   loadGeneration += 1
   document.removeEventListener("visibilitychange", handleVisibilityChange)
   resizeObserver?.disconnect()
-  void disposeKernel()
+  owner.dispose()
 })
 </script>
 
 <template>
   <div ref="hostRef" :class="cn('relative w-full overflow-hidden rounded-md border bg-[#1c1e2c]', props.class)">
-    <canvas
-      ref="canvasRef"
-      class="block size-full touch-none cursor-grab active:cursor-grabbing"
+    <div
+      ref="stageRef"
+      class="size-full touch-none cursor-grab active:cursor-grabbing"
       @pointerdown="handlePointerDown"
       @pointermove="handlePointerMove"
       @pointerup="handlePointerUp"
