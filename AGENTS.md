@@ -29,28 +29,29 @@ This repository is the web UI for the Haruki ecosystem. It integrates with Ory K
 - `src/composables/`, `src/lib/`, `src/config/`: cross-feature composables, pure helpers (what the device can take: `getDeviceProfile()` in `src/lib/device-profile.ts`), and app config
 - `src/modules/<feature>/`: feature-local `api`, `components`, `composables`, `lib`, `views`, and `routes`
 - `src/types/`: shared API and domain typings; `.ts` files, since `skipLibCheck` skips `.d.ts`
-- `scripts/`: repo tooling — `check-imports.mjs` (import guard), `cubism-core-plugin.ts` (Vite plugin that fetches and checks the Live2D Cubism Core), `sync-i18n-zh-tw.mjs` (zh-TW locale fill), `build-unit-emblems.mjs` (regenerates `src/shared/sekai/unit-emblems.data.ts` from `assets/unit-emblems/*.svg`; see `assets/unit-emblems/README.md`), `verify-jp7-deck-engine.mjs` (JP 7.0 deck-engine validation against a private baseline; see `docs/jp-7.0.0-engine-validation.md`)
+- `scripts/`: repo tooling — `check-imports.mjs` (import guard), two Vite plugins (`cubism-core-plugin.ts` fetches and checks the Live2D Cubism Core, `page-scripts-plugin.ts` lets `index.html` ask for a page's scripts), `sync-i18n-zh-tw.mjs` (writes the zh-TW messages), `build-unit-emblems.mjs` (regenerates `src/shared/sekai/unit-emblems.data.ts` from `assets/unit-emblems/*.svg`; see `assets/unit-emblems/README.md`), `build-sponsor-frame-previews.mjs` (renders the sample pictures of the sponsor frames), `verify-jp7-deck-engine.mjs` (JP 7.0 deck-engine validation against a private baseline; see `docs/jp-7.0.0-engine-validation.md`)
 - `docs/`: JP 7.0.0 adaptation and deck-engine validation notes; `vendored-files.md` records source, licence and hash of every vendored build (checked by a test)
-- `tests/e2e/`: Playwright browser tests (`*.e2e.ts`)
+- `tests/`: Playwright browser tests against the dev server (`e2e/`), a production build (`pwa/`) and a real Kratos (`kratos/`)
 
 ## Runtime and Commands
 
-Bun is the runtime and package manager (README: Bun ≥ 1.2; CI pins 1.3.14). Scripts from `package.json`:
+Bun is the runtime and package manager (1.3.9 or newer; CI pins 1.3.14). Scripts from `package.json`:
 
 - `bun i` — install dependencies
 - `bun run dev` — Vite dev server (`bunx --bun vite`)
 - `bun run build` — `check:imports` → `vue-tsc -b` → `vite build`
 - `bun run build:edgeone` — `check:imports` + `vite build` without typecheck (the EdgeOne Pages build command in `edgeone.json`)
 - `bun run preview` — `vue-tsc -b` + `bunx --bun vite preview`
-- `bun run lint` — ESLint with `--max-warnings=0` over `src/**/*.{ts,vue}`, `scripts/**/*.mjs`, `vite.config.ts`
+- `bun run lint` — ESLint over the whole repository, tests included. It reads types, so that a promise nobody waits for is an error
 - `bun run typecheck` — `check:imports` + `vue-tsc -b` (see "Type Checking")
 - `bun run check:imports` — runs `scripts/check-imports.mjs` (see "Import Guard")
+- `bun run check:unused` — knip: files, exports and packages nobody uses. Code that only its own test keeps alive counts as unused; an export made for a test says so with `@internal`
 - `bun run test` — `bun test` (unit tests, `*.test.ts`); single file: `bun test path/to/file.test.ts`, by name: `bun test -t "name"`
 - `bun run e2e` — Playwright tests in `tests/e2e/**/*.e2e.ts`; single file: `bunx playwright test tests/e2e/foo.e2e.ts` (add `--headed` / `--debug` as needed)
 - `bun run e2e:pwa` — `tests/pwa/**/*.pwa.ts` against a production build and its Service Worker (`playwright.pwa.config.ts`; each test serves the build itself, `tests/pwa/site.ts`). Run it when changing the start-up, `src/sw.ts`, `src/pwa.ts` or the chunking. The build carries the real analytics property, so these specs run behind a dead proxy: keep it that way.
 - `bun run e2e:install` — one-time `playwright install chromium`
 - `bun run e2e:kratos` — `tests/kratos/**/*.kratos.ts` against a real Ory Kratos (`playwright.kratos.config.ts` starts it with `tests/kratos/kratos.yml` and serves the app with `vite --mode kratos`, `.env.kratos`). Needs the `kratos` binary of the production version with SQLite on PATH or in `KRATOS_BIN`; not part of CI. Sessions are real and WebAuthn runs against Chromium's virtual authenticator; only the toolbox backend is mocked. Run it when changing sign-in, second-factor or session-level behaviour: the hermetic suite replays captured responses and cannot show what Kratos does with a session.
-- `bun run quality` — lint + typecheck + test
+- `bun run quality` — lint, typecheck, check:unused and test, side by side
 
 ## Type Checking
 
@@ -58,13 +59,13 @@ Bun is the runtime and package manager (README: Bun ≥ 1.2; CI pins 1.3.14). Sc
 
 - `tsconfig.app.json` — app sources: `src/**/*.{ts,tsx,vue}` except `*.test.ts` and `src/sw.ts`; DOM lib, no ambient `types`.
 - `tsconfig.sw.json` — the Service Worker `src/sw.ts` with the WebWorker lib; whatever it imports must stay DOM-free.
-- `tsconfig.test.json` — unit tests (`src/**/*.test.ts`), extends the app config and adds `bun` types (`@types/bun`, pinned to the CI Bun version).
-- `tsconfig.node.json` — `vite.config.ts` and the Playwright configs with `node` types.
+- `tsconfig.test.json` — unit tests (`src/**/*.test.ts`), extends the app config and adds `bun` types. `@types/bun` stays at the version of Bun that CI runs.
+- `tsconfig.node.json` — `vite.config.ts` and the Playwright configs with `node` types; `tsconfig.scripts.json` — `scripts/**/*.ts` with their tests, `bun` types added.
 - `tsconfig.e2e.json` — `tests/e2e/**`, `tests/pwa/**` and `tests/kratos/**` (node types plus DOM for `page.evaluate` callbacks).
 - The root `compilerOptions.paths` stays: `bun test` resolves `@/` through the root `tsconfig.json`.
 - Module workers are checked with the DOM lib (the WebWorker lib conflicts with it); type their `self` with `DedicatedWorkerScope` from `@/lib/worker-scope`.
 - Elements bound only through a template `ref="name"` belong in `useTemplateRef("name")` (in the component or its composable): vue-tsc does not count a string template ref as a use of a plain `ref()` variable.
-- Fix type errors properly; no `any` or `@ts-ignore`. A `@ts-expect-error` needs a reason and a genuine third-party typing gap.
+- Fix type and lint errors properly; no `any`, `@ts-ignore` or rule switched off in place. A `@ts-expect-error` needs a reason and a genuine third-party typing gap.
 
 ## Build and PWA
 
@@ -88,7 +89,8 @@ Bun is the runtime and package manager (README: Bun ≥ 1.2; CI pins 1.3.14). Sc
 - Put app-wide infrastructure in `src/core/` only when it truly spans multiple features.
 - Put reusable cross-feature state in `src/shared/stores/`.
 - Reuse `src/components/ui/*` and shared components before introducing new UI primitives.
-- Use `@/` imports instead of deep relative paths.
+- A part of a page that loads on its own uses `useLatestRequest`, a list with pages `usePagedList` (`src/composables/`): both let only the latest request land.
+- Values from outside are read with `@/lib/record-utils` (`isRecord`, `readNumber`, `parsePositiveInteger`, …) and `isSekaiRegion` (`@/lib/sekai-region`).
 - Match the formatting/style of the file you are editing instead of reformatting unrelated code.
 
 ## Sekai Catalog Conventions
@@ -107,33 +109,35 @@ The catalog pages (`/cards`, `/events`, `/gachas`, `/music` list + detail) share
 
 ## Import Guard
 
-`scripts/check-imports.mjs` (`bun run check:imports`) is the first step of `bun run build`, `bun run build:edgeone` and `bun run typecheck`; violations fail all of them.
+`scripts/check-imports.mjs` (`bun run check:imports`) is the first step of `bun run build`, `bun run build:edgeone` and `bun run typecheck`; a violation fails all of them. Types and `import()` count like any other import; tests are exempt from the layers.
 
-Banned import tokens (legacy paths) and their replacements:
+A file imports from its own layer and the ones below it, lowest first:
 
-- `@/components/pages/*` → module-local `views/` / `components/`
-- `@/components/WebLayout.vue` → `@/modules/web/views/WebLayout.vue`
-- `@/components/Turnstile.vue` → `@/shared/components/Turnstile.vue`
-- `@/api/*` / `from "@/api"` → a file of `@/modules/<feature>/api/` (or `@/core/http/call-api` for the HTTP client)
-- `@/store` → `@/shared/stores/user`
-- `@/settingsStore` → `@/shared/stores/settings`
-- `@/router` / `./router` → `@/core/router` (imported by `src/main.ts` only: elsewhere use `useRouter()` or take the router as an argument)
-- `@/lib/ticket-display` → `@/modules/tickets/lib/display`
+1. `src/types`
+2. `src/shared/i18n`
+3. `src/lib`, `src/config`
+4. `src/components/ui`, `src/composables`
+5. `src/shared/sekai`, `src/shared/stores`, `src/shared/lib`, `src/core/http`, `src/core/session`, `src/pwa.ts`, `src/pwa-asset-warmup.ts`
+6. `src/shared/components`
+7. `src/modules/<feature>`
+8. `src/core/router`, `src/account-data-stores.ts`, `src/App.vue`, `src/main.ts`, `src/sw.ts`
 
-Imports between modules:
+Between modules:
 
-- Import the concrete file (`@/modules/<feature>/components/X.vue`, `./api/user`), also from another module. There are no module or `api` barrels (`index.ts`): a barrel pulls everything it names into the importer's chunk, so an edit to one page rehashes the chunks of the others. Do not add one.
-- Modules must not depend on each other in a cycle, directly or through a third one. Code that two modules need from each other belongs in `src/shared/` (game data: `src/shared/sekai/`).
+- A module may use another one's `api`, `lib`, `routes.ts` and types. Its components and composables are its own: one that a second module needs goes to `src/shared/`. The existing exceptions are listed in the script (`BORROWED`), and that list only gets shorter.
+- Modules must not depend on each other in a cycle, directly or through a third one, and neither may files. Code that two modules need from each other belongs in `src/shared/` (game data: `src/shared/sekai/`).
+- Import the concrete file (`@/modules/<feature>/components/X.vue`, `./api/user`). There are no module barrels (`index.ts`): a barrel pulls everything it names into the importer's chunk, so an edit to one page rehashes the chunks of the others.
+
+Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` only (elsewhere use `useRouter()` or take the router as an argument), axios only in `src/core/http`, and no page reading `readSekaiMasterFile(s)` itself.
 
 ## HTTP, Auth, and Session Rules
 
 - For business API requests, use `request()` from `src/core/http/call-api.ts`.
-- Do not create ad-hoc Axios instances or hardcode API base URLs in feature code.
+- Do not hardcode API or auth origins in feature code.
 - API base URL is resolved centrally by `useSettingsStore().resolveApiBaseUrl(path)`: the endpoint the person selected, except for OAuth, admin and transfer-code paths (`isDirectOnlyPath` in `src/core/http/url.ts`), which always use the direct host, never the CDN. WebSocket URLs ask the same function.
-- Kratos browser flows belong in `src/modules/auth/lib/kratos.ts` and related auth composables; whoami and logout in `src/core/session/kratos-client.ts`.
+- Kratos browser flows belong in `src/modules/auth/lib/kratos.ts` and related auth composables, whoami and logout in `src/core/session/kratos-client.ts`; none of them goes through `request()`.
 - What an app sends people here for (Hydra login, consent and sign-out requests) is read and answered in `src/modules/oauth-provider`; the pages in `user-settings` only render it. How recent a sign-in must be is the backend's call (`fresh_login_required`; an older backend says nothing and any session will do), and signing in again starts from a button, never by itself, so it cannot go round.
-- Do not replace Kratos browser flow logic with generic `request()` calls unless the existing auth layer is being intentionally redesigned.
-- Kratos sends every UI text (flow and field messages, node labels, error-page reasons) in English with a stable numeric id. Render them only through `localizeKratosMessage` / `describeKratosFlowError` (`src/modules/auth/lib/kratos-messages.ts`), which translate by id into the core bundle's `auth.kratos.text.<id>` and keep the English as the fallback; never show `meta.label.text` or `messages[].text` directly, and tell buttons apart by label id or node name, not by label wording. The id inventory is `kratos-text-ids.ts` (Kratos v25.4.0); when `ORY_VERSION` changes, add new ids there and refresh the captured responses in `tests/e2e/fixtures/kratos/`, which `tests/e2e/kratos-i18n.e2e.ts` renders and checks for leftover English.
+- Kratos sends every UI text (flow and field messages, node labels, error-page reasons) in English with a stable numeric id. Render them only through `localizeKratosMessage` / `describeKratosFlowError` (`src/modules/auth/lib/kratos-messages.ts`), which translate by id into the core bundle's `auth.kratos.text.<id>` and keep the English as the fallback; never show `meta.label.text` or `messages[].text` directly, and tell buttons apart by label id or node name, not by label wording. The id inventory is `kratos-text-ids.ts` (Kratos v26.2.0); when the deployed version changes, add new ids there and refresh the captured responses in `tests/e2e/fixtures/kratos/`, which `tests/e2e/kratos-i18n.e2e.ts` renders and checks for leftover English.
 - Show an error through `describeError` / `extractErrorMessage` (`@/lib/error-utils`), or `describeErrorCause` for the line under a headline. Only a `TranslatedError` (`@/lib/translated-error`) is shown in its own words; the text of any other error is for developers. An error while a page renders is caught by `ErrorBoundary`; put one around whatever else must not take the page down.
 - `request()` defaults `skipErrorToast` to `true`; features should opt into local, user-meaningful toasts where appropriate.
 - `request()` retries GET/HEAD/OPTIONS once by default on 5xx, timeout or network errors (override with `retry`), never before the time a refusal names. `readRetryAfter` (`@/lib/retry-after`) is the one reader of that time, for pollers too: the gateway hides the `Retry-After` header from the page, so it also looks in the body. `useRetryWait` counts it down on a button. On a 401 for a signed-in user (unless `skipAuthRedirect`) Kratos is asked once for all refused requests (`checkLiveSession`): no session ends it here and goes to the sign-in page, a session that owes its second factor goes to that step, another account reloads the page, and no answer changes nothing.
@@ -164,7 +168,6 @@ Imports between modules:
 ## UI and UX Expectations
 
 - Prefer `<script setup lang="ts">` for Vue components.
-- Use existing composables and UI patterns before creating new abstractions.
 - Keep forms, dialogs, and toasts consistent with surrounding modules.
 - Copy is kept short; users have said the site explains too much. Text earns its place only if it tells the reader something the title, the label and the control do not already say:
   - A page keeps one short line under its title saying what it is for (a phrase, not a list of its features), and each tool on the home page keeps its one-line description: the owner wants those. A section heading inside a page has no description unless reading it changes what the user does.
@@ -184,39 +187,30 @@ Imports between modules:
 - Text that can carry a long unbreakable token (backend or Kratos messages, URLs, ids) needs `min-w-0` on its flex/grid item and `[overflow-wrap:anywhere]`; `break-words` alone does not shrink a flex item, so the token pushes the layout wider than its card.
 - The scroll-to-top/bottom buttons hang off the layout's bottom dock (`WebLayout.vue`, above the music player). A page with its own bottom bar marks it `data-page-bottom-bar` so the buttons move up past it on narrow screens.
 - Use `vue-sonner` for toast feedback.
-- Reuse existing i18n keys/patterns where possible rather than embedding strings inline.
 - Maintain responsive behavior for both desktop and mobile.
 
 ## Internationalization
 
 - Three locales: `zh-CN` (default), `zh-TW`, `en-US`. Messages are split into lazy per-feature bundles (`core`, `catalog`, `deck`, `rank`, `tools`, `user-settings`, `admin`, `tickets`, `public-pages`); files live at `src/shared/i18n/messages/<locale>/<locale>-<bundle>.ts`. The `catalog` bundle (routes `/cards`, `/events`, `/gachas`, `/music`) holds the page-level namespaces `cardCatalog`, `eventCatalog`, `gachaCatalog`, `musicCatalog`; the shared shell strings (`catalog.*`) and every game enum label (`cards.unit/attr/rarity/supply`, `events.type`, `gachas.type`, `musicLibrary.difficulty`, …) stay in `core` because other features render them.
-- All user-facing text must exist in all three locales, in the same bundle file. Write zh-CN and en-US by hand; fill zh-TW with `bun scripts/sync-i18n-zh-tw.mjs` (OpenCC s2twp; only fills keys missing in zh-TW, never overwrites existing ones, drops orphaned keys, and keeps key order aligned with zh-CN).
+- All user-facing text is a message, reused where one fits, and must exist in all three locales, in the same bundle file. Write zh-CN and en-US by hand; zh-TW is generated from zh-CN by `bun scripts/sync-i18n-zh-tw.mjs` (OpenCC s2twp), which converts every string again on each run. Never edit a zh-TW file: a wrong term is corrected in `TERM_FIXES` or `SCOPED_TERM_FIXES` of that script.
 - `core` loads at boot; other bundles load per route prefix via `src/shared/i18n/bundles.ts`. A new top-level route prefix needs a mapping there, or its non-core strings won't load.
-- Do not leave new UI strings hardcoded in components unless there is a very strong project-specific reason.
-- Keep translation key structure aligned with the owning module.
+- Name keys after the owning module. A message nothing asks for fails a test (`unused-keys.test.ts`).
 
 ## Testing and Validation
 
-Run the smallest relevant set, and prefer the full set for broad changes:
-
-- `bun run lint`
-- `bun run typecheck` (includes the import guard)
-- `bun run test`
-- `bun run e2e`
-- `bun run quality` — lint + typecheck + test in one command
-
-Guidelines:
+Run the smallest relevant set (see "Runtime and Commands"), and for broad changes `bun run quality` and `bun run e2e`.
 
 - Add or update `*.test.ts` files when changing pure helpers, normalizers, or domain mapping logic.
-- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec imports `test` from `tests/e2e/test.ts`, which also fails on an error thrown in the page, and signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
+- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec imports `test` and `expect` from `./test`, which also fails on an error thrown in the page, and signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
 - `bun run build` is a good final confidence check for larger UI or type-heavy changes.
-- The Playwright webServer runs Vite under node on purpose (`bunx vite --mode e2e ...`, no `--bun`): vite under the bun runtime hangs before listening on linux-x64 CI runners. Do not reintroduce `--bun` there.
+- A file that no unit test loads is counted as uncovered in Sonar unless `sonar-project.properties` names it. That list only gets shorter.
+- The Playwright web server runs Vite under node on purpose (`./node_modules/.bin/vite` in `playwright.config.ts`): under the bun runtime it hangs before listening on linux-x64 CI runners.
 
 ## CI
 
 `.github/workflows/ci.yml` is a thin caller of the shared templates in [seiunx-dev/ci-templates](https://github.com/seiunx-dev/ci-templates) (`@v1`):
 
-- **Web** (`node-ci.yml`): install, lint, typecheck, `bun test` with lcov coverage, build; then Playwright e2e and e2e:pwa (chromium, browsers cached). Bun is pinned to 1.3.14 in the caller (1.4.0 breaks the Playwright webServer on linux-x64).
+- **Web** (`node-ci.yml`): install; lint, typecheck and `check:unused` side by side; `bun test` with lcov coverage; `vite build`; then Playwright e2e and e2e:pwa (chromium, browsers cached). Bun is pinned to 1.3.14 in the caller (1.4.0 breaks the Playwright webServer on linux-x64).
 - **Sonar** (`sonar.yml`): scans with the lcov artifact from the Web job (the tests are not rerun); skips green on Dependabot and fork PRs, which get no `SONAR_TOKEN`.
 - **Workflow lint** (`actionlint.yml`).
 - **CI OK**: the aggregate job and the only check to require.
@@ -229,11 +223,6 @@ Rules:
 
 ## Common Pitfalls
 
-- Do not hardcode auth or API origins when helpers/stores already resolve them.
-- Do not clear cached user data in partial-session bootstrap paths unless logout is explicit or the session is confirmed invalid.
-- Do not add new business logic directly to route views if it belongs in a composable or `lib/` helper.
-- Do not update only some of the three locale bundles (zh-CN, zh-TW, en-US).
-- Do not bypass `request()` response handling unless you are working inside the auth/browser-flow integration layer.
 - Do not hand-roll `<img>` error handling for Sekai/CDN images: the Service Worker caches them CacheFirst, the image host's errors included, so recovery must go through `@/shared/sekai/image-recovery` (purge + cache-busted retry). On the China CDN route, a failing host (network error, timeout or 5xx, found by a HEAD probe in `@/shared/sekai/asset-image-fallback`) moves an image to the same path on the global host first; a 404 never does.
 - The story player (`pjsk-scenario-player`) preloads every file of an episode into the HTTP cache before it plays, and its resolver's `fallback()` (`src/modules/story/engine/urls.ts`) moves any load to the global host when the China CDN fails; keep new story asset URLs on that resolver.
 - A story's shared part voices (`partvoice_*`) are looked for in the speaker's own packs first (`partVoiceDirs`), then in the packs of every character that appears in the scenario, by the library's `sharedVoicePaths` rule: a line can have no speaker, and its suffix does not name its pack. The runtime hands that function to `createStoryResolver`; `urls.ts` imports only types from the library, so pages that build story URLs do not load the player.
@@ -257,7 +246,7 @@ Before finishing a non-trivial change, verify:
 2. New strings exist in all three locales (zh-TW via the sync script is fine).
 3. API calls use the shared request/auth patterns.
 4. Session/bootstrap behavior still preserves valid user context.
-5. Relevant lint, typecheck, and test commands pass.
+5. `bun run quality` and the browser specs of the change pass.
 
 ## Commit Message Format
 

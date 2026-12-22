@@ -7,7 +7,7 @@ import zhTWCore from "@/shared/i18n/messages/zh-TW/zh-TW-core"
 import enUSCore from "@/shared/i18n/messages/en-US/en-US-core"
 import type { KratosUiMessage } from "@/modules/auth/lib/kratos"
 import { KratosRequestError } from "@/core/session/kratos-errors"
-import { KRATOS_ERROR_IDS, KRATOS_TEXT_IDS, KRATOS_TEXT_IDS_V25_4 } from "@/modules/auth/lib/kratos-text-ids"
+import { KRATOS_ERROR_IDS, KRATOS_TEXT_IDS, KRATOS_TEXT_IDS_V26_2 } from "@/modules/auth/lib/kratos-text-ids"
 import {
   describeKratosError,
   describeKratosFlowError,
@@ -41,8 +41,8 @@ function placeholders(text: string): string[] {
 }
 
 describe("message id inventory", () => {
-  test("covers the 145 ids Kratos v25.4.0 defines plus the newer catalog ids", () => {
-    expect(KRATOS_TEXT_IDS_V25_4).toHaveLength(145)
+  test("covers the 148 ids Kratos v26.2.0 defines plus the newer catalog ids", () => {
+    expect(KRATOS_TEXT_IDS_V26_2).toHaveLength(148)
     expect(new Set(KRATOS_TEXT_IDS).size).toBe(KRATOS_TEXT_IDS.length)
   })
 
