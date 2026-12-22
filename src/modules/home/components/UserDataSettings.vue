@@ -23,14 +23,12 @@ import {
   fetchGameProfileWithCache,
   fetchGameAccountDataWithCache,
 } from "@/shared/sekai/user-snapshot/game-account-data"
-import {
-  clearGameProfileCache,
-  readGameProfileCache,
-} from "@/shared/sekai/user-snapshot/game-profile-cache"
+import { clearGameAccountCaches } from "@/shared/sekai/user-snapshot/clear-caches"
+import { readGameProfileCache } from "@/shared/sekai/user-snapshot/game-profile-cache"
 import { downloadFile } from "@/lib/download-file"
 import { suiteUploadTimeToMillis } from "@/shared/sekai/user-snapshot/api"
 import { fetchUserSuiteExport } from "@/shared/sekai/user-snapshot/export"
-import { clearUserSuiteSubsetCache, summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
+import { summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
 import { useUserStore } from "@/shared/stores/user"
 import {
   ensureAccessibleGameAccountsLoaded,
@@ -251,8 +249,7 @@ const clearDialogOpen = ref(false)
 async function clearUserDataCache() {
   clearing.value = true
   try {
-    await clearGameProfileCache(userStore.userId)
-    await clearUserSuiteSubsetCache(userStore.userId)
+    await clearGameAccountCaches(userStore.userId)
     cacheUpdatedAt.value = null
     cacheUploadTime.value = null
     lastCacheHit.value = null
