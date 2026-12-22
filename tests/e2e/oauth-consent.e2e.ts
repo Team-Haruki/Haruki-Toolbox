@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 import { signIn } from "./session"
 
 // The generic consent page against a backend that, since the device flow,
@@ -9,7 +9,8 @@ const USER_ID = "toolbox-consent"
 const CHALLENGE = "e2e-consent-challenge"
 const REDIRECT = `http://${APP_HOST}/e2e-consent-done`
 
-test("the consent page ignores consent_request_id and accepts with the known fields only", async ({ page }) => {
+/** Signs in on a backend with one consent request open; returns what was accepted. */
+async function openConsentRequest(page: Page) {
   const acceptBodies: unknown[] = []
   await page.route(REDIRECT, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>done</title>" }))
   await page.route("**/*", (route) => {
@@ -53,6 +54,11 @@ test("the consent page ignores consent_request_id and accepts with the known fie
     userId: USER_ID,
     gameAccountBindings: [],
   })
+  return acceptBodies
+}
+
+test("the consent page ignores consent_request_id and accepts with the known fields only", async ({ page }) => {
+  const acceptBodies = await openConsentRequest(page)
 
   await page.goto(`/oauth2/consent?consent_challenge=${CHALLENGE}`)
 
@@ -63,4 +69,18 @@ test("the consent page ignores consent_request_id and accepts with the known fie
   await page.getByRole("button", { name: /^(授权|Authorize)$/ }).click()
   await page.waitForURL(REDIRECT)
   expect(acceptBodies).toEqual([{ grantScope: ["user:read", "game-data:read"], grantAccessTokenAudience: [] }])
+})
+
+test("the consent page offers no decision inside a frame", async ({ page }) => {
+  await openConsentRequest(page)
+  await page.route(`http://${APP_HOST}/e2e-frame-host`, (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<!doctype html><title>host</title><iframe src="/oauth2/consent?consent_challenge=${CHALLENGE}" width="800" height="600"></iframe>`,
+  }))
+
+  await page.goto("/e2e-frame-host")
+  const frame = page.frameLocator("iframe")
+  await expect(frame.getByRole("link", { name: /在新窗口打开|Open in a new window/ }))
+    .toHaveAttribute("href", `/oauth2/consent?consent_challenge=${CHALLENGE}`, { timeout: 30_000 })
+  await expect(frame.getByRole("button", { name: /^(授权|Authorize)$/ })).toHaveCount(0)
 })
