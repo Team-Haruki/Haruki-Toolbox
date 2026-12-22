@@ -237,13 +237,24 @@ test("a failed device check leaves the authenticator app usable", async ({ page,
 
 test("a normal user is refused the admin area as before, with no second factor asked", async ({ page, request }) => {
   identity = await createIdentity(request)
-  await mockBackend(page)
+  await mockBackend(page, { account: identity })
 
   await signInWithPassword(page, identity)
   await page.goto("/admin/dashboard")
   await expectOnApp(page, "/")
   await expect(page.getByText("需要管理员权限")).toBeVisible()
   expect((await probeSession(page)).aal).toBe("aal1")
+})
+
+test("a user whose role nobody can tell is not called a normal user", async ({ page, request }) => {
+  identity = await createIdentity(request)
+  await mockBackend(page)
+
+  await signInWithPassword(page, identity)
+  await page.goto("/admin/dashboard")
+  await expectOnApp(page, "/")
+  await expect(page.getByText("暂时无法确认登录状态")).toBeVisible()
+  await expect(page.getByText("需要管理员权限")).toHaveCount(0)
 })
 
 test("a second-factor sign-in never returns to another site", async ({ page, request }) => {
