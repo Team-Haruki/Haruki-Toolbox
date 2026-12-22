@@ -5,7 +5,9 @@ export default {
     "description": "用你的卡牌算活动最优卡组",
     "title": "组卡推荐",
     "select": {
-      "loading": "正在准备数据..."
+      "loading": "正在准备数据...",
+      "loadError": "角色数据加载失败",
+      "chaptersLoadError": "章节数据加载失败"
     },
     "configActions": {
       "save": "保存配置",

@@ -1,6 +1,7 @@
 import { inject, provide, type ComputedRef, type InjectionKey, type Ref } from "vue"
 import type { AcceptableValue } from "reka-ui"
 import type { SekaiRegion } from "@/types"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { LazyOverrideComboboxOption } from "../components/LazyOverrideCombobox.vue"
 import type { DeckRecommendAreaItemKind, DeckRecommendAreaItemOption } from "../lib/area-item-options"
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
@@ -182,7 +183,7 @@ export type DeckRecommendFormContext = {
   showWorldBloomCharacterSelect: ComputedRef<boolean>
   characterSelectAllowedIds: ComputedRef<readonly number[] | null>
   worldBloomCharacterSelectAllowNone: ComputedRef<boolean>
-  worldBloomCharactersLoading: ComputedRef<boolean>
+  worldBloomChapters: CatalogSectionState
   simulatedEventMode: Ref<DeckRecommendEventSimulationMode>
   updateEventSimulationMode: (value: AcceptableValue) => void
   eventSimulationModeOptions: ComputedRef<Array<SelectOption<DeckRecommendEventSimulationMode>>>

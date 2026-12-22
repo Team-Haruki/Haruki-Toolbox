@@ -1,5 +1,6 @@
 import { computed, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { combineSectionState } from "@/shared/sekai/catalog-section-state"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
@@ -32,7 +33,7 @@ export function useWorldBloomCharacterOptions(
     defaultCharacterId: computed(() =>
       resolveWorldBloomDefaultGameCharacterId(selectedEventId.value, eventList.value, chapters.value)),
     hasCharacters: computed(() => characterIds.value.length > 0),
-    loading: computed(() =>
-      selectedEventId.value != null && (events.loading.value || worldBlooms.loading.value)),
+    /** Loading, a failed download and its retry: without the chapters every event looks chapterless. */
+    state: combineSectionState([events, worldBlooms], () => selectedEventId.value != null),
   }
 }

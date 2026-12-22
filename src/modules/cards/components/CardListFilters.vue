@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
-import CatalogFilterError from "@/shared/components/catalog/CatalogFilterError.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
 import {
@@ -228,5 +228,5 @@ function rarityLabel(rarity: CardRarityType): string {
     </div>
   </div>
 
-  <CatalogFilterError :state="dataState" />
+  <CatalogInlineError :state="dataState" :message="t('catalog.filters.loadError')" />
 </template>

@@ -638,7 +638,7 @@ const canRunRecommend = computed(() => {
   if (recommendMode.value === "challenge") {
     return Boolean(selectedCharacterId.value)
   }
-  if (isEventLikeMode.value && !isEventSimulationActive.value && worldBloomCharacters.loading.value) {
+  if (isEventLikeMode.value && !isEventSimulationActive.value && worldBloomCharacters.state.loading.value) {
     return false
   }
   if (!isEventSimulationActive.value && showWorldBloomCharacterSelect.value && !worldBloomCharacterSelectAllowNone.value) {
@@ -1721,7 +1721,7 @@ provideDeckRecommendFormContext({
   recommendTargetOptions,
   showChallengeCharacterSelect,
   selectedCharacterId,
-  characterOptionsLoading: computed(() => characterOptions.loading.value),
+  characterOptionsLoading: computed(() => characterOptions.state.loading.value),
   showLiveTypeSelect,
   liveType,
   isLiveTypeLocked,
@@ -1747,7 +1747,7 @@ provideDeckRecommendFormContext({
   showWorldBloomCharacterSelect,
   characterSelectAllowedIds,
   worldBloomCharacterSelectAllowNone,
-  worldBloomCharactersLoading: computed(() => worldBloomCharacters.loading.value),
+  worldBloomChapters: worldBloomCharacters.state,
   simulatedEventMode,
   updateEventSimulationMode,
   eventSimulationModeOptions,

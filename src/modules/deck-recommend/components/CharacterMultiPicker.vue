@@ -15,6 +15,7 @@ import {
 import type { SekaiRegion } from "@/types"
 import { useCharacterOptions } from "../composables/useCharacterOptions"
 import type { CharacterOption } from "../lib/master-options"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = withDefaults(defineProps<{
@@ -37,7 +38,8 @@ const { t } = useI18n()
 const fieldId = useId()
 const fieldLabelId = `${fieldId}-label`
 const regionRef = toRef(props, "region")
-const { options, loading } = useCharacterOptions(regionRef)
+const { options, state } = useCharacterOptions(regionRef)
+const { loading } = state
 const pendingCharacterId = ref("")
 
 const selectedIds = computed(() => props.modelValue ?? [])
@@ -103,6 +105,7 @@ function createUnknownCharacterOption(characterId: number): CharacterOption {
         </SelectItem>
       </SelectContent>
     </Select>
+    <CatalogInlineError :state="state" :message="t('deckRecommend.select.loadError')" />
 
     <div v-if="selectedCharacters.length === 0" class="text-sm text-muted-foreground">
       {{ t("deckRecommend.options.constraints.noSelectedCharacters") }}

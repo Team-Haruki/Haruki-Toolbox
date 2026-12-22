@@ -16,6 +16,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CharacterSelect from "./CharacterSelect.vue"
 import EventSelect from "@/modules/events/components/EventSelect.vue"
 import MusicSelect from "@/modules/music-library/components/MusicSelect.vue"
@@ -55,7 +56,7 @@ const {
   showWorldBloomCharacterSelect,
   characterSelectAllowedIds,
   worldBloomCharacterSelectAllowNone,
-  worldBloomCharactersLoading,
+  worldBloomChapters,
   simulatedEventMode,
   updateEventSimulationMode,
   eventSimulationModeOptions,
@@ -240,8 +241,9 @@ const selectedAccountOption = computed(() =>
             :region="dataRegion"
             :allowed-character-ids="characterSelectAllowedIds"
             :allow-none-option="worldBloomCharacterSelectAllowNone"
-            :disabled="!dataReady || worldBloomCharactersLoading"
+            :disabled="!dataReady || worldBloomChapters.loading.value"
           />
+          <CatalogInlineError class="col-start-2" :state="worldBloomChapters" :message="t('deckRecommend.select.chaptersLoadError')" />
         </div>
       </div>
       <p v-if="!isEventSimulationAvailable" class="text-xs text-muted-foreground">

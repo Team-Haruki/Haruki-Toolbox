@@ -17,6 +17,7 @@ import {
   type DeckRecommendSupportUnitType,
 } from "../lib/recommend-options"
 import { useCharacterOptions } from "../composables/useCharacterOptions"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
@@ -33,7 +34,8 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const regionRef = toRef(props, "region")
-const { options, loading } = useCharacterOptions(regionRef)
+const { options, state } = useCharacterOptions(regionRef)
+const { loading } = state
 
 const selectedIds = computed(() => props.modelValue ?? [])
 const selectedIdSet = computed(() => new Set(selectedIds.value))
@@ -121,7 +123,8 @@ function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {
         <span class="min-w-0 truncate">{{ option.label }}</span>
       </label>
     </div>
-    <p class="text-xs text-muted-foreground">
+    <CatalogInlineError :state="state" :message="t('deckRecommend.select.loadError')" />
+    <p v-if="state.error.value == null" class="text-xs text-muted-foreground">
       <template v-if="loading">
         {{ t("deckRecommend.select.loading") }}
       </template>

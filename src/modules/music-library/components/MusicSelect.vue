@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
@@ -96,6 +97,9 @@ const {
   tagOptions,
   yearOptions,
   loading,
+  songsData,
+  filterData,
+  failedFilters,
 } = useMusicLibraryList(regionRef)
 
 const open = ref(false)
@@ -121,7 +125,7 @@ const filter = computed<MusicLibraryFilter>(() => ({
   levelMax: parseMusicLevel(levelMax.value),
   tags: selectedTags.value,
   year: selectedYear.value,
-  characterId: filterCharacterId.value,
+  characterId: failedFilters.value.has("singers") ? null : filterCharacterId.value,
   characterScope: characterScope.value,
 }))
 
@@ -370,6 +374,8 @@ function tagLabel(tag: string): string {
       </Select>
     </div>
 
+    <CatalogInlineError class="mt-1.5" :state="songsData" :message="t('musicLibrary.select.loadError')" />
+
     <Dialog v-model:open="open">
       <DialogContent size="xl" tall :description="t('musicLibrary.list.filters.searchPlaceholder')">
         <DialogHeader>
@@ -433,6 +439,7 @@ function tagLabel(tag: string): string {
                 <Select
                   :id="characterId"
                   :model-value="filterCharacterId != null ? String(filterCharacterId) : '__all__'"
+                  :disabled="failedFilters.has('singers')"
                   @update:model-value="(value: AcceptableValue) =>
                     updateCharacter(typeof value === 'string' && value !== '__all__' ? value : null)"
                 >
@@ -465,7 +472,7 @@ function tagLabel(tag: string): string {
                 <Select
                   :id="characterScopeId"
                   :model-value="characterScope"
-                  :disabled="filterCharacterId == null"
+                  :disabled="filterCharacterId == null || failedFilters.has('singers')"
                   @update:model-value="updateCharacterScope"
                 >
                   <SelectTrigger class="w-full" :aria-labelledby="characterScopeLabelId">
@@ -532,6 +539,7 @@ function tagLabel(tag: string): string {
                 </Select>
               </div>
             </div>
+            <CatalogInlineError :state="filterData" :message="t('catalog.filters.loadError')" />
           </CatalogFilterPanel>
 
           <div>

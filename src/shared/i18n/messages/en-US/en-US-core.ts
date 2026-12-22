@@ -1443,6 +1443,7 @@ export default {
   "musicLibrary": {
     "select": {
       "loading": "Preparing data...",
+      "loadError": "Failed to load song data",
       "placeholder": "Select a music",
       "difficultyPlaceholder": "Select difficulty",
       "dialogTitle": "Select Music"
@@ -1684,6 +1685,7 @@ export default {
   "events": {
     "select": {
       "loading": "Preparing data...",
+      "loadError": "Failed to load event data",
       "placeholder": "Select an event",
       "dialogTitle": "Select Event"
     },
@@ -1817,6 +1819,7 @@ export default {
       "move": "Move {title}",
       "remove": "Remove {title} from the queue",
       "removeShort": "Remove from the queue",
+      "loadFailed": "Failed to load song data",
       "unplayable": "Several songs in a row could not be played. Playback stopped.",
       "count": "{count} songs",
       "playNext": "Play next",

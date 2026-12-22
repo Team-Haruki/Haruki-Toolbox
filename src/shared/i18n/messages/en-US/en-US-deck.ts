@@ -5,7 +5,9 @@ export default {
     "description": "The best event deck from the cards you own",
     "title": "Deck recommendation",
     "select": {
-      "loading": "Preparing data..."
+      "loading": "Preparing data...",
+      "loadError": "Failed to load character data",
+      "chaptersLoadError": "Failed to load chapter data"
     },
     "configActions": {
       "save": "Save config",

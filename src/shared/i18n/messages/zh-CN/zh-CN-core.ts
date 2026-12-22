@@ -1443,6 +1443,7 @@ export default {
   "musicLibrary": {
     "select": {
       "loading": "正在准备数据...",
+      "loadError": "歌曲数据加载失败",
       "placeholder": "请选择歌曲",
       "difficultyPlaceholder": "请选择难度",
       "dialogTitle": "选择歌曲"
@@ -1684,6 +1685,7 @@ export default {
   "events": {
     "select": {
       "loading": "正在准备数据...",
+      "loadError": "活动数据加载失败",
       "placeholder": "请选择活动",
       "dialogTitle": "选择活动"
     },
@@ -1817,6 +1819,7 @@ export default {
       "move": "移动 {title}",
       "remove": "将 {title} 移出队列",
       "removeShort": "移出队列",
+      "loadFailed": "歌曲数据加载失败",
       "unplayable": "连续多首歌曲无法播放，已停止",
       "count": "{count} 首",
       "playNext": "下一首播放",
