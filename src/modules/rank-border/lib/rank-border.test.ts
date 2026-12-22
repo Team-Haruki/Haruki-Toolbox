@@ -2,15 +2,12 @@ import { describe, expect, it } from "bun:test"
 import {
   buildRankBorderTraceHeatmapBuckets,
   normalizeRankBorderLatest,
-  normalizeProfileHonors,
-  rankBorderProfileHonorSignature,
   normalizeRankBorderWebUserDetail,
   normalizeRankBorderLines,
   normalizeRankBorderOverview,
   normalizeRankBorderStatus,
   normalizeRankBorderTrace,
   normalizeRankBorderTraceTimeline,
-  normalizeRankBorderUserProfiles,
   normalizeRankBorderWebRankings,
   normalizeTrackerEndpoint,
   parseRankBorderRankQuery,
@@ -23,20 +20,6 @@ import {
 import { numericExtent } from "./rank-border-chart"
 
 describe("rank border helpers", () => {
-  it("refreshes live honor visuals when only a customization choice changes", () => {
-    const profile = (honorBackgroundId: unknown, honorWordId: unknown) => ({
-      profileHonors: normalizeProfileHonors([
-        { seq: 1, honorId: 1, honorLevel: 5, honorBackgroundId, honorWordId },
-      ]),
-    })
-    const original = rankBorderProfileHonorSignature(profile(10101, 10101))
-    expect(rankBorderProfileHonorSignature(profile(10102, 10101))).not.toBe(original)
-    expect(rankBorderProfileHonorSignature(profile(10101, 10102))).not.toBe(original)
-    expect(rankBorderProfileHonorSignature(profile("10101", "10101"))).toBe(original)
-    expect(rankBorderProfileHonorSignature(profile(undefined, undefined)))
-      .toBe(rankBorderProfileHonorSignature(profile(null, null)))
-  })
-
   it("normalizes and sorts ranking line payloads", () => {
     expect(normalizeRankBorderLines([
       { rank: 100, score: 1234567, timestamp: 1710000000 },
@@ -212,61 +195,56 @@ describe("rank border helpers", () => {
     })
   })
 
-  it("normalizes public web user profile search responses", () => {
-    expect(normalizeRankBorderUserProfiles({
-      items: [
-        {
-          userId: "public-user-id",
-          name: "Codex T001",
-          cardId: "1404",
-          profileHonors: [
-            { seq: 3, honorId: 8104, honorLevel: 1 },
-            { seq: 1, honorId: 8071, honorLevel: 1 },
-          ],
-          userPlayerFrames: [{ playerFrameId: 10050, playerFrameAttachStatus: "first" }],
-        },
-        { name: "Missing public id" },
-      ],
-    })).toEqual([
-      {
+  it("normalizes the profile of a web user detail", () => {
+    expect(normalizeRankBorderWebUserDetail({
+      profile: {
         userId: "public-user-id",
         name: "Codex T001",
-        cheerfulTeamId: null,
-        cardId: 1404,
-        cardLevel: null,
-        cardMasterRank: null,
-        cardSpecialTrainingStatus: null,
-        cardDefaultImage: null,
-        profileWord: null,
+        cardId: "1404",
         profileHonors: [
-          {
-            seq: 1,
-            profileHonorType: null,
-            honorId: 8071,
-            honorId2: null,
-            honorBackgroundId: null,
-            honorWordId: null,
-            honorLevel: 1,
-            honorCount: null,
-            bondsHonorViewType: null,
-            bondsHonorWordId: null,
-          },
-          {
-            seq: 3,
-            profileHonorType: null,
-            honorId: 8104,
-            honorId2: null,
-            honorBackgroundId: null,
-            honorWordId: null,
-            honorLevel: 1,
-            honorCount: null,
-            bondsHonorViewType: null,
-            bondsHonorWordId: null,
-          },
+          { seq: 3, honorId: 8104, honorLevel: 1 },
+          { seq: 1, honorId: 8071, honorLevel: 1 },
         ],
         userPlayerFrames: [{ playerFrameId: 10050, playerFrameAttachStatus: "first" }],
       },
-    ])
+    }).profile).toEqual({
+      userId: "public-user-id",
+      name: "Codex T001",
+      cheerfulTeamId: null,
+      cardId: 1404,
+      cardLevel: null,
+      cardMasterRank: null,
+      cardSpecialTrainingStatus: null,
+      cardDefaultImage: null,
+      profileWord: null,
+      profileHonors: [
+        {
+          seq: 1,
+          profileHonorType: null,
+          honorId: 8071,
+          honorId2: null,
+          honorBackgroundId: null,
+          honorWordId: null,
+          honorLevel: 1,
+          honorCount: null,
+          bondsHonorViewType: null,
+          bondsHonorWordId: null,
+        },
+        {
+          seq: 3,
+          profileHonorType: null,
+          honorId: 8104,
+          honorId2: null,
+          honorBackgroundId: null,
+          honorWordId: null,
+          honorLevel: 1,
+          honorCount: null,
+          bondsHonorViewType: null,
+          bondsHonorWordId: null,
+        },
+      ],
+      userPlayerFrames: [{ playerFrameId: 10050, playerFrameAttachStatus: "first" }],
+    })
   })
 
   it("normalizes public web ranking pages", () => {

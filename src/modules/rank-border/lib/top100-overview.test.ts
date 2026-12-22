@@ -45,6 +45,18 @@ describe("top 100 overview", () => {
     expect(applyTop100Overview(restored, overview([{ rank: 1, userId: "a", score: 120 }]), HOUR).state.details.get(1)?.name).toBe("Miku")
   })
 
+  test("shows new honors even when only their look changes", () => {
+    const withBackground = (honorBackgroundId: number) => normalizeRankBorderOverview({
+      topRankings: [{
+        ...trackerSeat({ rank: 1, userId: "a", score: 100 }),
+        userData: { userId: "a", profileHonors: [{ seq: 1, honorId: 1, honorLevel: 5, honorBackgroundId }] },
+      }],
+    })
+    const first = applyTop100Overview(emptyTop100State(), withBackground(10101), HOUR)
+    const second = applyTop100Overview(first.state, withBackground(10102), HOUR)
+    expect(second.state.details.get(1)?.profileHonors[0]?.honorBackgroundId).toBe(10102)
+  })
+
   test("marks a new score of a player, not a swap of ranks", () => {
     const first = applyTop100Overview(emptyTop100State(), overview([
       { rank: 1, userId: "a", score: 200 },
