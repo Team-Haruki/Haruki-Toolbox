@@ -2,7 +2,7 @@ import type { AxiosError } from "axios"
 import { toast } from "vue-sonner"
 import type { Router } from "vue-router"
 import { apiClient, transientRetryDelayMs } from "@/core/http/call-api"
-import { routeNeedsSession } from "@/core/router/navigation"
+import { routeNeedsSession } from "@/core/session/login-redirect"
 import {
     decideSecondFactor,
     forgetKratosSessionState,

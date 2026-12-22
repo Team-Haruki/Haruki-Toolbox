@@ -4,7 +4,7 @@ import { LayoutGrid, Trash2Icon } from "lucide-vue-next"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Combobox, type ComboboxOption, type ComboboxOptionTag } from "@/components/ui/combobox"
+import Combobox, { type ComboboxOption, type ComboboxOptionTag } from "@/shared/components/Combobox.vue"
 import { Label } from "@/components/ui/label"
 import {
   Select,

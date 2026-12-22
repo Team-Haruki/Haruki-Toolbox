@@ -7,13 +7,14 @@
     </ErrorBoundary>
   </router-view>
   <PointerEffects />
-  <Toaster :position="toastPosition" :offset="TOAST_OFFSET" :mobile-offset="TOAST_MOBILE_OFFSET" richColors/>
+  <Toaster :theme="settingsStore.theme" :position="toastPosition" :offset="TOAST_OFFSET" :mobile-offset="TOAST_MOBILE_OFFSET" richColors/>
 </template>
 
 <script setup lang="ts">
 import 'vue-sonner/style.css'
 import { toast } from "vue-sonner"
 import { useUserStore } from "@/shared/stores/user"
+import { useSettingsStore } from "@/shared/stores/settings"
 import { syncAccount } from "@/core/session/bootstrap"
 import { useI18n } from "vue-i18n"
 import { extractErrorMessage } from "@/lib/error-utils"
@@ -52,6 +53,7 @@ const TOAST_OFFSET = { top: 68, right: 24, bottom: 24 }
 const TOAST_MOBILE_OFFSET = { bottom: "calc(16px + env(safe-area-inset-bottom))", left: 16, right: 16 }
 
 const userStore = useUserStore()
+const settingsStore = useSettingsStore()
 const route = useRoute()
 const router = useRouter()
 const firstPageFailed = ref(false)

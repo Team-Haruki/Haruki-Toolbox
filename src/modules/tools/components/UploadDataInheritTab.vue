@@ -35,7 +35,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import FieldError from "@/shared/components/FieldError.vue"
-import { redirectToLogin } from "@/core/router/navigation"
+import { redirectToLogin } from "@/core/session/login-redirect"
 import { endSession } from "@/core/session/end-session"
 import { useUserStore } from "@/shared/stores/user"
 import { toInheritApiError } from "@/modules/tools/api/inherit"

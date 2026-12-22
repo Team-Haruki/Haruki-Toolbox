@@ -3,14 +3,12 @@ import { computed } from "vue"
 import type { ToasterProps } from "vue-sonner"
 import { Toaster as Sonner } from "vue-sonner"
 import { useMediaQuery } from "@vueuse/core"
-import { useSettingsStore } from "@/shared/stores/settings"
 
 const props = defineProps<ToasterProps>()
 
-const settingsStore = useSettingsStore()
 const systemDark = useMediaQuery("(prefers-color-scheme: dark)")
 const isDark = computed(
-  () => settingsStore.theme === "dark" || (settingsStore.theme === "system" && systemDark.value),
+  () => props.theme === "dark" || (props.theme === "system" && systemDark.value),
 )
 
 // These vars must live in an inline style to beat sonner's own theme CSS, so
@@ -56,7 +54,6 @@ const toasterStyle = computed(() => ({
   <Sonner
     class="toaster group"
     v-bind="props"
-    :theme="props.theme ?? settingsStore.theme"
     :style="toasterStyle"
   />
 </template>

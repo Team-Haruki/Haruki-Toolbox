@@ -1,6 +1,6 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import type { ComboboxOption } from "@/components/ui/combobox"
+import type { ComboboxOption } from "@/shared/components/Combobox.vue"
 import { formatLocalizedDateTime } from "@/lib/date-time"
 import { formatGameAccountLabel } from "@/lib/game-account-display"
 import { resolveSekaiRegionLabel } from "@/lib/sekai-region"

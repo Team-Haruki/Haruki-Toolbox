@@ -1,7 +1,7 @@
 import { computed, effectScope, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
-import { redirectToLogin } from "@/core/router/navigation"
+import { redirectToLogin } from "@/core/session/login-redirect"
 import { waitForSession } from "@/core/session/bootstrap"
 import { describeError, shouldReportError } from "@/lib/error-utils"
 import { TranslatedError } from "@/lib/translated-error"

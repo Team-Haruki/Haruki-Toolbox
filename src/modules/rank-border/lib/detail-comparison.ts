@@ -1,4 +1,4 @@
-import type { ComboboxOption } from "@/components/ui/combobox"
+import type { ComboboxOption } from "@/shared/components/Combobox.vue"
 import { formatNumberCN } from "@/lib/number-format"
 import type { ComparisonTargetKind } from "./comparison-target"
 import type { Translate } from "./duration-label"

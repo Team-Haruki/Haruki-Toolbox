@@ -4,8 +4,8 @@ import { useI18n } from "vue-i18n"
 import { ArrowRight } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { formatNumberCN } from "@/lib/number-format"
-import type { ScoreControlRange } from "../../lib/score-control"
-import { isIdleRange } from "../../lib/score-control-plan"
+import type { ScoreControlRange } from "@/modules/tools/lib/score-control"
+import { isIdleRange } from "@/modules/tools/lib/score-control-plan"
 
 const INITIAL_ROWS = 12
 

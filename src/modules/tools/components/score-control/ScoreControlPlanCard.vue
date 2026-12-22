@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n"
 import { ArrowRight } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { formatNumberCN } from "@/lib/number-format"
-import { isIdleRange, type ScoreControlOutcome, type ScoreControlPlan } from "../../lib/score-control-plan"
+import { isIdleRange, type ScoreControlOutcome, type ScoreControlPlan } from "@/modules/tools/lib/score-control-plan"
 
 /**
  * One way to earn the gap: the games in playing order, each with the deck

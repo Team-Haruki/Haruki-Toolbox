@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test"
 import type { Rolldown } from "vite"
-import { createMemoryHistory, createRouter } from "vue-router"
-import { webRoutes } from "../src/modules/web/routes"
+import { createMemoryHistory, createRouter, type RouteRecordRaw } from "vue-router"
 import { collectPageScripts, DIRECTLY_OPENED_PAGES, renderPageScriptsLoader } from "./page-scripts-plugin"
+
+// By its address: a typed import would make every page part of the scripts' type check.
+const { webRoutes } = await import(new URL("../src/modules/web/routes.ts", import.meta.url).href) as { webRoutes: RouteRecordRaw[] }
 
 function chunk(fileName: string, imports: string[], view?: string) {
   return {

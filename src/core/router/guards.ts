@@ -3,7 +3,7 @@ import type { RouteLocationNormalized, RouteLocationRaw, Router } from "vue-rout
 import { useUserStore } from "@/shared/stores/user"
 import { ensureI18nBundles, translate } from "@/shared/i18n"
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles"
-import { routeNeedsSession } from "@/core/router/navigation"
+import { routeNeedsSession } from "@/core/session/login-redirect"
 import { waitForAccount, waitForSession } from "@/core/session/bootstrap"
 import { lastSessionEndCause } from "@/core/session/end-session"
 import { currentSessionEpoch } from "@/core/session/local-session"

@@ -3,7 +3,7 @@ import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { ListOrdered, Plus, X } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
-import { Combobox, type ComboboxOption } from "@/components/ui/combobox"
+import Combobox, { type ComboboxOption } from "@/shared/components/Combobox.vue"
 import { Input } from "@/components/ui/input"
 import type { ComparisonTableRow } from "../lib/detail-comparison"
 

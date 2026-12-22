@@ -1,6 +1,6 @@
 import { toast } from "vue-sonner"
 import type { Router } from "vue-router"
-import { redirectToLogin, routeNeedsSession } from "@/core/router/navigation"
+import { redirectToLogin, routeNeedsSession } from "@/core/session/login-redirect"
 import {
   buildSecondFactorLoginLocation,
   forgetKratosSessionState,

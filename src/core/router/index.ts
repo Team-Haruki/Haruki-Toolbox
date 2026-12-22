@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router"
 import { webRoutes } from "@/modules/web/routes"
 import { setupRouteGuards } from "@/core/router/guards"
-import { recordScrollMemoryArrival } from "@/core/router/scroll-memory"
+import { recordScrollMemoryArrival } from "@/lib/scroll-memory"
 
 declare module 'vue-router' {
     interface RouteMeta {
