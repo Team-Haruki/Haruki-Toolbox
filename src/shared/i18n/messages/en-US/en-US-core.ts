@@ -26,6 +26,7 @@ export default {
     "cancel": "Cancel",
     "confirm": "Confirm",
     "close": "Close",
+    "noConfirmedEmail": "No confirmed email",
     "back": "Back",
     "showPassword": "Show password",
     "hidePassword": "Hide password",

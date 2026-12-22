@@ -17,6 +17,7 @@ import {
 } from "lucide-vue-next"
 import { toast } from "vue-sonner"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { confirmedEmail } from "@/lib/email"
 import { extractErrorMessage } from "@/lib/error-utils"
 import {
   useSidebar,
@@ -74,11 +75,11 @@ async function copyToolboxId() {
   }
 }
 
+const email = computed(() => confirmedEmail(userStore.emailInfo?.email))
 const maskedEmail = computed(() => {
-  const email = userStore.emailInfo?.email
-  if (!email) return ""
-  const [local, domain] = email.split("@")
-  if (!domain) return email
+  if (!email.value) return ""
+  const [local, domain] = email.value.split("@")
+  if (!domain) return email.value
   const maskedLocal = local && local.length > 1 ? local[0] + "*".repeat(local.length - 1) : (local || "")
   return `${maskedLocal}@${domain}`
 })
@@ -137,8 +138,8 @@ const maskedEmail = computed(() => {
               </Avatar>
               <div class="grid flex-1 text-left text-sm leading-tight">
         <span class="truncate font-semibold">{{ displayName }}</span>
-                <span v-if="userStore.isLoggedIn && userStore.emailInfo?.email" class="truncate text-xs">
-          {{ userStore.emailInfo.email }}
+                <span v-if="userStore.isLoggedIn && email" class="truncate text-xs">
+          {{ email }}
         </span>
                 <button
                   v-if="userStore.isLoggedIn && userStore.userId"

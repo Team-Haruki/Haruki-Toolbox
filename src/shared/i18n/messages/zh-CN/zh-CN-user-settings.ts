@@ -261,7 +261,6 @@ export default {
       }
     },
     "email": {
-      "unbound": "未绑定",
       "title": "邮箱设置",
       "description": "管理您的邮箱绑定信息",
       "kratosManagedDescription": "修改邮箱、昵称或密码",

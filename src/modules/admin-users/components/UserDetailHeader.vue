@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { confirmedEmail, describeEmail } from "@/lib/email"
 import { TranslatedError } from "@/lib/translated-error"
 import type { AdminUserDetail } from "@/types/admin"
 import { formatDateTime } from "@/modules/admin-users/constants"
@@ -117,7 +118,7 @@ const confirmDialog = computed(() => {
   }
 })
 
-const email = computed(() => props.user.userData.emailInfo?.email || "")
+const email = computed(() => confirmedEmail(props.user.userData.emailInfo?.email))
 const banReason = computed(() => visibleBanReason(props.user))
 
 async function copyUserId() {
@@ -202,7 +203,7 @@ async function copyUserId() {
         <dt class="text-xs text-muted-foreground">{{ t("adminUsers.detail.info.email") }}</dt>
         <dd class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
           <span :class="['min-w-0 text-sm [overflow-wrap:anywhere]', email ? '' : 'text-muted-foreground']">
-            {{ email || t("adminUsers.common.unbound") }}
+            {{ describeEmail(email, t) }}
           </span>
           <UserChip v-if="email" :tone="user.userData.emailInfo?.verified ? 'success' : 'warning'">
             {{ user.userData.emailInfo?.verified ? t("adminUsers.common.verified") : t("adminUsers.common.unverified") }}

@@ -26,6 +26,7 @@ export default {
     "cancel": "取消",
     "confirm": "确认",
     "close": "关闭",
+    "noConfirmedEmail": "没有已确认的邮箱",
     "back": "返回",
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",

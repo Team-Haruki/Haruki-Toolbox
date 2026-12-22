@@ -38,6 +38,7 @@ import {
   LucideShield,
   LucideShieldAlert,
 } from "lucide-vue-next"
+import { describeEmail } from "@/lib/email"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
@@ -376,7 +377,7 @@ const {
                     </AdminTicketChip>
                   </TableCell>
                   <TableCell class="hidden sm:table-cell text-muted-foreground">
-                    {{ recipient.email || "—" }}
+                    {{ describeEmail(recipient.email, t) }}
                   </TableCell>
                   <TableCell class="text-right">
                     <div class="flex items-center justify-end gap-2">
