@@ -22,6 +22,8 @@ let tracker: ReturnType<typeof installFakeTracker>
 let silent = false
 let scope: EffectScope
 let endpoints = 0
+/** Events the tracker has nothing about yet. */
+const emptyEvents = new Set<string>()
 
 /** One overview read is four part requests; the board part stands for all of them. */
 const boardReads = () => requests.filter((url) => url.includes("/top100?")).length
@@ -46,6 +48,9 @@ async function answerRest(url: string, init: RequestInit | undefined): Promise<R
   }
   const event = /events\/\w+\/(\d+)\//.exec(url)?.[1] ?? ""
   const score = scores[event] ?? 0
+  if (emptyEvents.has(event)) {
+    return Response.json({ topRankings: [], borderLines: [], topPlayerGrowths: [], status: { status: 0, timestamp: Date.now() / 1000 } })
+  }
   if (url.includes("/top100?")) {
     return Response.json({ topRankings: [trackerSeat({ rank: 1, userId: `player-${event}`, score, timestamp: Date.now() / 1000 })] })
   }
@@ -126,6 +131,31 @@ describe("signed out", () => {
     await pass(20_000)
     expect(boardReads()).toBeGreaterThan(1)
     expect(firstRow()).toMatchObject({ score: 1_200 })
+  })
+
+  test("tells an answer that is on its way from an event nobody has played yet", async () => {
+    const held = holdAnswers()
+    const { live, refs } = openPage()
+    await settle()
+    expect(live.awaitingFirstAnswer.value).toBe(true)
+    held.release()
+    await settle()
+    expect(live.hasTop100Data.value).toBe(true)
+    expect(live.awaitingFirstAnswer.value).toBe(false)
+
+    emptyEvents.add("182")
+    const next = holdAnswers()
+    refs.eventId.value = 182
+    await settle()
+    expect(live.awaitingFirstAnswer.value).toBe(true)
+    next.release()
+    await settle()
+    expect(live.hasTop100Data.value).toBe(false)
+    expect(live.awaitingFirstAnswer.value).toBe(false)
+
+    refs.eventId.value = 0
+    await settle()
+    expect(live.awaitingFirstAnswer.value).toBe(false)
   })
 
   test("a new score is marked once and the mark goes away", async () => {
