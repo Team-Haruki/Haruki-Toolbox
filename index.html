@@ -13,6 +13,21 @@
         var theme = settings.theme;
         if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) root.classList.add('dark');
         if (document.cookie.indexOf('sidebar_state=false') !== -1) root.setAttribute('data-boot-sidebar', 'collapsed');
+        // While a deploy spreads, a server that lacks a script sends the page in
+        // its place, and the browser keeps that like the script: for a year, past
+        // every reload. Those files are fetched again before the next try.
+        function refetchWrongFiles() {
+          var files = document.querySelectorAll('script[type=module][src], link[rel=modulepreload], link[rel=stylesheet]');
+          var fetched = [].map.call(files, function (element) {
+            var url = element.src || element.href;
+            return fetch(url, { cache: 'force-cache' }).then(function (response) {
+              var wrong = /^text\/html/i.test(response.headers.get('content-type') || '');
+              return wrong ? fetch(url, { cache: 'reload' }).then(function (again) { return again.blob(); }) : null;
+            }).catch(function () {});
+          });
+          var enough = new Promise(function (resolve) { setTimeout(resolve, 10000); });
+          Promise.race([Promise.all(fetched), enough]).then(function () { location.reload(); });
+        }
         function showFailure() {
           // The boot screen goes with the first page. Still there: the app did not start.
           var failed = document.querySelector('[data-boot-failed]');
@@ -20,7 +35,7 @@
           var lang = settings.locale || navigator.language || '';
           failed.textContent = /^en/i.test(lang) ? 'The page did not load. Tap to try again'
             : /^zh-(tw|hk|mo|hant)/i.test(lang) ? '頁面載入失敗，點此重試' : '页面加载失败，点此重试';
-          failed.onclick = function () { location.reload(); };
+          failed.onclick = function () { failed.disabled = true; refetchWrongFiles(); };
           failed.hidden = false;
         }
         // At once when the entry script or one it imports is missing, or when
