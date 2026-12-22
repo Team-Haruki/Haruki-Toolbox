@@ -18,6 +18,7 @@ import PageHeader from "@/shared/components/PageHeader.vue"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
 import { formatCompactNumber } from "@/lib/number-format"
+import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
 import MusicProgressLevelRow, { type MusicProgressSongView } from "../components/MusicProgressLevelRow.vue"
@@ -332,12 +333,13 @@ const levelRows = computed(() => {
   }
 
   return current.levels.map((row) => {
+    const level = musicLevelLabel(row)
     const matching = filterMusicProgressSongs(row.songs, songFilter.value)
     const totals = levelRemaining(row)
     return {
-      key: row.playLevel != null ? String(row.playLevel) : "unknown",
+      key: level ?? "unknown",
       row,
-      label: row.playLevel != null ? t("musicProgress.level", { level: row.playLevel }) : t("musicProgress.levelUnknown"),
+      label: level != null ? t("musicProgress.level", { level }) : t("musicProgress.levelUnknown"),
       matchCount: matching.length,
       songs: matching.map((song): MusicProgressSongView => ({
         musicId: song.musicId,

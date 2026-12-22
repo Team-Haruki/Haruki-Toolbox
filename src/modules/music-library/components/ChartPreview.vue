@@ -12,6 +12,7 @@ import { resolveMusicScoreUrl } from "../lib/music-bpm"
 import { renderChartSvg } from "../lib/chart-preview"
 import { parseDynamicChart, type DynamicChart } from "../lib/chart-dynamic"
 import type { MusicLibraryEntry } from "../lib/music-data"
+import { musicLevelLabel } from "../lib/music-level"
 import DynamicChartPreview from "./DynamicChartPreview.vue"
 
 const props = defineProps<{
@@ -39,6 +40,9 @@ const availableDifficulties = computed(() =>
 )
 
 const selectedDifficulty = ref<MusicDifficulty | null>(null)
+const selectedLevel = computed(() => selectedDifficulty.value == null
+  ? null
+  : musicLevelLabel(props.entry.difficulties[selectedDifficulty.value]))
 
 watch(availableDifficulties, (difficulties) => {
   if (selectedDifficulty.value == null || !difficulties.includes(selectedDifficulty.value)) {
@@ -92,8 +96,8 @@ async function loadPreview() {
   }
 
   const token = ++loadToken
-  const key = cacheKey(difficulty)
   const targetMode = mode.value
+  const key = targetMode === "static" ? `${cacheKey(difficulty)}:${selectedLevel.value}` : cacheKey(difficulty)
 
   if (targetMode === "dynamic") {
     const cached = chartCache.get(key)
@@ -129,7 +133,7 @@ async function loadPreview() {
         title: props.entry.title,
         artist: props.entry.composer,
         difficulty,
-        playLevel: props.entry.difficulties[difficulty]?.playLevel ?? null,
+        playLevel: selectedLevel.value,
         musicId: props.entry.id,
         jacketUrl: props.jacketUrl,
       })
@@ -149,7 +153,7 @@ async function loadPreview() {
   }
 }
 
-watch([mode, selectedDifficulty, () => props.entry.id, () => props.region], () => {
+watch([mode, selectedDifficulty, selectedLevel, () => props.entry.id, () => props.region], () => {
   void loadPreview()
 }, { immediate: true })
 

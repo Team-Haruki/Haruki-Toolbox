@@ -12,6 +12,7 @@ import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacter
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
 import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import { formatMusicLevel } from "@/modules/music-library/lib/music-level"
 import { isMusicDifficulty } from "@/modules/music-library/lib/music-difficulties"
 import {
   MUSIC_CHARACTER_FILTER_SCOPES,
@@ -41,7 +42,7 @@ const props = defineProps<{
   yearOptions: readonly CatalogFieldOption[]
   characters: readonly CatalogCharacter[]
   unitColorMap: ReadonlyMap<SekaiUnit, string> | null
-  levelBounds: { min: number; max: number } | null
+  levelOptions: readonly number[]
   hasCategories: boolean
 }>()
 
@@ -67,24 +68,39 @@ function updateDifficulty(value: AcceptableValue | AcceptableValue[] | undefined
 
 // --- Level range (two-thumb slider, committed on release) -------------------
 
-const sliderBounds = computed(() => props.levelBounds ?? { min: 1, max: 40 })
-const levelModel = ref<number[]>([sliderBounds.value.min, sliderBounds.value.max])
+// Each thumb moves between levels present in this region.
+// Keep a shared link's endpoints visible while loading or after a region switch.
+const sliderLevels = computed(() => {
+  const levels = new Set(props.levelOptions)
+  if (props.state.lvmin != null) levels.add(props.state.lvmin)
+  if (props.state.lvmax != null) levels.add(props.state.lvmax)
+  return [...levels].sort((a, b) => a - b)
+})
+const lastStop = computed(() => Math.max(0, sliderLevels.value.length - 1))
+const levelModel = ref<number[]>([0, 0])
 
 watch(
-  () => [props.state.lvmin, props.state.lvmax, sliderBounds.value.min, sliderBounds.value.max] as const,
-  ([min, max, boundMin, boundMax]) => {
-    levelModel.value = [min ?? boundMin, max ?? boundMax]
+  sliderLevels,
+  (levels) => {
+    levelModel.value = [
+      props.state.lvmin == null ? 0 : levels.indexOf(props.state.lvmin),
+      props.state.lvmax == null ? lastStop.value : levels.indexOf(props.state.lvmax),
+    ]
   },
   { immediate: true },
 )
 
+function levelAt(stop: number): string {
+  const value = sliderLevels.value[stop]
+  return value == null ? "" : formatMusicLevel(value)
+}
+
 const levelSummary = computed(() => {
   const [low, high] = levelModel.value
-  const { min, max } = sliderBounds.value
-  if (low <= min && high >= max) {
+  if (props.state.lvmin == null && props.state.lvmax == null && low === 0 && high === lastStop.value) {
     return t("musicCatalog.filters.levelAny")
   }
-  return `Lv.${low}–${high}`
+  return low === high ? `Lv.${levelAt(low)}` : `Lv.${levelAt(low)}–${levelAt(high)}`
 })
 
 function commitLevel(value: number[] | undefined) {
@@ -93,8 +109,11 @@ function commitLevel(value: number[] | undefined) {
   }
   const low = Math.min(value[0], value[1])
   const high = Math.max(value[0], value[1])
-  const { min, max } = sliderBounds.value
-  emit("patch", { lvmin: low <= min ? null : low, lvmax: high >= max ? null : high })
+  const levels = sliderLevels.value
+  emit("patch", {
+    lvmin: low === 0 && low !== high ? null : levels[low],
+    lvmax: high === lastStop.value && low !== high ? null : levels[high],
+  })
 }
 
 function handleLevelInput(value: number[] | undefined) {
@@ -200,8 +219,10 @@ function updateScope(value: AcceptableValue | AcceptableValue[] | undefined) {
         <div class="flex min-w-40 flex-1 items-center gap-3 sm:max-w-64">
           <Slider
             :model-value="levelModel"
-            :min="sliderBounds.min"
-            :max="sliderBounds.max"
+            :min="0"
+            :max="Math.max(1, lastStop)"
+            :disabled="lastStop === 0"
+            :value-text="levelAt"
             :step="1"
             :min-steps-between-thumbs="0"
             :aria-labelledby="`${id}-level-label`"

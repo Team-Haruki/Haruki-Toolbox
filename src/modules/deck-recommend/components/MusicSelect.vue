@@ -31,6 +31,8 @@ import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 import { resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { musicLevelLabel, parseMusicLevel } from "@/modules/music-library/lib/music-level"
+import { listMusicDifficultyPills } from "@/modules/music-library/lib/music-view"
 import {
   MUSIC_CHARACTER_FILTER_SCOPES,
   MUSIC_DIFFICULTIES,
@@ -100,8 +102,8 @@ const open = ref(false)
 const search = ref("")
 const { matchedIds: aliasMatchedIds, pending: aliasPending } = useMusicAliasMatches(search)
 const filterDifficulty = ref<MusicDifficulty | null>(null)
-const levelMin = ref<number | undefined>(undefined)
-const levelMax = ref<number | undefined>(undefined)
+const levelMin = ref("")
+const levelMax = ref("")
 const selectedTags = ref<string[]>([])
 const selectedYear = ref<number | null>(null)
 const filterCharacterId = ref<number | null>(null)
@@ -113,8 +115,8 @@ const filter = computed<MusicLibraryFilter>(() => ({
   ...createDefaultMusicLibraryFilter(),
   search: search.value,
   difficulty: filterDifficulty.value,
-  levelMin: toNullableNumber(levelMin.value),
-  levelMax: toNullableNumber(levelMax.value),
+  levelMin: parseMusicLevel(levelMin.value),
+  levelMax: parseMusicLevel(levelMax.value),
   tags: selectedTags.value,
   year: selectedYear.value,
   characterId: filterCharacterId.value,
@@ -183,7 +185,7 @@ const difficultyOptions = computed(() => {
     .map((difficulty) => ({
       value: difficulty,
       label: difficultyLabel(difficulty),
-      playLevel: entry.difficulties[difficulty]?.playLevel ?? null,
+      level: musicLevelLabel(entry.difficulties[difficulty]),
       color: MUSIC_DIFFICULTY_COLORS[difficulty],
     }))
 })
@@ -234,7 +236,7 @@ function handleDifficultyUpdate(value: AcceptableValue) {
 
 const activeFilterCount = computed(() => [
   filterDifficulty.value != null,
-  typeof levelMin.value === "number" || typeof levelMax.value === "number",
+  filter.value.levelMin != null || filter.value.levelMax != null,
   filterCharacterId.value != null,
   selectedTags.value.length > 0,
   selectedYear.value != null,
@@ -243,8 +245,8 @@ const activeFilterCount = computed(() => [
 function resetFilters() {
   search.value = ""
   filterDifficulty.value = null
-  levelMin.value = undefined
-  levelMax.value = undefined
+  levelMin.value = ""
+  levelMax.value = ""
   selectedTags.value = []
   selectedYear.value = null
   filterCharacterId.value = null
@@ -288,16 +290,6 @@ function jacketUrl(entry: MusicLibraryEntry): string | null {
   return resolveMusicJacketUrl(props.region, entry.assetbundleName, settingsStore.currentAssetEndpoint)
 }
 
-function entryDifficultyBadges(entry: MusicLibraryEntry) {
-  return MUSIC_DIFFICULTIES
-    .filter((difficulty) => entry.difficulties[difficulty] != null)
-    .map((difficulty) => ({
-      difficulty,
-      color: MUSIC_DIFFICULTY_COLORS[difficulty],
-      playLevel: entry.difficulties[difficulty]?.playLevel ?? null,
-    }))
-}
-
 function difficultyLabel(difficulty: MusicDifficulty): string {
   return t(`musicLibrary.difficulty.${difficulty}`)
 }
@@ -305,15 +297,6 @@ function difficultyLabel(difficulty: MusicDifficulty): string {
 function tagLabel(tag: string): string {
   const key = resolveMusicTagLabelKey(tag)
   return key && te(key) ? t(key) : tag
-}
-
-function toNullableNumber(value: number | string | undefined | null): number | null {
-  if (value == null || String(value).trim() === "") {
-    return null
-  }
-
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? parsed : null
 }
 </script>
 
@@ -363,7 +346,7 @@ function toNullableNumber(value: number | string | undefined | null): number | n
               {{ selectedDifficultyOption.label }}
             </span>
             <span class="text-[11px] leading-none tabular-nums text-muted-foreground">
-              Lv.{{ selectedDifficultyOption.playLevel ?? "?" }}
+              Lv.{{ selectedDifficultyOption.level ?? "?" }}
             </span>
           </span>
           <span v-else class="text-sm text-muted-foreground">
@@ -377,7 +360,7 @@ function toNullableNumber(value: number | string | undefined | null): number | n
                 {{ option.label }}
               </span>
               <span class="text-xs tabular-nums text-muted-foreground">
-                Lv.{{ option.playLevel ?? "?" }}
+                Lv.{{ option.level ?? "?" }}
               </span>
             </span>
           </SelectItem>
@@ -422,19 +405,17 @@ function toNullableNumber(value: number | string | undefined | null): number | n
               <p class="text-sm font-medium">{{ t("musicLibrary.list.filters.level") }}</p>
               <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
                 <Input
-                  v-model.number="levelMin"
-                  type="number"
-                  min="1"
-                  inputmode="numeric"
+                  v-model="levelMin"
+                  type="text"
+                  :aria-invalid="!!levelMin.trim() && filter.levelMin == null"
                   :placeholder="t('musicLibrary.list.filters.levelMin')"
                   :aria-label="t('musicLibrary.list.filters.levelMin')"
                 />
                 <span class="text-muted-foreground">-</span>
                 <Input
-                  v-model.number="levelMax"
-                  type="number"
-                  min="1"
-                  inputmode="numeric"
+                  v-model="levelMax"
+                  type="text"
+                  :aria-invalid="!!levelMax.trim() && filter.levelMax == null"
                   :placeholder="t('musicLibrary.list.filters.levelMax')"
                   :aria-label="t('musicLibrary.list.filters.levelMax')"
                 />
@@ -586,13 +567,13 @@ function toNullableNumber(value: number | string | undefined | null): number | n
                 <p class="truncate text-xs font-medium" :title="entry.title">{{ entry.title }}</p>
                 <div class="mt-auto flex flex-wrap gap-1">
                   <span
-                    v-for="item in entryDifficultyBadges(entry)"
+                    v-for="item in listMusicDifficultyPills(entry)"
                     :key="item.difficulty"
                     :class="[resolveMusicDifficultyChipClass(item.difficulty), 'min-w-6 cursor-pointer px-1 py-0.5 hover:opacity-80']"
                     :title="difficultyLabel(item.difficulty)"
                     @click.stop="selectEntry(entry, item.difficulty)"
                   >
-                    {{ item.playLevel ?? "-" }}
+                    {{ musicLevelLabel(item) ?? "-" }}
                   </span>
                 </div>
               </button>

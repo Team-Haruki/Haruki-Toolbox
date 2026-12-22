@@ -10,7 +10,7 @@ import {
   listMusicTagOptions,
   listMusicYearOptions,
   matchesMusicSearch,
-  resolveMusicLevelBounds,
+  listMusicLevelOptions,
   sortMusicEntries,
 } from "./music-filter"
 
@@ -184,14 +184,14 @@ describe("filterMusicEntries", () => {
   })
 })
 
-describe("resolveMusicLevelBounds", () => {
-  it("spans the lowest and highest known level", () => {
-    expect(resolveMusicLevelBounds(ENTRIES)).toEqual({ min: 5, max: 30 })
+describe("listMusicLevelOptions", () => {
+  it("lists only known levels in order", () => {
+    expect(listMusicLevelOptions(ENTRIES)).toEqual([5, 7, 26, 29, 30])
   })
 
-  it("returns null when no level is known", () => {
-    expect(resolveMusicLevelBounds([makeEntry({ difficulties: { easy: { playLevel: null, totalNoteCount: 1 } } })])).toBeNull()
-    expect(resolveMusicLevelBounds([])).toBeNull()
+  it("returns an empty list when no level is known", () => {
+    expect(listMusicLevelOptions([makeEntry({ difficulties: { easy: { playLevel: null, totalNoteCount: 1 } } })])).toEqual([])
+    expect(listMusicLevelOptions([])).toEqual([])
   })
 })
 

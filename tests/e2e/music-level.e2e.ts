@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test"
+
+const files: Record<string, unknown> = {
+  musics: ["Plain", "Plus", "Higher"].map((title, i) => ({
+    id: i + 1, title, publishedAt: 1_700_000_000_000 + i, assetbundleName: `jacket_s_00${i + 1}`,
+  })),
+  musicDifficulties: [
+    { id: 1, musicId: 1, musicDifficulty: "master", playLevel: 29, totalNoteCount: 900 },
+    { id: 2, musicId: 2, musicDifficulty: "master", playLevel: 29, isPlus: true, totalNoteCount: 1000 },
+    { id: 3, musicId: 2, musicDifficulty: "append", playLevel: 32, isPlus: true, totalNoteCount: 1500 },
+    { id: 4, musicId: 3, musicDifficulty: "master", playLevel: 30, isPlus: false, totalNoteCount: 1100 },
+  ],
+}
+
+test.beforeEach(async ({ page, baseURL }) => {
+  await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" })))
+  const hashes = Object.fromEntries(
+    Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]),
+  )
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin === baseURL) return route.continue()
+    if (url.host !== "sekai-api-cdn.haruki.seiunx.com") return route.abort()
+    const name = hashes[url.pathname.split("/").at(-1) ?? ""]
+    const body = url.pathname.endsWith("/current")
+      ? { dataVersion: "7.2.0", contentHash: "levels", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
+      : name ? files[name] : []
+    return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+})
+
+test("the catalog level slider, shared URL and detail agree on a plus chart", async ({ page }) => {
+  await page.goto("/music?region=jp&diff=master&sort=level&dir=asc")
+  const pills = page.locator('[data-slot="music-difficulty-pills"]')
+  await expect(pills).toHaveCount(3, { timeout: 20_000 })
+  await expect(pills.nth(0)).toHaveText("29")
+  await expect(pills.nth(1).locator("span")).toHaveText(["29+", "32+"])
+  await expect(pills.nth(2)).toHaveText("30")
+
+  await page.getByRole("button", { name: /^(筛选|Filters)/ }).first().click()
+  const slider = page.getByRole("slider")
+  await slider.first().press("ArrowRight")
+  await expect(slider.first()).toHaveAttribute("aria-valuetext", "29+")
+  await slider.last().press("ArrowLeft")
+  await slider.last().press("ArrowLeft")
+  await expect(slider.last()).toHaveAttribute("aria-valuetext", "29+")
+  await expect(pills).toHaveCount(1)
+  await expect(page).toHaveURL(/lvmin=29%2B/)
+  await expect(page).toHaveURL(/lvmax=29%2B/)
+  await page.reload()
+  await expect(pills).toHaveCount(1)
+  await expect(pills.first()).toContainText("29+")
+  await page.getByRole("link", { name: "Plus", exact: true }).click()
+  const detail = page.getByTestId("music-detail-difficulties")
+  await expect(detail).toContainText("29+")
+  await expect(detail).toContainText("32+")
+})
+
+test("the song picker accepts both forms of plus in its level range", async ({ page }) => {
+  await page.goto("/pt-calculator")
+  await page.getByRole("button", { name: "请选择歌曲" }).click()
+  const dialog = page.getByRole("dialog", { name: "选择歌曲" })
+  await expect(dialog.getByTitle("Plain")).toBeVisible()
+  await dialog.getByRole("button", { name: /^筛选/ }).click()
+  await dialog.getByLabel("最低", { exact: true }).fill("29＋")
+  await dialog.getByLabel("最高", { exact: true }).fill("29+")
+  await expect(dialog.getByTitle("Plain")).toHaveCount(0)
+  await expect(dialog.getByTitle("Higher")).toHaveCount(0)
+  await expect(dialog.getByTitle("Plus")).toBeVisible()
+  await expect(dialog.getByTitle("MASTER", { exact: true })).toHaveText("29+")
+  await dialog.getByTitle("Plus").click()
+  await expect(page.getByRole("button", { name: /Plus.*#2/ })).toBeVisible()
+})

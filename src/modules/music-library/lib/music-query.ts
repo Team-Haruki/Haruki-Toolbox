@@ -17,6 +17,7 @@ import {
   CATALOG_SORT_DIRECTIONS,
   type CatalogSortDirection,
 } from "@/shared/components/catalog/types"
+import { formatMusicLevel, parseMusicLevel } from "./music-level"
 import type { MusicDifficulty } from "./music-difficulties"
 import { MUSIC_DIFFICULTIES } from "./music-difficulties"
 import {
@@ -107,7 +108,6 @@ export const MUSIC_QUERY_FILTER_KEYS: readonly string[] = MUSIC_QUERY_KEYS.filte
  */
 export const MUSIC_QUERY_COUNT_KEYS: readonly string[] = MUSIC_QUERY_FILTER_KEYS.filter((key) => key !== "scope")
 
-const LEVEL_MAX = 99
 const NOTE_COUNT_MAX = 99_999
 const YEAR_MIN = 2000
 const YEAR_MAX = 2100
@@ -205,8 +205,8 @@ export const musicQueryCodec: QueryCodec<MusicQueryState> = {
   parse(query: LocationQuery): MusicQueryState {
     const defaults = createDefaultMusicQueryState()
     const [lvmin, lvmax] = orderedPair(
-      readQueryInt(query.lvmin, { min: 1, max: LEVEL_MAX }),
-      readQueryInt(query.lvmax, { min: 1, max: LEVEL_MAX }),
+      parseMusicLevel(readQueryString(query.lvmin)),
+      parseMusicLevel(readQueryString(query.lvmax)),
     )
     const chars = readQueryIntList(query.chars, { min: 1 })
     return {
@@ -231,8 +231,8 @@ export const musicQueryCodec: QueryCodec<MusicQueryState> = {
     return {
       q: writeQueryValue(state.q.trim()),
       diff: writeQueryValue(state.diff),
-      lvmin: writeQueryValue(state.lvmin),
-      lvmax: writeQueryValue(state.lvmax),
+      lvmin: state.lvmin == null ? undefined : formatMusicLevel(state.lvmin),
+      lvmax: state.lvmax == null ? undefined : formatMusicLevel(state.lvmax),
       notes: serializeMusicNoteCountQuery(state.notes),
       tags: writeQueryList(state.tags),
       mv: writeQueryList(state.mv),
@@ -297,14 +297,18 @@ export type MusicChipContext = {
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
 /** "12–30", "≥12" or "≤30". */
-export function formatQueryRange(min: number | null, max: number | null): string {
+export function formatQueryRange(
+  min: number | null,
+  max: number | null,
+  format: (value: number) => string = String,
+): string {
   if (min != null && max != null) {
-    return min === max ? String(min) : `${min}–${max}`
+    return min === max ? format(min) : `${format(min)}–${format(max)}`
   }
   if (min != null) {
-    return `≥${min}`
+    return `≥${format(min)}`
   }
-  return max != null ? `≤${max}` : ""
+  return max != null ? `≤${format(max)}` : ""
 }
 
 /** Removable chips for the collapsed filter panel; keys are consumed by {@link removeMusicChip}. */
@@ -322,7 +326,8 @@ export function buildMusicActiveChips(
     chips.push({ key: "diff", label: ctx.difficultyLabel(state.diff) })
   }
   if (state.lvmin != null || state.lvmax != null) {
-    chips.push({ key: "lv", label: t("musicCatalog.chips.level", { range: formatQueryRange(state.lvmin, state.lvmax) }) })
+    const range = formatQueryRange(state.lvmin, state.lvmax, formatMusicLevel)
+    chips.push({ key: "lv", label: t("musicCatalog.chips.level", { range }) })
   }
   const notes = serializeMusicNoteCountQuery(state.notes)
   if (notes != null) {
