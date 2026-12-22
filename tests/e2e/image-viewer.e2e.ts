@@ -775,3 +775,55 @@ test("game pictures are asked for without the login cookie", async ({ page }) =>
   expect(asked.length).toBeGreaterThan(0)
   expect(asked.filter(({ origin }) => origin === undefined)).toEqual([])
 })
+
+test("while the viewer is loading, its dark layer is the dialog", async ({ page }) => {
+  await mockSong(page)
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route("**/shared/components/ImageLightbox.vue*", async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto("/music/1")
+  const button = page.getByTestId("music-detail-jacket").getByRole("button", { name: "查看大图" })
+  const dialog = page.getByRole("dialog", { name: "Tell Your World" })
+  const viewer = page.getByTestId("image-viewer")
+
+  await button.click({ timeout: 30_000 })
+  await expect(dialog).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(dialog).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await expect(button).toBeFocused()
+
+  // Closed before it was there, so it does not come up on its own.
+  answer()
+  await page.waitForLoadState("networkidle")
+  await expect(viewer).toHaveCount(0)
+
+  await button.click()
+  await expect(viewer).toHaveAttribute("data-state", "ready")
+  await page.keyboard.press("Escape")
+  await expect(viewer).toHaveCount(0)
+  await expect(button).toBeFocused()
+})
+
+test("the viewer that took over from its loading layer gives the focus back", async ({ page }) => {
+  await mockSong(page)
+  await page.route("**/shared/components/ImageLightbox.vue*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  await page.goto("/music/1")
+  const button = page.getByTestId("music-detail-jacket").getByRole("button", { name: "查看大图" })
+  await button.click({ timeout: 30_000 })
+  await expect(page.getByTestId("image-viewer-loading")).toBeVisible()
+  await expect(page.getByTestId("image-viewer")).toHaveAttribute("data-state", "ready")
+  await expect(page.getByTestId("image-viewer-loading")).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(page.getByTestId("image-viewer")).toHaveCount(0)
+  await expect(button).toBeFocused()
+})
