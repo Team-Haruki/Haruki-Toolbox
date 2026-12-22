@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
 import { signIn } from "./session"
 
 // The global game binding page against a mocked backend: the list answers

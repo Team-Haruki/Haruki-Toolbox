@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { visitSignedOut } from "./session"
 
 // Who receives data must be readable for everybody, signed in or not.

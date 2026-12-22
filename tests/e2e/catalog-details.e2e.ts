@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { visitSignedOut } from "./session"
 
 /** One card, one event and one gacha that know each other, and a character to draw them with. */

@@ -1,7 +1,6 @@
 import { writeFile } from "node:fs/promises"
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
-import type { Page } from "@playwright/test"
 
 // Signs in a test user and serves one write-target listing: an own verified JP
 // account, an unverified EN one and a JP account granted by someone else.

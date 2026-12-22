@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 test("unbinding the own QQ warns about the authorizations it deletes and drops them from the page", async ({ page }) => {

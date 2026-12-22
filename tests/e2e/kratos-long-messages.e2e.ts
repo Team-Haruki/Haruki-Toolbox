@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 
 // A Kratos message can carry one long unbreakable token: the spec URL in a
 // WebAuthn error, a request id. Such a message used to push the whole form

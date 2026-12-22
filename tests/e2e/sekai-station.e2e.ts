@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // `.env.e2e` points the Sekai Station API at this closed port. The page only
 // reads the room stream (an EventSource, which page.route cannot serve), so the

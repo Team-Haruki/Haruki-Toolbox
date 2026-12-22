@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
 
 // The admin webhook page against a mocked backend that answers like

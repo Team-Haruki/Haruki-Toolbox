@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 // The published event remains a marathon. Its all-attribute bonuses belong

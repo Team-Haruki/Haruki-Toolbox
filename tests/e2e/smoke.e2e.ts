@@ -1,4 +1,4 @@
-import { expect, test } from "./test"
+import { expect, test, type Page } from "./test"
 import { signIn, visitSignedOut } from "./session"
 
 test("settings dialog renders i18n controls", async ({ page }) => {
@@ -238,7 +238,7 @@ interface KratosMockOptions {
 
 // Records the return_to each browser flow was started with and serves it back
 // on the flow, as Kratos would.
-async function mockKratosAuthFlows(page: import("@playwright/test").Page, options: KratosMockOptions = {}) {
+async function mockKratosAuthFlows(page: Page, options: KratosMockOptions = {}) {
   const startedReturnTo: Partial<Record<KratosAuthFlowType, string | null>> = {}
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())

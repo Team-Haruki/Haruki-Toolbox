@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn, visitSignedOut, type SignedInAccount } from "./session"
 
 // The sharing switches and data grants of the user's own game accounts.

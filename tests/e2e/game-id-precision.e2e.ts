@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 const GAME_ID = "28808221489823746"

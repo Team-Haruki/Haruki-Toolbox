@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
-import type { Page } from "@playwright/test"
 
 // The signed-in user's own ticket pages (/tickets, /tickets/new, /tickets/:id)
 // against a mocked backend. JSON names follow the backend's

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route, type WebSocketRoute } from "@playwright/test"
+import { expect, test, type Page, type Route, type WebSocketRoute } from "./test"
 import { signIn, visitSignedOut, type SignedInAccount } from "./session"
 
 const APP_HOST = "127.0.0.1:4173"

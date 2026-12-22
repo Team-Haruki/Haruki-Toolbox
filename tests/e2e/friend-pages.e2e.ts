@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // The public friend links and recommended groups pages, against a mocked
 // /api/misc backend. Images are not served: the tiles must hold up without

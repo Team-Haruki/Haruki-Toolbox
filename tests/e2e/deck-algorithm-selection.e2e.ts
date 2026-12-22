@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 const PREFERENCES_KEY = "haruki:deck-recommend:preferences"

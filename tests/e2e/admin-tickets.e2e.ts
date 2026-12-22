@@ -1,6 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
-import type { Page } from "@playwright/test"
 
 const ADMIN_USER_ID = "admin-tickets-test"
 const APP_HOST = "127.0.0.1:4173"

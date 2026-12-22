@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
 import { readFileSync, existsSync } from "node:fs"
 import path from "node:path"

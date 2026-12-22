@@ -1,4 +1,4 @@
-import { expect, test } from "./test"
+import { expect, test, type Page } from "./test"
 import { signIn, visitSignedOut } from "./session"
 
 const authGatedRoutes = ["/cards/box", "/music/progress", "/events/records", "/profile/me", "/training/challenge", "/event-planner", "/user/harukibot-authorization"]
@@ -65,7 +65,7 @@ for (const route of missingSnapshotRoutes) {
 
 // Keep the test hermetic (and `load` fast): the home page pulls third-party
 // scripts (gtag) whose latency from CI runners would otherwise gate goto().
-function blockExternalHosts(page: import("@playwright/test").Page) {
+function blockExternalHosts(page: Page) {
   return page.route("**/*", (handler) => {
     const url = new URL(handler.request().url())
     return url.host === "127.0.0.1:4173" ? handler.continue() : handler.abort()

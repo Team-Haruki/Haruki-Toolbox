@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 import { signIn, visitSignedOut } from "./session"
 
 // The pages an app sends people to for signing in and for permissions, with

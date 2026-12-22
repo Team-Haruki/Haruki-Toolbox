@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 import { signIn } from "./session"
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {

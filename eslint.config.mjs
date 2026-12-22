@@ -73,6 +73,15 @@ export default [
     },
   },
   {
+    files: ["tests/e2e/**/*.e2e.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        name: "@playwright/test",
+        message: "Import from ./test: its test also fails when something in the page threw.",
+      }],
+    },
+  },
+  {
     // html.ts is that helper. The chart renderer's own SVG, which is not built
     // here, goes into its shadow root as it comes.
     files: ["src/lib/html.ts", "src/modules/music-library/components/ChartPreview.vue"],

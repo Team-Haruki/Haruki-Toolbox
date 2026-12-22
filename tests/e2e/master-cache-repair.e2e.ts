@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // Browsers may drop single IndexedDB records and leave the metadata that
 // lists them. The worker used to report a cache hit for such a file for as
