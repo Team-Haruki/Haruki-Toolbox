@@ -552,11 +552,10 @@ async function downloadMasterFiles(input: {
             region,
             fileName,
             versionInfo,
-            (downloadName) => fetchMasterFileJson(
-              resolveSekaiMasterFileUrl(region, downloadName, versionInfo),
-              fileName,
-              optionalFiles,
-            ),
+            {
+              original: (name) => fetchMasterFileJson(resolveSekaiMasterFileUrl(region, name, versionInfo), name, optionalFiles),
+              compact: (name) => fetchJson(resolveSekaiMasterFileUrl(region, name, versionInfo)),
+            },
           )
     })
     if (data !== SKIP_FILE) {

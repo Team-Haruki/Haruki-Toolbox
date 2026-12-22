@@ -3,71 +3,112 @@ import type { SekaiRegion } from "@/types"
 import type { SekaiMasterVersionInfo } from "./types"
 import { manifestListsSekaiMasterFile, normalizeSekaiMasterFileName } from "./data-sources"
 
-const COMPACT_CATALOGS = new Map([
+/**
+ * The registry's smaller variants of the biggest tables. With a `field`, only
+ * that field of each row is in columns; without one the whole table is.
+ */
+const COMPACT_EXPORTS = new Map<string, { file: string; field?: string }>([
   ["cards", { file: "compactCards", field: "cardParameters" }],
   ["gachas", { file: "compactGachas", field: "gachaDetails" }],
+  ["costume3ds", { file: "compactCostume3ds" }],
 ])
+
+/** On the other servers a `compact…` name belongs to the game, which may mean another format by it. */
+const COMPACT_EXPORT_REGIONS: ReadonlySet<SekaiRegion> = new Set<SekaiRegion>(["jp", "en"])
 
 /** Keep logical cache names and consumer shapes unchanged across download variants. */
 export async function loadSekaiMasterDownload(
   region: SekaiRegion,
   name: string,
   versionInfo: SekaiMasterVersionInfo,
-  fetchFile: (name: string) => Promise<unknown>,
+  download: {
+    original: (name: string) => Promise<unknown>
+    /** Throws for every answer that is not the file: an empty stand-in would be stored as the table. */
+    compact: (name: string) => Promise<unknown>
+  },
 ): Promise<unknown> {
   const fileName = normalizeSekaiMasterFileName(name)
-  const compact = region === "jp" ? COMPACT_CATALOGS.get(fileName) : undefined
+  const compact = COMPACT_EXPORT_REGIONS.has(region) ? COMPACT_EXPORTS.get(fileName) : undefined
   if (compact && manifestListsSekaiMasterFile(versionInfo, compact.file) === true) {
     try {
-      return restoreCompactCatalog(await fetchFile(compact.file), compact.field)
+      const data = await download.compact(compact.file)
+      return compact.field === undefined ? restoreCompactTable(data) : restoreCompactCatalog(data, compact.field)
     } catch {
       // A stale edge or a malformed export must not poison the logical cache.
       // The original blob from the same manifest is the compatibility fallback.
     }
   }
-  return fetchFile(fileName)
+  return download.original(fileName)
 }
 
-function restoreColumn(values: unknown, dictionary: unknown, rowCount: number): unknown[] {
-  if (!Array.isArray(values) || values.length !== rowCount) {
+type Row = Record<string, unknown>
+
+function setCell(row: Row, key: string, value: unknown) {
+  if (key === "__proto__") {
+    // An own property even for a future field of this name.
+    Object.defineProperty(row, key, { value, enumerable: true, writable: true, configurable: true })
+  } else {
+    // Defining each of a million cells takes longer than reading the original table.
+    row[key] = value
+  }
+}
+
+/** `optional`: a null cell says that the row has no such field. */
+function fillColumn(rows: Row[], key: string, cells: unknown, dictionary: unknown, optional: boolean) {
+  if (!Array.isArray(cells) || cells.length !== rows.length) {
     throw new Error("Mismatched compact master column lengths")
   }
-  if (dictionary === undefined) return values
-  if (!Array.isArray(dictionary)) {
+  if (dictionary !== undefined && !Array.isArray(dictionary)) {
     throw new Error("Invalid compact master enum column")
   }
-  return values.map((cell: unknown) => {
-    if (cell === null) return null
-    if (typeof cell !== "number" || !Number.isInteger(cell) || cell < 0 || cell >= dictionary.length) {
+  for (let index = 0; index < rows.length; index += 1) {
+    const cell: unknown = cells[index]
+    const row = rows[index]!
+    if (cell === null) {
+      if (!optional) setCell(row, key, null)
+    } else if (dictionary === undefined) {
+      setCell(row, key, cell)
+    } else if (typeof cell === "number" && Number.isInteger(cell) && cell >= 0 && cell < dictionary.length) {
+      setCell(row, key, dictionary[cell])
+    } else {
       throw new Error("Invalid compact master enum index")
     }
-    return dictionary[cell]
-  })
+  }
 }
 
-/** Nuverse columns + optional __ENUM__ dictionaries, decoded without truncation. */
-function restoreColumns(value: Record<string, unknown>): Record<string, unknown>[] {
-  const enums = value.__ENUM__
-  if (enums !== undefined && !isRecord(enums)) {
+/**
+ * Nuverse columns + optional __ENUM__ dictionaries, decoded without
+ * truncation. __OPTIONAL__ names the columns that some rows do not have.
+ */
+function restoreColumns(value: Record<string, unknown>): Row[] {
+  const { __ENUM__: enums = {}, __OPTIONAL__: optional = {} } = value
+  if (!isRecord(enums)) {
     throw new Error("Invalid compact master enum dictionary")
   }
-  const columns = Object.entries(value).filter(([key]) => key !== "__ENUM__")
+  if (!isRecord(optional)) {
+    throw new Error("Invalid compact master optional columns")
+  }
+  const columns = Object.entries(value).filter(([key]) => key !== "__ENUM__" && key !== "__OPTIONAL__")
   const first = columns[0]?.[1]
   if (!Array.isArray(first)) {
     throw new Error("Invalid compact master columns")
   }
-  const rows: Record<string, unknown>[] = Array.from({ length: first.length }, () => ({}))
-  for (const [key, values] of columns) {
-    const dictionary = enums && Object.hasOwn(enums, key) ? enums[key] : undefined
-    const decoded = restoreColumn(values, dictionary, rows.length)
-    for (let index = 0; index < decoded.length; index += 1) {
-      // Define an own property even for a future field named __proto__.
-      Object.defineProperty(rows[index], key, { value: decoded[index], enumerable: true, writable: true, configurable: true })
-    }
+  const rows: Row[] = Array.from({ length: first.length }, () => ({}))
+  for (const [key, cells] of columns) {
+    fillColumn(rows, key, cells, Object.hasOwn(enums, key) ? enums[key] : undefined, Object.hasOwn(optional, key))
   }
   return rows
 }
 
+/** A table that is in columns as a whole. */
+export function restoreCompactTable(data: unknown): unknown[] {
+  if (!isRecord(data) || !Object.hasOwn(data, "__ENUM__")) {
+    throw new Error("Invalid compact master table")
+  }
+  return restoreColumns(data)
+}
+
+/** A list whose rows keep one field in columns. */
 export function restoreCompactCatalog(data: unknown, field: string): unknown[] {
   if (!Array.isArray(data)) {
     throw new Error("Invalid compact master catalog")

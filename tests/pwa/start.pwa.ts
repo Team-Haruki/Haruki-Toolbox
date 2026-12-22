@@ -23,6 +23,23 @@ test("says so when the app cannot start, and starts on a retry", async ({ page, 
   await expect(retry).toHaveCount(0)
 })
 
+test("a retry gets past a wrong answer the browser has kept", async ({ page, context, site }) => {
+  // Routes turn the browser's cache off; the proxy still lets nothing out.
+  await context.unrouteAll()
+  // While a deploy spreads, a server without the file sends the page instead, to be kept for a year like the file.
+  const restore = site.override(site.entry, (response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=31536000" })
+      .end("<!doctype html><title>page</title>")
+  })
+  await page.goto("/")
+  const retry = page.getByRole("button", { name: BOOT_FAILED })
+  await expect(retry).toBeVisible()
+
+  restore()
+  await retry.click()
+  await expect(page.getByRole("heading", { name: HOME })).toBeVisible()
+})
+
 test("says so when the first page cannot be loaded", async ({ page, site }) => {
   const restore = site.override(site.chunk("About"), serverError)
   await page.goto("/about")
