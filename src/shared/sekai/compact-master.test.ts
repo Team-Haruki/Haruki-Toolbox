@@ -1,27 +1,35 @@
 import { describe, expect, it } from "bun:test"
-import { loadSekaiMasterDownload, restoreCompactCatalog } from "./compact-master"
+import { loadSekaiMasterDownload, restoreCompactCatalog, restoreCompactTable } from "./compact-master"
 import type { SekaiMasterVersionInfo } from "./types"
 
 const manifest: SekaiMasterVersionInfo = {
   dataVersion: "1", cdnVersion: null, contentHash: "version",
-  files: { cards: "original", compactCards: "small", gachas: "gacha", compactGachas: "small-gacha" },
+  files: {
+    cards: "original", compactCards: "small", gachas: "gacha", compactGachas: "small-gacha",
+    costume3ds: "costume", compactCostume3ds: "small-costume",
+  },
 }
+
+/** Both downloads by one function, told apart by the name of the file. */
+const from = (fetchFile: (name: string) => Promise<unknown>) => ({ original: fetchFile, compact: fetchFile })
 
 describe("compact catalog downloads", () => {
   it("decodes both catalogs, preserving all fields and enum values", async () => {
-    for (const [name, field, compact] of [
-      ["cards", "cardParameters", "compactCards"],
-      ["gachas", "gachaDetails", "compactGachas"],
+    for (const [region, name, field, compact] of [
+      ["jp", "cards", "cardParameters", "compactCards"],
+      ["jp", "gachas", "gachaDetails", "compactGachas"],
+      ["en", "cards", "cardParameters", "compactCards"],
+      ["en", "gachas", "gachaDetails", "compactGachas"],
     ] as const) {
       const calls: string[] = []
       const source = [{ id: 4, extra: [null, { x: 1 }], [field]: {
         id: [1, 2, 3], kind: [0, 1, null], wish: [0, 0, 1],
         __ENUM__: { kind: ["param1", "param2"], wish: [false, true] },
       } }]
-      const actual = await loadSekaiMasterDownload("jp", name, manifest, async (file) => {
+      const actual = await loadSekaiMasterDownload(region, name, manifest, from(async (file) => {
         calls.push(file)
         return source
-      })
+      }))
       expect(calls).toEqual([compact])
       expect(actual).toEqual([{ id: 4, extra: [null, { x: 1 }], [field]: [
         { id: 1, kind: "param1", wish: false },
@@ -34,16 +42,16 @@ describe("compact catalog downloads", () => {
 
   it("uses originals for other regions, other files and manifests without the export", async () => {
     for (const [region, name, version] of [
-      ["cn", "cards", manifest], ["en", "gachas", manifest],
+      ["cn", "cards", manifest], ["tw", "gachas", manifest], ["kr", "costume3ds", manifest],
       ["jp", "events", manifest], ["jp", "cards.json", { ...manifest, files: {} }],
       ["jp", "gachas", { ...manifest, files: { gachas: "original" } }],
     ] as const) {
       const calls: string[] = []
       const original = [{ id: 1 }]
-      expect(await loadSekaiMasterDownload(region, name, version, async (file) => {
+      expect(await loadSekaiMasterDownload(region, name, version, from(async (file) => {
         calls.push(file)
         return original
-      })).toBe(original)
+      }))).toBe(original)
       expect(calls).toEqual([name.replace(".json", "")])
     }
   })
@@ -53,18 +61,18 @@ describe("compact catalog downloads", () => {
       [{ cardParameters: { id: [2], __ENUM__: { id: [1] } } }], new Error("404")]) {
       const calls: string[] = []
       const original = [{ id: 8 }]
-      const result = await loadSekaiMasterDownload("jp", "cards", manifest, async (file) => {
+      const result = await loadSekaiMasterDownload("jp", "cards", manifest, from(async (file) => {
         calls.push(file)
         if (file === "cards") return original
         if (invalid instanceof Error) throw invalid
         return invalid
-      })
+      }))
       expect(calls).toEqual(["compactCards", "cards"])
       expect(result).toBe(original)
     }
-    await expect(loadSekaiMasterDownload("jp", "cards", manifest, async () => {
+    await expect(loadSekaiMasterDownload("jp", "cards", manifest, from(async () => {
       throw new Error("offline")
-    })).rejects.toThrow("offline")
+    }))).rejects.toThrow("offline")
   })
 
   it("preserves unchanged arrays, absent fields, nulls, and empty catalogs", () => {
@@ -87,5 +95,52 @@ describe("compact catalog downloads", () => {
     const result = restoreCompactCatalog([{ cardParameters: columns }], "cardParameters") as Array<{ cardParameters: object[] }>
     expect(JSON.stringify(result)).toBe('[{"cardParameters":[{"__proto__":{"x":1},"constructor":2}]}]')
     expect(Object.getPrototypeOf(result[0]?.cardParameters[0])).toBe(Object.prototype)
+  })
+})
+
+describe("a table in columns as a whole", () => {
+  const rows = [
+    { id: 1, type: "default", name: "A" },
+    { id: 2, type: "default", name: null },
+    { id: 3, type: "rare" },
+  ]
+  const table = {
+    __ENUM__: { type: ["default", "rare"], name: ["A", null] },
+    __OPTIONAL__: { name: true },
+    id: [1, 2, 3], type: [0, 0, 1], name: [0, 1, null],
+  }
+
+  it("is downloaded for the original where the server's manifest lists it", async () => {
+    for (const region of ["jp", "en"] as const) {
+      const calls: string[] = []
+      expect(await loadSekaiMasterDownload(region, "costume3ds.json", manifest, from(async (file) => {
+        calls.push(file)
+        return table
+      }))).toStrictEqual(rows)
+      expect(calls).toEqual(["compactCostume3ds"])
+    }
+  })
+
+  it("tells a field a row does not have from an empty one", () => {
+    expect(restoreCompactTable(table)).toStrictEqual(rows)
+    expect(restoreCompactTable({ __ENUM__: {}, __OPTIONAL__: { b: true }, a: [null, 1], b: [null, 2] }))
+      .toStrictEqual([{ a: null }, { a: 1, b: 2 }])
+  })
+
+  it("keeps every null of a table the game sent, which marks no column", () => {
+    expect(restoreCompactTable({ __ENUM__: { kind: ["x"] }, id: [1, 2], kind: [0, null] }))
+      .toStrictEqual([{ id: 1, kind: "x" }, { id: 2, kind: null }])
+  })
+
+  it("gives way to the original when it is in another shape", async () => {
+    for (const invalid of [rows, [], null, {}, { id: [1] }, { ...table, __OPTIONAL__: ["name"] }, { ...table, id: [1, 2] },
+      { ...table, type: [0, 0, 2] }, { ...table, name: "A" }]) {
+      const calls: string[] = []
+      expect(await loadSekaiMasterDownload("jp", "costume3ds", manifest, from(async (file) => {
+        calls.push(file)
+        return file === "costume3ds" ? rows : invalid
+      }))).toBe(rows)
+      expect(calls).toEqual(["compactCostume3ds", "costume3ds"])
+    }
   })
 })
