@@ -12,7 +12,8 @@ import type {
   TicketDetail,
   TicketMessageRequest,
 } from "@/types/ticket"
-import { normalizeMessage, normalizeTicket } from "./normalize"
+import { readAllTicketMessages } from "./message-pages"
+import { normalizeTicket } from "./normalize"
 
 /**
  * The failure title for `unwrapUpdatedData`, resolved only when it is needed.
@@ -39,19 +40,19 @@ export async function createTicket(userId: string, data: CreateTicketRequest): P
   return (created && readOptionalString(created, ["ticketId", "ticket_id"])) || null
 }
 
-export async function getUserTicketDetail(userId: string, ticketId: string): Promise<TicketDetail> {
-  const res = await request<APIResponse<UnknownRecord>>(buildUserApiPath(userId, "tickets", ticketId), { method: "GET" })
-  const updatedData = asRecord(unwrapUpdatedData(res, lazyTicketContext("tickets.detail.toast.loadFailedTitle"))) ?? {}
-  const raw = asRecord(updatedData.ticket) ?? updatedData
-  const ticket = normalizeTicket(raw)
+async function readUserTicketDetail(userId: string, ticketId: string, params?: QueryParams): Promise<UnknownRecord> {
+  const res = await request<APIResponse<UnknownRecord>>(buildUserApiPath(userId, "tickets", ticketId), { method: "GET", params })
+  return asRecord(unwrapUpdatedData(res, lazyTicketContext("tickets.detail.toast.loadFailedTitle"))) ?? {}
+}
 
-  const rawMessages = Array.isArray(updatedData.messages)
-    ? updatedData.messages.map((item) => asRecord(item)).filter((item): item is UnknownRecord => item !== null)
-    : []
+/** One ticket with its whole conversation; an answer holds only the newest 100 messages. */
+export async function getUserTicketDetail(userId: string, ticketId: string): Promise<TicketDetail> {
+  const updatedData = await readUserTicketDetail(userId, ticketId)
+  const raw = asRecord(updatedData.ticket) ?? updatedData
 
   return {
-    ...ticket,
-    messages: rawMessages.map(normalizeMessage),
+    ...normalizeTicket(raw),
+    messages: await readAllTicketMessages(updatedData, (before) => readUserTicketDetail(userId, ticketId, { before_message_id: before })),
     metadata: asRecord(raw.metadata) ?? {},
   }
 }

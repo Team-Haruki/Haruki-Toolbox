@@ -74,6 +74,9 @@ function seedMessages(): Record<string, MockMessage[]> {
 
 type Reply = { status: number; message: string }
 
+/** The backend answers with the newest 100; fewer here, so the long thread needs a second page. */
+const MESSAGE_PAGE_SIZE = 10
+
 type MockOptions = {
   theme?: "light" | "dark"
   /** The backend has no ticket at all. */
@@ -170,7 +173,11 @@ async function mockTickets(page: Page, options: MockOptions = {}) {
       return ok(ticket)
     }
     if (!action[2] && method === "GET") {
-      return ok({ ticket, messages: messages[ticketId] ?? [{ id: 1, senderRole: "user", message: "问题描述", createdAt: ticket.createdAt }] })
+      const thread = messages[ticketId] ?? [{ id: 1, senderRole: "user", message: "问题描述", createdAt: ticket.createdAt }]
+      const before = Number(url.searchParams.get("before_message_id") ?? Number.MAX_SAFE_INTEGER)
+      const earlier = thread.filter((message) => Number(message.id) < before)
+      const shown = earlier.slice(-MESSAGE_PAGE_SIZE)
+      return ok({ ticket, messages: shown, ...(earlier.length > shown.length ? { nextBeforeMessageId: shown[0]!.id } : {}) })
     }
     return route.abort()
   })
