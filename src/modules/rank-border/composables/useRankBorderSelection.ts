@@ -34,6 +34,11 @@ export function useRankBorderSelection() {
   const persistedState = readPersistedState()
 
   const selectedRegion = ref<SekaiRegion>(resolveStartRegion())
+  /** Stays false when the session or the account could not be read: both may still arrive. */
+  const isAccountKnown = computed(() =>
+    userStore.sessionStatus === "signed-out"
+    || (userStore.isLoggedIn && userStore.settingsSyncState === "synced"),
+  )
   // A first visit opens before the account is known, on the last known server;
   // until the account is there, or the person picks a server, the choice is
   // open and not remembered.
@@ -134,15 +139,15 @@ export function useRankBorderSelection() {
   )
 
   watch(
-    [accounts, () => userStore.isAccountPending],
-    ([options, accountPending]) => {
-      if (!regionSettled.value && !accountPending) {
+    [accounts, isAccountKnown],
+    ([options, accountKnown]) => {
+      if (!regionSettled.value && accountKnown) {
         switchRegion(resolveStartRegion())
       }
 
       if (options.length === 0) {
         // The page can open before the account is known: the saved choice stays until it is.
-        if (!accountPending) {
+        if (accountKnown) {
           selectedAccountKey.value = ""
         }
         return

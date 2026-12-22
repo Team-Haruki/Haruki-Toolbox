@@ -78,6 +78,28 @@ describe("the server the page opens on", () => {
     expect(saved()?.region).toBe(server)
   })
 
+  test.each([
+    ["the account record cannot be read", "signed-in", "failed"],
+    ["nobody answers whether there is a session", "unknown", "idle"],
+  ] as const)("the guess stays open while %s", async (_name, status, syncState) => {
+    remember({ accountKey: "tw:1000:0" })
+    useUserStore().setSessionStatus("checking")
+    const page = openPage()
+    const start = page.selectedRegion.value
+    useUserStore().setSessionStatus(status)
+    useUserStore().setSettingsSyncState(syncState)
+    page.updateInterval("900")
+    await settle()
+    expect(page.selectedRegion.value).toBe(start)
+    expect(saved()).toMatchObject({ intervalSeconds: "900", accountKey: "tw:1000:0" })
+    expect(saved()?.region).toBeUndefined()
+
+    const server = start === "tw" ? "kr" : "tw"
+    await answerAccount([server])
+    expect(page.selectedRegion.value).toBe(server)
+    expect(saved()?.region).toBe(server)
+  })
+
   test("a server picked before the account arrives stays", async () => {
     useUserStore().setSessionStatus("checking")
     const page = openPage()
