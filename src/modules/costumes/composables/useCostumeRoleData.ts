@@ -39,8 +39,8 @@ export type CostumeRoleData = {
 const KEPT_ROLES = 8
 const rolesByContent = new WeakMap<HarukiCostumeShopContent, RecentPromises<CostumeRoleData>>()
 
-function fetchCostumeRoleData(lease: CostumeContentLease, characterId: number, unit: string): Promise<CostumeRoleData> {
-  return lease.read(({ engine, content }) => {
+async function fetchCostumeRoleData(lease: CostumeContentLease, characterId: number, unit: string): Promise<CostumeRoleData> {
+  const role = await lease.read(({ engine, content }) => {
     const roles = rolesByContent.get(content) ?? new RecentPromises<CostumeRoleData>(KEPT_ROLES)
     rolesByContent.set(content, roles)
     return roles.get(`${characterId}:${unit}`, async (): Promise<CostumeRoleData> => {
@@ -49,15 +49,11 @@ function fetchCostumeRoleData(lease: CostumeContentLease, characterId: number, u
         content,
         `${characterId}:${unit}`,
       )
-      const sourceById = indexCostumeSources(sources)
-      // A costume the region has not released yet stays off the rack (and out of the counts) until its date.
-      const now = Date.now()
-      const released = (options: RuntimeCostumeOption[]) => options.filter((option) => isCostumeReleased(sourceById.get(option.id), now))
       return {
         options: {
-          body: released(listRuntimeCostumeOptions(parts, characterId, "body")),
-          hair: released(listRuntimeCostumeOptions(parts, characterId, "hair")),
-          head: released(listRuntimeCostumeOptions(parts, characterId, "head")),
+          body: listRuntimeCostumeOptions(parts, characterId, "body"),
+          hair: listRuntimeCostumeOptions(parts, characterId, "hair"),
+          head: listRuntimeCostumeOptions(parts, characterId, "head"),
         },
         defaults: resolveRoleDefaults([role], characterId, unit),
         nameById: buildRuntimeCostumeNameMap(parts, characterId),
@@ -65,10 +61,18 @@ function fetchCostumeRoleData(lease: CostumeContentLease, characterId: number, u
         notAvailable: new Set(notAvailablePatterns.map((p) => `${p.headCostume3dId}|${p.hairCostume3dId}`)),
         motions,
         defaultHairs: new Map((defaultHairs ?? []).map((pair) => [pair.headCostume3dId, pair.hairCostume3dId])),
-        sourceById,
+        sourceById: indexCostumeSources(sources),
       }
     })
   })
+  // A costume the region has not released yet stays off the rack (and out of the counts) until its date: asked at every
+  // read, so a kept role shows it from then on.
+  const now = Date.now()
+  const released = (options: RuntimeCostumeOption[]) => options.filter((option) => isCostumeReleased(role.sourceById.get(option.id), now))
+  return {
+    ...role,
+    options: { body: released(role.options.body), hair: released(role.options.hair), head: released(role.options.head) },
+  }
 }
 
 /**

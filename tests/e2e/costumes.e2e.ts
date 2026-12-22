@@ -43,7 +43,7 @@ function parts(id: number) {
 }
 
 /** What the mirror serves as `master/characters/<id>.json`. */
-function characterSlice(id: number, forbidden: { head: number; hair: number }[]) {
+function characterSlice(id: number, { forbidden, sources }: Pick<MirrorState, "forbidden" | "sources">) {
   const unit = "light_sound"
   return {
     version: "1",
@@ -55,6 +55,7 @@ function characterSlice(id: number, forbidden: { head: number; hair: number }[])
     costume3dModels: parts(id).map((part) => ({ id: part.id, costume3dId: part.id, unit, assetbundleName: part.bare ? "head_default_01" : "01/0001", headCostume3dAssetbundleType: part.headType })),
     costume3dModelNotAvailablePatterns: forbidden.map(({ head, hair }, index) => ({ id: index + 1, headCostume3dId: head, hairCostume3dId: hair, unit })),
     costume3dModelDefaultHairs: [11, 12].map((head) => ({ id: head, headCostume3dId: id * 100 + head, hairCostume3dId: id * 100 + 22, unit })),
+    costume3dSources: sources,
   }
 }
 
@@ -78,6 +79,8 @@ type MirrorState = {
   version: string
   /** Holds a character's slice back until it resolves. */
   hold: Map<number, Promise<void>>
+  /** Where costumes come from, and when they do. */
+  sources: { costume3dId: number; source: string; releaseAt?: number }[]
   forbidden: { head: number; hair: number }[]
   /** How many requests of the engine's worker script still fail. */
   workerDrops: number
@@ -92,7 +95,7 @@ type Setup = Partial<MirrorState> & { region?: string; endpoint?: string; master
 
 /** Serves the app, its master data (`master`) and the mirror on both routes; everything else fails. */
 async function open(page: Page, path: string, { region = "jp", endpoint = "global", master = {}, ...setup }: Setup = {}) {
-  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), forbidden: [], workerDrops: 0, backdrop: null, ...setup }
+  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), sources: [], forbidden: [], workerDrops: 0, backdrop: null, ...setup }
   const files: Record<string, unknown> = { gameCharacters, gameCharacterUnits, ...master }
   const hashes = Object.fromEntries(Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]))
   await page.addInitScript(([server, route]) => {
@@ -136,7 +139,7 @@ async function open(page: Page, path: string, { region = "jp", endpoint = "globa
       const id = Number(/^master\/characters\/(\d+)\.json$/.exec(file)?.[1])
       if (CHARACTERS.some((character) => character.id === id)) {
         await state.hold.get(id)
-        return json(route, characterSlice(id, state.forbidden)).catch(() => undefined)
+        return json(route, characterSlice(id, state)).catch(() => undefined)
       }
       return json(route, {}, 404)
     }
@@ -218,6 +221,22 @@ test("a link's parts that are not there, or cannot be worn together, are correct
   state.forbidden = [{ head: 112, hair: 121 }]
   await page.goto("/costumes?characterId=1&head=112&hair=121")
   await dressed(page, { head: "112", hair: "122" })
+})
+
+test("a costume comes out at its release time, also for a character seen before", async ({ page }) => {
+  const releaseAt = Date.UTC(2030, 0, 1)
+  await page.clock.install({ time: releaseAt - 3_600_000 })
+  const state = await open(page, "/costumes", { sources: [{ costume3dId: 102, source: "shop", releaseAt }] })
+  await expect(tile(page, "制服 1")).toBeVisible({ timeout: 30_000 })
+  await expect(tile(page, "便服 1")).toHaveCount(0)
+
+  const characters = page.getByRole("radiogroup", { name: "角色" }).getByRole("radio")
+  await characters.nth(1).click()
+  await expect(tile(page, "便服 2")).toBeVisible()
+  await page.clock.setSystemTime(releaseAt)
+  await characters.nth(0).click()
+  await expect(tile(page, "便服 1")).toBeVisible()
+  expect(state.requested.filter((url) => url.endsWith("/1.json") && url.includes("/master/"))).toHaveLength(1)
 })
 
 test("a full head set is worn although the unit lists it against every hair", async ({ page }) => {
