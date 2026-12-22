@@ -1,11 +1,9 @@
-import { computed, onScopeDispose, ref, shallowRef, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { useLocalStorage } from "@vueuse/core"
 import { preloadSearchPinyin } from "@/lib/search-match"
 import { WEB_NAV_SECTIONS } from "@/config/navigation"
-// Concrete subpaths, not the module barrels: this chunk loads when the search
-// first opens and should carry the indexes, not the catalog pages' components.
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { resolveEventStatus } from "@/shared/sekai/indexes/event-filter"
@@ -13,11 +11,12 @@ import { GACHAS_INDEX_FILES, GACHAS_INDEX_KEY, buildGachasIndex } from "@/shared
 import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { buildStoryCatalog } from "@/modules/story/lib/story-catalog"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import type { AliasType } from "@/shared/sekai/alias-api"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
+import { useAliasMatches, type AliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { useUserStore } from "@/shared/stores/user"
-import { createHarukiAliasProvider } from "@/modules/search/lib/alias-provider"
 import {
   SEARCH_ENTRY_TYPES,
   browseEntries,
@@ -45,8 +44,6 @@ import {
   parseSearchRecents,
   pushSearchRecent,
 } from "@/modules/search/lib/search-recents"
-
-export const ALIAS_LOOKUP_DEBOUNCE_MS = 300
 
 /**
  * The story masters the search reads: titles of the main, event and special
@@ -88,8 +85,13 @@ export type SearchRow =
   | { id: string; kind: "entry"; entry: SearchResultEntry }
   | { id: string; kind: "more"; more: SearchMoreAction }
 
-// One provider for every dialog instance, so its in-memory cache is shared.
-const aliasProvider = createHarukiAliasProvider()
+/** One constant, so that a lookup without a match does not run the search again. */
+const NO_ALIAS_MATCHES: readonly SearchAliasMatch[] = []
+
+/** The matches of the current query; while its lookup runs, those of the last query are not shown. */
+function settledMatches(type: AliasType, aliases: AliasMatches): SearchAliasMatch[] {
+  return aliases.pending.value ? [] : [...aliases.matchedIds.value].map((id) => ({ type, id }))
+}
 
 export function useGlobalSearch() {
   const { t } = useI18n()
@@ -230,45 +232,14 @@ export function useGlobalSearch() {
   })
 
   // ---- Community aliases: debounced, never blocking the local index. ----
-  const aliasMatches = shallowRef<SearchAliasMatch[]>([])
-  let aliasTimer: ReturnType<typeof setTimeout> | null = null
-  let aliasToken = 0
-
-  watch(query, (nextQuery) => {
-    aliasToken += 1
-    aliasMatches.value = []
-    if (aliasTimer !== null) {
-      clearTimeout(aliasTimer)
-      aliasTimer = null
-    }
-
-    const trimmed = nextQuery.trim()
-    if (!trimmed) {
-      return
-    }
-
-    const token = aliasToken
-    aliasTimer = setTimeout(() => {
-      aliasTimer = null
-      aliasProvider
-        .lookup(trimmed)
-        .then((matches) => {
-          if (token === aliasToken && matches.length > 0) {
-            aliasMatches.value = matches
-          }
-        })
-        .catch(() => {
-          // The provider already degrades to "no aliases"; nothing to show.
-        })
-    }, ALIAS_LOOKUP_DEBOUNCE_MS)
+  const musicAliases = useAliasMatches("music", query)
+  const characterAliases = useAliasMatches("character", query)
+  const aliasMatches = computed<readonly SearchAliasMatch[]>(() => {
+    const matches = [...settledMatches("music", musicAliases), ...settledMatches("character", characterAliases)]
+    return matches.length > 0 ? matches : NO_ALIAS_MATCHES
   })
-
-  onScopeDispose(() => {
-    if (aliasTimer !== null) {
-      clearTimeout(aliasTimer)
-      aliasTimer = null
-    }
-  })
+  const aliasUnavailable = computed(() =>
+    hasQuery.value && (musicAliases.unavailable.value || characterAliases.unavailable.value))
 
   // ---- Recently opened ----
   const storedRecents = useLocalStorage<unknown>(SEARCH_RECENTS_STORAGE_KEY, [], {
@@ -394,6 +365,7 @@ export function useGlobalSearch() {
     blurUnreleased,
     loading,
     failed,
+    aliasUnavailable,
     results,
     sections,
     rows,

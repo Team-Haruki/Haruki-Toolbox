@@ -218,3 +218,38 @@ test("fits a phone without sideways scrolling", async ({ page }) => {
   expect(await list.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
 })
+
+test("finds songs and characters by community alias", async ({ page }) => {
+  const search = await openSearch(page)
+  await page.route("http://127.0.0.1:9/alias/**", (route) => {
+    const url = new URL(route.request().url())
+    const registered = url.searchParams.get("alias") === "nickname"
+    const ids = url.pathname.startsWith("/alias/music/") ? [2] : [22]
+    return route.fulfill({
+      status: registered ? 200 : 404,
+      headers: { "access-control-allow-origin": "*" },
+      json: registered
+        ? { status: 200, message: "", data: { match_ids: ids } }
+        : { status: 404, message: "Alias not found", data: null },
+    })
+  })
+
+  await search.input.fill("nickname")
+  await expect(search.section("results-music").getByRole("option")).toHaveText(/ロキ.*别名/s)
+  await expect(search.section("results-character").getByRole("option")).toHaveText(/鏡音.*别名/s)
+  await expect(search.section("results-card").getByRole("option")).toContainText("Sample Card")
+
+  // Nobody registered this one: an ordinary empty result, not an outage.
+  await search.input.fill("nicknames")
+  await expect(page.getByTestId("global-search-empty")).toBeVisible()
+  await expect(search.dialog).not.toContainText("别名搜索暂不可用")
+})
+
+test("keeps searching the game data while the alias service is down, and says so", async ({ page }) => {
+  const search = await openSearch(page)
+
+  await search.input.fill("sample")
+  await expect(search.section("results-music").locator("[data-type=music]")).toHaveCount(5)
+  await expect(search.dialog.getByRole("status")).toHaveText("别名搜索暂不可用")
+  await expect(search.section("results-music").locator("[data-type=music]")).toHaveCount(5)
+})

@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
 import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
-import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
+import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
 import CardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
@@ -96,7 +96,7 @@ const brushName = ref("")
 const brushColor = ref<string>(PLANNER_BRUSH_COLORS[0])
 
 const searchQuery = ref("")
-const { matchedIds: aliasMatchedIds, pending: aliasPending } = useMusicAliasMatches(searchQuery)
+const { matchedIds: aliasMatchedIds, pending: aliasPending } = useAliasMatches("music", searchQuery)
 const difficultyFilter = ref("all")
 
 const RANKING_DIFFICULTIES = ["easy", "normal", "hard", "expert", "master", "append"] as const

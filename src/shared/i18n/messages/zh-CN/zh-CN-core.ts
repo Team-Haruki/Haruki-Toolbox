@@ -1251,7 +1251,8 @@ export default {
     }
   },
   "searchAlias": {
-    "badge": "别名"
+    "badge": "别名",
+    "unavailable": "别名搜索暂不可用"
   },
   "sekaiRegion": {
     "followAccount": "跟随当前账号",

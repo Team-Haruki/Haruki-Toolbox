@@ -157,11 +157,6 @@ export type SearchAliasMatch = {
   id: number
 }
 
-/** Resolves free-form community aliases (nicknames, abbreviations) to catalog entries. */
-export interface SearchAliasProvider {
-  lookup(query: string): Promise<SearchAliasMatch[]>
-}
-
 export function normalizeSearchText(value: string): string {
   return value.normalize("NFKC").toLowerCase().trim()
 }

@@ -26,7 +26,7 @@ import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.v
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
-import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
+import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
@@ -100,7 +100,7 @@ const open = ref(false)
 
 // Catalog-grade filters, mirroring the music library list.
 const search = ref("")
-const { matchedIds: aliasMatchedIds, pending: aliasPending } = useMusicAliasMatches(search)
+const { matchedIds: aliasMatchedIds, pending: aliasPending } = useAliasMatches("music", search)
 const filterDifficulty = ref<MusicDifficulty | null>(null)
 const levelMin = ref<number | undefined>(undefined)
 const levelMax = ref<number | undefined>(undefined)

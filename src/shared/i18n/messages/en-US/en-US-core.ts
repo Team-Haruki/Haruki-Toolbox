@@ -1251,7 +1251,8 @@ export default {
     }
   },
   "searchAlias": {
-    "badge": "Alias"
+    "badge": "Alias",
+    "unavailable": "Alias search is unavailable right now"
   },
   "sekaiRegion": {
     "followAccount": "Follow current account",
