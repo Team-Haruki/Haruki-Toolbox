@@ -27,7 +27,13 @@ export async function renderChartPng(svg: SVGSVGElement): Promise<Blob> {
       image.onerror = () => reject(new Error("the chart could not be drawn"))
       image.src = url
     })
-    canvas.getContext("2d")?.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const context = canvas.getContext("2d")
+    if (!context) {
+      throw new Error("the chart could not be drawn")
+    }
+    // The note pictures are shrunk a lot; Safari leaves them jagged otherwise.
+    context.imageSmoothingQuality = "high"
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
     return await encodeImageCanvas(canvas)
   } finally {
     URL.revokeObjectURL(url)

@@ -64,6 +64,13 @@ test.afterEach(() => {
 
 test("the static chart shows the skin's pictures, shapes for the missing ones, and saves both", async ({ page }) => {
   served.add("notes_2")
+  await page.addInitScript(() => {
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage = function (...args: unknown[]) {
+      document.documentElement.dataset.smoothing = this.imageSmoothingQuality
+      Reflect.apply(drawImage, this, args)
+    }
+  })
 
   await page.goto("/music/1?region=jp")
   await page.getByRole("tab", { name: "静态" }).click({ timeout: 20_000 })
@@ -76,6 +83,8 @@ test("the static chart shows the skin's pictures, shapes for the missing ones, a
   await page.getByRole("button", { name: "保存图片" }).click()
   const download = await downloading
   expect(download.suggestedFilename()).toBe("chart_0001_master.png")
+  // Chromium draws the same either way; in Safari the pictures are jagged without it.
+  await expect(page.locator("html")).toHaveAttribute("data-smoothing", "high")
 
   const saved = await readFile(await download.path(), "base64")
   const colors = await page.evaluate(async (data) => {
