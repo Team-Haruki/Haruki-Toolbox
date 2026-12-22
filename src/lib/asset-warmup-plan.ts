@@ -8,6 +8,8 @@
 export type AssetManifestEntry = {
   url: string
   bytes: number
+  /** Set on a file of messages: the language they are in. */
+  locale?: string
 }
 
 export type AssetManifest = {
@@ -53,7 +55,7 @@ export function normalizeAssetManifest(value: unknown): AssetManifest | null {
       continue
     }
 
-    const { url, bytes } = entry as { url?: unknown, bytes?: unknown }
+    const { url, bytes, locale } = entry as { url?: unknown, bytes?: unknown, locale?: unknown }
     if (
       typeof url !== "string"
       || !url.startsWith("/")
@@ -64,7 +66,7 @@ export function normalizeAssetManifest(value: unknown): AssetManifest | null {
       continue
     }
 
-    files.push({ url, bytes })
+    files.push(typeof locale === "string" ? { url, bytes, locale } : { url, bytes })
   }
 
   return {
@@ -74,25 +76,26 @@ export function normalizeAssetManifest(value: unknown): AssetManifest | null {
 }
 
 /**
- * Picks the files worth fetching: skip whatever the runtime cache already
- * holds, skip anything oversized, and stop once the session budget is spent.
- * Stopping (rather than skipping ahead to smaller files) keeps the warmup a
- * predictable prefix of the manifest instead of a scattered subset.
+ * Picks the files worth fetching, in the order of the manifest (what matters
+ * most comes first): not what the runtime cache already holds, not the messages
+ * of other languages, nothing oversized and nothing that no longer fits into
+ * the session budget.
  */
 export function selectAssetsToWarm(
   files: readonly AssetManifestEntry[],
   cached: ReadonlySet<string>,
+  locales: readonly string[],
   limits: WarmupLimits = { maxFileBytes: WARMUP_MAX_FILE_BYTES, maxTotalBytes: WARMUP_MAX_TOTAL_BYTES },
 ): string[] {
   const pending: string[] = []
   let budget = limits.maxTotalBytes
 
   for (const file of files) {
-    if (cached.has(file.url) || file.bytes > limits.maxFileBytes) {
+    if (cached.has(file.url) || (file.locale !== undefined && !locales.includes(file.locale))) {
       continue
     }
-    if (file.bytes > budget) {
-      break
+    if (file.bytes > limits.maxFileBytes || file.bytes > budget) {
+      continue
     }
 
     budget -= file.bytes
