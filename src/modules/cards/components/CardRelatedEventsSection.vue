@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideCalendarRange, LucideChevronRight } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDateRange } from "@/lib/date-time"
 import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
@@ -23,7 +25,11 @@ const props = defineProps<{
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
   state: CatalogSectionState
+  /** The card surely has some: keep a row's place while they load. */
+  expected: boolean
 }>()
+
+const pending = computed(() => props.expected && props.state.loading.value)
 
 const { t, te } = useI18n()
 
@@ -44,13 +50,14 @@ function period(row: CardRelatedEvent): string {
 </script>
 
 <template>
-  <div v-if="state.error.value != null || events.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-events">
+  <div v-if="pending || state.error.value != null || events.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-events">
     <p class="flex items-center gap-1.5 text-sm text-muted-foreground">
       <LucideCalendarRange class="size-4 shrink-0" aria-hidden="true" />
       {{ t("cardCatalog.detail.relatedEvents.title") }}
     </p>
     <CatalogSectionError :state="state" />
-    <ul v-if="events.length > 0" class="flex flex-col gap-1.5">
+    <Skeleton v-if="pending" class="h-14 w-full rounded-lg" />
+    <ul v-else-if="events.length > 0" class="flex flex-col gap-1.5">
       <li v-for="row in events" :key="row.event.id">
         <RouterLink
           :to="{ name: 'events.detail', params: { eventId: row.event.id } }"

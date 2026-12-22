@@ -85,7 +85,8 @@ const showContent = computed(() => !props.loading && !props.error && !props.notF
         <span class="min-w-0 truncate font-medium text-foreground">{{ title ?? (entityId != null ? `#${entityId}` : "…") }}</span>
       </nav>
       <div v-if="$slots.actions" class="flex basis-full flex-wrap items-center gap-2 sm:ml-auto sm:basis-auto sm:shrink-0">
-        <slot name="actions" />
+        <Skeleton v-if="loading" class="h-8 w-36" />
+        <slot v-else name="actions" />
       </div>
     </div>
 

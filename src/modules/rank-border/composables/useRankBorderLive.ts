@@ -86,6 +86,8 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps, trackerEndpoint: 
   const tracker = useRankBorderTracker()
 
   const liveRefreshing = shallowRef(false)
+  /** The scope whose standings were last asked for to the end, whatever came of it. */
+  const answeredScope = shallowRef<string | null>(null)
   const top100 = shallowRef(emptyTop100State())
   const changes = shallowRef<RankBorderChanges>(NO_CHANGES)
 
@@ -136,6 +138,14 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps, trackerEndpoint: 
     buildSegmentRows(tracker.lines.value, lineGrowthByRank.value, changes.value),
   )
   const hasSegmentData = computed(() => segmentRows.value.length > 0)
+  /** Nothing to show because the first answer is still on its way, not because there is nothing. */
+  const awaitingFirstAnswer = computed(() =>
+    canRefresh.value
+    && !hasTop100Data.value
+    && !hasSegmentData.value
+    && !tracker.error.value
+    && answeredScope.value !== top100CacheKey(),
+  )
 
   const latestTrackerTimestamp = computed(() => {
     const candidates = [
@@ -286,6 +296,9 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps, trackerEndpoint: 
       flashChanges(mergeChanges(next.changes, findLineChanges(previousLines, borderLineState())))
     } finally {
       liveRefreshing.value = false
+      if (!controller.signal.aborted) {
+        answeredScope.value = top100CacheKey()
+      }
     }
   }
 
@@ -408,6 +421,7 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps, trackerEndpoint: 
     hasTop100Data,
     segmentRows,
     hasSegmentData,
+    awaitingFirstAnswer,
     latestTrackerTimestamp,
     trackerStatusTone,
     trackerStatusLabel,

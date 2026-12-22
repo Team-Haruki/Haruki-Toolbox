@@ -209,6 +209,7 @@ provide(RANK_BORDER_CONTEXT_KEY, {
   live,
   honors,
   ui: {
+    awaitingStandings: computed(() => query.masterOptions.loading.value || live.awaitingFirstAnswer.value),
     isMobileViewport,
     nowSecond,
     shouldRenderProfileAssets,

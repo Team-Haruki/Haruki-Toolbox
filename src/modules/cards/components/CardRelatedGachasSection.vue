@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideChevronRight, LucideTicket } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDateRange } from "@/lib/date-time"
 import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
@@ -22,7 +24,11 @@ const props = defineProps<{
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
   state: CatalogSectionState
+  /** The card surely has some: keep a row's place while they load. */
+  expected: boolean
 }>()
+
+const pending = computed(() => props.expected && props.state.loading.value)
 
 const { t, te } = useI18n()
 
@@ -40,13 +46,14 @@ function period(gacha: CatalogGachaSummary): string {
 </script>
 
 <template>
-  <div v-if="state.error.value != null || gachas.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-gachas">
+  <div v-if="pending || state.error.value != null || gachas.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-gachas">
     <p class="flex items-center gap-1.5 text-sm text-muted-foreground">
       <LucideTicket class="size-4 shrink-0" aria-hidden="true" />
       {{ t("cardCatalog.detail.relatedGachas.title") }}
     </p>
     <CatalogSectionError :state="state" />
-    <ul v-if="gachas.length > 0" class="flex flex-col gap-1.5">
+    <Skeleton v-if="pending" class="h-14 w-full rounded-lg" />
+    <ul v-else-if="gachas.length > 0" class="flex flex-col gap-1.5">
       <li v-for="gacha in gachas" :key="gacha.id">
         <RouterLink
           :to="{ name: 'gachas.detail', params: { gachaId: gacha.id } }"

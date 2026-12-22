@@ -20,6 +20,7 @@ import type {
 import HonorBadge from "./HonorBadge.vue"
 import LeaderCard from "./LeaderCard.vue"
 import RankQuickFacts from "./RankQuickFacts.vue"
+import RankRowsSkeleton from "./RankRowsSkeleton.vue"
 import RelativeTime from "./RelativeTime.vue"
 
 const { t } = useI18n()
@@ -234,7 +235,8 @@ onBeforeUnmount(() => {
     </div>
 
     <!-- The empty placeholder yields to the error block: "nothing collected yet" under "could not load" would contradict it. -->
-    <EmptyState v-if="!hasTop100Data && !tracker.error.value" :title="t('rankBorder.result.emptyLines')" size="sm" />
+    <RankRowsSkeleton v-if="ui.awaitingStandings.value" />
+    <EmptyState v-else-if="!hasTop100Data && !tracker.error.value" :title="t('rankBorder.result.emptyLines')" size="sm" />
 
     <template v-else-if="hasTop100Data">
       <!-- Captions for the wide table; a narrow list labels nothing and folds the extras under the score. -->

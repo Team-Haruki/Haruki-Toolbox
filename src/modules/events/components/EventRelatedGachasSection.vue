@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { LucideTicket } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDateRange } from "@/lib/date-time"
 import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
@@ -76,14 +77,17 @@ const description = computed(() => {
 </script>
 
 <template>
-  <div v-if="failed || result.gachas.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="event-related-gachas">
+  <div v-if="state.loading.value || failed || result.gachas.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="event-related-gachas">
     <!-- How the list was matched is a tooltip: only the curious need it. -->
     <p class="flex items-center gap-1.5 text-sm text-muted-foreground" :title="description && !failed ? description : undefined">
       <LucideTicket class="size-4 shrink-0 self-center" aria-hidden="true" />
       {{ t("eventCatalog.gachas.title") }}
-      <span v-if="!failed" class="tabular-nums">{{ result.gachas.length }}</span>
+      <span v-if="!failed && !state.loading.value" class="tabular-nums">{{ result.gachas.length }}</span>
     </p>
     <CatalogSectionError v-if="failed" :state="state" />
+    <div v-else-if="state.loading.value" class="grid gap-1.5 @min-[44rem]:grid-cols-2" aria-hidden="true">
+      <Skeleton v-for="row in 2" :key="row" class="h-19 rounded-lg" />
+    </div>
     <!-- Two to a line only when each link keeps room for its status tag
          ("ongoing · 4 d 13 h left" must never spill out of its tile). -->
     <ul v-else class="grid gap-1.5 @min-[44rem]:grid-cols-2">
