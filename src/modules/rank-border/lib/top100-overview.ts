@@ -75,13 +75,16 @@ export function applyTop100Overview(
     .filter((growth) => isGrowthOfHolder(growth, details.get(growth.rank)))
     .map((growth): [number, RankBorderGrowth] => [growth.rank, growth]))
   const rankGrowths = new Map(overview.topRankGrowths.map((growth) => [growth.rank, growth]))
+  // Remembered entries are not what the person was just looking at: their
+  // difference to the first overview is no live change.
+  const live = previous.intervalSeconds != null
   // Growths over two different windows say nothing about each other.
   const comparable = previous.intervalSeconds === intervalSeconds
 
   return {
     state: { details, playerGrowths, rankGrowths, intervalSeconds, profiles },
     changes: {
-      scoreRanks: changedScores(previous.details, details),
+      scoreRanks: live ? changedScores(previous.details, details) : new Set(),
       growthRanks: comparable
         ? new Set([
             ...changedGrowths(previous.playerGrowths, playerGrowths),

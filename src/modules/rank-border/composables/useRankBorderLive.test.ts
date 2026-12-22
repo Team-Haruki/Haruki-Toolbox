@@ -18,6 +18,8 @@ let gate: { promise: Promise<void>; release: () => void } | null = null
 let scores: Record<string, number> = {}
 let requests: string[] = []
 let tracker: ReturnType<typeof installFakeTracker>
+/** The socket stays open and says nothing more. */
+let silent = false
 let scope: EffectScope
 let endpoints = 0
 
@@ -56,7 +58,7 @@ async function answerRest(url: string, init: RequestInit | undefined): Promise<R
   return Response.json({ status: { status: 0, timestamp: Date.now() / 1000 } })
 }
 
-function openPage(eventId = 180) {
+function openPage(eventId = 180, endpoint = `https://live-${++endpoints}.example`) {
   const refs = {
     region: ref<SekaiRegion>("cn"),
     mode: ref<RankBorderMode>("normal"),
@@ -66,7 +68,6 @@ function openPage(eventId = 180) {
     playbackAt: ref<number | null>(null),
     now: ref(NOW),
   }
-  endpoints += 1
   const live = scope.run(() => useRankBorderLive({
     selectedRegion: refs.region,
     mode: refs.mode,
@@ -76,7 +77,7 @@ function openPage(eventId = 180) {
     playbackAt: refs.playbackAt,
     nowSecond: refs.now,
     selectedActivityEndAt: computed(() => null),
-  }, `https://live-${endpoints}.example`))!
+  }, endpoint))!
   const firstRow = () => live.top100Rows.value[0]!
   return { live, refs, firstRow }
 }
@@ -95,8 +96,12 @@ beforeEach(() => {
   requests = []
   scores = { 180: 1_000, 181: 5_000 }
   gate = null
+  silent = false
   scope = effectScope()
-  tracker = installFakeTracker({ rest: answerRest })
+  tracker = installFakeTracker({
+    rest: answerRest,
+    answer: () => (silent ? undefined : { ok: true, data: { total: 1, topic: 1 } }),
+  })
 })
 
 afterEach(() => {
@@ -131,6 +136,24 @@ describe("signed out", () => {
     expect(firstRow().scoreChanged).toBe(true)
     await pass(3_000)
     expect(firstRow()).toMatchObject({ score: 1_200, scoreChanged: false })
+  })
+
+  test("coming back shows the remembered ranking until the new one is there, without marks", async () => {
+    const endpoint = "https://live-remembered.example"
+    openPage(180, endpoint)
+    await settle()
+    scope.stop()
+    await pass(20_000)
+
+    scores[180] = 2_000
+    scope = effectScope()
+    const held = holdAnswers()
+    const { firstRow } = openPage(180, endpoint)
+    await settle()
+    expect(firstRow()).toMatchObject({ score: 1_000, scoreChanged: false })
+    held.release()
+    await settle()
+    expect(firstRow()).toMatchObject({ score: 2_000, scoreChanged: false })
   })
 
   test("switching the event while a read is under way never shows the old event", async () => {
@@ -212,6 +235,20 @@ describe("signed in", () => {
 
     expect(tracker.sockets).toHaveLength(2)
     expect(tracker.controls).toEqual(["subscribe", "subscribe"])
+    expect(live.trackerStatusTone.value).toBe("live")
+    expect(firstRow().score).toBe(1_400)
+  })
+
+  test("a connection that goes silent without closing is replaced, and the page catches up", async () => {
+    const { firstRow, live } = openPage()
+    await settle()
+    scores[180] = 1_400
+    silent = true
+    await pass(45_000)
+    silent = false
+    await pass(5_000)
+
+    expect(tracker.sockets.map((socket) => socket.readyState)).toEqual([3, 1])
     expect(live.trackerStatusTone.value).toBe("live")
     expect(firstRow().score).toBe(1_400)
   })

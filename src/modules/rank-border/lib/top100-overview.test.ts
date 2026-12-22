@@ -70,6 +70,15 @@ describe("top 100 overview", () => {
     expect([...swapped.changes.scoreRanks]).toEqual([1])
   })
 
+  test("nothing is marked between remembered entries and the first overview", () => {
+    const seats = [{ rank: 1, userId: "a", score: 200 }]
+    const { state } = applyTop100Overview(emptyTop100State(), overview(seats), HOUR)
+    const back = applyTop100Overview(restoreTop100State(state.details), overview([{ rank: 1, userId: "a", score: 300 }]), HOUR)
+    expect(back.changes).toEqual(NO_CHANGES)
+    const next = applyTop100Overview(back.state, overview([{ rank: 1, userId: "a", score: 400 }]), HOUR)
+    expect([...next.changes.scoreRanks]).toEqual([1])
+  })
+
   test("growths count for the holder and for one window only", () => {
     const seats = [{ rank: 1, userId: "a", score: 200 }, { rank: 2, userId: "b", score: 100 }]
     const first = applyTop100Overview(emptyTop100State(), overview(seats, [
