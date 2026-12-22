@@ -5,7 +5,7 @@ import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { CircleAlert, Loader2 } from "lucide-vue-next"
 import { useUserStore } from "@/shared/stores/user"
-import { logoutInPlace } from "@/modules/auth/api/logout"
+import { endSession } from "@/core/session/end-session"
 import {
   acceptOAuthConsentChallenge,
   getOAuthConsentChallenge,
@@ -38,6 +38,8 @@ const loadError = ref("")
 const loadForbidden = ref(false)
 const actionError = ref("")
 const autoAcceptedChallenge = ref("")
+/** The challenge "switch account" already rejected, and where that sends the browser. */
+const rejectedForSwitch = ref<{ challenge: string; redirectUrl: string } | null>(null)
 
 const consentChallenge = computed(() =>
   typeof route.query.consent_challenge === "string" ? route.query.consent_challenge.trim() : ""
@@ -233,7 +235,9 @@ async function submitConsent(approved: boolean) {
  * client's original authorize request is replayed with `prompt=login`, so
  * Hydra issues a fresh login challenge for whoever signs in next. Without it
  * the challenge is rejected (the app sees `access_denied` and can restart)
- * before signing out. The legacy flow binds the account on submit, so there
+ * before signing out, as only the session it belongs to may reject it. That
+ * uses the challenge up, so another try after a failed sign-out goes on from
+ * there. The legacy flow binds the account on submit, so there
  * the same URL is the right place to come back to.
  */
 async function switchAccount() {
@@ -242,22 +246,21 @@ async function switchAccount() {
   actionError.value = ""
   try {
     if (!isChallengeMode.value) {
-      await logoutInPlace()
+      await endSession("sign-out")
       await router.push({ name: "user.login", query: { redirect: route.fullPath } })
       return
     }
 
     const authorizeUrl = switchAccountAuthorizeUrl.value
     if (authorizeUrl) {
-      await logoutInPlace()
+      await endSession("sign-out")
       window.location.assign(authorizeUrl)
       return
     }
 
-    let redirectUrl = ""
     const challenge = challengeRequest.value?.challenge?.trim() || consentChallenge.value
     // A challenge for another account cannot be rejected by this session either.
-    if (challenge && !subjectMismatch.value) {
+    if (challenge && !subjectMismatch.value && rejectedForSwitch.value?.challenge !== challenge) {
       const response = await rejectOAuthConsentChallenge(
         challenge,
         {
@@ -267,9 +270,10 @@ async function switchAccount() {
         },
         { skipErrorToast: true }
       )
-      redirectUrl = resolveOAuthRedirectUrl(response.updatedData) ?? ""
+      rejectedForSwitch.value = { challenge, redirectUrl: resolveOAuthRedirectUrl(response.updatedData) ?? "" }
     }
-    await logoutInPlace()
+    const redirectUrl = rejectedForSwitch.value?.challenge === challenge ? rejectedForSwitch.value.redirectUrl : ""
+    await endSession("sign-out")
     if (redirectUrl) {
       window.location.assign(redirectUrl)
       return

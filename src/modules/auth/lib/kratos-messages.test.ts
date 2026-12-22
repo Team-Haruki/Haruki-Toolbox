@@ -6,7 +6,7 @@ import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
 import zhTWCore from "@/shared/i18n/messages/zh-TW/zh-TW-core"
 import enUSCore from "@/shared/i18n/messages/en-US/en-US-core"
 import type { KratosUiMessage } from "@/modules/auth/lib/kratos"
-import { KratosRequestError } from "@/modules/auth/lib/kratos-errors"
+import { KratosRequestError } from "@/core/session/kratos-errors"
 import { KRATOS_ERROR_IDS, KRATOS_TEXT_IDS, KRATOS_TEXT_IDS_V25_4 } from "@/modules/auth/lib/kratos-text-ids"
 import {
   describeKratosError,

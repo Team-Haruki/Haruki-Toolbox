@@ -495,6 +495,7 @@ export default {
     "description": "Site navigation menu"
   },
   "sidebarUser": {
+    "checking": "Checking your sign-in",
     "guestInitial": "?",
     "guestName": "Not signed in",
     "accountSettings": "Account settings",
@@ -2011,6 +2012,10 @@ export default {
       "permissionDeniedDescription": "You do not have permission to do this. If you think that is a mistake, contact an administrator.",
       "accountBannedDescription": "Your account has been banned and can no longer be used. Contact an administrator if you have questions.",
       "accountBannedWithReason": "Your account has been banned and can no longer be used. Reason: {reason}",
+      "signOutFailedTitle": "Sign-out failed",
+      "signOutFailedDescription": "You are still signed in. Check your connection and try again.",
+      "sessionUnconfirmedTitle": "Could not confirm your sign-in",
+      "sessionUnconfirmedDescription": "The server did not respond. Check your connection and try again.",
       "reauthRequired": "Password re-verification required",
       "secondFactorRequiredTitle": "Two-step verification required",
       "secondFactorRequiredDescription": "Repeat the action after you verify",

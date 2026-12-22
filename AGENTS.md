@@ -20,10 +20,10 @@ This repository is the web UI for the Haruki ecosystem. It integrates with Ory K
 ## Source Map
 
 - `src/main.ts`: app bootstrap, Pinia setup, auth/session bootstrap, i18n initialization
-- `src/App.vue`: top-level app shell and user settings sync retry flow
+- `src/App.vue`: top-level app shell and retry of the account record
 - `src/pwa.ts`: Service Worker registration, update policy (build-info polling, prompt / silent / forced updates, reload guard, chunk-load recovery), old-cache cleanup; pure decisions in `src/lib/app-update-policy.ts`
 - `src/sw.ts`: the Service Worker (its own `tsconfig.sw.json`, WebWorker lib); talks to `src/pwa.ts` through `src/lib/app-update-protocol.ts`
-- `src/core/`: app-wide router and HTTP infrastructure
+- `src/core/`: app-wide router, HTTP and session infrastructure (`session/`: who is signed in, how a session starts and ends). It imports nothing from `src/modules` except the route tables
 - `src/shared/`: shared stores, i18n, shared components, and the Sekai game-data layer (`src/shared/sekai/`: master-data loading/caching via a web worker, catalog helpers, asset endpoint/URL resolution, Service-Worker image cache recovery). Master data and music_metas come from the Haruki master registry's CDN face (`https://sekai-api-cdn.haruki.seiunx.com`, see `data-sources.ts`): `/v1/master/{region}/current` is the manifest (its `contentHash` is the IndexedDB cache version), listed files load from the immutable `blob/{sha256}`; an unlisted *required* file loads from `files/{name}.json` (so a manifest gap surfaces as an error), while an unlisted *optional* file is recorded as empty without a request, and music_metas from `/v1/metas/{region}/music_metas.json`
 - `src/components/ui/`: reusable UI primitives (shadcn-vue style, `components.json`)
 - `src/composables/`, `src/lib/`, `src/config/`: cross-feature composables, pure helpers, and app config
@@ -69,7 +69,7 @@ Bun is the runtime and package manager (README: Bun ≥ 1.2; CI pins 1.3.14). Sc
 
 - `vite.config.ts` groups chunks (`chunkGroups`, rolldown `codeSplitting`) so that little stands between a visitor and first paint: the entry loads `vendor-vue`, `vendor-base`, `vendor-ui`, `vendor-icons`, `app-shell` (the layout and what it imports), `app-boot` and the zh-CN core messages, and nothing else. A page's own code never belongs there: open dialogs from the layout through `defineAsyncComponent`. `envPrefix` exposes both `VITE_` and `ENABLE_` env vars.
 - The app is a PWA (`vite-plugin-pwa`, `strategies: 'injectManifest'`, worker source `src/sw.ts`, built as a classic IIFE to `dist/sw.js`; never rename it, every old registration points at `/sw.js`). The worker precaches only the navigation shell (`index.html` and root icons); the content-hashed `/assets/` build output is cached at runtime CacheFirst (`app-assets-v1`), `public/` `/rank-border/` and `/basis/` files StaleWhileRevalidate (`app-static-v1`), and Sekai/toolbox CDN images CacheFirst (`sekai-image-assets-v2`).
-- `index.html` paints a skeleton of the layout's frame before any script runs, with the saved theme applied by an inline script; `src/main.ts` then starts the locale, the first page's chunks (`src/core/router/preload.ts`) and the session bootstrap together. Do not put an `await` in front of one of them.
+- `index.html` paints a skeleton of the layout's frame before any script runs, with the saved theme applied by an inline script; `src/main.ts` then starts the locale, the first page's chunks (`src/core/router/preload.ts`) and the session bootstrap together. Do not put an `await` in front of one of them; only the locale holds the mount back. The skeleton stays until the first page is through its guard.
 - `/asset-manifest.json` lists what the background warm-up may download: chunks a visitor can reach by browsing, without the admin area, the story engine, the 3D engine and other pay-on-use views (`PAY_ON_USE_VIEWS`).
 - Those CDN `<img>` loads are cross-origin no-cors, so cached responses are opaque and can pin CDN errors — see the image-recovery rule under "Common Pitfalls".
 - Update policy: a new worker calls `skipWaiting()` + `clients.claim()`, and navigations are network-first (`/` fetched `no-cache`, precached shell only when offline or after 3 s), so a reload always lands on the deployed build. Open tabs poll `/build-info.json` (every 10 min, on becoming visible, on controller change): a newer commit shows the prompt, or reloads silently if the tab was hidden 15+ min with no unsaved input; a running version below `minSupportedVersion` is forced (1 min grace when a typed field still holds text). Chunk-load errors reload once. All automatic reloads go through the sessionStorage reload guard (2 per key per 10 min).
@@ -113,7 +113,7 @@ Banned import tokens (legacy paths) and their replacements:
 - `@/api/*` / `from "@/api"` → `@/modules/<feature>/api` (or `@/core/http/call-api` for the HTTP client)
 - `@/store` → `@/shared/stores/user`
 - `@/settingsStore` → `@/shared/stores/settings`
-- `@/router` / `./router` → `@/core/router`
+- `@/router` / `./router` → `@/core/router` (imported by `src/main.ts` only: elsewhere use `useRouter()` or take the router as an argument)
 - `@/lib/ticket-display` → `@/modules/tickets/lib/display`
 
 Barrel rules:
@@ -128,20 +128,21 @@ Barrel rules:
 - For business API requests, use `request()` from `src/core/http/call-api.ts`.
 - Do not create ad-hoc Axios instances or hardcode API base URLs in feature code.
 - API base URL is resolved centrally from `useSettingsStore().currentEndpoint`. A request may pass its own `baseURL` to override it; only the OAuth2 device endpoints do (`user-settings/api/oauth2.device.ts`, always the direct host, never the CDN).
-- Kratos browser flows belong in `src/modules/auth/lib/kratos.ts` and related auth composables.
+- Kratos browser flows belong in `src/modules/auth/lib/kratos.ts` and related auth composables; whoami and logout in `src/core/session/kratos-client.ts`.
 - Do not replace Kratos browser flow logic with generic `request()` calls unless the existing auth layer is being intentionally redesigned.
 - Kratos sends every UI text (flow and field messages, node labels, error-page reasons) in English with a stable numeric id. Render them only through `localizeKratosMessage` / `describeKratosFlowError` (`src/modules/auth/lib/kratos-messages.ts`), which translate by id into the core bundle's `auth.kratos.text.<id>` and keep the English as the fallback; never show `meta.label.text` or `messages[].text` directly, and tell buttons apart by label id or node name, not by label wording. The id inventory is `kratos-text-ids.ts` (Kratos v25.4.0); when `ORY_VERSION` changes, add new ids there and refresh the captured responses in `tests/e2e/fixtures/kratos/`, which `tests/e2e/kratos-i18n.e2e.ts` renders and checks for leftover English.
 - `request()` defaults `skipErrorToast` to `true`; features should opt into local, user-meaningful toasts where appropriate.
-- `request()` retries GET/HEAD/OPTIONS once by default on 5xx, timeout or network errors (override with `retry`). On a 401 for a logged-in user (unless `skipAuthRedirect`) it checks the Kratos session and, only if that is gone, clears the user and redirects to login.
-- The admin area needs a Kratos session that passed a second factor (AAL2): the backend refuses every `/api/admin/` request without one, and the route guard checks it after the role (`src/modules/auth/lib/session-assurance.ts`). Kratos owns the level; the app reads it from `GET /sessions/whoami` (`fetchKratosSessionState`), asked once per document. A session that passed only its first factor on an account with a second one is the state `second-factor-required` (whoami answers 403 `session_aal2_required`): Kratos and the backend treat it as signed out, and a plain login flow on it answers "already signed in", so the sign-in page starts the flow with `aal=aal2` instead (also on `/user/login?aal=aal2&redirect=…`). An account with no second factor goes to the two-step settings page with `?aal2_redirect=<path>`, which says why it opened and continues to that page once Kratos reports the new level. The return target of a second-factor sign-in carries `_aal2=1`; arriving with it and still below AAL2 stops with a toast instead of going round again. A refused admin request is never sent again after the verification.
+- `request()` retries GET/HEAD/OPTIONS once by default on 5xx, timeout or network errors (override with `retry`). On a 401 for a signed-in user (unless `skipAuthRedirect`) Kratos is asked once for all refused requests (`checkLiveSession`): no session ends it here and goes to the sign-in page, a session that owes its second factor goes to that step, another account reloads the page, and no answer changes nothing.
+- The admin area needs a Kratos session that passed a second factor (AAL2): the backend refuses every `/api/admin/` request without one, and the route guard checks it after the role (`src/core/session/assurance.ts`). Kratos owns the level; the app reads it from `GET /sessions/whoami` (`fetchKratosSessionState`), asked once per document. A session that passed only its first factor on an account with a second one is the state `second-factor-required` (whoami answers 403 `session_aal2_required`): Kratos and the backend treat it as signed out, and a plain login flow on it answers "already signed in", so the sign-in page starts the flow with `aal=aal2` instead (also on `/user/login?aal=aal2&redirect=…`). An account with no second factor goes to the two-step settings page with `?aal2_redirect=<path>`, which says why it opened and continues to that page once Kratos reports the new level. The return target of a second-factor sign-in carries `_aal2=1`; arriving with it and still below AAL2 stops with a toast instead of going round again. A refused admin request is never sent again after the verification.
 - In the settings flow, `passkey` (signs in without a password, AAL1) and `webauthn` (a key for the second step, AAL2) are separate Kratos credentials with separate nodes: a passkey never switches on the second step, and `hasSecondFactorMethod` does not count it. Do not make a passkey count as the second factor in the app or the backend. Measured on Kratos v26.2.0: someone who has only the password of an account with a passkey can sign in, open the settings and add a passkey of their own, and Kratos records that the same way as a passkey sign-in (`authentication_methods`), so any rule built on "the session used a passkey" is as weak as the password. An account with an authenticator app is not open to this: Kratos then refuses whoami and the settings until the second factor is passed.
 - The second step the pages steer to is the authenticator app. The `webauthn` group is presented as 硬件安全密钥, for keys such as a YubiKey: a device or password manager that already holds the site's passkey would need a second credential for the same site, which some refuse or offer as overwriting the first (Bitwarden keeps one passkey per login item). The two-step settings page lists the second-step methods first and passkey sign-in last.
-- `src/main.ts`, `src/App.vue`, and `src/shared/stores/user.ts` are a sensitive cluster. Partial Kratos session data is not a full substitute for synced toolbox user data.
+- `src/core/session/`, `src/App.vue`, and `src/shared/stores/user.ts` are a sensitive cluster. Partial Kratos session data is not a full substitute for synced toolbox user data.
+- A session ends only through `endSession(cause)`: Kratos first, and a sign-out that fails there rejects, changes nothing and is offered again. It also deletes what the browser keeps about an account; code that caches such data registers it in `src/account-data-stores.ts`.
 - When hydrating from a fallback Kratos session, preserve cached user context unless the session is definitely gone. Otherwise post-login sync paths that depend on `userId` can break.
 
 ## State and Persistence
 
-- `useUserStore()` is the source of truth for current user/session state.
+- `useUserStore()` is the source of truth for current user/session state. `sessionStatus` is `checking` until the backend or Kratos has answered and `unknown` when neither did: show a neutral placeholder (`isSessionPending`), and treat only `signed-out` as signed out.
 - `settingsSyncState` is meaningful. If you change bootstrap or sync flows, verify how it affects `App.vue`.
 - `useSettingsStore()` owns endpoint selection, theme, and locale.
 - Theme and locale are persisted (`pinia-plugin-persistedstate`); do not add duplicate persistence elsewhere without a strong reason.
@@ -151,7 +152,7 @@ Barrel rules:
 
 - Route definitions live in the owning feature's `routes.ts`; `@/modules/web/routes` collects them and `src/core/router/` builds the router from that tree and installs the guards.
 - Use route `meta.titleKey` values for page titles when adding routes.
-- Respect `requiresAuth`, `requiresAdmin`, `requiresSuperAdmin`, and `guestOnly` semantics already handled by `src/core/router/guards.ts`.
+- Respect `requiresAuth`, `requiresAdmin`, `requiresSuperAdmin`, and `guestOnly` semantics already handled by `src/core/router/guards.ts`. Only these routes and those with `waitsForSession` wait for the session (at most 4 s); every other page opens at once and follows the store.
 - If you change auth routing, review existing auth flow code in `src/modules/auth/` carefully first.
 
 ## UI and UX Expectations
@@ -200,7 +201,7 @@ Run the smallest relevant set, and prefer the full set for broad changes:
 Guidelines:
 
 - Add or update `*.test.ts` files when changing pure helpers, normalizers, or domain mapping logic.
-- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows.
+- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
 - `bun run build` is a good final confidence check for larger UI or type-heavy changes.
 - The Playwright webServer runs Vite under node on purpose (`bunx vite --mode e2e ...`, no `--bun`): vite under the bun runtime hangs before listening on linux-x64 CI runners. Do not reintroduce `--bun` there.
 

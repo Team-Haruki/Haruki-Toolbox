@@ -495,6 +495,7 @@ export default {
     "description": "站点导航菜单"
   },
   "sidebarUser": {
+    "checking": "正在确认登录状态",
     "guestInitial": "未",
     "guestName": "未登录",
     "accountSettings": "账号设置",
@@ -2011,6 +2012,10 @@ export default {
       "permissionDeniedDescription": "你没有执行这个操作的权限。如果你认为这是误判，请联系管理员。",
       "accountBannedDescription": "你的账号已被封禁，无法继续使用。如有疑问请联系管理员。",
       "accountBannedWithReason": "你的账号已被封禁，无法继续使用。封禁原因：{reason}",
+      "signOutFailedTitle": "退出登录失败",
+      "signOutFailedDescription": "你仍处于登录状态，请检查网络后重试",
+      "sessionUnconfirmedTitle": "暂时无法确认登录状态",
+      "sessionUnconfirmedDescription": "服务器没有响应，请检查网络后重试",
       "reauthRequired": "需要重新验证密码",
       "secondFactorRequiredTitle": "需要两步验证",
       "secondFactorRequiredDescription": "完成验证后请重新操作",

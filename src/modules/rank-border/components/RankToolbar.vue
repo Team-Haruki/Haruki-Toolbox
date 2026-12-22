@@ -365,7 +365,7 @@ function waitForEventSelection(timeoutMs = 12_000): Promise<boolean> {
                   </SelectContent>
                 </Select>
                 <!-- Signed out: there is no account to pick, so say "log in" rather than "nothing bound". -->
-                <template v-if="!userStore.isLoggedIn">
+                <template v-if="!userStore.isLoggedIn && !userStore.isSessionPending">
                   <p class="text-xs leading-5 text-muted-foreground">{{ t("rankBorder.result.privateLookupLoginRequired") }}</p>
                   <Button as-child variant="outline">
                     <RouterLink :to="{ path: '/user/login', query: { redirect: '/rank-border' } }">
@@ -375,7 +375,7 @@ function waitForEventSelection(timeoutMs = 12_000): Promise<boolean> {
                   </Button>
                 </template>
                 <template v-else>
-                  <p v-if="accountOptions.length === 0" class="text-xs leading-5 text-destructive-tint-foreground">
+                  <p v-if="accountOptions.length === 0 && !userStore.isAccountPending" class="text-xs leading-5 text-destructive-tint-foreground">
                     {{ t("rankBorder.result.noBoundAccount") }}
                   </p>
                   <Button type="button" :disabled="locateDisabled" @click="locateSelectedAccount">

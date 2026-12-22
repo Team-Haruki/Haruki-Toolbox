@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The admin webhook page against a mocked backend that answers like
 // adminwebhook does: GET /api/admin/webhooks lists the endpoints (up to v9.8.1
@@ -71,16 +72,9 @@ async function openWebhookAdmin(
   role: "super_admin" | "admin" = "super_admin",
 ) {
   const calls: ApiCall[] = []
-  await page.addInitScript(({ userId, role }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Webhook admin",
-      userId,
-      role,
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
-  }, { userId: ADMIN_USER_ID, role })
+  })
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -126,6 +120,11 @@ async function openWebhookAdmin(
     }
     const answer = reply(call)
     return answer ? fulfill(answer) : route.abort()
+  })
+  await signIn(page, {
+    name: "Webhook admin",
+    userId: ADMIN_USER_ID,
+    role,
   })
 
   await page.goto("/admin/webhooks")

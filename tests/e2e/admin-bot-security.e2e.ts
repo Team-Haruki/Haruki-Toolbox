@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The bot security alert page against a mocked backend that answers like
 // /api/admin/bot-security does: newest first, filters as query params, a
@@ -118,15 +119,6 @@ async function openBotSecurity(page: Page, options: { failingListCalls?: number 
   const alerts = createAlerts()
   let failingListCalls = options.failingListCalls ?? 0
   const calls: ApiCall[] = []
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Admin",
-      userId,
-      role: "admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, ADMIN_USER_ID)
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -198,6 +190,11 @@ async function openBotSecurity(page: Page, options: { failingListCalls?: number 
       return reply(alert)
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Admin",
+    userId: ADMIN_USER_ID,
+    role: "admin",
   })
 
   await page.goto("/admin/bot-security")

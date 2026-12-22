@@ -55,8 +55,8 @@ const rows = computed<QueueRow[]>(() => items.value.map((item, index) => {
 const playlists = usePlaylists()
 const signedIn = usePlaylistLoginGate()
 
-function saveAsPlaylist() {
-  if (signedIn()) playlists.requestAdd(items.value)
+async function saveAsPlaylist() {
+  if (await signedIn()) playlists.requestAdd(items.value)
 }
 
 const repeatLabel = computed(() => t(`musicPlayer.queue.repeat.${queue.repeat.value}`))

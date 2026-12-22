@@ -117,6 +117,7 @@ describe("asset endpoint migration", () => {
           },
         })
       })
+      store.normalize()
       expect(store.currentAssetEndpoint).toBe("china_cdn")
 
       const init = store.initAssetEndpointPreference()

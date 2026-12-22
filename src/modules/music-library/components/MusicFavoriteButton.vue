@@ -21,7 +21,7 @@ const pending = ref(false)
 watch(playlists.signedIn, (value) => { if (value) void playlists.loadFavorites() }, { immediate: true })
 
 async function toggle() {
-  if (!signedIn() || pending.value) return
+  if (pending.value || !await signedIn()) return
   pending.value = true
   try {
     await playlists.toggleFavorite(props.item)

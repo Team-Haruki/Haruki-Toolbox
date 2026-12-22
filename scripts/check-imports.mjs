@@ -39,6 +39,10 @@ const BANNED_TOKENS = [
     { token: '@/lib/ticket-display', message: 'Use "@/modules/tickets/lib/display".' },
 ]
 
+// The router collects the modules' route tables; nothing else in src/core may know a module.
+const ROUTE_TABLE_IMPORTER = "src/core/router/index.ts"
+const ROUTER_IMPORTER = "src/main.ts"
+
 async function collectFiles(dir) {
     const entries = await fs.readdir(dir, { withFileTypes: true })
     const files = []
@@ -233,6 +237,30 @@ function scanIndexRoutesReexport(context, line, lineNumber) {
     return []
 }
 
+function scanCoreImports(context, line, lineNumber) {
+    const file = normalizePath(path.relative(ROOT, context.filePath))
+    const violations = []
+    for (const importPath of extractImportPaths(line)) {
+        if (file.startsWith("src/core/") && file !== ROUTE_TABLE_IMPORTER && importPath.startsWith("@/modules/")) {
+            violations.push(createViolation(
+                context.filePath,
+                lineNumber,
+                importPath,
+                "src/core must not depend on a feature module. Move what core needs into src/core, src/shared or src/lib.",
+            ))
+        }
+        if (file !== ROUTER_IMPORTER && /^@\/core\/router(\/index)?$/.test(importPath)) {
+            violations.push(createViolation(
+                context.filePath,
+                lineNumber,
+                importPath,
+                "Only src/main.ts imports the router: it names every page, so whoever imports it depends on all of them. Use useRouter(), or take the router as an argument.",
+            ))
+        }
+    }
+    return violations
+}
+
 function scanModuleLine(context, line, lineNumber) {
     if (!context.currentModule) {
         return []
@@ -251,6 +279,7 @@ function scanFile(filePath, content) {
     for (const [index, line] of content.split(/\r?\n/).entries()) {
         const lineNumber = index + 1
         violations.push(...scanBannedTokens(context, line, lineNumber))
+        violations.push(...scanCoreImports(context, line, lineNumber))
         violations.push(...scanModuleLine(context, line, lineNumber))
     }
     return violations

@@ -1,22 +1,11 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 import type { Page } from "@playwright/test"
 
 // Signs in a test user and serves one write-target listing: an own verified JP
 // account, an unverified EN one and a JP account granted by someone else.
 async function mockManualUploadTargets(page: Page) {
   const state = { writeListingRequested: false }
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Upload test",
-      userId: "toolbox-test",
-      gameAccountBindings: [
-        { server: "jp", userId: 123456, verified: true, isDefault: true },
-        { server: "en", userId: 222222, verified: false },
-      ],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  })
   await page.route("**/*", (handler) => {
     const url = new URL(handler.request().url())
     if (url.host === "127.0.0.1:4173") {
@@ -45,6 +34,14 @@ async function mockManualUploadTargets(page: Page) {
       })
     }
     return handler.abort()
+  })
+  await signIn(page, {
+    name: "Upload test",
+    userId: "toolbox-test",
+    gameAccountBindings: [
+      { server: "jp", userId: 123456, verified: true, isDefault: true },
+      { server: "en", userId: 222222, verified: false },
+    ],
   })
 
   return state

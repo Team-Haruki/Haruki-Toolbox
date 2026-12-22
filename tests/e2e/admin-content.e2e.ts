@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The content page (friend links and recommended group chats) against a
 // mocked backend (GET /api/admin/content/friend-links, in pages, and
@@ -35,7 +36,6 @@ async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean
   let failLinks = options.failLinks ?? false
 
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({ userId: "admin-1", name: "Admin", role: "admin", sessionToken: "test-token", tokenExpiration: 4_102_444_800 }))
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
   })
   await page.route("**/*", (route) => {
@@ -86,6 +86,7 @@ async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean
     }
     return route.abort()
   })
+  await signIn(page, { userId: "admin-1", name: "Admin", role: "admin" })
   return { calls, recoverLinks: () => { failLinks = false } }
 }
 

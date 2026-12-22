@@ -14,7 +14,8 @@ import {
   type DeckRecommendSkillReferenceStrategy,
   type DeckRecommendUnitType,
 } from "./recommend-options"
-import { DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY, isReadableDeckRecommendSavedConfigVersion } from "./saved-config"
+import { DECK_RECOMMEND_SAVED_CONFIG_STORAGE_KEY } from "@/lib/storage-keys"
+import { isReadableDeckRecommendSavedConfigVersion } from "./saved-config"
 import { createDefaultCardTrainingConfig, type CardTrainingConfig } from "./training-config"
 
 /**

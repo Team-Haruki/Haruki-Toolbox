@@ -1,6 +1,6 @@
 import { normalizeTrackerEndpoint } from "./rank-border"
 
-export const STORAGE_KEY = "haruki:rank-border:state"
+export { RANK_BORDER_STATE_STORAGE_KEY as STORAGE_KEY } from "@/lib/storage-keys"
 export const DEFAULT_TRACKER_ENDPOINT = normalizeTrackerEndpoint(import.meta.env.VITE_HARUKI_EVENT_TRACKER_URL) || "/event-tracker"
 export const LEGACY_DIRECT_TRACKER_ENDPOINTS = new Set([
   "http://100.111.213.59:8777", // NOSONAR -- migration match only; this endpoint is never requested

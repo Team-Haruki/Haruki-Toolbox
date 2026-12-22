@@ -8,7 +8,7 @@
 import 'vue-sonner/style.css'
 import { toast } from "vue-sonner"
 import { useUserStore } from "@/shared/stores/user"
-import { getSettings } from "@/modules/user-settings/api/get-settings"
+import { syncAccount } from "@/core/session/bootstrap"
 import { useI18n } from "vue-i18n"
 import { extractErrorMessage } from "@/lib/error-utils"
 import { createLogger } from "@/lib/logger"
@@ -43,13 +43,9 @@ const TOAST_MOBILE_OFFSET = { bottom: "calc(16px + env(safe-area-inset-bottom))"
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
-const isLoggedIn = computed(() => userStore.isLoggedIn)
-const syncingUserId = ref<string | null>(null)
-const syncedUserId = ref<string | null>(null)
-const latestSyncRequestId = ref(0)
-const syncRetryTimer = ref<ReturnType<typeof setTimeout> | null>(null)
-const syncRetryUserId = ref<string | null>(null)
-const syncRetryCount = ref(0)
+let syncing = false
+let syncRetryTimer: ReturnType<typeof setTimeout> | null = null
+let syncRetryCount = 0
 const profileRefreshSignature = ref("")
 const MAX_SYNC_RETRIES = 3
 const BOUND_ACCOUNT_PREFETCH_TTL_MS = 5 * 60_000
@@ -68,15 +64,12 @@ function consumeLoginSuccessFlag() {
   return consumeLoginSuccessPendingFlag(route.query._login_success === "1")
 }
 
-function clearSyncRetryState(resetCount = true) {
-  if (syncRetryTimer.value !== null) {
-    clearTimeout(syncRetryTimer.value)
-    syncRetryTimer.value = null
+function stopSyncRetry() {
+  if (syncRetryTimer !== null) {
+    clearTimeout(syncRetryTimer)
+    syncRetryTimer = null
   }
-  if (resetCount) {
-    syncRetryUserId.value = null
-    syncRetryCount.value = 0
-  }
+  syncRetryCount = 0
 }
 
 function clearLoginSuccessFlag() {
@@ -110,67 +103,41 @@ watch(
   { immediate: true }
 )
 
-function scheduleSyncRetry(userId: string) {
-  if (syncRetryUserId.value !== userId) {
-    syncRetryUserId.value = userId
-    syncRetryCount.value = 0
-  }
+/** The account's record is still owed: the session is known from Kratos alone. */
+function needsAccountSync() {
+  return userStore.isLoggedIn && userStore.settingsSyncState !== "synced"
+}
 
-  if (syncRetryCount.value >= MAX_SYNC_RETRIES) {
+function scheduleSyncRetry() {
+  if (syncRetryCount >= MAX_SYNC_RETRIES) {
     return false
   }
 
-  const attempt = syncRetryCount.value + 1
-  syncRetryCount.value = attempt
-  const delayMs = 1000 * 2 ** (attempt - 1)
-
-  clearSyncRetryState(false)
-  syncRetryTimer.value = setTimeout(() => {
-    syncRetryTimer.value = null
-    if (!userStore.isLoggedIn || userStore.userId !== userId || syncedUserId.value === userId) {
-      return
+  const delayMs = 1000 * 2 ** syncRetryCount
+  syncRetryCount += 1
+  syncRetryTimer = setTimeout(() => {
+    syncRetryTimer = null
+    if (needsAccountSync()) {
+      void syncUserSettings()
     }
-    void syncUserSettings(userId)
   }, delayMs)
-
   return true
 }
 
-async function syncUserSettings(userId: string) {
-  if (syncedUserId.value === userId || syncingUserId.value === userId) return
+async function syncUserSettings() {
+  if (syncing) return
 
-  clearSyncRetryState(false)
-  const requestId = ++latestSyncRequestId.value
-  const shouldNotifyRecovery = syncRetryCount.value > 0
-  userStore.setSettingsSyncState("loading")
-  syncingUserId.value = userId
+  syncing = true
+  let superseded = false
   try {
-    const response = await getSettings(userId, { skipAuthRedirect: true })
-    if (requestId !== latestSyncRequestId.value) return
-    if (!userStore.isLoggedIn || userStore.userId !== userId) return
-
-    if (response.status !== 200) {
-      throw new Error(t("core.sync.unexpectedStatusDescription", { status: response.status }))
-    }
-
-    if (!response.updatedData) {
-      throw new Error(t("core.sync.missingUpdatedDataDescription"))
-    }
-
-    userStore.setUser(response.updatedData)
-    userStore.setSettingsSyncState("synced")
-    syncedUserId.value = userId
-    clearSyncRetryState()
-    if (shouldNotifyRecovery) {
+    superseded = !await syncAccount()
+    if (!superseded && syncRetryCount > 0) {
       toast.success(t("core.sync.successTitle"))
     }
+    stopSyncRetry()
   } catch (e) {
-    if (requestId !== latestSyncRequestId.value) return
-    if (!userStore.isLoggedIn || userStore.userId !== userId) return
-    const willRetry = scheduleSyncRetry(userId)
-    if (willRetry) {
-      return
-    }
+    // The bootstrap's own request may have settled it, or the session ended.
+    if (!needsAccountSync() || scheduleSyncRetry()) return
     userStore.setSettingsSyncState("failed")
     logger.error("Failed to sync settings", e)
     // The retries above run silently; a backend that stays unreachable is
@@ -181,46 +148,32 @@ async function syncUserSettings(userId: string) {
       })
     }
   } finally {
-    if (requestId !== latestSyncRequestId.value) return
-    syncingUserId.value = null
+    syncing = false
+  }
+
+  // The session ended and another one began while the record was on its way.
+  if (superseded && needsAccountSync()) {
+    void syncUserSettings()
   }
 }
 
 watch(
-  [isLoggedIn, () => userStore.userId],
-  ([loggedIn, userId]) => {
-    if (loggedIn && userId) {
-      if (userStore.settingsSyncState === "synced" && syncedUserId.value === null) {
-        syncedUserId.value = userId
-        clearSyncRetryState()
-        return
-      }
-      if (syncRetryUserId.value && syncRetryUserId.value !== userId) {
-        clearSyncRetryState()
-      }
-      void syncUserSettings(userId)
-    } else if (loggedIn) {
-      latestSyncRequestId.value += 1
-      syncingUserId.value = null
-      syncedUserId.value = null
-      clearSyncRetryState()
-      if (userStore.settingsSyncState === "idle") {
-        userStore.setSettingsSyncState("loading")
-      }
-    } else {
-      latestSyncRequestId.value += 1
-      syncingUserId.value = null
-      syncedUserId.value = null
+  [() => userStore.sessionStatus, () => userStore.settingsSyncState],
+  ([status, syncState]) => {
+    if (status === "checking") return
+    if (status !== "signed-in") {
       userStore.setSettingsSyncState("idle")
-      clearSyncRetryState()
+      stopSyncRetry()
       clearLoginSuccessFlag()
+    } else if (syncState === "loading" && syncRetryTimer === null) {
+      void syncUserSettings()
     }
   },
   { immediate: true }
 )
 
 watch(
-  [isLoggedIn, () => userStore.userId, () => userStore.settingsSyncState, boundGameAccountSignature],
+  [() => userStore.isLoggedIn, () => userStore.userId, () => userStore.settingsSyncState, boundGameAccountSignature],
   ([loggedIn, userId, settingsSyncState, accountSignature]) => {
     if (!loggedIn || !userId) {
       profileRefreshSignature.value = ""
@@ -296,13 +249,13 @@ async function prefetchBoundAccountSuites(
 }
 
 watch(
-  [hasLoginSuccessFlag, () => userStore.settingsSyncState],
+  [hasLoginSuccessFlag, () => userStore.settingsSyncState, () => userStore.sessionStatus],
   ([enabled, settingsSyncState]) => {
-    if (!enabled) {
+    if (!enabled || userStore.isSessionPending) {
       return
     }
 
-    if (!userStore.isLoggedIn || settingsSyncState === "failed" || settingsSyncState === "idle") {
+    if (!userStore.isLoggedIn || settingsSyncState === "failed") {
       clearLoginSuccessFlag()
       return
     }
@@ -321,6 +274,6 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  clearSyncRetryState()
+  stopSyncRetry()
 })
 </script>

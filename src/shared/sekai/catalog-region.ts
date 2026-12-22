@@ -4,6 +4,7 @@ import { useRoute, useRouter, type LocationQuery } from "vue-router"
 import type { SekaiRegion } from "@/types"
 import { isSekaiRegion } from "@/lib/sekai-region"
 import { useSettingsStore, type SekaiCatalogRegionMode } from "@/shared/stores/settings"
+import { useUserStore } from "@/shared/stores/user"
 import { useGameAccountSelection } from "@/shared/sekai/user-snapshot/use-user-suite"
 
 export const SEKAI_CATALOG_REGION_FOLLOW_VALUE = "follow"
@@ -86,14 +87,26 @@ export type UseEffectiveCatalogRegionResult = {
 
 export function useEffectiveCatalogRegion(): UseEffectiveCatalogRegionResult {
   const settingsStore = useSettingsStore()
-  const { sekaiCatalogRegion, sekaiCatalogRegionMode } = storeToRefs(settingsStore)
+  const { sekaiCatalogRegion, sekaiCatalogRegionMode, followedAccountRegion } = storeToRefs(settingsStore)
   const { selectedAccount } = useGameAccountSelection()
+  const { isAccountPending } = storeToRefs(useUserStore())
+
+  // For the next tab, whose page opens before the account is known.
+  watch(
+    () => selectedAccount.value?.server,
+    (server) => {
+      if (server) {
+        settingsStore.setFollowedAccountRegion(server)
+      }
+    },
+    { immediate: true },
+  )
 
   const region = computed(() =>
     resolveEffectiveCatalogRegion(
       sekaiCatalogRegionMode.value,
       sekaiCatalogRegion.value,
-      selectedAccount.value?.server ?? null,
+      selectedAccount.value?.server ?? (isAccountPending.value ? followedAccountRegion.value : null),
     ),
   )
 

@@ -464,17 +464,21 @@ const planKey = computed(() => {
   return buildPlannerPlanKey(selectedAccountKey.value, dataRegion.value, selectedEventId.value)
 })
 
+const storedPlan = computed(() => planKey.value == null ? null : plannerStore.getPlan(planKey.value))
+
 let hydrating = false
 
-watch(planKey, (key) => {
+// Also when another tab saved a newer version of the plan on screen.
+watch([planKey, storedPlan], ([key, plan], [previousKey]) => {
   hydrating = true
   try {
-    const plan = key != null ? plannerStore.getPlan(key) : null
     targetPointInput.value = plan?.targetPointInput ?? ""
     currentPointInput.value = plan?.currentPointInput ?? ""
     brushes.value = plan?.brushes ?? []
     cells.value = plan?.cells ?? {}
-    activeTool.value = PLANNER_REST_BRUSH_ID
+    if (key !== previousKey) {
+      activeTool.value = PLANNER_REST_BRUSH_ID
+    }
   } finally {
     hydrating = false
   }

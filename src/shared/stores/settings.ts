@@ -1,6 +1,6 @@
 import { defineStore } from "pinia"
-import { ref, computed } from "vue"
-import { DEFAULT_LOCALE, type AppLocale } from "@/shared/i18n"
+import { ref, computed, watch } from "vue"
+import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from "@/shared/i18n"
 import { DEFAULT_SEKAI_ASSET_ENDPOINT, SEKAI_ASSET_ENDPOINT_ROOTS } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { SekaiRegion } from "@/types"
@@ -19,6 +19,7 @@ export type EndpointLatencyResult = {
 export type AssetEndpointLatencyStatus = EndpointLatencyStatus
 export type AssetEndpointLatencyResult = EndpointLatencyResult
 
+const THEMES: readonly ThemeType[] = ['light', 'dark', 'system']
 const SYSTEM_THEME_MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 export const TIME_ZONE_DISPLAYS = ["local", "server"] as const
@@ -154,6 +155,9 @@ export const useSettingsStore = defineStore("settings", () => {
     // use sekaiCatalogRegion.
     const sekaiCatalogRegionMode = ref<SekaiCatalogRegionMode>('follow')
     const selectedGameAccountKey = ref<string | null>(null)
+    // The server "follow" last resolved to. A new tab opens its page before it
+    // knows the account, and would otherwise load the wrong server first.
+    const followedAccountRegion = ref<SekaiRegion | null>(null)
     const hasDirectEndpoint = computed(() => directEndpoint.value !== '')
     const hasCdnEndpoint = computed(() => cdnEndpoint.value !== '')
 
@@ -250,6 +254,14 @@ export const useSettingsStore = defineStore("settings", () => {
     function setSelectedGameAccountKey(key: string | null) {
         selectedGameAccountKey.value = key
     }
+    function setFollowedAccountRegion(region: SekaiRegion | null) {
+        followedAccountRegion.value = region
+    }
+    /** Drops what names the account that was signed in; part of ending a session. */
+    function forgetAccount() {
+        selectedGameAccountKey.value = null
+        followedAccountRegion.value = null
+    }
     function applyTheme(themeValue: ThemeType) {
         const root = document.documentElement
         if (themeValue === 'system') {
@@ -263,6 +275,7 @@ export const useSettingsStore = defineStore("settings", () => {
         document.documentElement.classList.toggle('reduced-visual-effects', enabled)
     }
     let themeListenerInitialized = false
+    let visualEffectsWatched = false
     let themeMediaQuery: MediaQueryList | null = null
     let assetEndpointPreferenceInitialized = false
     const handleThemeChange = () => {
@@ -274,6 +287,8 @@ export const useSettingsStore = defineStore("settings", () => {
         applyTheme(theme.value)
         if (!themeListenerInitialized) {
             themeListenerInitialized = true
+            // Another tab can change it too (sync-tabs.ts).
+            watch(theme, applyTheme)
             themeMediaQuery = window.matchMedia(SYSTEM_THEME_MEDIA_QUERY)
             themeMediaQuery.removeEventListener('change', handleThemeChange)
             themeMediaQuery.addEventListener('change', handleThemeChange)
@@ -286,12 +301,22 @@ export const useSettingsStore = defineStore("settings", () => {
             reducedVisualEffects.value = true
         }
         applyReducedVisualEffects(reducedVisualEffects.value)
-    }
-    async function initAssetEndpointPreference() {
-        if (assetEndpointPreferenceInitialized) {
-            return
+        if (!visualEffectsWatched) {
+            visualEffectsWatched = true
+            watch(reducedVisualEffects, applyReducedVisualEffects)
         }
-        assetEndpointPreferenceInitialized = true
+    }
+    /** Repairs values restored from storage (older versions, hand edits) or saved by another tab. */
+    function normalize() {
+        theme.value = THEMES.includes(theme.value) ? theme.value : 'system'
+        locale.value = isAppLocale(locale.value) ? locale.value : DEFAULT_LOCALE
+        preferredEndpoint.value = preferredEndpoint.value === 'cdn' ? 'cdn' : 'direct'
+        preferredVocalType.value = isPreferredVocalType(preferredVocalType.value) ? preferredVocalType.value : DEFAULT_PREFERRED_VOCAL_TYPE
+        timeZoneDisplay.value = isTimeZoneDisplay(timeZoneDisplay.value) ? timeZoneDisplay.value : DEFAULT_TIME_ZONE_DISPLAY
+        sekaiCatalogRegion.value = normalizeSekaiRegion(sekaiCatalogRegion.value) ?? 'jp'
+        sekaiCatalogRegionMode.value = sekaiCatalogRegionMode.value === 'manual' ? 'manual' : 'follow'
+        followedAccountRegion.value = normalizeSekaiRegion(followedAccountRegion.value)
+        selectedGameAccountKey.value = typeof selectedGameAccountKey.value === 'string' ? selectedGameAccountKey.value : null
 
         // Saved settings may name a retired route (`'china'`): move them to
         // today's routes. The manual-choice flag is kept as it is.
@@ -304,6 +329,12 @@ export const useSettingsStore = defineStore("settings", () => {
             assetEndpointLatencyResults.value = normalizeAssetEndpointLatencyResults(assetEndpointLatencyResults.value)
             assetEndpointLatencyMeasuredAt.value = null
         }
+    }
+    async function initAssetEndpointPreference() {
+        if (assetEndpointPreferenceInitialized) {
+            return
+        }
+        assetEndpointPreferenceInitialized = true
 
         // Re-test once per full page load; the fastest endpoint is applied
         // only while the user has never made a manual choice — a persisted
@@ -394,6 +425,7 @@ export const useSettingsStore = defineStore("settings", () => {
         sekaiCatalogRegion,
         sekaiCatalogRegionMode,
         selectedGameAccountKey,
+        followedAccountRegion,
         getEndpointUrl,
         getAssetEndpointUrl,
         setPreferredEndpoint,
@@ -410,8 +442,11 @@ export const useSettingsStore = defineStore("settings", () => {
         setSekaiCatalogRegion,
         setSekaiCatalogRegionFollowAccount,
         setSelectedGameAccountKey,
+        setFollowedAccountRegion,
+        forgetAccount,
         initTheme,
         initVisualEffects,
+        normalize,
         initAssetEndpointPreference,
         measureEndpointLatencies,
         measureAssetEndpointLatencies,
@@ -438,7 +473,11 @@ export const useSettingsStore = defineStore("settings", () => {
             'sekaiCatalogRegion',
             'sekaiCatalogRegionMode',
             'selectedGameAccountKey',
-        ]
+            'followedAccountRegion',
+        ],
+        afterHydrate: ({ store }) => {
+            store.normalize()
+        },
     }
 })
 

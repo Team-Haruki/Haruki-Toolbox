@@ -80,7 +80,7 @@ export const oauthBrowserFlowRoutes: RouteRecordRaw[] = [
         path: "/oauth2/login",
         name: "oauth.login",
         component: () => import("@/modules/user-settings/views/OAuthLogin.vue"),
-        meta: { titleKey: "route.oauthLogin" },
+        meta: { titleKey: "route.oauthLogin", waitsForSession: true },
     },
     {
         path: "/oauth2/consent",
@@ -95,7 +95,7 @@ export const oauthBrowserFlowRoutes: RouteRecordRaw[] = [
         path: "/device",
         name: "oauth.device",
         component: () => import("@/modules/user-settings/views/OAuthDevice.vue"),
-        meta: { titleKey: "route.oauthDevice" },
+        meta: { titleKey: "route.oauthDevice", waitsForSession: true },
     },
     {
         // Where Hydra's device chain ends (H9j). The backend only checks that
@@ -111,6 +111,6 @@ export const oauthBrowserFlowRoutes: RouteRecordRaw[] = [
         path: "/logout",
         name: "oauth.logout",
         component: () => import("@/modules/user-settings/views/OAuthLogout.vue"),
-        meta: { titleKey: "route.oauthLogout" },
+        meta: { titleKey: "route.oauthLogout", waitsForSession: true },
     },
 ]

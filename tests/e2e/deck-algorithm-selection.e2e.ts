@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 
 const PREFERENCES_KEY = "haruki:deck-recommend:preferences"
 
@@ -6,10 +7,6 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   test(`search algorithms live in the expert sheet and default to XBB at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await page.addInitScript(() => {
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
-        sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-      }))
       // Selections stored before XBB existed, seeded once so the reload below keeps what the page wrote.
       if (!sessionStorage.getItem("seeded")) {
         sessionStorage.setItem("seeded", "1")
@@ -25,6 +22,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.route("**/*", (route) =>
       new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort(),
     )
+    await signIn(page, {
+      name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
+    })
     await page.goto("/deck-recommend")
 
     const openExpert = page.getByRole("button", { name: "专家配置", exact: true })

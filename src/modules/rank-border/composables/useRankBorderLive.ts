@@ -185,7 +185,7 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps) {
   })
 
   const canUseRealtimeAutoRefresh = computed(() =>
-    canRefresh.value && isPlaybackLive.value && userStore.hasActiveSession,
+    canRefresh.value && isPlaybackLive.value && userStore.isLoggedIn,
   )
   // Freshness of the data itself (age of the tracker's latest sample), as
   // opposed to the state of our socket: a collector that stopped keeps
@@ -217,7 +217,10 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps) {
     if (freshness === "ended") {
       return "muted"
     }
-    if (!userStore.hasActiveSession) {
+    if (userStore.isSessionPending) {
+      return "muted"
+    }
+    if (!userStore.isLoggedIn) {
       return "amber"
     }
     if (realtimeState.value === "ready") {
@@ -242,7 +245,10 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps) {
     if (freshness === "ended") {
       return t("rankBorder.status.ended")
     }
-    if (!userStore.hasActiveSession) {
+    if (userStore.isSessionPending) {
+      return t("rankBorder.status.connecting")
+    }
+    if (!userStore.isLoggedIn) {
       return t("rankBorder.status.pollingLoginForLive")
     }
     if (realtimeState.value === "ready") {
@@ -270,7 +276,6 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps) {
       mode,
       selectedWorldBloomCharacterId,
       playbackAt,
-      () => userStore.isLoggedIn,
     ],
     () => {
       cancelInFlightRefresh()
@@ -280,6 +285,10 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps) {
     },
     { immediate: true },
   )
+
+  // The ranking is the same for everybody; signing in only decides between the
+  // socket and the poll. The page usually opens before the session is known.
+  watch(() => userStore.isLoggedIn, resetLiveRefreshTimer)
 
   watch(intervalSeconds, () => {
     refreshTop100GrowthsFromCachedTraces(top100GrowthByRank.value)
@@ -757,7 +766,7 @@ export function useRankBorderLive(deps: UseRankBorderLiveDeps) {
    * with the ETag, so an unchanged overview costs a 304.
    */
   function shouldPollWithoutRealtime() {
-    return canRefresh.value && isPlaybackLive.value && !userStore.hasActiveSession
+    return canRefresh.value && isPlaybackLive.value && !userStore.isLoggedIn
   }
 
   function resetRealtimeSubscription() {

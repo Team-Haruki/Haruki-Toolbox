@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import {computed} from "vue"
+import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import {logout} from "@/modules/auth/api/logout";
+import { signOutAndLeave } from "@/core/session/end-session"
 import {useUserStore} from "@/shared/stores/user";
 
 import {
@@ -17,12 +17,14 @@ import {
 } from "lucide-vue-next"
 import { toast } from "vue-sonner"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { extractErrorMessage } from "@/lib/error-utils"
 import {
   useSidebar,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton
 } from "@/components/ui/sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Avatar,
   AvatarImage,
@@ -45,8 +47,21 @@ const displayName = computed(() => (
   userStore.isLoggedIn ? userStore.name : t("sidebarUser.guestName")
 ))
 
-function handleLogout() {
-  logout();
+const signingOut = ref(false)
+
+async function handleLogout() {
+  if (signingOut.value) return
+  signingOut.value = true
+  try {
+    await signOutAndLeave()
+  } catch (error: unknown) {
+    signingOut.value = false
+    toast.error(t("core.auth.signOutFailedTitle"), {
+      id: "sign-out-failed",
+      description: extractErrorMessage(error),
+      action: { label: t("core.loadError.retry"), onClick: () => void handleLogout() },
+    })
+  }
 }
 
 async function copyToolboxId() {
@@ -77,23 +92,32 @@ const maskedEmail = computed(() => {
         <DropdownMenuTrigger as-child>
           <SidebarMenuButton
               size="lg"
+              :disabled="userStore.isSessionPending"
+              :aria-label="userStore.isSessionPending ? t('sidebarUser.checking') : undefined"
               class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
           >
-            <Avatar class="h-8 w-8 rounded-lg">
-              <AvatarImage
-                  v-if="userStore.isLoggedIn && userStore.avatarPath"
-                  :src="userStore.avatarPath || ''"
-                  :alt="userStore.name ?? ''"
-              />
-              <AvatarFallback class="rounded-lg">
-                {{ userStore.isLoggedIn ? userStore.name?.charAt(0) : t("sidebarUser.guestInitial") }}
-              </AvatarFallback>
-            </Avatar>
-            <div class="grid flex-1 text-left text-sm leading-tight">
-              <span class="truncate font-semibold">{{ displayName }}</span>
-              <span v-if="userStore.emailInfo" class="truncate text-xs">{{ maskedEmail }}</span>
-            </div>
-            <ChevronsUpDown class="ml-auto size-4"/>
+            <!-- Neither an account nor "not signed in" until the session is known. -->
+            <template v-if="userStore.isSessionPending">
+              <Skeleton class="size-8 shrink-0 rounded-lg" />
+              <Skeleton class="h-4 w-28" />
+            </template>
+            <template v-else>
+              <Avatar class="h-8 w-8 rounded-lg">
+                <AvatarImage
+                    v-if="userStore.isLoggedIn && userStore.avatarPath"
+                    :src="userStore.avatarPath || ''"
+                    :alt="userStore.name ?? ''"
+                />
+                <AvatarFallback class="rounded-lg">
+                  {{ userStore.isLoggedIn ? userStore.name?.charAt(0) : t("sidebarUser.guestInitial") }}
+                </AvatarFallback>
+              </Avatar>
+              <div class="grid flex-1 text-left text-sm leading-tight">
+                <span class="truncate font-semibold">{{ displayName }}</span>
+                <span v-if="userStore.isLoggedIn && maskedEmail" class="truncate text-xs">{{ maskedEmail }}</span>
+              </div>
+              <ChevronsUpDown class="ml-auto size-4"/>
+            </template>
           </SidebarMenuButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent

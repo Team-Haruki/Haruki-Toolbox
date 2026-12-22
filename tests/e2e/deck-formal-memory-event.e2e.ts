@@ -1,15 +1,10 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 
 // The published event remains a marathon. Its all-attribute bonuses belong
 // to masterdata, so the normal picker must not require simulation controls.
 test("default deck recommendation selects the ongoing official memory event", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-21T08:00:00Z"))
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
-  })
   const files: Record<string, unknown> = {
     events: [
       { id: 220, eventType: "marathon", name: "Stars Off Orbit", startAt: 1791784800000, aggregateAt: 1792411199000 },
@@ -35,6 +30,9 @@ test("default deck recommendation selects the ongoing official memory event", as
       body = name ? files[name] : []
     }
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
   })
   await page.goto("/deck-recommend")
   await expect(page.getByRole("button", { name: /Vivid BAD SQUAD Memories/ })).toBeVisible()

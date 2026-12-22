@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 import type { Page, Route } from "@playwright/test"
 
 const ADMIN_USER_ID = "admin-logs-test"
@@ -109,16 +110,9 @@ type MockOptions = {
 /** Signs in as a super admin and answers the log APIs; returns the requests the page made, by path. */
 async function mockLogs(page: Page, options: MockOptions = {}) {
   const requests: URL[] = []
-  await page.addInitScript(({ userId, theme }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Super admin",
-      userId,
-      role: "super_admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((theme) => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme }))
-  }, { userId: ADMIN_USER_ID, theme: options.theme ?? "light" })
+  }, options.theme ?? "light")
   await page.route("**/*", (route: Route) => {
     const url = new URL(route.request().url())
     if (url.host === APP_HOST) return route.continue()
@@ -153,6 +147,11 @@ async function mockLogs(page: Page, options: MockOptions = {}) {
       return ok(UPLOAD_ANALYTICS)
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Super admin",
+    userId: ADMIN_USER_ID,
+    role: "super_admin",
   })
   return requests
 }

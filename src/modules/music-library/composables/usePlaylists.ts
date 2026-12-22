@@ -2,6 +2,7 @@ import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type Shal
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
 import { redirectToLogin } from "@/core/router/navigation"
+import { waitForSession } from "@/core/session/bootstrap"
 import { describeError, shouldReportError } from "@/lib/error-utils"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
@@ -301,13 +302,15 @@ export function usePlaylists(): Playlists {
 
 /**
  * For a button that needs an account: true when signed in; otherwise it
- * says so, with a way to the login page that comes back here.
+ * says so, with a way to the login page that comes back here. A click before
+ * the session is known waits for it.
  */
-export function usePlaylistLoginGate(): () => boolean {
+export function usePlaylistLoginGate(): () => Promise<boolean> {
   const userStore = useUserStore()
   const router = useRouter()
   const route = useRoute()
-  return () => {
+  return async () => {
+    if (userStore.isSessionPending) await waitForSession()
     if (userStore.isLoggedIn && userStore.userId) return true
     toast.info(translate("musicPlaylists.loginRequired"), {
       action: {

@@ -3,14 +3,13 @@ import { computed, onMounted } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
-import { useUserStore } from "@/shared/stores/user"
 import {
   ProfileSettingsCard,
   SecuritySettingsCard,
   KratosSettingsFlow,
 } from "@/modules/user-settings/components/settings"
-import { getKratosPublicUrl } from "@/modules/auth/lib/kratos"
-import { getSettings } from "@/modules/user-settings/api/get-settings"
+import { getKratosPublicUrl } from "@/core/session/kratos-client"
+import { syncAccount } from "@/core/session/bootstrap"
 import AfdianBindingCard from "@/modules/user-settings/components/settings/AfdianBindingCard.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import { normalizeKratosSettingsSection as normalizeSection } from "@/modules/user-settings/lib/kratos-settings-section"
@@ -19,11 +18,10 @@ import {
   buildSecondFactorEnrollLocation,
   loadSecondFactorGate,
   resolveSecondFactorRedirect,
-} from "@/modules/auth/lib/session-assurance"
+} from "@/core/session/assurance"
 
 const route = useRoute()
 const router = useRouter()
-const userStore = useUserStore()
 const { t } = useI18n()
 const hasKratosFlow = computed(() => typeof route.query.flow === "string" && route.query.flow.trim() !== "")
 const hasIdentitySavedFlag = computed(() => route.query._identity_saved === "1")
@@ -49,23 +47,9 @@ function isSettingsSubmitReferrer(): boolean {
   }
 }
 
-async function refreshCurrentUserSettings() {
-  const userId = userStore.userId
-  if (!userId) {
-    return
-  }
-
-  try {
-    const response = await getSettings(userId, { skipErrorToast: true })
-    if (response.status !== 200 || !response.updatedData) {
-      return
-    }
-
-    userStore.setUser(response.updatedData)
-    userStore.setSettingsSyncState("synced")
-  } catch {
-    // Ignore refresh errors here and keep the save success toast.
-  }
+// A failed refresh is ignored: the change itself was saved.
+function refreshCurrentUserSettings() {
+  void syncAccount().catch(() => false)
 }
 
 // A change was saved for a page that needs a second factor. Kratos is asked
@@ -82,7 +66,7 @@ onMounted(() => {
     return
   }
 
-  void refreshCurrentUserSettings()
+  refreshCurrentUserSettings()
 
   const section = activeSection.value
   let descriptionKey = "userSettings.kratosFlow.toast.genericSavedDescription"

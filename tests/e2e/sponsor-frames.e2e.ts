@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 import { readFileSync, existsSync } from "node:fs"
 import path from "node:path"
 import { sponsorFramePreviewUrl } from "../../src/modules/user-settings/lib/sponsor-frame-preview"
@@ -15,10 +16,9 @@ async function setup(page: Page, options: { eligible?: boolean; configured?: boo
   let fail = options.fail ?? false
   let orderStatus = options.orderStatus ?? 200
   let unlinkStatus = options.unlinkStatus ?? 200
-  await page.addInitScript(({ id, verified }) => {
-    sessionStorage.setItem("user", JSON.stringify({ name: "赞助用户", userId: id, emailInfo: { email: "sponsor@example.test", verified }, gameAccountBindings: [], sessionToken: "test-token", tokenExpiration: 4_102_444_800 }))
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
-  }, { id: USER, verified: options.emailVerified ?? true })
+  })
   await page.route("**/*", (route) => {
     const req = route.request()
     const url = new URL(req.url())
@@ -57,6 +57,7 @@ async function setup(page: Page, options: { eligible?: boolean; configured?: boo
     if (url.hostname === "afdian.com") return route.fulfill({ status: 200, body: "Authorization page" })
     return route.abort()
   })
+  await signIn(page, { name: "赞助用户", userId: USER, emailInfo: { email: "sponsor@example.test", verified: options.emailVerified ?? true }, gameAccountBindings: [] })
   return { writes, status, accounts, recover: () => { fail = false }, recoverOrder: () => { orderStatus = 200 }, recoverUnlink: () => { unlinkStatus = 200 } }
 }
 

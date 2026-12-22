@@ -24,10 +24,13 @@ import {
 } from "@/modules/auth/lib/return-to"
 import { runDiscoverablePasskeyLogin } from "@/modules/auth/lib/passkey-refresh-login"
 import { localizeKratosWebAuthnAlert } from "@/modules/auth/lib/kratos-webauthn-alerts"
-import { logoutInPlaceStrict } from "@/modules/auth/api/logout"
+import { waitForSession } from "@/core/session/bootstrap"
+import { endSession } from "@/core/session/end-session"
+import { adoptKratosSession } from "@/core/session/local-session"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 import AuthPageShell from "@/modules/auth/components/AuthPageShell.vue"
 import KratosAuthForm from "@/modules/auth/components/KratosAuthForm.vue"
-import { resolveLoginReason } from "@/modules/auth/lib/login-reason"
+import { resolveLoginReason } from "@/core/session/login-reason"
 import { redirectToKratosBrowserFlow } from "@/modules/auth/lib/kratos"
 import {
   SECOND_FACTOR_RETURN_PARAM,
@@ -35,7 +38,7 @@ import {
   isSecondFactorAalQuery,
   loadKratosSessionState,
   resolveLoginFlowAal,
-} from "@/modules/auth/lib/session-assurance"
+} from "@/core/session/assurance"
 import { useUserStore } from "@/shared/stores/user"
 
 const route = useRoute()
@@ -65,6 +68,13 @@ async function startLoginFlow(returnTo: string) {
     ])
   // The person left the sign-in page while it waited: do not take them to Kratos from wherever they went.
   if (!pageOpen) {
+    return
+  }
+  if (state?.status === "active") {
+    // Signed in already: Kratos would answer a new flow with that and send the
+    // browser straight back, round and round while the backend is slow.
+    adoptKratosSession(state.session)
+    await router.replace(resolveSafeRedirectTarget(route.query.redirect) ?? "/")
     return
   }
   const aal = resolveLoginFlowAal(queryAal, state)
@@ -237,12 +247,10 @@ async function runRefreshPasskeyLogin() {
   }
 }
 
-// Signed in before this page opened: the second factor of a running session,
-// not a sign-in, so no "signed in" confirmation follows it.
-const startedSignedIn = userStore.isLoggedIn
-
 function markSignInPending() {
-  if (!startedSignedIn) {
+  // Signed in already: the second factor of a running session, not a
+  // sign-in, so no "signed in" confirmation follows it.
+  if (!userStore.isLoggedIn) {
     markLoginSuccessPending()
   }
 }
@@ -298,7 +306,7 @@ const reloginBusy = ref(false)
 async function signOutAndSignInAgain() {
   reloginBusy.value = true
   try {
-    await logoutInPlaceStrict()
+    await endSession("sign-out")
   } catch {
     reloginBusy.value = false
     toast.error(t("auth.login.refreshPasskey.reloginFailed"))
@@ -346,14 +354,15 @@ const cancelBusy = ref(false)
 // is. One that only passed its first factor here is ended: Kratos keeps it
 // otherwise, and every later sign-in would open on this step again.
 async function cancelSecondFactor() {
-  if (startedSignedIn) {
+  cancelBusy.value = true
+  await waitForSession()
+  if (userStore.isLoggedIn) {
     await router.replace("/")
     return
   }
 
-  cancelBusy.value = true
   try {
-    await logoutInPlaceStrict()
+    await endSession("sign-out")
   } catch {
     cancelBusy.value = false
     toast.error(t("auth.login.secondFactor.cancelFailed"))

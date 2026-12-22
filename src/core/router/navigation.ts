@@ -1,25 +1,14 @@
-import type { Router } from "vue-router"
+import type { RouteLocationNormalized, Router } from "vue-router"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 
 interface RedirectToLoginOptions {
     redirect?: string
     reason?: "session-expired"
 }
 
-export function resolveSafeRedirectTarget(value: unknown): string | null {
-    if (typeof value !== "string") {
-        return null
-    }
-
-    const normalized = value.trim()
-    if (!normalized.startsWith("/")) {
-        return null
-    }
-
-    if (normalized.startsWith("//")) {
-        return null
-    }
-
-    return normalized
+/** Whether the page is only for a signed-in account (the admin area included). */
+export function routeNeedsSession(route: Pick<RouteLocationNormalized, "matched">): boolean {
+    return route.matched.some(({ meta }) => meta.requiresAuth || meta.requiresAdmin || meta.requiresSuperAdmin)
 }
 
 export async function redirectToLogin(
