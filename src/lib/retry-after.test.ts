@@ -31,6 +31,17 @@ describe("readRetryAfter", () => {
     expect(readRetryAfter(refusal(503, { status: 503, message: "too many large uploads are being processed, please try again later" }))).toBe(10)
   })
 
+  test("knows how long a limit lasts at most when only the hidden header says it", () => {
+    const wait = (message: string) => readRetryAfter(refusal(429, { status: 429, message }))
+    expect(wait("too many playlist requests")).toBe(60)
+    expect(wait("too many verification emails sent by this user")).toBe(600)
+    expect(wait("too many verification emails sent to this address")).toBe(600)
+    expect(wait("too many requests from this IP")).toBe(600)
+    expect(wait("too many verification attempts")).toBe(600)
+    // The remaining time is better where the backend tells it.
+    expect(wait("too many requests from this IP (retry after 90s)")).toBe(90)
+  })
+
   test("prefers the header, and says nothing when nobody does", () => {
     expect(readRetryAfter(refusal(429, { message: "too many requests from this IP (retry after 90s)" }, { "retry-after": "30" }))).toBe(30)
     expect(readRetryAfter(refusal(429, { status: 429, message: "too many requests" }))).toBeNull()

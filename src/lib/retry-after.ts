@@ -9,9 +9,15 @@ import { translate } from "@/shared/i18n"
 /** Backend answers of rate limits end with "(retry after 48s)". */
 const WAIT_IN_MESSAGE_RE = /\(retry after (\d+)s\)$/i
 
-/** Refusals that name their wait in the header alone, where it is always the same. */
-const FIXED_WAITS: Record<string, number> = {
+/** Refusals that name their wait in the header alone or nowhere, with the longest it can be. */
+const LONGEST_WAITS: Record<string, number> = {
   "too many large uploads are being processed, please try again later": 10,
+  "too many playlist requests": 60,
+  // The code mails of a QQ binding, and the codes tried for one.
+  "too many requests from this ip": 600,
+  "too many verification emails sent by this user": 600,
+  "too many verification emails sent to this address": 600,
+  "too many verification attempts": 600,
 }
 
 function toSeconds(value: unknown): number | null {
@@ -28,7 +34,7 @@ export function readRetryAfter(error: unknown): number | null {
   return toSeconds(headers?.["retry-after"])
     ?? toSeconds(asRecord(body?.updatedData)?.retryAfter)
     ?? toSeconds(WAIT_IN_MESSAGE_RE.exec(message)?.[1])
-    ?? FIXED_WAITS[message.toLowerCase()]
+    ?? LONGEST_WAITS[message.toLowerCase()]
     ?? null
 }
 

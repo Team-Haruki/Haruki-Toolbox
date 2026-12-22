@@ -66,18 +66,15 @@ const EXACT_MESSAGES: Record<string, string> = {
   "email must be verified before binding social platform": "emailVerificationRequired",
   "invalid or expired verification code": "codeInvalidOrExpired",
   "too many verification attempts, please request a new code": "codeTooManyAttempts",
+  "too many verification attempts; request a new code": "codeTooManyAttempts",
   "verification code not found or expired": "codeInvalidOrExpired",
   "verification code is invalid": "invalidVerificationCode",
   "ticket is closed": "ticketClosed",
   "ticket not found": "ticketNotFound",
   "message must be 1-4000 characters": "messageLength",
   "captcha verify failed": "captchaFailed",
-  // Rate limits that do not name a wait the page can read.
+  // A limit whose wait the page does not know; `readRetryAfter` knows the others.
   "too many requests": "rateLimited",
-  "too many requests from this ip": "rateLimited",
-  "too many verification emails sent by this user": "rateLimited",
-  "too many verification emails sent to this address": "rateLimited",
-  "too many verification attempts": "rateLimited",
   "invalid verification code": "invalidVerificationCode",
   "reauthentication required": "reauthRequired",
   "administrator access requires two-factor authentication": "adminSecondFactorRequired",
@@ -94,7 +91,6 @@ const EXACT_MESSAGES: Record<string, string> = {
   "playlist revision conflict": "playlistRevisionConflict",
   "playlist not found": "playlistNotFound",
   "invalid playlist name": "playlistNameInvalid",
-  "too many playlist requests": "playlistRateLimited",
   // Thrown by the playlist API client when a 200 lacks the playlist it should carry.
   "playlist response is incomplete": "playlistResponseIncomplete",
 }

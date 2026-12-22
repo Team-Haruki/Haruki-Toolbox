@@ -101,8 +101,11 @@ describe("describeError", () => {
     const deviceLimit = { status: 429, message: "too many requests, retry later", updatedData: { code: "rate_limited", retryAfter: 42 } }
     expect(describeError(axiosError({ status: 429, data: deviceLimit }), "fallback"))
       .toEqual({ message: rateLimitedFor.replace("{wait}", "42 秒") })
-    // A known limit without a readable wait keeps its own words.
-    expect(describeError(backend(429, "too many playlist requests"), "fallback")).toEqual({ message: zhCNCore.backendMessages.playlistRateLimited })
+    expect(describeError(backend(429, "too many playlist requests"), "fallback")).toEqual({ message: rateLimitedFor.replace("{wait}", "60 秒") })
+    expect(describeError(backend(429, "too many verification emails sent to this address"), "fallback"))
+      .toEqual({ message: rateLimitedFor.replace("{wait}", "10 分钟") })
+    // A limit nobody knows the wait of.
+    expect(describeError(backend(429, "too many requests"), "fallback")).toEqual({ message: zhCNCore.backendMessages.rateLimited })
 
     expect(describeError(axiosError({ status: 503, data: "Service Unavailable", headers: { "retry-after": "10" } }), "fallback"))
       .toEqual({ message: busyFor.replace("{wait}", "10 秒") })

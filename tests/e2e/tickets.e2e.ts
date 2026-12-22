@@ -437,6 +437,23 @@ test("a ticket reads as a conversation, takes a reply and can be closed", async 
   expect(calls.writes.at(-1)).toEqual({ path: `${API}/tickets/${WAITING_ID}/close`, body: null })
 })
 
+test("a reply refused for its number says when to try again and stays in the box", async ({ page }) => {
+  await mockTickets(page)
+  // The wait is only in a header the gateway does not expose.
+  await page.route(`**${API}/tickets/${WAITING_ID}/messages`, (route) => route.fulfill({
+    status: 429,
+    headers: { "retry-after": "600" },
+    json: { status: 429, message: "Too Many Requests" },
+  }))
+  await page.goto(`/tickets/${WAITING_ID}`)
+  const reply = page.getByLabel("回复", { exact: true })
+  await reply.fill("还是不行")
+  await reply.press("Enter")
+  await expect(page.locator("[data-sonner-toast][data-type=error]")).toContainText("请在 10 分钟后重试")
+  await expect(reply).toHaveValue("还是不行")
+  await expect(page.getByRole("button", { name: "发送" })).toBeEnabled()
+})
+
 test("a long thread opens on its latest messages with the reply box in reach on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await mockTickets(page)

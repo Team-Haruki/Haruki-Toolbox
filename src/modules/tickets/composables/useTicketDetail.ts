@@ -5,8 +5,9 @@ import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
 import { addUserTicketMessage, closeTicket, getUserTicketDetail } from "@/modules/tickets/api/user"
 import type { TicketDetail, TicketMessage } from "@/types/ticket"
-import { describeError, extractErrorMessage, type ErrorDescription } from "@/lib/error-utils"
+import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { visibleUserMessages } from "@/modules/tickets/lib/messages"
+import { describeTicketSendError } from "@/modules/tickets/lib/send-error"
 import { countCharacters, TICKET_MESSAGE_MAX_LENGTH } from "@/modules/tickets/lib/ticket-draft"
 import { canCloseTicket, canReplyToTicket } from "@/modules/tickets/lib/user-ticket"
 import { isOwnMessage } from "@/modules/tickets/lib/user-ticket-thread"
@@ -173,7 +174,7 @@ export function useTicketDetail(ticketId: ValueOrGetter<string>) {
     } catch (error: unknown) {
       if (!isActiveActionGeneration(generation) || !isCurrentActionContext(userId, ticketIdValue)) return
       toast.error(t("tickets.detail.toast.sendFailedTitle"), {
-        description: extractErrorMessage(error, t("tickets.detail.toast.sendFailedFallback")),
+        description: describeTicketSendError(error, t("tickets.detail.toast.sendFailedFallback")),
       })
     } finally {
       if (isActiveActionGeneration(generation)) {

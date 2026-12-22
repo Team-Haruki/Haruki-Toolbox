@@ -103,7 +103,6 @@ export default {
     "playlistRevisionConflict": "歌单已在别处修改，请重试。",
     "playlistNotFound": "歌单不存在，可能已被删除。",
     "playlistNameInvalid": "歌单名称无效。请输入 1 到 40 个字的名称。",
-    "playlistRateLimited": "操作太频繁，请稍后再试。",
     "playlistResponseIncomplete": "歌单数据不完整，请稍后再试。"
   },
   "turnstile": {

@@ -103,7 +103,6 @@ export default {
     "playlistRevisionConflict": "The playlist was changed elsewhere. Try again.",
     "playlistNotFound": "This playlist does not exist. It may have been deleted.",
     "playlistNameInvalid": "The playlist name is not valid. Use 1 to 40 characters.",
-    "playlistRateLimited": "Too many changes at once. Try again in a moment.",
     "playlistResponseIncomplete": "The playlist data was incomplete. Try again later."
   },
   "turnstile": {

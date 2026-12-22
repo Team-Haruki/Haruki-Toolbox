@@ -35,6 +35,9 @@ describe("resolveBackendMessage", () => {
     expect(key("oauth grant store is not configured")).toBe("oauthGrantStoreMissing")
     expect(key("verification code not found or expired")).toBe("codeInvalidOrExpired")
     expect(key("verification code is invalid")).toBe("invalidVerificationCode")
+    // Bot registration and the QQ binding: the code is used up, trying it again cannot help.
+    expect(key("too many verification attempts, please request a new code")).toBe("codeTooManyAttempts")
+    expect(key("too many verification attempts; request a new code")).toBe("codeTooManyAttempts")
   })
 
   test("maps the generic permission bodies to one forbidden text", () => {
