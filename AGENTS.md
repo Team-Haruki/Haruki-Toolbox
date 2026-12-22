@@ -42,7 +42,7 @@ Bun is the runtime and package manager (1.3.9 or newer; CI pins 1.3.14). Scripts
 - `bun run build` — `check:imports` → `vue-tsc -b` → `vite build`
 - `bun run build:edgeone` — `check:imports` + `vite build` without typecheck (the EdgeOne Pages build command in `edgeone.json`)
 - `bun run preview` — `vue-tsc -b` + `bunx --bun vite preview`
-- `bun run lint` — ESLint over the whole repository, tests included. It reads types, so that a promise nobody waits for is an error
+- `bun run lint` — ESLint over the whole repository, tests included. It reads types, so that a promise nobody waits for is an error (in a component, only in its script)
 - `bun run typecheck` — `check:imports` + `vue-tsc -b` (see "Type Checking")
 - `bun run check:imports` — runs `scripts/check-imports.mjs` (see "Import Guard")
 - `bun run check:unused` — knip: files, exports and packages nobody uses. Code that only its own test keeps alive counts as unused; an export made for a test says so with `@internal`
@@ -128,7 +128,7 @@ Between modules:
 - Modules must not depend on each other in a cycle, directly or through a third one, and neither may files. Code that two modules need from each other belongs in `src/shared/` (game data: `src/shared/sekai/`).
 - Import the concrete file (`@/modules/<feature>/components/X.vue`, `./api/user`). There are no module barrels (`index.ts`): a barrel pulls everything it names into the importer's chunk, so an edit to one page rehashes the chunks of the others.
 
-Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` only (elsewhere use `useRouter()` or take the router as an argument), axios only in `src/core/http`, and no page reading `readSekaiMasterFile(s)` itself.
+Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` only (elsewhere use `useRouter()` or take the router as an argument), axios only in `src/core/http` (elsewhere its types and `isAxiosError`), and no page reading `readSekaiMasterFile(s)` itself.
 
 ## HTTP, Auth, and Session Rules
 
@@ -138,7 +138,7 @@ Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` onl
 - Kratos browser flows belong in `src/modules/auth/lib/kratos.ts` and related auth composables, whoami and logout in `src/core/session/kratos-client.ts`; none of them goes through `request()`.
 - What an app sends people here for (Hydra login, consent and sign-out requests) is read and answered in `src/modules/oauth-provider`; the pages in `user-settings` only render it. How recent a sign-in must be is the backend's call (`fresh_login_required`; an older backend says nothing and any session will do), and signing in again starts from a button, never by itself, so it cannot go round.
 - Kratos sends every UI text (flow and field messages, node labels, error-page reasons) in English with a stable numeric id. Render them only through `localizeKratosMessage` / `describeKratosFlowError` (`src/modules/auth/lib/kratos-messages.ts`), which translate by id into the core bundle's `auth.kratos.text.<id>` and keep the English as the fallback; never show `meta.label.text` or `messages[].text` directly, and tell buttons apart by label id or node name, not by label wording. The id inventory is `kratos-text-ids.ts` (Kratos v26.2.0); when the deployed version changes, add new ids there and refresh the captured responses in `tests/e2e/fixtures/kratos/`, which `tests/e2e/kratos-i18n.e2e.ts` renders and checks for leftover English.
-- Show an error through `describeError` / `extractErrorMessage` (`@/lib/error-utils`), or `describeErrorCause` for the line under a headline. Only a `TranslatedError` (`@/lib/translated-error`) is shown in its own words; the text of any other error is for developers. An error while a page renders is caught by `ErrorBoundary`; put one around whatever else must not take the page down.
+- Show an error through `describeError` / `extractErrorMessage` (`@/lib/error-utils`), or `describeErrorCause` for the line under a headline. Only a `TranslatedError` (`@/lib/translated-error`) is shown in its own words; the text of any other error is for developers. An error while a page renders is caught by `ErrorBoundary`; put one around whatever else must not take the page down, a lazy part inside a lazy part included.
 - `request()` defaults `skipErrorToast` to `true`; features should opt into local, user-meaningful toasts where appropriate.
 - `request()` retries GET/HEAD/OPTIONS once by default on 5xx, timeout or network errors (override with `retry`), never before the time a refusal names. `readRetryAfter` (`@/lib/retry-after`) is the one reader of that time, for pollers too: the gateway hides the `Retry-After` header from the page, so it also looks in the body. `useRetryWait` counts it down on a button. On a 401 for a signed-in user (unless `skipAuthRedirect`) Kratos is asked once for all refused requests (`checkLiveSession`): no session ends it here and goes to the sign-in page, a session that owes its second factor goes to that step, another account reloads the page, and no answer changes nothing.
 - Give a plain `fetch` a time limit: `signal: AbortSignal.timeout(ms)`, or `fetchWithTimeout` (`src/lib/fetch-with-timeout.ts`) when the caller has a signal of its own. Both cover the body; a file of some 100 KB and more is read with `readWhileArriving`, which starts the limit over with every piece, so a slow line is not cut off.
@@ -194,14 +194,14 @@ Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` onl
 - Three locales: `zh-CN` (default), `zh-TW`, `en-US`. Messages are split into lazy per-feature bundles (`core`, `catalog`, `deck`, `rank`, `tools`, `user-settings`, `admin`, `tickets`, `public-pages`); files live at `src/shared/i18n/messages/<locale>/<locale>-<bundle>.ts`. The `catalog` bundle (routes `/cards`, `/events`, `/gachas`, `/music`) holds the page-level namespaces `cardCatalog`, `eventCatalog`, `gachaCatalog`, `musicCatalog`; the shared shell strings (`catalog.*`) and every game enum label (`cards.unit/attr/rarity/supply`, `events.type`, `gachas.type`, `musicLibrary.difficulty`, …) stay in `core` because other features render them.
 - All user-facing text is a message, reused where one fits, and must exist in all three locales, in the same bundle file. Write zh-CN and en-US by hand; zh-TW is generated from zh-CN by `bun scripts/sync-i18n-zh-tw.mjs` (OpenCC s2twp), which converts every string again on each run. Never edit a zh-TW file: a wrong term is corrected in `TERM_FIXES` or `SCOPED_TERM_FIXES` of that script.
 - `core` loads at boot; other bundles load per route prefix via `src/shared/i18n/bundles.ts`. A new top-level route prefix needs a mapping there, or its non-core strings won't load.
-- Name keys after the owning module. A message nothing asks for fails a test (`unused-keys.test.ts`).
+- Name keys after the owning module. A message nothing asks for fails a test (`unused-keys.test.ts`); a group whose keys are put together at run time counts as used.
 
 ## Testing and Validation
 
 Run the smallest relevant set (see "Runtime and Commands"), and for broad changes `bun run quality` and `bun run e2e`.
 
 - Add or update `*.test.ts` files when changing pure helpers, normalizers, or domain mapping logic.
-- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec imports `test` and `expect` from `./test`, which also fails on an error thrown in the page or a message that does not exist, and signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
+- Consider Playwright coverage when changing routing, auth redirects, bootstrap behavior, or page-level flows. A spec imports `test` and `expect` from `./test`, which also fails on an error thrown in the page or a message that does not exist (a spec that provokes one takes it out of `pageErrors`), and signs in with `signIn(page, account)` from `tests/e2e/session.ts`; with every service unreachable the session is unknown, not signed out (`visitSignedOut`).
 - `bun run build` is a good final confidence check for larger UI or type-heavy changes.
 - A file that no unit test loads is counted as uncovered in Sonar unless `sonar-project.properties` names it. That list only gets shorter.
 - The Playwright web server runs Vite under node on purpose (`./node_modules/.bin/vite` in `playwright.config.ts`): under the bun runtime it hangs before listening on linux-x64 CI runners.
