@@ -147,6 +147,23 @@ test.describe("while the backend does not say who is signed in", () => {
     expect(services.count("/self-service/login/browser")).toBe(0)
   })
 
+  test("the account this tab remembers is neither shown nor asked for", async ({ page }) => {
+    const old = { userId: "old-account", name: "Mafuyu", iosUploadCode: "old-upload-code", gameAccountBindings: [{ server: "jp", userId: "1", verified: true }] }
+    const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
+    await page.addInitScript((user) => sessionStorage.setItem("user", JSON.stringify(user)), old)
+    await page.goto("/upload-data?tab=ios")
+    await expect(page.getByText("泄露后请重新生成")).toBeVisible()
+    await expect(accountButton(page, CHECKING)).toBeDisabled()
+    await expect(page.locator("#ios-upload-code")).toHaveCount(0)
+    await expect(page.getByText(old.iosUploadCode)).toHaveCount(0)
+    // Nor a button that would replace the code of whoever is signed in.
+    await expect(page.getByRole("button", { name: "生成上传码" })).toHaveCount(0)
+
+    await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: USER_ID, name: "Kanade", role: "user", iosUploadCode: "my-upload-code" } } })
+    await expect(page.locator("#ios-upload-code")).toHaveValue("my-upload-code")
+    expect(services.calls.filter((path) => path.includes(old.userId))).toEqual([])
+  })
+
   test("a public page is there at once, and a page that needs an account is held back, not sent to sign in", async ({ page }) => {
     const services = await mockServices(page, { "/api/user/me": null, "/sessions/whoami": null })
     await page.goto("/")

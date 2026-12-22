@@ -105,10 +105,8 @@ const worldBloomCharacters = useWorldBloomCharacterOptions(dataRegion, selectedE
 
 const accessibleAccounts = getAccessibleGameAccountsRef()
 watch(
-  () => userStore.userId,
-  (value) => {
-    ensureAccessibleGameAccountsLoaded(value || null)
-  },
+  () => userStore.activeUserId,
+  ensureAccessibleGameAccountsLoaded,
   { immediate: true },
 )
 

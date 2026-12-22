@@ -51,6 +51,14 @@ export const useUserStore = defineStore("user", () => {
         isSessionPending.value
         || (isLoggedIn.value && settingsSyncState.value !== "synced" && settingsSyncState.value !== "failed")
     )
+    /**
+     * Whose data a page may ask for: null while it is not known if the cached
+     * account is still the one that is signed in. An account nobody could
+     * confirm keeps its data, so that the pages work without a connection.
+     */
+    const activeUserId = computed(() =>
+        isLoggedIn.value || sessionStatus.value === "unknown" ? userId.value : null
+    )
     const isAdmin = computed(() => role.value === 'admin' || role.value === 'super_admin')
     const isSuperAdmin = computed(() => role.value === 'super_admin')
 
@@ -126,6 +134,7 @@ export const useUserStore = defineStore("user", () => {
         isLoggedIn,
         isSessionPending,
         isAccountPending,
+        activeUserId,
         isAdmin,
         isSuperAdmin,
         setUser,

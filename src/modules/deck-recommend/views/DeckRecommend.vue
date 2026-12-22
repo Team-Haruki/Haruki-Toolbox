@@ -265,10 +265,8 @@ const {
 const accessibleAccounts = getAccessibleGameAccountsRef()
 const accessibleAccountsSettled = getAccessibleGameAccountsSettledRef()
 watch(
-  () => userStore.userId,
-  (value) => {
-    ensureAccessibleGameAccountsLoaded(value || null)
-  },
+  () => userStore.activeUserId,
+  ensureAccessibleGameAccountsLoaded,
   { immediate: true },
 )
 

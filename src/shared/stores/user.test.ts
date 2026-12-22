@@ -59,6 +59,16 @@ describe("user store", () => {
     expect(store.kratosIdentityId).toBeNull()
   })
 
+  it("names an account to ask data for only once it is the one that is signed in, or when nobody can say", () => {
+    const store = useUserStore()
+    store.setUser({ userId: "42" })
+    const activeUserIds = (["unknown", "checking", "signed-in", "signed-out"] as const).map((status) => {
+      store.setSessionStatus(status)
+      return store.activeUserId
+    })
+    expect(activeUserIds).toEqual(["42", null, "42", null])
+  })
+
   it("is neither signed in nor signed out until the session is known", () => {
     const store = useUserStore()
     store.setUser({ userId: "42" })

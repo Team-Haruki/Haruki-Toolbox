@@ -111,7 +111,10 @@ export function useIOSModuleGenerator() {
     { immediate: true },
   )
 
-  const hasUploadCode = computed(() => !!userStore.iosUploadCode)
+  // Whoever has the code can upload for its account: it shows for a confirmed
+  // session only, not for the account this tab remembers.
+  const uploadCode = computed(() => (userStore.isLoggedIn ? userStore.iosUploadCode : null))
+  const hasUploadCode = computed(() => !!uploadCode.value)
 
   const isCnRestricted = computed(() => {
     const hasMysekaiType = selectedDataTypes.value.some((item) => isMySekaiUploadType(item))
@@ -136,7 +139,7 @@ export function useIOSModuleGenerator() {
     const dataTypes = finalDataTypes.value.join("-")
     const ext = IOS_MODULE_EXTENSION_MAP[selectedSoftware.value]
 
-    let url = `${baseUrl}/ios/module/${userStore.iosUploadCode}/${regions}-haruki-toolbox-${dataTypes}.${ext}`
+    let url = `${baseUrl}/ios/module/${uploadCode.value}/${regions}-haruki-toolbox-${dataTypes}.${ext}`
     url += `?mode=${selectedMode.value}&endpoint=${selectedEndpoint.value}`
 
     if (selectedMode.value === "script") {
@@ -155,7 +158,7 @@ export function useIOSModuleGenerator() {
     const baseUrl = settingsStore.getEndpointUrl(selectedEndpoint.value)
     if (!baseUrl) return null
     const notify = uploadNotifications.value ? "" : "&notify=false"
-    return `${baseUrl}/ios/script/${userStore.iosUploadCode}/haruki-toolbox.js?chunk=${chunkSize.value}&endpoint=${selectedEndpoint.value}${notify}`
+    return `${baseUrl}/ios/script/${uploadCode.value}/haruki-toolbox.js?chunk=${chunkSize.value}&endpoint=${selectedEndpoint.value}${notify}`
   })
 
   const canInstall = computed(() => {
@@ -338,6 +341,7 @@ export function useIOSModuleGenerator() {
     modeOptions,
     regionOptions,
     dataTypeOptions,
+    uploadCode,
     hasUploadCode,
     isCnRestricted,
     moduleUrl,

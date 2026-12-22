@@ -68,10 +68,8 @@ const lastCacheHit = ref<boolean | null>(null)
 
 const accessibleAccounts = getAccessibleGameAccountsRef()
 watch(
-  () => userStore.userId,
-  (value) => {
-    ensureAccessibleGameAccountsLoaded(value || null)
-  },
+  () => userStore.activeUserId,
+  ensureAccessibleGameAccountsLoaded,
   { immediate: true },
 )
 

@@ -137,7 +137,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
   }
 
   async function loadProfile(strategy: "prefer-cache" | "refresh" = "refresh"): Promise<PlayerProfileReloadResult> {
-    const toolboxUserId = userStore.userId
+    const toolboxUserId = userStore.activeUserId
     const target = selectedAccount.value
     if (!toolboxUserId || !target || dataSource.value !== "realtime" || !canUseRealtime.value) {
       profileGeneration += 1
@@ -178,7 +178,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
   }
 
   watch(
-    () => [userStore.userId, selectedAccount.value?.key ?? null, dataSource.value] as const,
+    () => [userStore.activeUserId, selectedAccount.value?.key ?? null, dataSource.value] as const,
     () => {
       void loadProfile()
     },
@@ -196,7 +196,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
     dataSource,
     canUseRealtime,
     canUseSnapshot,
-    profileStatus,
+    profileStatus: computed(() => profileStatus.value === "idle" && userStore.isAccountPending ? "loading" : profileStatus.value),
     profileData,
     profileError,
     profileUpdatedAt,
