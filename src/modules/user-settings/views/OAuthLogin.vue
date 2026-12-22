@@ -19,6 +19,7 @@ import {
   resolveOAuthRedirectUrl,
   type OAuthLoginChallenge,
 } from "@/modules/user-settings/api/oauth2"
+import { isFramedWindow } from "@/modules/user-settings/lib/device-code"
 
 const route = useRoute()
 const router = useRouter()
@@ -75,6 +76,10 @@ watch(
       return
     }
 
+    // The shell shows none of this in a frame. Without the request the page decides nothing by itself either.
+    if (isFramedWindow(window)) {
+      return
+    }
     void loadLoginChallenge(challenge)
   },
   { immediate: true }

@@ -20,6 +20,7 @@ import OAuthAppRow from "@/modules/user-settings/components/oauth/OAuthAppRow.vu
 import OAuthFlowShell from "@/modules/user-settings/components/oauth/OAuthFlowShell.vue"
 import OAuthFlowState from "@/modules/user-settings/components/oauth/OAuthFlowState.vue"
 import OAuthScopeList from "@/modules/user-settings/components/oauth/OAuthScopeList.vue"
+import { isFramedWindow } from "@/modules/user-settings/lib/device-code"
 import { buildSwitchAccountAuthorizeUrl, isConsentSubjectMismatch } from "@/modules/user-settings/lib/oauth-consent"
 import { buildConsentScopeRows } from "@/modules/user-settings/lib/oauth-scope-rows"
 import { extractErrorMessage, readApiErrorStatus } from "@/lib/error-utils"
@@ -138,6 +139,10 @@ watch(
       return
     }
 
+    // The shell shows none of this in a frame. Without the request the page decides nothing by itself either.
+    if (isFramedWindow(window)) {
+      return
+    }
     void loadConsentChallenge(challenge)
   },
   { immediate: true }
