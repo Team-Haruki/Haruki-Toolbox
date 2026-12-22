@@ -306,20 +306,20 @@ export default {
       },
       "uploadCode": {
         "title": "Upload Code",
-        "description": "Regenerate it if it leaks",
+        "description": "Anyone who has it can upload data for you; regenerate it if it leaks",
         "regenerate": "Regenerate",
         "generate": "Generate Upload Code",
         "loginRequired": "Sign in required",
         "loginAction": "Sign in",
         "regenerateDialog": {
           "title": "Regenerate the upload code?",
-          "description": "The old code stops working immediately; any installed module must be reinstalled with the new URL to keep uploading",
+          "description": "The old code stops working immediately, and script upload modules must be reinstalled with the new URL. Proxy upload modules are not affected: to stop them, remove the module in the proxy app.",
           "confirm": "Regenerate"
         }
       },
       "generatedUrls": {
         "title": "Manual install",
-        "description": "If quick install does not open your proxy app, add these URLs in the app by hand",
+        "description": "If quick install does not open your proxy app, add these URLs in the app by hand. They contain your upload code, so do not share them.",
         "moduleUrl": "Module URL",
         "scriptUrl": "Script URL"
       },
@@ -339,7 +339,7 @@ export default {
         "script": "Script upload"
       },
       "modeHints": {
-        "proxy": "More stable, but only one Toolbox module at a time. Pick this if unsure.",
+        "proxy": "More stable, but only one Toolbox module at a time. Pick this if unsure. The game requests that load this data go through the Toolbox server, with your game login token in them.",
         "script": "Runs alongside other bots' modules, but is occasionally unstable. Do not use it with Shadowrocket."
       },
       "advanced": {

@@ -33,7 +33,6 @@ import {
 } from "@/modules/tools/lib/inherit-job-connection"
 import {
   clearActiveInheritJob,
-  clearLegacyInheritStorage,
   loadActiveInheritJob,
   saveActiveInheritJob,
 } from "@/modules/tools/lib/inherit-job-storage"
@@ -100,9 +99,6 @@ export function useInheritJob(userId: () => string | null | undefined) {
   function mark(kind: InheritJobMoment) {
     moment.value = { kind, seq: ++momentSeq }
   }
-
-  // The retired "remember" option kept the code in plaintext; drop any copy.
-  clearLegacyInheritStorage()
 
   function persist() {
     const owner = userId()

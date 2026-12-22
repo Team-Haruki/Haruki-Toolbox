@@ -20,6 +20,7 @@ import { installSessionSync } from "@/core/session/live-session";
 import { accountDataStores } from "@/account-data-stores";
 import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays";
 import { recordToolVisit } from "@/modules/home/lib/tool-usage";
+import { clearLegacyInheritStorage } from "@/modules/tools/lib/inherit-job-storage";
 import { installAppUpdateMessaging, installChunkLoadRecovery, registerAppServiceWorker } from "@/pwa";
 import { isRestrictedBrowser } from "@/lib/restricted-browser";
 import { configureAnalytics, followRouterInAnalytics } from "@/lib/analytics";
@@ -69,6 +70,7 @@ if (isRestrictedBrowser()) {
     setupInterceptors(router)
     installChunkLoadRecovery(router)
     followRouterInAnalytics(router)
+    clearLegacyInheritStorage()
     // Feeds the home page's "frequently used" row; kept in this browser only.
     router.afterEach((to, _from, failure) => {
         if (!failure) {
