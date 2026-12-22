@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page, type Route } from "@playwright/test"
 import { signIn } from "./session"
 
 // The global game binding page against a mocked backend: the list answers
@@ -228,28 +228,33 @@ test.describe("admin game bindings", () => {
     await expect(page.getByRole("checkbox", { name: "选择游戏账号 7480000000000003" })).not.toBeChecked()
   })
 
-  test("still tells what a batch left out when the admin leaves while the list reloads", async ({ page }) => {
-    await openBindings(page)
-    const row = bindingRow(page, "cn:7480000000000002")
-    await expect(row).toBeVisible({ timeout: 30_000 })
-    // Another page of the same document to go on to.
-    await page.locator("[data-sidebar=menu-button][href='/']").first().click()
-    await expect(page).toHaveURL(`http://${APP_HOST}/`)
-    await page.goBack()
-    await expect(row).toBeVisible()
-    await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" }).click()
-    await page.getByRole("button", { name: "批量解绑" }).click()
+  for (const waitsFor of ["batch-delete", "the list"]) {
+    test(`still tells what a batch left out when the admin leaves before ${waitsFor} has answered`, async ({ page }) => {
+      await openBindings(page)
+      const row = bindingRow(page, "cn:7480000000000002")
+      await expect(row).toBeVisible({ timeout: 30_000 })
+      // Another page of the same document to go on to.
+      await page.locator("[data-sidebar=menu-button][href='/']").first().click()
+      await expect(page).toHaveURL(`http://${APP_HOST}/`)
+      await page.goBack()
+      await expect(row).toBeVisible()
+      await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" }).click()
+      await page.getByRole("button", { name: "批量解绑" }).click()
 
-    await page.route(new RegExp(`${LIST_PATH}\\?`), () => undefined)
-    const reload = page.waitForRequest(new RegExp(`${LIST_PATH}\\?`))
-    await page.getByRole("alertdialog").getByRole("button", { name: "确认解绑" }).click()
-    await reload
-    const warning = page.locator("[data-sonner-toast][data-type=warning]")
-    await expect(warning).toHaveCount(0)
-    await page.goForward()
-    await expect(warning).toContainText("批量解绑没有全部完成")
-    await expect(warning).toContainText("成功 0 · 失败 1")
-  })
+      const held = new RegExp(waitsFor === "the list" ? `${LIST_PATH}\\?` : `${LIST_PATH}/batch-delete`)
+      const routes: Route[] = []
+      await page.route(held, (route) => void routes.push(route))
+      await page.getByRole("alertdialog").getByRole("button", { name: "确认解绑" }).click()
+      await expect.poll(() => routes.length).toBe(1)
+      const warning = page.locator("[data-sonner-toast][data-type=warning]")
+      await expect(warning).toHaveCount(0)
+      await page.goForward()
+      await expect(page).toHaveURL(`http://${APP_HOST}/`)
+      if (waitsFor === "batch-delete") await routes[0]!.fallback()
+      await expect(warning).toContainText("批量解绑没有全部完成")
+      await expect(warning).toContainText("成功 0 · 失败 1")
+    })
+  }
 
   test("keeps the list usable when the site-wide figures fail", async ({ page }) => {
     await openBindings(page, { failingStats: true })
