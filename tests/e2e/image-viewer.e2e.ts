@@ -296,6 +296,21 @@ test("an adjustment is previewed, confirmed, undone and redone", async ({ page }
   await expect(viewer.redo).toBeEnabled()
 })
 
+test("an edit the browser has no memory for shows the load error instead of a frozen picture", async ({ page }) => {
+  const viewer = await openViewer(page)
+  await page.getByTestId("image-viewer-adjust-start").click()
+  await page.evaluate(() => {
+    CanvasRenderingContext2D.prototype.getImageData = () => {
+      throw new RangeError("Out of memory")
+    }
+  })
+  await page.locator('[data-adjust="brightness"] input').fill("100")
+  await expect(viewer.viewer).toHaveAttribute("data-state", "error")
+  await expect(viewer.viewer.getByRole("alert")).toBeVisible()
+  await page.getByTestId("image-viewer-close").click()
+  await expect(viewer.viewer).toHaveCount(0)
+})
+
 test("straightening trims the picture and is off at zero", async ({ page }) => {
   const viewer = await openViewer(page)
 

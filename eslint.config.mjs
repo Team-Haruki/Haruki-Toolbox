@@ -57,10 +57,24 @@ export default [
       "@typescript-eslint/no-empty-object-type": "off",
       "vue/multi-word-component-names": "off",
       "vue/no-mutating-props": "off",
+      "vue/no-v-html": "error",
       // Without the attribute a picture is asked for with the login cookie, and its answer cannot be read.
       "vue/no-restricted-syntax": ["error", {
         selector: "VElement[name='img']:has(VAttribute[directive=true][key.argument.name='src']):not(:has(VAttribute[directive=true][key.argument.name='crossorigin']))",
         message: "Use SekaiImage, or bind :crossorigin=\"imageCrossOrigin(url)\" in front of :src.",
+      }],
+    },
+  },
+  {
+    // Markup in a string is where an unescaped name becomes script. The one
+    // helper escapes every value; the chart renderer's own SVG, which is not
+    // built here, goes into its shadow root as it comes.
+    files: ["src/**/*.{ts,vue}"],
+    ignores: ["src/lib/html.ts", "src/modules/music-library/components/ChartPreview.vue"],
+    rules: {
+      "no-restricted-syntax": ["error", {
+        selector: "AssignmentExpression[left.property.name=/^(innerHTML|outerHTML|srcdoc)$/], CallExpression[callee.property.name=/^(insertAdjacentHTML|createContextualFragment)$/]",
+        message: "Build markup with html`…` and hand it over with setHtml (src/lib/html.ts).",
       }],
     },
   },

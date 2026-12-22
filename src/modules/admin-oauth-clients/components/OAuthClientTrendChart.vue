@@ -11,6 +11,7 @@ import { useI18n } from "vue-i18n"
 import { VisAxis, VisCrosshair, VisLine, VisScatter, VisTooltip, VisXYContainer } from "@unovis/vue"
 import { LucideChartLine, LucideTable } from "lucide-vue-next"
 import { formatLocalizedDateTime } from "@/lib/date-time"
+import { html } from "@/lib/html"
 import { formatNumberCN } from "@/lib/number-format"
 import type { OAuthClientTrendPoint } from "@/types/admin"
 import { integerAxisTicks, pickTickIndexes, summarizeOAuthClientTrend } from "@/modules/admin-oauth-clients/lib/client-stats"
@@ -93,22 +94,18 @@ function yTickFormat(value: number) {
   return Number.isInteger(value) ? formatNumberCN(value) : ""
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
-}
-
-// The unovis tooltip takes markup; every piece of text in it is escaped, and
-// the values lead while the series names follow in the muted tone.
+// The unovis tooltip takes markup. The values lead while the series names
+// follow in the muted tone.
 function crosshairTemplate(point: OAuthClientTrendPoint) {
-  const rows = series.value.map((entry) => `
+  const rows = series.value.map((entry) => html`
     <div style="display:flex;align-items:center;gap:8px">
       <span style="width:12px;height:2px;border-radius:1px;background:${entry.color};flex:none"></span>
-      <span style="font-weight:600;font-variant-numeric:tabular-nums">${escapeHtml(formatNumberCN(entry.y(point)))}</span>
-      <span style="color:var(--muted-foreground)">${escapeHtml(entry.label)}</span>
-    </div>`).join("")
-  return `<div style="font-size:12px;line-height:1.6">
-    <div style="color:var(--muted-foreground);font-variant-numeric:tabular-nums">${escapeHtml(formatBucket(point.bucketStart))}</div>${rows}
-  </div>`
+      <span style="font-weight:600;font-variant-numeric:tabular-nums">${formatNumberCN(entry.y(point))}</span>
+      <span style="color:var(--muted-foreground)">${entry.label}</span>
+    </div>`)
+  return html`<div style="font-size:12px;line-height:1.6">
+    <div style="color:var(--muted-foreground);font-variant-numeric:tabular-nums">${formatBucket(point.bucketStart)}</div>${rows}
+  </div>`.toString()
 }
 
 const crosshairY = computed(() => series.value.map((entry) => entry.y))

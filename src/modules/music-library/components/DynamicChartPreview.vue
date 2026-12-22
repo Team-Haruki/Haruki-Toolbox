@@ -5,12 +5,14 @@ import { Pause, Play } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import {
   holdEdgesAtTime,
+  holdOutlineTimes,
+  type ChartFlickDirection,
   type ChartHoldPoint,
   type ChartVisHold,
   type ChartVisTap,
   type DynamicChart,
 } from "../lib/chart-dynamic"
-import { useAudioExclusive } from "@/modules/music-library/composables/useAudioExclusive"
+import { useAudioExclusive } from "@/composables/useAudioExclusive"
 
 const props = defineProps<{
   chart: DynamicChart
@@ -32,7 +34,6 @@ const COLORS = {
   tap: "#4ec3f7",
   critical: "#ffd54a",
   flick: "#f56aa4",
-  damage: "#8e7cc3",
   trace: "rgba(255, 235, 130, 0.9)",
   hold: "rgba(112, 230, 170, 0.32)",
   holdCritical: "rgba(255, 213, 74, 0.32)",
@@ -193,7 +194,7 @@ function drawFlickArrow(
   centerX: number,
   topY: number,
   width: number,
-  direction: "up" | "left" | "right" | "down",
+  direction: ChartFlickDirection,
   color: string,
 ) {
   const size = Math.min(width * 0.4, 14)
@@ -203,8 +204,6 @@ function drawFlickArrow(
     context.rotate(-0.5)
   } else if (direction === "right") {
     context.rotate(0.5)
-  } else if (direction === "down") {
-    context.rotate(Math.PI)
   }
   context.beginPath()
   context.moveTo(0, -size * 0.7)
@@ -223,13 +222,11 @@ function drawTap(
   y: number,
   width: number,
 ) {
-  const color = tap.damage
-    ? COLORS.damage
-    : tap.flick != null
-      ? COLORS.flick
-      : tap.critical
-        ? COLORS.critical
-        : COLORS.tap
+  const color = tap.flick != null
+    ? COLORS.flick
+    : tap.critical
+      ? COLORS.critical
+      : COLORS.tap
 
   context.beginPath()
   context.roundRect(x + 1.5, y - NOTE_HEIGHT / 2, width - 3, NOTE_HEIGHT, 5)
@@ -272,9 +269,7 @@ function buildHoldEdgeSamples(
   const end = Math.min(last.time, windowEnd)
   const sampleTimes = [
     start,
-    ...hold.points
-      .filter((point) => point.time > start && point.time < end)
-      .map((point) => point.time),
+    ...holdOutlineTimes(hold).filter((time) => time > start && time < end),
     end,
   ]
   return sampleTimes
@@ -319,12 +314,12 @@ function drawHoldTicks(
   windowStart: number,
   windowEnd: number,
 ) {
-  for (const point of hold.points) {
-    if (!point.tick || !isTimeVisible(point.time, windowStart, windowEnd)) {
+  for (const { time, center } of hold.ticks) {
+    if (!isTimeVisible(time, windowStart, windowEnd)) {
       continue
     }
-    const centerX = geometry.left + (point.lane + point.width / 2) * geometry.laneWidth
-    const y = timeToY(point.time)
+    const centerX = geometry.left + center * geometry.laneWidth
+    const y = timeToY(time)
     context.beginPath()
     context.moveTo(centerX, y - 5)
     context.lineTo(centerX + 5, y)
@@ -382,15 +377,15 @@ function drawHold(
   drawHoldBody(context, hold, geometry, timeToY, edges)
   drawHoldTicks(context, hold, geometry, timeToY, windowStart, windowEnd)
 
-  const headColor = hold.critical ? COLORS.critical : COLORS.holdHead
+  const colorOf = (critical: boolean) => critical ? COLORS.critical : COLORS.holdHead
   drawHoldEndpoint(context, hold.points[0], geometry, timeToY, windowStart, windowEnd, {
     visible: hold.startVisible,
-    color: headColor,
+    color: colorOf(hold.critical),
     flick: null,
   })
   drawHoldEndpoint(context, hold.points[hold.points.length - 1], geometry, timeToY, windowStart, windowEnd, {
     visible: hold.endVisible,
-    color: headColor,
+    color: colorOf(hold.endCritical),
     flick: hold.endFlick,
   })
 }

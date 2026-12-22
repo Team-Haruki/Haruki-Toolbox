@@ -21,6 +21,8 @@ updates:
     groups:
       bun-minor-patch:
         update-types: ["minor", "patch"]
+        # The vendored 3D engine runs on it: a new version needs a look at the costume viewer.
+        exclude-patterns: ["three"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

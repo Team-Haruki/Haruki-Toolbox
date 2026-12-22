@@ -9,6 +9,7 @@ import { STORY_TABS } from "../lib/story-catalog";
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery";
 import { preferAssetHost, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback";
 import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units";
+import { html, setHtml, type Html } from "@/lib/html";
 import { imageSourceHtml, storyUrls } from "./urls";
 
 export interface BrowserLabels {
@@ -42,9 +43,6 @@ const UNITS: { key: string; icon: string; short: string; jp: string }[] = [
   { key: "", icon: "icon_unit", short: "ALL", jp: "" },
   ...SEKAI_UNITS.map((key) => ({ key, ...UNIT_BUTTONS[key] })),
 ];
-
-const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 // Per-viewer UI state (tab, filter, collapsed) — best effort only.
 const store = {
@@ -90,19 +88,19 @@ export class StoryBrowser {
     this.root.className = "story-browser";
     this.root.setAttribute("aria-label", labels.rail);
     if (store.get("collapsed") === "1") this.root.classList.add("collapsed");
-    this.root.innerHTML = `<button type="button" class="sb-toggle" title="${esc(labels.toggle)}" aria-label="${esc(labels.toggle)}"></button>
-      <div class="sb-rail">${esc(labels.rail)}</div>
+    setHtml(this.root, html`<button type="button" class="sb-toggle" title="${labels.toggle}" aria-label="${labels.toggle}"></button>
+      <div class="sb-rail">${labels.rail}</div>
       <div class="sb-main">
-        <div class="sb-tabs" role="tablist">${STORY_TABS.map((t) => `<button type="button" role="tab" data-tab="${t}">${esc(labels.tabs[t])}</button>`).join("")}</div>
-        <div class="sb-units" role="group" aria-label="${esc(labels.all)}">${UNITS.map((u) => {
+        <div class="sb-tabs" role="tablist">${STORY_TABS.map((t) => html`<button type="button" role="tab" data-tab="${t}">${labels.tabs[t]}</button>`)}</div>
+        <div class="sb-units" role="group" aria-label="${labels.all}">${UNITS.map((u) => {
           const name = this.unitName(u.key);
-          return `<button type="button" data-unit="${u.key}" data-short="${esc(u.short)}" title="${esc(name)}" aria-label="${esc(name)}" class="${u.key === "piapro" ? "vs" : ""}"><img ${imageSourceHtml(ui(`units/${u.icon}.png`))} alt="" /></button>`;
-        }).join("")}</div>
+          return html`<button type="button" data-unit="${u.key}" data-short="${u.short}" title="${name}" aria-label="${name}" class="${u.key === "piapro" ? "vs" : ""}"><img ${imageSourceHtml(ui(`units/${u.icon}.png`))} alt="" /></button>`;
+        })}</div>
         <div class="sb-unit-name" aria-live="polite"></div>
         <div class="sb-chars" role="group"></div>
-        <input class="sb-search" type="search" placeholder="${esc(labels.search.title)}" aria-label="${esc(labels.search.title)}" spellcheck="false" />
-        <div class="sb-list"><div class="sb-empty">${esc(labels.loading)}</div></div>
-      </div>`;
+        <input class="sb-search" type="search" placeholder="${labels.search.title}" aria-label="${labels.search.title}" spellcheck="false" />
+        <div class="sb-list"><div class="sb-empty">${labels.loading}</div></div>
+      </div>`);
     parent.prepend(this.root);
     this.listEl = this.root.querySelector(".sb-list")!;
     this.unitNameEl = this.root.querySelector(".sb-unit-name")!;
@@ -179,10 +177,10 @@ export class StoryBrowser {
 
   /** The list could not be loaded: the message in its place, with a retry when offered. */
   setError(message: string, retry?: { label: string; onRetry: () => void }) {
-    this.listEl.innerHTML = `<div class="sb-empty">${esc(message)}${retry ? `<br /><button type="button" class="sb-retry">${esc(retry.label)}</button>` : ""}</div>`;
+    setHtml(this.listEl, html`<div class="sb-empty">${message}${retry && html`<br /><button type="button" class="sb-retry">${retry.label}</button>`}</div>`);
     if (retry) {
       this.listEl.querySelector(".sb-retry")!.addEventListener("click", () => {
-        this.listEl.innerHTML = `<div class="sb-empty">${esc(this.labels.loading)}</div>`;
+        setHtml(this.listEl, html`<div class="sb-empty">${this.labels.loading}</div>`);
         retry.onRetry();
       });
     }
@@ -224,12 +222,11 @@ export class StoryBrowser {
     const choices = this.charChoices();
     if (this.char && !choices.includes(this.char)) this.char = 0;
     const names = this.cat!.names;
-    this.charsEl.innerHTML = choices
-      .map(
-        (id) =>
-          `<button type="button" data-char="${id}" class="${id === this.char ? "on" : ""}" aria-pressed="${id === this.char}" title="${esc(names[id] ?? "")}" aria-label="${esc(names[id] ?? "")}"><img ${imageSourceHtml(preferAssetHost(storyUrls.ui(`chr_ts/chr_ts_${id}_g2.png`)))} alt="" loading="lazy" /></button>`,
-      )
-      .join("");
+    const buttons = choices.map((id) => {
+      const on = id === this.char;
+      return html`<button type="button" data-char="${id}" class="${on && "on"}" aria-pressed="${String(on)}" title="${names[id]}" aria-label="${names[id]}"><img ${imageSourceHtml(preferAssetHost(storyUrls.ui(`chr_ts/chr_ts_${id}_g2.png`)))} alt="" loading="lazy" /></button>`;
+    });
+    setHtml(this.charsEl, html`${buttons}`);
   }
 
   private matchesChar(s: StorySeries) {
@@ -280,8 +277,8 @@ export class StoryBrowser {
     // straight to the fallback host while this one is known to be failing
     const img = (p: string) => preferAssetHost(storyUrls.asset(p));
     const q = this.input.value.trim().toLowerCase();
-    const jpTag = `<i class="sb-jp">${esc(this.labels.jpOnly)}</i>`;
-    let html = "";
+    const jpTag = html`<i class="sb-jp">${this.labels.jpOnly}</i>`;
+    const rows: Html[] = [];
     let n = 0;
     for (const s of this.cat.tabs[this.tab]) {
       if (!this.matchesUnit(s) || !this.matchesChar(s)) continue;
@@ -297,31 +294,27 @@ export class StoryBrowser {
       const open = this.open.has(s.key) || (q && !titleHit);
       const cur = eps.some((e) => e.sid === this.current);
       const pic = s.logo
-        ? `<img class="sb-logo" ${imageSourceHtml(img(s.logo))} alt="" loading="lazy" />`
+        ? html`<img class="sb-logo" ${imageSourceHtml(img(s.logo))} alt="" loading="lazy" />`
         : s.thumb
-          ? `<img class="sb-thumb" ${imageSourceHtml(img(s.thumb))} alt="" loading="lazy" />`
+          ? html`<img class="sb-thumb" ${imageSourceHtml(img(s.thumb))} alt="" loading="lazy" />`
           : s.unit
-            ? `<img class="sb-uicon" ${imageSourceHtml(preferAssetHost(storyUrls.ui(`units/${UNITS.find((u) => u.key === s.unit)?.icon ?? "icon_unit"}.png`)))} alt="" />`
+            ? html`<img class="sb-uicon" ${imageSourceHtml(preferAssetHost(storyUrls.ui(`units/${UNITS.find((u) => u.key === s.unit)?.icon ?? "icon_unit"}.png`)))} alt="" />`
             : "";
       const date = s.at ? new Date(s.at).toISOString().slice(0, 10) : "";
       // a main chapter gets a localized label instead; other JP-only stories are tagged
       const tagged = s.jpOnly && !(s.kind === "unit" && title !== s.title);
-      html += `<div class="sb-story${open ? " open" : ""}${cur ? " cur" : ""}" data-key="${esc(s.key)}">
-        <button type="button" class="sb-head" aria-expanded="${open ? "true" : "false"}">${pic}<div class="sb-title"><b>${esc(title)}${tagged ? jpTag : ""}</b>${date ? `<small>${date}</small>` : ""}</div><i class="sb-caret"></i></button>`;
-      if (open)
-        html += `<div class="sb-eps">${eps
-          .map((e) => {
-            const label = this.labels.episode(e.label);
-            const isCur = e.sid === this.current;
-            return `<button type="button" class="sb-ep${isCur ? " cur" : ""}" data-sid="${esc(e.sid)}" title="${esc(`${label} ${e.title}`.trim())}"${isCur ? ` aria-current="true"` : ""}>
-              <div class="sb-ep-text"><small>${esc(label)}${e.jpOnly ? jpTag : ""}</small><span>${esc(e.title)}</span></div>
-              ${e.thumb ? `<img ${imageSourceHtml(img(e.thumb))} alt="" loading="lazy" />` : ""}
+      const episodes = open ? eps.map((e) => {
+        const label = this.labels.episode(e.label);
+        const isCur = e.sid === this.current;
+        return html`<button type="button" class="sb-ep${isCur && " cur"}" data-sid="${e.sid}" title="${`${label} ${e.title}`.trim()}"${isCur && html` aria-current="true"`}>
+              <div class="sb-ep-text"><small>${label}${e.jpOnly && jpTag}</small><span>${e.title}</span></div>
+              ${e.thumb && html`<img ${imageSourceHtml(img(e.thumb))} alt="" loading="lazy" />`}
             </button>`;
-          })
-          .join("")}</div>`;
-      html += `</div>`;
+      }) : null;
+      rows.push(html`<div class="sb-story${open ? " open" : ""}${cur && " cur"}" data-key="${s.key}">
+        <button type="button" class="sb-head" aria-expanded="${open ? "true" : "false"}">${pic}<div class="sb-title"><b>${title}${tagged && jpTag}</b>${date && html`<small>${date}</small>`}</div><i class="sb-caret"></i></button>${episodes && html`<div class="sb-eps">${episodes}</div>`}</div>`);
     }
-    this.listEl.innerHTML = html || `<div class="sb-empty">${esc(this.labels.empty)}</div>`;
+    setHtml(this.listEl, rows.length ? html`${rows}` : html`<div class="sb-empty">${this.labels.empty}</div>`);
     // CDN images recover through the shared retry (the fallback host's copy
     // when this host fails); one that is really gone (no logo / episode art
     // for that story) just disappears
