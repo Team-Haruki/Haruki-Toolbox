@@ -1576,6 +1576,8 @@ export default {
         "speed": "Note speed",
         "zoomFit": "Fit height",
         "zoom": "Zoom level",
+        "save": "Save image",
+        "saveError": "The image could not be saved. Try again.",
         "silent": "No audio found; playing silently"
       },
       "eventsTitle": "Related events"

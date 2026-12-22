@@ -3,7 +3,7 @@ import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import {
   BPM_DIFFICULTY_CANDIDATES,
-  MUSIC_SCORE_TIMEOUT_MS,
+  fetchMusicScore,
   parseChartBpm,
   resolveMusicScoreUrl,
   type ChartBpmInfo,
@@ -29,14 +29,7 @@ export function useMusicBpm(
 
   async function fetchCandidate(url: string, token: number): Promise<ChartBpmInfo | null | typeof CANCELLED> {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(MUSIC_SCORE_TIMEOUT_MS) })
-      if (token !== loadToken) {
-        return CANCELLED
-      }
-      if (!response.ok) {
-        return null
-      }
-      const parsed = parseChartBpm(await response.text())
+      const parsed = parseChartBpm(await fetchMusicScore(url))
       if (token !== loadToken) {
         return CANCELLED
       }
