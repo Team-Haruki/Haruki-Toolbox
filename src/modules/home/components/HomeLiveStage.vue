@@ -84,7 +84,7 @@ function songDate(publishedAt: number): string {
     <!-- The game data has never been loaded on this device -->
     <div
       v-else-if="state === 'needs-opt-in'"
-      class="home-live-invite relative isolate flex min-h-52 flex-1 flex-col items-start justify-center gap-3 overflow-hidden rounded-2xl border p-5 sm:p-7"
+      class="home-live-invite relative isolate flex min-h-60 flex-1 flex-col items-start justify-center gap-3 overflow-hidden rounded-2xl border p-5 sm:min-h-72 sm:p-7 lg:min-h-84"
       data-testid="home-live-opt-in"
     >
       <div>

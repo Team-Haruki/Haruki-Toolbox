@@ -7,6 +7,27 @@ type SekaiDataWorkerListener = (event: SekaiDataWorkerEvent) => void
 const listeners = new Set<SekaiDataWorkerListener>()
 const pendingRequests = new Map<string, SekaiRegion>()
 let worker: Worker | null = null
+let idleWaiters: (() => void)[] = []
+
+/**
+ * Resolves once nothing has been fetched for `settleMs`: a page asks for its
+ * next table right after the one before it.
+ */
+export async function whenSekaiDataIdle(settleMs = 500): Promise<void> {
+  do {
+    if (pendingRequests.size > 0) {
+      await new Promise<void>((resolve) => idleWaiters.push(resolve))
+    }
+    await new Promise((resolve) => setTimeout(resolve, settleMs))
+  } while (pendingRequests.size > 0)
+}
+
+function wakeIdleWaiters() {
+  if (pendingRequests.size === 0) {
+    idleWaiters.forEach((resolve) => resolve())
+    idleWaiters = []
+  }
+}
 
 export function subscribeSekaiDataWorker(listener: SekaiDataWorkerListener): () => void {
   listeners.add(listener)
@@ -53,6 +74,7 @@ function ensureWorker(): Worker {
     for (const listener of listeners) {
       listener(event.data)
     }
+    wakeIdleWaiters()
   })
   worker.addEventListener("error", (event) => {
     const failedRequests = [...pendingRequests]
@@ -71,6 +93,7 @@ function ensureWorker(): Worker {
         listener(errorEvent)
       }
     }
+    wakeIdleWaiters()
   })
   return worker
 }
