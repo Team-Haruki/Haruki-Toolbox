@@ -213,9 +213,11 @@ export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {
   }
 }
 
-export function useCardsIndex(region: Ref<SekaiRegion | null>): CatalogResource<CardsIndex> {
+/** `enabled` holds the table back while a page still loads what it is about. */
+export function useCardsIndex(region: Ref<SekaiRegion | null>, enabled?: Ref<boolean>): CatalogResource<CardsIndex> {
   return useCatalogResource(region, CARDS_INDEX_KEY, CARDS_INDEX_FILES, buildCardsIndex, {
     keepRaw: false,
     extracts: [CARDS_SLIM],
+    enabled,
   })
 }

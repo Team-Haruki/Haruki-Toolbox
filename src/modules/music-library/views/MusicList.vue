@@ -179,7 +179,9 @@ const activeChips = computed(() => buildMusicActiveChips(state, {
 
 const countLabel = computed(() => t("musicLibrary.list.results.count", { count: visibleEntries.value.length }))
 const showError = computed(() => error.value != null && entries.value.length === 0)
-const showSkeleton = computed(() => !showError.value && loading.value && entries.value.length === 0)
+// A filter by singer or event finds nothing until its data is there; that is not an empty answer.
+const answerPending = computed(() => visibleEntries.value.length === 0 && activeFilterCount.value > 0 && filterData.loading.value)
+const showSkeleton = computed(() => !showError.value && (answerPending.value || (loading.value && entries.value.length === 0)))
 const emptyMessage = computed(() => (
   aliasPending.value ? t("musicLibrary.list.results.aliasSearching") : t("musicLibrary.list.results.empty")
 ))
@@ -289,7 +291,7 @@ function handleViewUpdate(value: string) {
         </template>
       </CatalogResultsBar>
 
-      <CatalogDownloadProgress v-if="showSkeleton" :region="region" />
+      <CatalogDownloadProgress v-if="showSkeleton" :region="region" floating />
 
       <div ref="resultsEl">
         <MusicResults

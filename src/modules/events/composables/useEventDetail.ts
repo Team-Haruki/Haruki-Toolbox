@@ -78,7 +78,8 @@ export function useEventDetail(region: Ref<SekaiRegion>, eventId: Ref<number | n
   const cardsIndex = useCardsIndex(region)
   const musicsIndex = useMusicsIndex(region)
   const extras = useEventDetailExtras(region)
-  const gachasIndex = useGachasIndex(region, whenSettled(eventsIndex, cardsIndex, musicsIndex, extras))
+  const gachasTurn = whenSettled(eventsIndex, cardsIndex, musicsIndex, extras)
+  const gachasIndex = useGachasIndex(region, gachasTurn)
   const { blurUnreleased } = useUnreleasedContentDisplay()
   const now = useNowTick(30_000)
 
@@ -186,7 +187,7 @@ export function useEventDetail(region: Ref<SekaiRegion>, eventId: Ref<number | n
     teams,
     story,
     relatedGachas,
-    gachasSection: combineSectionState([gachasIndex]),
+    gachasSection: combineSectionState([gachasIndex], undefined, () => gachasTurn.value),
     rewardRanges,
   }
 }

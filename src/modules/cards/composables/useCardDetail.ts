@@ -113,7 +113,8 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
     : null))
 
   const detailExtras = useCardDetailExtras(region, computed(() => card.value != null))
-  const gachasIndex = useGachasIndex(region, whenSettled(eventsIndex, skills, detailExtras))
+  const gachasTurn = whenSettled(eventsIndex, skills, detailExtras)
+  const gachasIndex = useGachasIndex(region, gachasTurn)
 
   const loading = computed(() => cardsIndex.loading.value || charactersIndex.loading.value)
   const refreshing = computed(() => cardsIndex.refreshing.value || charactersIndex.refreshing.value)
@@ -233,7 +234,7 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
     eventsSection: combineSectionState([eventsIndex]),
     relatedGachas,
     gachaBannerAliasMap,
-    gachasSection: combineSectionState([gachasIndex]),
+    gachasSection: combineSectionState([gachasIndex], undefined, () => gachasTurn.value),
     sameCharacterCards,
     characterCardCount,
     reload,

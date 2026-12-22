@@ -13,8 +13,14 @@ import { useSekaiDataStore } from "@/shared/stores/sekai-data"
  */
 const props = withDefaults(defineProps<{
   region: SekaiRegion
+  /**
+   * Lies over the skeleton instead of pushing it down: it comes and goes
+   * while the page waits. The parent is `relative`.
+   */
+  floating?: boolean
   class?: string
 }>(), {
+  floating: false,
   class: undefined,
 })
 
@@ -29,7 +35,11 @@ const progress = computed(() => Math.max(0, Math.min(100, Math.round(state.value
 <template>
   <div
     v-if="visible"
-    :class="cn('grid gap-2 rounded-md border bg-muted/20 p-3', props.class)"
+    :class="cn(
+      'grid gap-2 rounded-md border p-3',
+      floating ? 'absolute inset-x-0 top-4 z-10 mx-auto w-64 max-w-[calc(100%-2rem)] bg-background shadow-md' : 'bg-muted/20',
+      props.class,
+    )"
     role="status"
     aria-live="polite"
     data-slot="catalog-download-progress"

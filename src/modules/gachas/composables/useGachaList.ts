@@ -6,6 +6,7 @@ import type { CatalogStatus } from "@/shared/components/catalog/types"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { whenSettled } from "@/shared/sekai/catalog-section-state"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
@@ -68,7 +69,7 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
   const settingsStore = useSettingsStore()
   const assetEndpoint = computed(() => settingsStore.currentAssetEndpoint)
   const gachas = useGachasIndex(region)
-  const cards = useCardsIndex(region)
+  const cards = useCardsIndex(region, whenSettled(gachas))
   const charactersIndex = useCharactersIndex(region)
   const now = useNowTick(30_000)
   const { hideUnreleased, blurUnreleased } = useUnreleasedContentDisplay()
@@ -179,13 +180,19 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
   // `upcoming` is the hidden-unreleased setting the reason for zero rows.
   const upcomingHidden = computed(() => isUpcomingHiddenByFilter(query, hideUnreleased.value, filtered.value.length))
 
+  // Characters are found through the cards: until those are there, a filter by
+  // character or a search by its name has no answer yet, not an empty one.
+  const cardsPending = computed(() => cards.data.value == null && cards.error.value == null)
+  const answerPending = computed(() => cardsPending.value
+    && (query.chars.length > 0 || (query.q !== "" && filtered.value.length === 0)))
+
   return {
     region,
-    loading: gachas.loading,
+    loading: computed(() => gachas.loading.value || (gachas.ready.value && answerPending.value)),
     error: gachas.error,
     warning: gachas.warning,
     refreshing: gachas.refreshing,
-    ready: gachas.ready,
+    ready: computed(() => gachas.ready.value && !answerPending.value),
     reload: async () => {
       await Promise.all([gachas.reload(), cards.reload(), charactersIndex.reload()])
     },

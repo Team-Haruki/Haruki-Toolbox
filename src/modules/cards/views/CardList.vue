@@ -221,7 +221,7 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
       />
 
       <template v-else-if="showSkeleton">
-        <CatalogDownloadProgress :region="list.region.value" />
+        <CatalogDownloadProgress :region="list.region.value" floating />
         <!-- Same height as a CardTile (art box, two-line title, character
              name) so the grid does not shift when the real tiles land. -->
         <CatalogEntityGrid columns="cards" :class="gridClass">

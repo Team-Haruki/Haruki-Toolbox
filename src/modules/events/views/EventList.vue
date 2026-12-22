@@ -186,7 +186,7 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
       />
 
       <template v-else-if="showSkeleton">
-        <CatalogDownloadProgress :region="region" />
+        <CatalogDownloadProgress :region="region" floating />
         <!-- Sized like EventCatalogTile: banner, two-line title block, badge
              row and the period line, so the grid does not jump on arrival. -->
         <div v-if="view === 'grid'" class="grid grid-cols-2 gap-3 md:grid-cols-3">
