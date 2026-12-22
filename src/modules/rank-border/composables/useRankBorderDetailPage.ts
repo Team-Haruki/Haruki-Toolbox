@@ -457,6 +457,7 @@ export function useRankBorderDetailPage(
       ? { ...scope.value, version: options.version ?? null, signal: controller.signal }
       : null
     if (!activeScope || !target) {
+      loading.value = false
       current.value = null
       playerTrace.value = []
       borderTrace.value = []
@@ -484,7 +485,8 @@ export function useRankBorderDetailPage(
         failTargetLoad(loadError, silent)
       }
     } finally {
-      if (token === requestToken && !silent) {
+      // Silent or not: this load may have replaced the one that turned it on.
+      if (token === requestToken) {
         loading.value = false
       }
     }

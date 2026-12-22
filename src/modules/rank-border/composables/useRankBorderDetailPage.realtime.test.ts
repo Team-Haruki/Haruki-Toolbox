@@ -48,12 +48,21 @@ async function pass(ms: number) {
   }
 }
 
-/** Leaves the page while a read is under way, then lets that read finish. */
-async function leaveDuringRead(read: () => void) {
+/** Holds the target reads back until the returned function is called. */
+function holdTargetReads() {
   let release = () => {}
   held = new Promise<void>((resolve) => {
     release = resolve
   })
+  return () => {
+    held = null
+    release()
+  }
+}
+
+/** Leaves the page while a read is under way, then lets that read finish. */
+async function leaveDuringRead(read: () => void) {
+  const release = holdTargetReads()
   read()
   await settle()
   const seen = requests.length
@@ -98,6 +107,30 @@ test("signed in: a push with newer data is read, an old one is not", async () =>
   await settle(60)
   expect(page.current.value?.score).toBe(150)
   expect(page.activeTrace.value.map((point) => point.score)).toEqual([100, 150])
+})
+
+test.each([
+  ["a push", "signed-in", () => {
+    tracker.sockets[0]?.push({ type: "updated", server: "cn", eventId: 180, timestamp: TRACKER_TIME + 100, version: 9 })
+  }],
+  ["a poll", "signed-out", () => jest.advanceTimersByTime(10_000)],
+] as const)("%s during the first load does not leave the page loading", async (_name, status, interrupt) => {
+  useUserStore().setSessionStatus(status)
+  const release = holdTargetReads()
+  const page = openPage()
+  await settle()
+  expect(page.loading.value).toBe(true)
+
+  interrupt()
+  await settle()
+  expect(targetReads()).toBe(2)
+  // There is still nothing to show.
+  expect(page.loading.value).toBe(true)
+  release()
+  await settle(60)
+
+  expect(page.current.value?.score).toBe(100)
+  expect(page.loading.value).toBe(false)
 })
 
 test("signed in: leaving during a read neither subscribes again nor polls", async () => {
