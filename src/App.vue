@@ -1,5 +1,11 @@
 <template>
-  <router-view></router-view>
+  <!-- The first page did not open, so there is no layout around the message either. -->
+  <PageErrorState v-if="firstPageFailed && route.matched.length === 0" class="min-h-svh" @retry="reloadPage" />
+  <router-view v-else v-slot="{ Component }">
+    <ErrorBoundary name="the app">
+      <component :is="Component" />
+    </ErrorBoundary>
+  </router-view>
   <PointerEffects />
   <Toaster :position="toastPosition" :offset="TOAST_OFFSET" :mobile-offset="TOAST_MOBILE_OFFSET" richColors/>
 </template>
@@ -27,6 +33,8 @@ import {
   watch
 } from "vue"
 import {Toaster} from "@/components/ui/sonner";
+import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
+import PageErrorState from "@/shared/components/PageErrorState.vue"
 import PointerEffects from "@/shared/components/PointerEffects.vue"
 import { useMediaQuery } from "@vueuse/core"
 
@@ -43,6 +51,10 @@ const TOAST_MOBILE_OFFSET = { bottom: "calc(16px + env(safe-area-inset-bottom))"
 const userStore = useUserStore()
 const route = useRoute()
 const router = useRouter()
+const firstPageFailed = ref(false)
+router.isReady().catch(() => {
+  firstPageFailed.value = true
+})
 let syncing = false
 let syncRetryTimer: ReturnType<typeof setTimeout> | null = null
 let syncRetryCount = 0
@@ -59,6 +71,11 @@ const boundGameAccountSignature = computed(() => {
     .sort((left, right) => left.localeCompare(right))
     .join("|")
 })
+
+// A browser does not ask again for a script it could not load in this document.
+function reloadPage() {
+  window.location.reload()
+}
 
 function consumeLoginSuccessFlag() {
   return consumeLoginSuccessPendingFlag(route.query._login_success === "1")

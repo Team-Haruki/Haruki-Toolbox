@@ -209,5 +209,9 @@ function parseSpecificSkillOrder(value: unknown): number[] {
 }
 
 function defaultStorage(): Pick<Storage, "getItem"> | null {
-  return typeof window === "undefined" ? null : window.localStorage
+  try {
+    return typeof window === "undefined" ? null : window.localStorage
+  } catch {
+    return null
+  }
 }

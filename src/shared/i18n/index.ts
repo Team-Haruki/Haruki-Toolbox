@@ -123,6 +123,11 @@ async function loadBundle(locale: AppLocale, bundle: I18nBundle): Promise<void> 
   return promise
 }
 
+/** Only a key that the active locale lacks shows these: the page works without them. */
+function loadFallbackBundles(bundles: readonly I18nBundle[]) {
+  bundles.forEach((bundle) => void loadBundle(DEFAULT_LOCALE, bundle).catch(() => undefined))
+}
+
 /**
  * Loads the given bundles for the active locale (and, in the background, for
  * the fallback locale so missing-key lookups can resolve).
@@ -132,7 +137,7 @@ export async function ensureI18nBundles(bundles: readonly I18nBundle[]): Promise
   await Promise.all(bundles.map((bundle) => loadBundle(locale, bundle)))
 
   if (locale !== DEFAULT_LOCALE) {
-    void Promise.all(bundles.map((bundle) => loadBundle(DEFAULT_LOCALE, bundle)))
+    loadFallbackBundles(bundles)
   }
 }
 
@@ -164,7 +169,7 @@ async function loadI18nLocale(locale: AppLocale, bundles: readonly I18nBundle[])
   writeGlobalLocale(locale)
 
   if (locale !== DEFAULT_LOCALE) {
-    void Promise.all([...needed].map((bundle) => loadBundle(DEFAULT_LOCALE, bundle)))
+    loadFallbackBundles([...needed])
   }
 }
 

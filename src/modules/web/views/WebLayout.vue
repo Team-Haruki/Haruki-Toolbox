@@ -13,6 +13,11 @@ import ScrollJumpButtons from "@/modules/web/components/ScrollJumpButtons.vue"
 import { WEB_NAV_SECTIONS } from "@/config/navigation"
 import SidebarRouteSync from "@/modules/web/components/SidebarRouteSync.vue"
 import TopBarBrand from "@/modules/web/components/TopBarBrand.vue"
+import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
+import { isChunkLoadError } from "@/lib/app-update-policy"
+import { translate } from "@/shared/i18n"
+import { toast } from "vue-sonner"
+import { reportChunkLoadError } from "@/pwa"
 
 // The button below stays in the layout; the dialog loads once somebody reaches for it.
 const loadHomeSettingsDialog = () => import("@/modules/home/components/HomeSettingsDialog.vue")
@@ -86,20 +91,30 @@ watch(homeSettingsDialogOpen, (open) => {
 const homeSettingsDialogTab = ref("preferences")
 const searchRequested = ref(false)
 const globalSearchDialog = ref<{ open: () => void } | null>(null)
+// It is loaded by the first request to open it.
+watch(globalSearchDialog, (dialog) => dialog?.open())
 
 function openGlobalSearch() {
   if (globalSearchDialog.value) {
     globalSearchDialog.value.open()
-    return
+  } else {
+    searchRequested.value = true
   }
+}
 
-  searchRequested.value = true
-  const stopWaiting = watch(globalSearchDialog, (dialog) => {
-    if (dialog) {
-      stopWaiting()
-      dialog.open()
-    }
-  })
+/** A dialog that did not come (its chunk, or an error in it): the next click asks for it again. */
+function handleDialogFailure(error: unknown, forget: () => void) {
+  forget()
+  if (isChunkLoadError(error)) {
+    reportChunkLoadError()
+  } else {
+    toast.error(translate("core.pwa.chunkErrorTitle"))
+  }
+}
+
+function forgetHomeSettingsDialog() {
+  homeSettingsDialogRequested.value = false
+  homeSettingsDialogOpen.value = false
 }
 
 // The music player bar is loaded the first time something is played.
@@ -309,8 +324,12 @@ watch(
           >
             <LucideSearch class="size-4.5" />
           </button>
-          <GlobalSearchDialog v-if="searchRequested" ref="globalSearchDialog" />
-          <MusicPlaylistAddDialog v-if="playlistDialogRequested" />
+          <ErrorBoundary v-if="searchRequested" name="global search" fallback="none" @failed="handleDialogFailure($event, () => searchRequested = false)">
+            <GlobalSearchDialog ref="globalSearchDialog" />
+          </ErrorBoundary>
+          <ErrorBoundary v-if="playlistDialogRequested" name="add to playlist" fallback="none" @failed="handleDialogFailure($event, () => playlistDialogRequested = false)">
+            <MusicPlaylistAddDialog />
+          </ErrorBoundary>
           <Button
             type="button"
             variant="ghost"
@@ -326,7 +345,9 @@ watch(
             <LucideSettings class="size-4" />
             <span class="hidden sm:inline">{{ t("homeSettings.trigger") }}</span>
           </Button>
-          <HomeSettingsDialog v-if="homeSettingsDialogRequested" v-model:open="homeSettingsDialogOpen" v-model:tab="homeSettingsDialogTab" />
+          <ErrorBoundary v-if="homeSettingsDialogRequested" name="settings" fallback="none" @failed="handleDialogFailure($event, forgetHomeSettingsDialog)">
+            <HomeSettingsDialog v-model:open="homeSettingsDialogOpen" v-model:tab="homeSettingsDialogTab" />
+          </ErrorBoundary>
         </div>
       </header>
 
@@ -337,7 +358,9 @@ watch(
             <Transition name="page-fade" mode="out-in">
               <!-- Keyed by path: query-only changes (filters, tabs, pagination)
                    update in place instead of remounting the whole page. -->
-              <component :is="Component" :key="route.path" />
+              <ErrorBoundary :key="route.path" :name="route.path">
+                <component :is="Component" />
+              </ErrorBoundary>
             </Transition>
           </router-view>
         </div>
@@ -359,7 +382,9 @@ watch(
             'max-xl:[body:has([data-page-bottom-bar])_&]:mb-20',
           ]"
         />
-        <GlobalMusicPlayer v-if="musicPlayer.state.track" class="pointer-events-auto" />
+        <ErrorBoundary v-if="musicPlayer.state.track" name="music player" fallback="bar">
+          <GlobalMusicPlayer class="pointer-events-auto" />
+        </ErrorBoundary>
       </div>
 
       <SidebarFooter
