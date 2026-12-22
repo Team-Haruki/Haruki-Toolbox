@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { UserRound } from "lucide-vue-next"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { hideBrokenImage, resetRecoveredImage } from "../lib/image-retry"
 import type { RankBorderLeaderVisual } from "../lib/honor-visuals"
 
@@ -19,6 +20,7 @@ defineProps<{
     <img
       v-if="leader?.thumbnailUrl"
       class="rank-border-leader__base"
+      :crossorigin="imageCrossOrigin(leader.thumbnailUrl)"
       :src="leader.thumbnailUrl"
       :alt="leader.cardLabel ?? ''"
       loading="lazy"
@@ -32,6 +34,7 @@ defineProps<{
     <img
       v-if="leader?.frameUrl"
       class="rank-border-leader__frame"
+      :crossorigin="imageCrossOrigin(leader.frameUrl)"
       :src="leader.frameUrl"
       alt=""
       loading="lazy"
@@ -42,6 +45,7 @@ defineProps<{
     <img
       v-if="leader?.attrIconUrl"
       class="rank-border-leader__attr"
+      :crossorigin="imageCrossOrigin(leader.attrIconUrl)"
       :src="leader.attrIconUrl"
       alt=""
       loading="lazy"
@@ -54,6 +58,7 @@ defineProps<{
         v-for="starIndex in leader.rareCount"
         :key="starIndex"
         class="rank-border-leader__star"
+        :crossorigin="imageCrossOrigin(leader.rareIconUrl)"
         :src="leader.rareIconUrl"
         alt=""
         loading="lazy"
@@ -65,6 +70,7 @@ defineProps<{
     <img
       v-if="leader?.masterRankUrl"
       class="rank-border-leader__train-rank"
+      :crossorigin="imageCrossOrigin(leader.masterRankUrl)"
       :src="leader.masterRankUrl"
       :alt="leader.masterRankLabel ?? ''"
       loading="lazy"

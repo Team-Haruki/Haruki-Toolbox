@@ -8,7 +8,8 @@ import type { StoryCatalog, StoryEpisodeLabel, StorySeries, StoryTab } from "../
 import { STORY_TABS } from "../lib/story-catalog";
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery";
 import { preferAssetHost, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback";
-import { storyUrls } from "./urls";
+import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units";
+import { imageSourceHtml, storyUrls } from "./urls";
 
 export interface BrowserLabels {
   tabs: Record<StoryTab, string>;
@@ -29,14 +30,17 @@ export interface BrowserLabels {
   jpOnly: string;
 }
 
+const UNIT_BUTTONS: Record<SekaiUnit, { icon: string; short: string; jp: string }> = {
+  light_sound: { icon: "icon_unit_ln", short: "L/n", jp: "Leo/need" },
+  idol: { icon: "icon_unit_mj", short: "MMJ", jp: "MORE MORE JUMP！" },
+  street: { icon: "icon_unit_vb", short: "VBS", jp: "Vivid BAD SQUAD" },
+  theme_park: { icon: "icon_unit_ws", short: "WxS", jp: "ワンダーランズ×ショウタイム" },
+  school_refusal: { icon: "icon_unit_25", short: "N25", jp: "25時、ナイトコードで。" },
+  piapro: { icon: "icon_unit_vs_wh", short: "VS", jp: "バーチャル・シンガー" },
+};
 const UNITS: { key: string; icon: string; short: string; jp: string }[] = [
   { key: "", icon: "icon_unit", short: "ALL", jp: "" },
-  { key: "light_sound", icon: "icon_unit_ln", short: "L/n", jp: "Leo/need" },
-  { key: "idol", icon: "icon_unit_mj", short: "MMJ", jp: "MORE MORE JUMP！" },
-  { key: "street", icon: "icon_unit_vb", short: "VBS", jp: "Vivid BAD SQUAD" },
-  { key: "theme_park", icon: "icon_unit_ws", short: "WxS", jp: "ワンダーランズ×ショウタイム" },
-  { key: "school_refusal", icon: "icon_unit_25", short: "N25", jp: "25時、ナイトコードで。" },
-  { key: "piapro", icon: "icon_unit_vs_wh", short: "VS", jp: "バーチャル・シンガー" },
+  ...SEKAI_UNITS.map((key) => ({ key, ...UNIT_BUTTONS[key] })),
 ];
 
 const esc = (s: string) =>
@@ -92,7 +96,7 @@ export class StoryBrowser {
         <div class="sb-tabs" role="tablist">${STORY_TABS.map((t) => `<button type="button" role="tab" data-tab="${t}">${esc(labels.tabs[t])}</button>`).join("")}</div>
         <div class="sb-units" role="group" aria-label="${esc(labels.all)}">${UNITS.map((u) => {
           const name = this.unitName(u.key);
-          return `<button type="button" data-unit="${u.key}" data-short="${esc(u.short)}" title="${esc(name)}" aria-label="${esc(name)}" class="${u.key === "piapro" ? "vs" : ""}"><img src="${ui(`units/${u.icon}.png`)}" alt="" /></button>`;
+          return `<button type="button" data-unit="${u.key}" data-short="${esc(u.short)}" title="${esc(name)}" aria-label="${esc(name)}" class="${u.key === "piapro" ? "vs" : ""}"><img ${imageSourceHtml(ui(`units/${u.icon}.png`))} alt="" /></button>`;
         }).join("")}</div>
         <div class="sb-unit-name" aria-live="polite"></div>
         <div class="sb-chars" role="group"></div>
@@ -204,12 +208,12 @@ export class StoryBrowser {
     return key ? this.labels.units[key] || UNITS.find((u) => u.key === key)?.jp || key : this.labels.all;
   }
 
-  // Characters offered by the filter: the selected unit's members (all 26 without one).
+  // Characters offered by the filter: the selected unit's members (everybody without one).
   private charChoices(): number[] {
     const units = this.cat?.units ?? {};
     return Object.keys(units)
       .map(Number)
-      .filter((id) => id >= 1 && id <= 26 && (!this.unit || units[id] === this.unit))
+      .filter((id) => !this.unit || units[id] === this.unit)
       .sort((a, b) => a - b);
   }
 
@@ -223,7 +227,7 @@ export class StoryBrowser {
     this.charsEl.innerHTML = choices
       .map(
         (id) =>
-          `<button type="button" data-char="${id}" class="${id === this.char ? "on" : ""}" aria-pressed="${id === this.char}" title="${esc(names[id] ?? "")}" aria-label="${esc(names[id] ?? "")}"><img src="${preferAssetHost(storyUrls.ui(`chr_ts/chr_ts_${id}_g2.png`))}" alt="" loading="lazy" /></button>`,
+          `<button type="button" data-char="${id}" class="${id === this.char ? "on" : ""}" aria-pressed="${id === this.char}" title="${esc(names[id] ?? "")}" aria-label="${esc(names[id] ?? "")}"><img ${imageSourceHtml(preferAssetHost(storyUrls.ui(`chr_ts/chr_ts_${id}_g2.png`)))} alt="" loading="lazy" /></button>`,
       )
       .join("");
   }
@@ -293,11 +297,11 @@ export class StoryBrowser {
       const open = this.open.has(s.key) || (q && !titleHit);
       const cur = eps.some((e) => e.sid === this.current);
       const pic = s.logo
-        ? `<img class="sb-logo" src="${img(s.logo)}" alt="" loading="lazy" />`
+        ? `<img class="sb-logo" ${imageSourceHtml(img(s.logo))} alt="" loading="lazy" />`
         : s.thumb
-          ? `<img class="sb-thumb" src="${img(s.thumb)}" alt="" loading="lazy" />`
+          ? `<img class="sb-thumb" ${imageSourceHtml(img(s.thumb))} alt="" loading="lazy" />`
           : s.unit
-            ? `<img class="sb-uicon" src="${preferAssetHost(storyUrls.ui(`units/${UNITS.find((u) => u.key === s.unit)?.icon ?? "icon_unit"}.png`))}" alt="" />`
+            ? `<img class="sb-uicon" ${imageSourceHtml(preferAssetHost(storyUrls.ui(`units/${UNITS.find((u) => u.key === s.unit)?.icon ?? "icon_unit"}.png`)))} alt="" />`
             : "";
       const date = s.at ? new Date(s.at).toISOString().slice(0, 10) : "";
       // a main chapter gets a localized label instead; other JP-only stories are tagged
@@ -311,7 +315,7 @@ export class StoryBrowser {
             const isCur = e.sid === this.current;
             return `<button type="button" class="sb-ep${isCur ? " cur" : ""}" data-sid="${esc(e.sid)}" title="${esc(`${label} ${e.title}`.trim())}"${isCur ? ` aria-current="true"` : ""}>
               <div class="sb-ep-text"><small>${esc(label)}${e.jpOnly ? jpTag : ""}</small><span>${esc(e.title)}</span></div>
-              ${e.thumb ? `<img src="${img(e.thumb)}" alt="" loading="lazy" />` : ""}
+              ${e.thumb ? `<img ${imageSourceHtml(img(e.thumb))} alt="" loading="lazy" />` : ""}
             </button>`;
           })
           .join("")}</div>`;

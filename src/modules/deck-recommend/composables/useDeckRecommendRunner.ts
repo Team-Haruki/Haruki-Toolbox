@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef } from "vue"
 import { getMissingUploadDataType } from "@/shared/sekai/user-snapshot/missing-data"
+import { getDeviceProfile } from "@/lib/device-profile"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { describeDeckRecommendError } from "../lib/engine-errors"
 import { markUploadedDataAvailable, markUploadedDataMissing } from "@/shared/sekai/user-snapshot/upload-availability"
@@ -18,17 +19,15 @@ import {
 } from "@/shared/sekai/worker-protocol"
 import {
   buildDeckRecommendOptions,
-  resolveCurrentDeckCardsWithProfile,
+  resolveCurrentDeckWithProfile,
   type DeckRecommendAlgorithm,
+  type DeckRecommendCurrentDeckSource,
   type DeckRecommendEventAttr,
   type DeckRecommendEventSimulationInput,
   type DeckRecommendLiveType,
   type DeckRecommendMode,
   type DeckRecommendTarget,
-  type DeckRecommendSkillOrderStrategy,
-  type DeckRecommendSkillReferenceStrategy,
   type DeckRecommendSupportUnitType,
-  type DeckRecommendUnitType,
 } from "../lib/recommend-options"
 import {
   applyDeckRecommendLiveBoost,
@@ -45,6 +44,7 @@ import {
   recommendMusicOnDeckRecommendWorker,
   recommendOnDeckRecommendWorker,
   scheduleDeckRecommendWorkerPoolDisposal,
+  type DeckRecommendEngine,
 } from "../lib/recommend-worker-client"
 import type {
   DeckRecommendWorkerDataSource,
@@ -52,14 +52,13 @@ import type {
   DeckRecommendWorkerProgressPhase,
 } from "../lib/worker-protocol"
 import {
-  getDeckRecommendDeviceProfile,
   partitionDeckRecommendAlgorithms,
   resolveDeckRecommendWorkerCount,
   resolveDeckRecommendWorkerIdleDisposeMs,
   type DeckRecommendExecutionMode,
 } from "../lib/worker-pool-policy"
 import { readDeckRecommendMainThreadMaster } from "../lib/main-thread-master"
-import type { CardTrainingConfig } from "../lib/training-config"
+import type { DeckRunSettings } from "../lib/run-settings"
 import { normalizeDeckRecommendWorkerError } from "../lib/worker-error"
 import {
   fetchGameProfileWithCache,
@@ -69,11 +68,6 @@ import {
 import {
   applyChallengeScoreDelta,
   createPreparedDeckRecommendUserDataString,
-  type DeckRecommendAreaItemLevelOverride,
-  type DeckRecommendCharacterRankOverride,
-  type DeckRecommendMysekaiFixtureBonusRateOverride,
-  type DeckRecommendMysekaiGateLevelOverride,
-  type DeckRecommendSingleCardOverride,
 } from "../lib/user-data-preparation"
 import { prepareRecommendUserDataForWasm } from "../lib/wasm-user-data"
 
@@ -84,7 +78,8 @@ export type DeckRecommendRunnerAccount = {
   uid: string
 }
 
-export type DeckRecommendRunnerInput = {
+/** One run: the question asked, and in `DeckRunSettings` the cards and account state it is asked for. */
+export type DeckRecommendRunnerInput = DeckRunSettings & {
   account: DeckRecommendRunnerAccount | null
   dataRegion: SekaiRegion
   mode: DeckRecommendMode
@@ -101,37 +96,11 @@ export type DeckRecommendRunnerInput = {
   customBonusCharacterIds: readonly number[]
   customBonusCharacterSupportUnits: Readonly<Record<string, DeckRecommendSupportUnitType>>
   filterOtherUnit: boolean
-  multiLiveTeammatePower: number | null
-  multiLiveTeammateScoreUp: number | null
-  multiLiveScoreUpLowerBound: number | null
   boost: number | null
-  areaItemLevel: number | null
-  areaItemLevelOverrides: readonly DeckRecommendAreaItemLevelOverride[]
-  characterRank: number | null
-  characterRankOverrides: readonly DeckRecommendCharacterRankOverride[]
-  mysekaiGateLevel: number | null
-  mysekaiGateLevelOverrides: readonly DeckRecommendMysekaiGateLevelOverride[]
-  mysekaiFixtureBonusRate: number | null
-  mysekaiFixtureBonusRateOverrides: readonly DeckRecommendMysekaiFixtureBonusRateOverride[]
   resultLimit: number | null
   timeoutMs: number | null
-  unitFilters: readonly DeckRecommendUnitType[]
-  attrFilters: readonly DeckRecommendEventAttr[]
-  characterFilters: readonly number[]
-  fixedCards: readonly number[]
-  useCurrentDeck: boolean
-  fixedCharacters: readonly number[]
-  excludedCards: readonly number[]
-  singleCardOverrides: readonly DeckRecommendSingleCardOverride[]
-  skillOrderStrategy: DeckRecommendSkillOrderStrategy
-  skillReferenceStrategy: DeckRecommendSkillReferenceStrategy
-  specificSkillOrder: readonly number[]
-  keepAfterTrainingState: boolean
-  supportMasterMax: boolean
-  supportSkillMax: boolean
   musicId: string | null
   difficulty: string | null
-  trainingConfig: CardTrainingConfig[]
 }
 
 export type DeckRecommendAlgorithmTiming = {
@@ -157,6 +126,7 @@ type DeckRecommendLastRun = {
   recommendElapsedMs: number | null
   resultExecutionMode: DeckRecommendExecutionMode | null
   algorithmTimings: DeckRecommendAlgorithmTiming[]
+  currentDeckSource: DeckRecommendCurrentDeckSource | null
 }
 
 let lastRun: DeckRecommendLastRun | null = null
@@ -168,7 +138,7 @@ export function createDeckRecommendRunKey(input: DeckRecommendRunnerInput): stri
 export function useDeckRecommendRunner() {
   const userStore = useUserStore()
   const sekaiDataStore = useSekaiDataStore()
-  const deviceProfile = getDeckRecommendDeviceProfile()
+  const deviceProfile = getDeviceProfile()
   const running = ref(false)
   const phase = ref<DeckRecommendRunnerPhase | null>(null)
   /** Raw engine/transport message of the last failure (for support); render `errorDescription` instead. */
@@ -189,6 +159,8 @@ export function useDeckRecommendRunner() {
   /** How the last run actually executed; the device may downgrade "parallel". */
   const resultExecutionMode = ref<DeckRecommendExecutionMode | null>(null)
   const algorithmTimings = ref<DeckRecommendAlgorithmTiming[]>([])
+  /** Which team the last run scored as the player's current one; null when it searched for a team. */
+  const currentDeckSource = ref<DeckRecommendCurrentDeckSource | null>(null)
   const userDataRefreshing = ref(false)
   const userDataCacheHit = ref<boolean | null>(null)
   const userDataCacheUpdatedAt = ref<number | null>(null)
@@ -216,6 +188,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs.value = null
     resultExecutionMode.value = null
     algorithmTimings.value = []
+    currentDeckSource.value = null
     lastRun = null
 
     try {
@@ -252,12 +225,10 @@ export function useDeckRecommendRunner() {
       ])
       dataElapsedMs.value = createElapsedMs(dataStartedAt)
       masterData.value = pageMaster
-      const currentDeckCards = input.useCurrentDeck
-        ? resolveCurrentDeckCardsWithProfile(userDataResponse.userData, profileData)
-        : []
-      if (input.useCurrentDeck && currentDeckCards.length !== 5) {
-        throw new Error("current deck requires 5 cards")
-      }
+      const currentDeck = input.useCurrentDeck
+        ? resolveCurrentDeckWithProfile(userDataResponse.userData, profileData)
+        : null
+      currentDeckSource.value = currentDeck?.source ?? null
       const compactUserData = prepareRecommendUserDataForWasm(userDataResponse.userData)
       const preparedUserData = createPreparedDeckRecommendUserDataString({
         userData: compactUserData,
@@ -280,7 +251,7 @@ export function useDeckRecommendRunner() {
       if (!engineDataDone) {
         phase.value = "initializing"
       }
-      await enginePreload
+      const engines = await enginePreload
       engineDataElapsedMs.value = createElapsedMs(engineDataStartedAt)
 
       phase.value = "recommending"
@@ -310,7 +281,7 @@ export function useDeckRecommendRunner() {
         limit: input.resultLimit ?? undefined,
         timeoutMs: input.timeoutMs ?? undefined,
         fixedCards: input.fixedCards,
-        currentDeckCards,
+        currentDeckCards: currentDeck?.cards,
         useCurrentDeck: input.useCurrentDeck,
         fixedCharacters: input.fixedCharacters,
         excludedCards: input.excludedCards,
@@ -330,7 +301,8 @@ export function useDeckRecommendRunner() {
         }
       }
       const workerResults = await runAlgorithmGroups(
-        partitionDeckRecommendAlgorithms(algorithms, workerCount),
+        partitionDeckRecommendAlgorithms(algorithms, engines.length),
+        engines,
         source,
         buildOptions,
         handleWorkerEvent,
@@ -361,6 +333,7 @@ export function useDeckRecommendRunner() {
         recommendElapsedMs: recommendElapsedMs.value,
         resultExecutionMode: resultExecutionMode.value,
         algorithmTimings: algorithmTimings.value,
+        currentDeckSource: currentDeckSource.value,
       }
     } catch (runError) {
       const message = normalizeDeckRecommendWorkerError(runError)
@@ -390,6 +363,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs.value = null
     resultExecutionMode.value = null
     algorithmTimings.value = []
+    currentDeckSource.value = null
   }
 
   /**
@@ -412,6 +386,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs.value = lastRun.recommendElapsedMs
     resultExecutionMode.value = lastRun.resultExecutionMode
     algorithmTimings.value = lastRun.algorithmTimings
+    currentDeckSource.value = lastRun.currentDeckSource
     return true
   }
 
@@ -442,13 +417,17 @@ export function useDeckRecommendRunner() {
     }
   }
 
+  /**
+   * The profile as the game has it now: a stored one may hold an old team.
+   * Null when it could not be read, and the run then says which team it used instead.
+   */
   async function fetchUserProfile(input: DeckRecommendRunnerInput): Promise<unknown | null> {
     try {
       const fetched = await fetchGameProfileWithCache({
         toolboxUserId: userStore.userId || "",
         server: input.account?.server ?? input.dataRegion,
         gameUserId: input.account?.uid ?? "",
-      })
+      }, { strategy: "refresh" })
       return fetched.data
     } catch {
       return null
@@ -484,8 +463,8 @@ export function useDeckRecommendRunner() {
    * that many engines; without it, one engine is guaranteed and any larger
    * pool is left alone.
    */
-  function preloadEngine(count?: number): Promise<void> {
-    return count == null ? growDeckRecommendWorkerPool(1) : ensureDeckRecommendWorkerPool(count)
+  async function preloadEngine(count?: number): Promise<void> {
+    await (count == null ? growDeckRecommendWorkerPool(1) : ensureDeckRecommendWorkerPool(count))
   }
 
   /**
@@ -602,6 +581,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs,
     resultExecutionMode,
     algorithmTimings,
+    currentDeckSource,
     userDataRefreshing,
     userDataCacheHit,
     userDataCacheUpdatedAt,
@@ -631,6 +611,7 @@ type AlgorithmWorkerResult = {
  */
 async function runAlgorithmGroups(
   groups: readonly (readonly DeckRecommendAlgorithm[])[],
+  engines: readonly DeckRecommendEngine[],
   source: DeckRecommendWorkerDataSource,
   buildOptions: (algorithm: DeckRecommendAlgorithm) => ReturnType<typeof buildDeckRecommendOptions>,
   onEvent: (event: DeckRecommendWorkerEvent) => void,
@@ -638,14 +619,14 @@ async function runAlgorithmGroups(
   const groupResults = await Promise.all(groups.map(async (group, index) => {
     if (group.length === 1) {
       const algorithm = group[0]
-      const { result, elapsedMs } = await recommendOnDeckRecommendWorker(index, {
+      const { result, elapsedMs } = await recommendOnDeckRecommendWorker(engines[index], {
         data: source,
         options: buildOptions(algorithm),
       }, onEvent)
       return [{ algorithm, result, elapsedMs }]
     }
 
-    const { results } = await recommendBatchOnDeckRecommendWorker(index, {
+    const { results } = await recommendBatchOnDeckRecommendWorker(engines[index], {
       data: source,
       optionsList: group.map(buildOptions),
     }, onEvent)

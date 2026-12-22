@@ -6,7 +6,6 @@ import {
   buildEventBonusAttrMap,
   formatBonusRate,
   normalizeEventDeckBonus,
-  resolveBonusCharacterIconId,
 } from "./event-bonus"
 
 // Mirrors the real gameCharacterUnits master shape: sekai members have one
@@ -176,23 +175,6 @@ describe("buildEventBonusAttrMap", () => {
       { id: 1, eventId: 170, gameCharacterUnitId: 17, bonusRate: 25 },
     ])
     expect(map.has(170)).toBe(false)
-  })
-})
-
-describe("resolveBonusCharacterIconId", () => {
-  test("uses per-unit miku icon variants", () => {
-    expect(resolveBonusCharacterIconId({ gameCharacterId: 21, unit: "light_sound" })).toBe(27)
-    expect(resolveBonusCharacterIconId({ gameCharacterId: 21, unit: "school_refusal" })).toBe(31)
-  })
-
-  test("falls back to the base icon for miku without a specific unit", () => {
-    expect(resolveBonusCharacterIconId({ gameCharacterId: 21, unit: null })).toBe(21)
-    expect(resolveBonusCharacterIconId({ gameCharacterId: 21, unit: "piapro" })).toBe(21)
-  })
-
-  test("other characters keep their own icon id", () => {
-    expect(resolveBonusCharacterIconId({ gameCharacterId: 18, unit: "school_refusal" })).toBe(18)
-    expect(resolveBonusCharacterIconId({ gameCharacterId: 26, unit: null })).toBe(26)
   })
 })
 

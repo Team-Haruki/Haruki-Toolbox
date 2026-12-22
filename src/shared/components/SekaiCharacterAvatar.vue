@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { cn } from "@/lib/utils"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveAvatarInitial } from "@/shared/sekai/avatar-fallback"
 import { resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
 import { resolveCharacterIconUrl } from "@/shared/sekai/data-sources"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 
 /**
  * Round character icon. The circle is painted with the character's colour
@@ -14,19 +14,22 @@ import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
  */
 const props = withDefaults(defineProps<{
   characterId: number
+  /** The unit the character is shown for: Miku has an icon per unit. */
+  unit?: string | null
   name?: string | null
   size?: "xs" | "sm" | "md" | "lg" | "xl"
   /** Ring color (unit / character color); omit for a neutral border ring. */
   ringColor?: string | null
   class?: string
 }>(), {
+  unit: null,
   name: null,
   size: "md",
   ringColor: null,
   class: undefined,
 })
 
-const url = computed(() => resolveCharacterIconUrl(props.characterId))
+const url = computed(() => resolveCharacterIconUrl(props.characterId, props.unit))
 const failed = ref(false)
 const loaded = ref(false)
 
@@ -52,13 +55,6 @@ const sizeClass = computed(() => {
 
 const initial = computed(() => resolveAvatarInitial(props.name))
 const color = computed(() => resolveSekaiCharacterColor(props.characterId))
-
-function handleError(event: Event) {
-  loaded.value = false
-  if (!handleSekaiImageError(event, url.value)) {
-    failed.value = true
-  }
-}
 </script>
 
 <template>
@@ -78,15 +74,13 @@ function handleError(event: Event) {
     data-slot="character-avatar"
   >
     <span aria-hidden="true" :class="color ? '' : 'text-muted-foreground'">{{ initial }}</span>
-    <img
+    <SekaiImage
       v-if="!failed"
       :src="url"
-      alt=""
       :class="['absolute inset-0 size-full rounded-full object-cover transition-opacity duration-200', loaded ? 'opacity-100' : 'opacity-0']"
-      loading="lazy"
-      decoding="async"
       @load="loaded = true"
-      @error="handleError"
-    >
+      @error="loaded = false"
+      @failed="failed = true"
+    />
   </span>
 </template>

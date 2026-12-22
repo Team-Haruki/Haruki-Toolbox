@@ -1,7 +1,9 @@
-import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import { afterAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 import { createPinia, setActivePinia } from "pinia"
 import { effectScope, nextTick, ref } from "vue"
 import type { SekaiRegion } from "@/types"
+import { detectDeviceProfile } from "@/lib/device-profile"
+import { requireReadableRows } from "./master-shape"
 
 const storage = {
   length: 0, clear: () => undefined, getItem: () => null, key: () => null,
@@ -21,7 +23,7 @@ afterAll(() => {
   mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: realReadMasterFiles }))
 })
 
-const { useSekaiCatalogStore } = await import("./catalog-store")
+const { rawCacheLimit, useSekaiCatalogStore } = await import("./catalog-store")
 const { useCatalogResource } = await import("./use-catalog-resource")
 const { useSekaiDataStore } = await import("@/shared/stores/sekai-data")
 
@@ -73,6 +75,30 @@ describe("catalog store", () => {
     await store.readFiles("jp", ["gachas"])
     await store.readFiles("jp", ["gachas"])
     expect(readMasterFiles).toHaveBeenCalledTimes(3)
+  })
+
+  test("a builder that cannot read the files fails, says which data it was, and is asked again", async () => {
+    useRegionWithFiles(["cards"])
+    stored = { cards: [{ cardId: 1 }] }
+    const report = spyOn(console, "error").mockImplementation(() => {})
+    const store = useSekaiCatalogStore()
+    const build = mock((files: Record<string, unknown>) => {
+      requireReadableRows("cards", files.cards, 0)
+      return []
+    })
+
+    await expect(store.getResource("jp", "test/index", ["cards"], build)).rejects.toThrow("only 0 of 1 rows")
+    expect(report.mock.calls[0][0]).toContain("test/index for jp (version v1)")
+    await expect(store.getResource("jp", "test/index", ["cards"], build)).rejects.toThrow()
+    expect(build).toHaveBeenCalledTimes(2)
+    expect(store.peek("jp", "test/index")).toBeNull()
+    report.mockRestore()
+  })
+
+  test("keeps fewer raw files on a phone that does not report its memory", () => {
+    const iphone = detectDeviceProfile({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)", maxTouchPoints: 5 })
+    const desktop = detectDeviceProfile({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", deviceMemory: 8 })
+    expect(rawCacheLimit(iphone)).toBeLessThan(rawCacheLimit(desktop))
   })
 
   test("a resource can drop its raw files and still serve the built value", async () => {

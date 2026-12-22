@@ -130,9 +130,7 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
             :asset-endpoint="assetEndpoint"
             :banner-alias-map="bannerAliasMap"
             :now-ms="now"
-            :error="detail.gachasSection.error.value"
-            :retrying="detail.gachasSection.retrying.value"
-            @retry="detail.gachasSection.reload"
+            :state="detail.gachasSection"
           />
         </template>
       </EventHero>
@@ -175,21 +173,15 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
             :asset-endpoint="assetEndpoint"
             :character-map="detail.characterMap.value"
             :now-ms="now"
-            :loading="detail.cardsSection.loading.value"
-            :error="detail.cardsSection.error.value"
-            :retrying="detail.cardsSection.retrying.value"
+            :state="detail.cardsSection"
             :blur-unreleased="detail.blurUnreleased.value"
-            @retry="detail.cardsSection.reload"
           />
 
           <EventMusicsSection
             :musics="detail.musics.value"
             :region="region"
             :asset-endpoint="assetEndpoint"
-            :loading="detail.musicsSection.loading.value"
-            :error="detail.musicsSection.error.value"
-            :retrying="detail.musicsSection.retrying.value"
-            @retry="detail.musicsSection.reload"
+            :state="detail.musicsSection"
           />
         </div>
       </div>

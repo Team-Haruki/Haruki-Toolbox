@@ -8,6 +8,7 @@ import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { isUnreleasedContent } from "@/shared/sekai/unreleased"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import CatalogEntityGrid from "@/shared/components/catalog/CatalogEntityGrid.vue"
 import GachaCardTile from "@/modules/gachas/components/GachaCardTile.vue"
 import { useGachaSimulator } from "@/modules/gachas/composables/useGachaSimulator"
@@ -32,7 +33,7 @@ const props = defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   blurUnreleased: boolean
   nowMs: number
-  loading: boolean
+  state: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -74,7 +75,7 @@ const results = computed(() => simulator.lastBatch.value.map((draw) => {
   <CatalogDetailSection
     :title="t('gachaCatalog.simulator.title')"
     :icon="LucideDices"
-    :loading="loading"
+    :state="state"
     :empty="!simulator.canPull.value"
     :empty-message="t('gachaCatalog.simulator.unavailable')"
     content-class="flex flex-col gap-4"

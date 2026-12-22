@@ -9,8 +9,9 @@ import { formatLocalizedDateRange, formatLocalizedDateTime } from "@/lib/date-ti
 import type { CatalogMasterCard } from "@/shared/sekai/catalog"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
-import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { CatalogGachaCeilItem } from "@/shared/sekai/indexes/gacha-catalog"
 import type {
   GachaCeilExchangeCost,
@@ -30,12 +31,11 @@ import {
 const props = defineProps<{
   ceilItem: CatalogGachaCeilItem | null
   ceilItemSources: readonly string[]
-  itemsLoading: boolean
+  itemsState: CatalogSectionState
   exchangeSummary: GachaCeilExchangeSummary | null
   rows: readonly GachaCeilExchangeRow[]
   boxesAvailable: boolean
-  exchangeLoading: boolean
-  exchangeError: string | null
+  exchangeState: CatalogSectionState
   cardsById: ReadonlyMap<number, CatalogMasterCard>
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
@@ -43,7 +43,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   open: []
-  retry: []
 }>()
 
 const { t, te } = useI18n()
@@ -87,7 +86,7 @@ function formatPeriod(startAt: number | null, endAt: number | null): string | nu
     :icon="LucideSticker"
     collapsible
     :default-open="false"
-    :loading="itemsLoading"
+    :state="itemsState"
     :empty="ceilItem == null"
     :empty-message="t('gachaCatalog.ceil.empty')"
     content-class="flex flex-col gap-4"
@@ -114,17 +113,12 @@ function formatPeriod(startAt: number | null, endAt: number | null): string | nu
 
     <div class="flex flex-col gap-2">
       <h3 class="text-sm font-medium">{{ t("gachaCatalog.ceil.exchange") }}</h3>
-      <div v-if="exchangeLoading" class="flex flex-col gap-2">
+      <div v-if="exchangeState.loading.value" class="flex flex-col gap-2">
         <Skeleton class="h-4 w-2/3" />
         <Skeleton class="h-4 w-1/2" />
         <Skeleton class="h-16 w-full" />
       </div>
-      <CatalogErrorState
-        v-else-if="exchangeError"
-        :message="t('catalog.detail.loadError')"
-        :detail="exchangeError"
-        @retry="emit('retry')"
-      />
+      <CatalogSectionError v-else-if="exchangeState.error.value != null" :state="exchangeState" />
       <p v-else-if="rows.length === 0" class="text-sm text-muted-foreground">{{ t("gachaCatalog.ceil.exchangeEmpty") }}</p>
       <div v-else class="flex flex-col gap-2">
         <p v-if="exchangeSummary && formatPeriod(exchangeSummary.startAt, exchangeSummary.endAt)" class="text-xs text-muted-foreground tabular-nums">

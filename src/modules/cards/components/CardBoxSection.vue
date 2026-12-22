@@ -5,6 +5,7 @@ import { LucideChevronDown, LucideChevronLeft, LucideChevronRight } from "lucide
 import { Button } from "@/components/ui/button"
 import CardBoxCardGrid from "@/modules/cards/components/CardBoxCardGrid.vue"
 import { resolveGroupPage, type CardBoxCardView } from "@/modules/cards/lib/card-box"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 /**
  * One collapsible group (a character or an attribute). The header sticks
@@ -70,7 +71,7 @@ const intrinsicSize = computed(() => `${56 + Math.ceil(shownViews.value.length /
         class="size-4 shrink-0 text-muted-foreground transition-transform duration-200"
         :class="collapsed ? '-rotate-90' : ''"
       />
-      <img v-if="iconUrl" :src="iconUrl" alt="" class="size-8 shrink-0 rounded-full" loading="lazy" decoding="async">
+      <SekaiImage v-if="iconUrl" :src="iconUrl" class="size-8 shrink-0 rounded-full" />
       <div class="min-w-0 flex-1">
         <div class="flex items-baseline justify-between gap-2">
           <h2 class="truncate text-sm font-semibold">{{ name }}</h2>

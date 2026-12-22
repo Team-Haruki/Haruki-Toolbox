@@ -51,6 +51,11 @@ export const MUSIC_TAG_WORLD_LINK = "world_link"
 /** Synthetic tag for songs that are a character's box event song. */
 export const MUSIC_TAG_EVENT_BOX = "event_box"
 
+/** Whether a tag is worked out from event data instead of being listed in `musicTags`. */
+export function isEventMusicTag(tag: string): boolean {
+  return tag === MUSIC_TAG_WORLD_LINK || tag === MUSIC_TAG_EVENT_BOX
+}
+
 const MUSIC_VOCAL_TYPE_ANOTHER_VOCAL = "another_vocal"
 const MUSIC_VOCAL_CHARACTER_TYPE_GAME = "game_character"
 

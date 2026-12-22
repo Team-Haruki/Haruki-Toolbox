@@ -82,10 +82,12 @@ it("routes suite mode through the shared user snapshot fetch and keeps strict co
   expect(incomplete.data.userData).toEqual(nextSuiteResult.data)
 })
 
-it("reads the MySekai bonus tables from the Suite upload", () => {
+it("asks for the MySekai bonus tables, the uploaded team and the challenge high scores", () => {
   // The MySekai deck mode needs no MySekai upload: its gate, canvas and
   // fixture-character bonuses are Suite tables.
   expect(DECK_ENGINE_SUITE_KEYS).toEqual(expect.arrayContaining([
+    "userDecks",
+    "userChallengeLiveSoloResults",
     "userMysekaiCanvases",
     "userMysekaiFixtureGameCharacterPerformanceBonuses",
     "userMysekaiGates",

@@ -15,6 +15,7 @@ function makeOption(overrides: Partial<DeckRecommendMasterCardOption> = {}): Dec
     characterName: null,
     characterColorCode: null,
     unit: null,
+    units: [],
     unitProfileName: null,
     unitColorCode: null,
     rarity: null,
@@ -52,5 +53,10 @@ describe("createDeckRecommendCardTags", () => {
     ])
     expect(tags[0]?.class).toBeTruthy()
     expect(tags[2]?.style).toBeDefined()
+  })
+
+  it("shows a rarity and a unit the game adds under their raw names", () => {
+    const tags = createDeckRecommendCardTags(makeOption({ rarity: "rarity_5", unit: "seventh_unit" }), t)
+    expect(tags.map((tag) => tag.label)).toEqual(["rarity_5", "seventh_unit"])
   })
 })

@@ -15,12 +15,12 @@ import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.v
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { resolveCardRarityRank } from "@/shared/sekai/rules/rarity"
+import { compareUnits } from "@/shared/sekai/rules/units"
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
-import { createDeckRecommendCardTags } from "../lib/card-tags"
-
-const RARITY_ORDER = ["rarity_1", "rarity_2", "rarity_3", "rarity_4", "rarity_birthday"] as const
-const UNIT_ORDER = ["light_sound", "idol", "street", "theme_park", "school_refusal", "piapro"] as const
-const ATTR_ORDER = ["cute", "cool", "pure", "happy", "mysterious"] as const
+import { createDeckRecommendCardTags, resolveCardRarityLabel, resolveCardUnitLabel } from "../lib/card-tags"
 
 const props = defineProps<{
   open: boolean
@@ -65,17 +65,13 @@ const characterFieldOptions = computed<CatalogFieldOption[]>(() => {
 })
 
 const unitFieldOptions = computed<CatalogFieldOption[]>(() => {
-  const present = new Map(
-    props.cardOptions
-      .filter((option) => option.unit != null)
-      .map((option) => [option.unit as string, option] as const),
-  )
-  return UNIT_ORDER
-    .filter((unit) => present.has(unit))
+  const taggedWith = new Map(props.cardOptions.map((option) => [option.unit, option] as const))
+  return [...new Set(props.cardOptions.flatMap((option) => option.units))]
+    .sort(compareUnits)
     .map((unit) => ({
       value: unit,
-      label: present.get(unit)?.unitProfileName ?? t(`deckRecommend.eventUnits.${unit}`),
-      color: present.get(unit)?.unitColorCode ?? null,
+      label: taggedWith.get(unit)?.unitProfileName ?? resolveCardUnitLabel(unit, t),
+      color: taggedWith.get(unit)?.unitColorCode ?? null,
     }))
 })
 
@@ -85,7 +81,7 @@ const attrFieldOptions = computed<CatalogFieldOption[]>(() => {
       .filter((option) => option.attr != null)
       .map((option) => [option.attr as string, option] as const),
   )
-  return ATTR_ORDER
+  return SEKAI_CARD_ATTRS
     .filter((attr) => present.has(attr))
     .map((attr) => ({
       value: attr,
@@ -95,10 +91,10 @@ const attrFieldOptions = computed<CatalogFieldOption[]>(() => {
 })
 
 const rarityFieldOptions = computed<CatalogFieldOption[]>(() => {
-  const present = new Set(props.cardOptions.map((option) => option.rarity))
-  return RARITY_ORDER
-    .filter((rarity) => present.has(rarity))
-    .map((rarity) => ({ value: rarity, label: t(`deckRecommend.training.rarities.${rarity}`) }))
+  const present = new Set(props.cardOptions.map((option) => option.rarity).filter((rarity) => rarity != null))
+  return [...present]
+    .sort((a, b) => resolveCardRarityRank(a) - resolveCardRarityRank(b))
+    .map((rarity) => ({ value: rarity, label: resolveCardRarityLabel(rarity, t) }))
 })
 
 const browseResults = computed(() => {
@@ -113,7 +109,7 @@ const browseResults = computed(() => {
       return false
     }
 
-    if (browseUnits.value.length > 0 && (option.unit == null || !browseUnits.value.includes(option.unit))) {
+    if (browseUnits.value.length > 0 && !browseUnits.value.some((unit) => option.units.includes(unit))) {
       return false
     }
 
@@ -238,13 +234,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
             ]"
             @click="handleSelect(option)"
           >
-            <img
+            <SekaiImage
               v-if="option.thumbnailUrl"
               :src="option.thumbnailUrl"
-              alt=""
               class="size-12 shrink-0 rounded-md object-cover"
-              loading="lazy"
-            >
+            />
             <span v-else class="flex size-12 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
               #{{ option.id }}
             </span>

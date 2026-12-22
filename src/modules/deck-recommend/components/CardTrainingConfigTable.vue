@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveMySekaiCanvasIconUrl, resolveRarityTrainingIconUrl } from "@/shared/sekai/data-sources"
 import {
   resolveRarityStarCount,
@@ -61,7 +62,7 @@ function resolveRarityIconUrls(rarity: DeckRecommendRarity): string[] {
         <TableHead class="w-24 px-2 text-center">{{ t("deckRecommend.training.maxSkillLevel") }}</TableHead>
         <TableHead class="w-32 px-2 text-center">
           <span class="inline-flex items-center justify-center gap-1">
-            <img :src="canvasIconUrl" alt="" class="size-5" loading="lazy">
+            <SekaiImage :src="canvasIconUrl" class="size-5" />
             {{ t("deckRecommend.training.mySekaiCanvas") }}
           </span>
         </TableHead>
@@ -72,14 +73,12 @@ function resolveRarityIconUrls(rarity: DeckRecommendRarity): string[] {
         <TableCell class="w-24 pl-3 pr-2 sm:pl-6">
           <span class="inline-flex items-center gap-2 font-medium">
             <span class="inline-grid grid-flow-col auto-cols-max items-center gap-0.5 whitespace-nowrap">
-              <img
+              <SekaiImage
                 v-for="(iconUrl, index) in resolveRarityIconUrls(row.rarity)"
                 :key="`${row.rarity}-${index}`"
                 :src="iconUrl"
-                alt=""
                 class="size-4 sm:size-5"
-                loading="lazy"
-              >
+              />
             </span>
             <span class="sr-only">{{ t(`deckRecommend.training.rarities.${row.rarity}`) }}</span>
           </span>

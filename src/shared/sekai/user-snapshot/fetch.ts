@@ -4,11 +4,13 @@ import {
   type UserSuiteSubsetParams,
 } from "./api"
 import {
+  deleteUserSuiteCacheOf,
   makeUserSuiteSubsetCacheKey,
   readUserSuiteSubsetCache,
   writeUserSuiteSubsetCache,
   type UserSuiteSubsetCacheRecord,
 } from "./cache"
+import { withLapsedGrantCleanup } from "./lapsed-grants"
 
 export type UserSuiteFetchStrategy = "prefer-cache" | "check-remote"
 
@@ -65,7 +67,11 @@ export async function fetchUserSuiteWithCache(
     return runningRequest
   }
 
-  const request = fetchCachedUserSuite(params, strategy).finally(() => {
+  const request = withLapsedGrantCleanup(
+    params,
+    () => deleteUserSuiteCacheOf(params),
+    () => fetchCachedUserSuite(params, strategy),
+  ).finally(() => {
     inflightRequests.delete(requestKey)
   })
   inflightRequests.set(requestKey, request)

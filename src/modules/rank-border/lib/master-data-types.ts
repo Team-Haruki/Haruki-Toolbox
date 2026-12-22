@@ -2,6 +2,7 @@
  * Master-data record shapes and pure option builders for the rank-border
  * module. Loading/caching lives in `../composables/useRankBorderMasterData`.
  */
+import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
 
 export type SekaiEvent = {
   id?: number
@@ -240,6 +241,11 @@ function resolveCharacterName(character: SekaiGameCharacter, fallbackId: number)
     .filter((item): item is string => item != null)
     .join(" ")
   return englishName || `#${fallbackId}`
+}
+
+/** The usable rows of a raw master file: one `null` among them must not blank the page. */
+export function readMasterRecords<T extends object>(value: unknown): T[] {
+  return normalizeCatalogRecords(value) as T[]
 }
 
 export function buildMasterRecordMap<T extends { id?: number }>(items: T[]) {

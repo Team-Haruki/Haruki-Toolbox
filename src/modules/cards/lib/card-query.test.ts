@@ -97,6 +97,13 @@ describe("cards query codec", () => {
     expect(filters.rarities).toEqual(["rarity_1"])
     expect(filters.skillTypes).toEqual([])
   })
+
+  it("leaves out a filter whose data did not load, so it does not hide every card", () => {
+    const state = { ...createDefaultCardsQueryState(), supply: ["term_limited" as const], skill: ["score_up" as const], units: ["idol" as const] }
+    expect(toCardListFilters(state)).toMatchObject({ supplyTypes: ["term_limited"], skillTypes: ["score_up"] })
+    expect(toCardListFilters(state, new Set(["skill"]))).toMatchObject({ supplyTypes: ["term_limited"], skillTypes: [], units: ["idol"] })
+    expect(toCardListFilters(state, new Set(["supply"]))).toMatchObject({ supplyTypes: [], skillTypes: ["score_up"] })
+  })
 })
 
 describe("active chips", () => {

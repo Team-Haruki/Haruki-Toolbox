@@ -740,3 +740,18 @@ test("export offers a quality for lossy formats and a smaller size", async ({ pa
   await page.getByTestId("image-viewer-export-save").click()
   expect((await download).suggestedFilename()).toBe("jacket_s_001-edited.jpg")
 })
+
+test("game pictures are asked for without the login cookie", async ({ page }) => {
+  const asked: { host: string; origin: string | undefined }[] = []
+  page.on("request", (request) => {
+    const { host } = new URL(request.url())
+    if (request.resourceType() === "image" && host.includes("sekai-assets")) {
+      asked.push({ host, origin: request.headers().origin })
+    }
+  })
+  await openViewer(page)
+
+  // Only a request made with crossorigin="anonymous" names its origin.
+  expect(asked.length).toBeGreaterThan(0)
+  expect(asked.filter(({ origin }) => origin === undefined)).toEqual([])
+})

@@ -25,6 +25,7 @@ import type { DeckRecommendSingleCardOverride } from "../lib/user-data-preparati
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
 import { createDeckRecommendCardTags } from "../lib/card-tags"
 import CardBrowseDialog from "./CardBrowseDialog.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: DeckRecommendSingleCardOverride[]
@@ -106,13 +107,13 @@ function numberComboboxValue(value: number | null) {
 }
 
 function levelOptions(cardId: number): ComboboxOption[] {
-  return createNumberOptions(1, cardOption(cardId)?.maxLevel ?? 1, (value) =>
+  return createNumberOptions(1, cardOption(cardId)?.maxLevel ?? null, (value) =>
     t("deckRecommend.singleCard.levelOption", { value }),
   )
 }
 
 function skillLevelOptions(cardId: number): ComboboxOption[] {
-  return createNumberOptions(1, cardOption(cardId)?.maxSkillLevel ?? 4, (value) =>
+  return createNumberOptions(1, cardOption(cardId)?.maxSkillLevel ?? null, (value) =>
     t("deckRecommend.singleCard.skillLevelOption", { value }),
   )
 }
@@ -123,14 +124,15 @@ function masterRankOptions(): ComboboxOption[] {
   )
 }
 
-function createNumberOptions(min: number, max: number, label: (value: number) => string): ComboboxOption[] {
+/** Without a known maximum only "inherit" is left: a guess would set the card to a level it does not have. */
+function createNumberOptions(min: number, max: number | null, label: (value: number) => string): ComboboxOption[] {
   const options: ComboboxOption[] = [
     {
       value: INHERIT_OPTION_VALUE,
       label: t("deckRecommend.singleCard.inherit"),
     },
   ]
-  for (let value = min; value <= max; value += 1) {
+  for (let value = min; value <= (max ?? min - 1); value += 1) {
     options.push({
       value: String(value),
       label: label(value),
@@ -155,7 +157,7 @@ function clampOverride(value: DeckRecommendSingleCardOverride): DeckRecommendSin
   return {
     ...value,
     level: clampNumber(value.level, 1, option?.maxLevel ?? null),
-    skillLevel: clampNumber(value.skillLevel, 1, option?.maxSkillLevel ?? 4),
+    skillLevel: clampNumber(value.skillLevel, 1, option?.maxSkillLevel ?? null),
     masterRank: clampNumber(value.masterRank, 0, 5),
   }
 }
@@ -215,13 +217,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
         >
           <div class="flex min-w-0 items-start justify-between gap-2">
             <div class="flex min-w-0 items-center gap-2">
-                <img
+                <SekaiImage
                   v-if="cardOption(item.cardId)?.thumbnailUrl"
                   :src="cardOption(item.cardId)?.thumbnailUrl ?? ''"
-                  alt=""
                   class="size-11 shrink-0 rounded-md object-cover"
-                  loading="lazy"
-                >
+                />
                 <div class="min-w-0">
                   <div class="truncate text-sm font-medium">
                     {{ cardOption(item.cardId)?.label ?? `#${item.cardId}` }}
@@ -368,13 +368,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
             <TableRow v-for="item in props.modelValue" :key="item.cardId">
               <TableCell class="min-w-64 whitespace-normal">
                 <div class="flex min-w-0 items-center gap-2">
-                  <img
+                  <SekaiImage
                     v-if="cardOption(item.cardId)?.thumbnailUrl"
                     :src="cardOption(item.cardId)?.thumbnailUrl ?? ''"
-                    alt=""
                     class="size-10 shrink-0 rounded-md object-cover"
-                    loading="lazy"
-                  >
+                  />
                   <div class="min-w-0">
                     <div class="truncate text-sm font-medium">
                       {{ cardOption(item.cardId)?.label ?? `#${item.cardId}` }}

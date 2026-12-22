@@ -8,49 +8,14 @@ import {
   resolveRareStarImageUrl,
   resolveSekaiCardThumbnailUrl,
 } from "./data-sources"
-
-export const SEKAI_UNITS = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-  "piapro",
-] as const
-
-export type SekaiUnit = (typeof SEKAI_UNITS)[number]
-
-export const SEKAI_CARD_ATTRS = ["cute", "cool", "pure", "happy", "mysterious"] as const
-
-/** Representative color per card attribute (approximate in-game palette). */
-export const SEKAI_CARD_ATTR_COLORS: Record<string, string> = {
-  cute: "#FF6BA1",
-  cool: "#4270F5",
-  pure: "#46C74C",
-  happy: "#FFA928",
-  mysterious: "#B24BDD",
-}
-
-export type SekaiCardAttr = (typeof SEKAI_CARD_ATTRS)[number]
-
-/**
- * Representative unit colors (from `unitProfiles.colorCode`) used when the
- * master-driven unit color map is not loaded, e.g. logo fallbacks in shared
- * components.
- */
-export const SEKAI_UNIT_FALLBACK_COLORS: Record<SekaiUnit, string> = {
-  light_sound: "#4455DD",
-  idol: "#88DD44",
-  street: "#EE1166",
-  theme_park: "#FF9900",
-  school_refusal: "#884499",
-  piapro: "#33CCBB",
-}
+import { cardRarityHasTrainedArt, resolveCardRareCount } from "./rules/rarity"
+import { normalizeUnitName } from "./rules/units"
 
 export type CatalogCharacter = {
   id: number
   name: string
-  unit: SekaiUnit | null
+  /** A unit this build does not know keeps its raw name (see `rules/units`). */
+  unit: string | null
   iconUrl: string
 }
 
@@ -151,11 +116,10 @@ export function buildCatalogCharacterMap(rawGameCharacters: unknown): Map<number
       continue
     }
 
-    const unit = normalizeCatalogString(record.unit)
     map.set(id, {
       id,
       name,
-      unit: isSekaiUnit(unit) ? unit : null,
+      unit: normalizeUnitName(record.unit) || null,
       iconUrl: resolveCharacterIconUrl(id),
     })
   }
@@ -175,19 +139,6 @@ export function resolveCatalogCharacterName(record: Record<string, unknown>): st
     .filter(Boolean)
     .join(" ")
   return english || null
-}
-
-export function buildCatalogUnitColorMap(rawGameCharacterUnits: unknown): Map<SekaiUnit, string> {
-  const map = new Map<SekaiUnit, string>()
-  for (const record of normalizeCatalogRecords(rawGameCharacterUnits)) {
-    const unit = normalizeCatalogString(record.unit)
-    const colorCode = normalizeCatalogString(record.colorCode)
-    if (isSekaiUnit(unit) && colorCode && !map.has(unit)) {
-      map.set(unit, colorCode)
-    }
-  }
-
-  return map
 }
 
 /** Fixed representative color per game character, keyed by gameCharacterId. */
@@ -271,19 +222,6 @@ export function cardShowsOnlyTrainedArt(card: Pick<CatalogMasterCard, "cardRarit
   return card.trainedByDefault === true && cardRarityHasTrainedArt(card.cardRarityType)
 }
 
-export function cardRarityHasTrainedArt(cardRarityType: string): boolean {
-  return cardRarityType === "rarity_3" || cardRarityType === "rarity_4"
-}
-
-export function resolveCardRareCount(cardRarityType: string): number {
-  if (cardRarityType === "rarity_birthday") {
-    return 1
-  }
-
-  const match = cardRarityType.match(/\d+/)
-  return match ? Number(match[0]) : 0
-}
-
 export function buildCatalogCardThumbnail(
   card: CatalogMasterCard,
   region: SekaiRegion,
@@ -315,8 +253,4 @@ export function buildCatalogCardThumbnail(
     rareCount: resolveCardRareCount(card.cardRarityType),
     hasTrainedArt,
   }
-}
-
-function isSekaiUnit(value: string): value is SekaiUnit {
-  return (SEKAI_UNITS as readonly string[]).includes(value)
 }

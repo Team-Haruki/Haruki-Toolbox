@@ -35,6 +35,14 @@ function hasSameContent(left: EventPlannerPlan, right: Omit<EventPlannerPlan, "u
     return content(left) === content(right)
 }
 
+/** Nothing entered, nothing painted: an event that was only looked at, or a plan the player cleared. */
+function isEmptyPlan(plan: Omit<EventPlannerPlan, "updatedAt">): boolean {
+    return plan.targetPointInput.trim() === ""
+        && plan.currentPointInput.trim() === ""
+        && plan.brushes.length === 0
+        && Object.keys(plan.cells).length === 0
+}
+
 /**
  * Persisted calendar plans of the event planner, keyed by
  * `accountKey|dataRegion|eventId` so switching pages (or events) never loses
@@ -49,8 +57,10 @@ export const useEventPlannerStore = defineStore("event-planner", () => {
 
     function savePlan(key: string, plan: Omit<EventPlannerPlan, "updatedAt">) {
         const saved = getPlan(key)
-        // Opening a plan is not an edit: it must not win over a tab that did edit it.
-        if (saved && hasSameContent(saved, plan)) {
+        // Opening a plan is not an edit: it must not win over a tab that did
+        // edit it, nor take a slot for an event nobody planned. A plan the
+        // player cleared stays, or another tab would bring the old one back.
+        if (saved ? hasSameContent(saved, plan) : isEmptyPlan(plan)) {
             return
         }
         plans.value = prunePlans({
@@ -75,14 +85,14 @@ export const useEventPlannerStore = defineStore("event-planner", () => {
         plans.value = readPlans(plans.value)
     }
 
-    /** Keeps the most recently touched plans so storage stays bounded. */
+    /** Keeps storage bounded: the empty plans go first, then the ones touched longest ago. */
     function prunePlans(next: Record<string, EventPlannerPlan>): Record<string, EventPlannerPlan> {
         const entries = Object.entries(next)
         if (entries.length <= MAX_STORED_PLANS) {
             return next
         }
 
-        entries.sort((a, b) => b[1].updatedAt - a[1].updatedAt)
+        entries.sort(([, a], [, b]) => Number(isEmptyPlan(a)) - Number(isEmptyPlan(b)) || b.updatedAt - a.updatedAt)
         return Object.fromEntries(entries.slice(0, MAX_STORED_PLANS))
     }
 

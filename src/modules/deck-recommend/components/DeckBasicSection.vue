@@ -16,6 +16,7 @@ import {
 import { Switch } from "@/components/ui/switch"
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CharacterSelect from "./CharacterSelect.vue"
 import EventSelect from "@/modules/events/components/EventSelect.vue"
 import MusicSelect from "@/modules/music-library/components/MusicSelect.vue"
@@ -40,7 +41,7 @@ const {
   selectedCharacterId,
   characterOptionsLoading,
   showLiveTypeSelect,
-  liveType,
+  activeLiveType,
   isLiveTypeLocked,
   updateLiveType,
   liveTypeOptions,
@@ -55,7 +56,8 @@ const {
   showWorldBloomCharacterSelect,
   characterSelectAllowedIds,
   worldBloomCharacterSelectAllowNone,
-  worldBloomCharactersLoading,
+  worldBloomChapters,
+  worldBloomChaptersKnown,
   simulatedEventMode,
   updateEventSimulationMode,
   eventSimulationModeOptions,
@@ -166,7 +168,7 @@ const selectedAccountOption = computed(() =>
           <Label id="deck-live-type-label" for="deck-live-type" class="text-sm leading-tight font-normal text-muted-foreground">{{ t("deckRecommend.form.liveType") }}</Label>
           <Select
             id="deck-live-type"
-            :model-value="liveType"
+            :model-value="activeLiveType"
             :disabled="running || isLiveTypeLocked"
             @update:model-value="updateLiveType"
           >
@@ -240,8 +242,9 @@ const selectedAccountOption = computed(() =>
             :region="dataRegion"
             :allowed-character-ids="characterSelectAllowedIds"
             :allow-none-option="worldBloomCharacterSelectAllowNone"
-            :disabled="!dataReady || worldBloomCharactersLoading"
+            :disabled="!dataReady || !worldBloomChaptersKnown"
           />
+          <CatalogInlineError class="col-start-2" :state="worldBloomChapters" :message="t('deckRecommend.select.chaptersLoadError')" />
         </div>
       </div>
       <p v-if="!isEventSimulationAvailable" class="text-xs text-muted-foreground">

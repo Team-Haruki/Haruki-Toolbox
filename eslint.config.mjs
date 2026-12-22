@@ -57,6 +57,11 @@ export default [
       "@typescript-eslint/no-empty-object-type": "off",
       "vue/multi-word-component-names": "off",
       "vue/no-mutating-props": "off",
+      // Without the attribute a picture is asked for with the login cookie, and its answer cannot be read.
+      "vue/no-restricted-syntax": ["error", {
+        selector: "VElement[name='img']:has(VAttribute[directive=true][key.argument.name='src']):not(:has(VAttribute[directive=true][key.argument.name='crossorigin']))",
+        message: "Use SekaiImage, or bind :crossorigin=\"imageCrossOrigin(url)\" in front of :src.",
+      }],
     },
   },
 ]

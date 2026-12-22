@@ -178,8 +178,13 @@ describe("buildGachasIndex", () => {
     expect(index.bannerAliasMap.has(1)).toBe(false)
   })
 
-  it("returns empty structures when the file is missing or malformed", () => {
-    for (const input of [{}, { gachas: null }, { gachas: "nope" }, { gachas: [] }]) {
+  it("fails on gachas it cannot read instead of indexing nothing", () => {
+    expect(() => buildGachasIndex({ gachas: "nope" })).toThrow("gachas is not a list")
+    expect(() => buildGachasIndex({ gachas: [{ gachaId: 1 }] })).toThrow("only 0 of 1 rows")
+  })
+
+  it("returns empty structures when the file is missing or empty", () => {
+    for (const input of [{}, { gachas: null }, { gachas: [] }]) {
       const index = buildGachasIndex(input)
       expect(index.list).toEqual([])
       expect(index.byId.size).toBe(0)

@@ -41,11 +41,13 @@ describe("missing uploaded game data", () => {
 })
 
 describe("lapsed grants", () => {
-  test("only a 403 on a granted account counts", () => {
-    expect(isLapsedGrantError(responseError(403, "forbidden"), "granted")).toBe(true)
-    expect(isLapsedGrantError(responseError(403, "forbidden"), "own")).toBe(false)
+  test("only a refused read of a granted account counts", () => {
+    expect(isLapsedGrantError(responseError(404, "binding not found"), "granted")).toBe(true)
+    expect(isLapsedGrantError(responseError(404, "binding not found"), "own")).toBe(false)
+    expect(isLapsedGrantError(responseError(404, undefined), "granted")).toBe(false)
+    expect(isLapsedGrantError(responseError(403, "forbidden"), "granted")).toBe(false)
     expect(isLapsedGrantError(responseError(404, "Player data not found."), "granted")).toBe(false)
     expect(isLapsedGrantError(new Error("boom"), "granted")).toBe(false)
-    expect(isLapsedGrantError(responseError(403, "forbidden"), null)).toBe(false)
+    expect(isLapsedGrantError(responseError(404, "binding not found"), null)).toBe(false)
   })
 })

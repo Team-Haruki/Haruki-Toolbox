@@ -2,7 +2,7 @@
 import type { AcceptableValue } from "reka-ui"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { cn } from "@/lib/utils"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import type { CatalogFieldOption } from "./types"
 
 const props = withDefaults(defineProps<{
@@ -10,9 +10,11 @@ const props = withDefaults(defineProps<{
   options: readonly CatalogFieldOption[]
   /** Hide the label visually (inline rows); it stays available to screen readers. */
   compact?: boolean
+  disabled?: boolean
   class?: string
 }>(), {
   compact: false,
+  disabled: false,
   class: undefined,
 })
 
@@ -37,6 +39,7 @@ function handleUpdate(value: AcceptableValue | AcceptableValue[] | undefined) {
       class="min-w-0 max-w-full"
       :model-value="model"
       :aria-label="label"
+      :disabled="disabled"
       @update:model-value="handleUpdate"
     >
       <ToggleGroupItem
@@ -45,15 +48,11 @@ function handleUpdate(value: AcceptableValue | AcceptableValue[] | undefined) {
         :value="option.value"
         class="h-auto min-h-7 min-w-0 max-w-full whitespace-normal py-1"
       >
-        <img
+        <SekaiImage
           v-if="option.iconUrl"
           :src="option.iconUrl"
-          alt=""
           class="h-4 w-auto max-w-9 shrink-0 object-contain"
-          loading="lazy"
-          decoding="async"
-          @error="handleSekaiImageError($event, option.iconUrl)"
-        >
+        />
         <span
           v-else-if="option.color"
           class="size-2.5 shrink-0 rounded-full"

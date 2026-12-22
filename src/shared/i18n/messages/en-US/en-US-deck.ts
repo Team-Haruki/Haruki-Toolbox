@@ -5,7 +5,9 @@ export default {
     "description": "The best event deck from the cards you own",
     "title": "Deck recommendation",
     "select": {
-      "loading": "Preparing data..."
+      "loading": "Preparing data...",
+      "loadError": "Failed to load character data",
+      "chaptersLoadError": "Failed to load chapter data"
     },
     "configActions": {
       "save": "Save config",
@@ -289,7 +291,8 @@ export default {
           "character": "Character items",
           "unit": "Unit items",
           "attr": "Attribute items",
-          "all": "All-character items"
+          "all": "All-character items",
+          "unknown": "Unrecognized items"
         },
         "targets": {
           "all": "All characters",
@@ -428,6 +431,7 @@ export default {
       "deckTitle": "Deck #{index}",
       "score": "score {score}",
       "totalPower": "Power {value}",
+      "uploadedDeckWarning": "No complete current team could be read from the game, so this used the one in your uploaded data",
       "searchTimeoutWarning": "The search stopped at its time limit, so the results may be incomplete. Raise the timeout in Expert Settings.",
       "totalPowerLimitWarning": "This event caps total power at {value}",
       "eventCardBonusLimitWarning": "This event counts current-event card bonus for only {count} members",
@@ -499,7 +503,8 @@ export default {
     "errors": {
       "unknown": "Recommendation failed. Try again later; if it keeps failing, open a ticket.",
       "notEnoughCards": "Not enough cards: only {count} cards remain after filtering, but at least 5 are needed. Relax the rarity/attribute filters.",
-      "currentDeckIncomplete": "The current team read from the game has fewer than 5 cards. Turn off “use current team”, or build a full team in the game and upload your data again.",
+      "currentDeckIncomplete": "The current team read from the game has fewer than 5 cards. Turn off “Use current main deck”, or build a full team in the game and try again.",
+      "uploadedDeckIncomplete": "Your current team could not be read from the game, and the team in your uploaded data has fewer than 5 cards. Try again later, or turn off “Use current main deck”.",
       "musicRequired": "Select a song and a difficulty first",
       "bonusTargetsRequired": "Enter at least one target bonus",
       "skillOrderRequired": "Fill in the complete skill order, or switch back to automatic skill order",

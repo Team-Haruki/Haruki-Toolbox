@@ -7,15 +7,12 @@ import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacter
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
-import {
-  SEKAI_CARD_ATTRS,
-  SEKAI_UNITS,
-  type CatalogCharacter,
-  type SekaiUnit,
-} from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiAttrLabel, resolveSekaiRarityLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
-import { CARD_RARITY_TYPES, isCardRarityType, type CardRarityType } from "@/modules/cards/lib/card-filter"
+import { isSekaiCardAttr, SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES, isCardRarityType, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { isSekaiUnit, resolveUnitColor, SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { CARD_OWNERSHIP_FILTERS, type CardBoxFilters, type CardOwnershipFilter } from "@/modules/cards/lib/card-box"
 
 /**
@@ -23,10 +20,9 @@ import { CARD_OWNERSHIP_FILTERS, type CardBoxFilters, type CardOwnershipFilter }
  * catalog-only fields (skill, supply, year) plus the ownership switch. Emits
  * typed patches; the page owns the filter object.
  */
-const props = defineProps<{
+defineProps<{
   state: CardBoxFilters
   characters: readonly CatalogCharacter[]
-  unitColorMap: ReadonlyMap<SekaiUnit, string> | null
 }>()
 
 const emit = defineEmits<{
@@ -41,7 +37,7 @@ const unitOptions = computed<CatalogFieldOption[]>(() => SEKAI_UNITS.map((unit) 
   value: unit,
   label: resolveSekaiUnitLabel(labels, unit),
   iconUrl: resolveUnitLogoUrl(unit),
-  color: props.unitColorMap?.get(unit) ?? null,
+  color: resolveUnitColor(unit),
 })))
 
 const attrOptions = computed<CatalogFieldOption[]>(() => SEKAI_CARD_ATTRS.map((attr) => ({
@@ -51,11 +47,11 @@ const attrOptions = computed<CatalogFieldOption[]>(() => SEKAI_CARD_ATTRS.map((a
 })))
 
 function setUnits(values: string[]) {
-  emit("patch", { units: values.filter((value): value is SekaiUnit => (SEKAI_UNITS as readonly string[]).includes(value)) })
+  emit("patch", { units: values.filter(isSekaiUnit) })
 }
 
 function setAttrs(values: string[]) {
-  emit("patch", { attrs: values.filter((value) => (SEKAI_CARD_ATTRS as readonly string[]).includes(value)) })
+  emit("patch", { attrs: values.filter(isSekaiCardAttr) })
 }
 
 function setRarities(value: AcceptableValue | AcceptableValue[] | undefined) {
@@ -76,7 +72,6 @@ function setOwnership(value: AcceptableValue | AcceptableValue[] | undefined) {
     v-if="characters.length > 0"
     :model-value="state.characterIds"
     :characters="characters"
-    :unit-color-map="unitColorMap"
     :label="t('catalog.character.label')"
     @update:model-value="emit('patch', { characterIds: $event })"
   />

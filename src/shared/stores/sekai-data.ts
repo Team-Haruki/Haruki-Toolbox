@@ -9,6 +9,7 @@ import {
   resolveSekaiMasterVersionUrl,
 } from "@/shared/sekai/data-sources"
 import { readSekaiRegionCacheMeta } from "@/shared/sekai/cache"
+import { markMasterVersionInUse } from "@/shared/sekai/master-version-in-use"
 import { isMasterCacheCovering } from "@/shared/sekai/master-coverage"
 import { postSekaiDataWorkerRequest, subscribeSekaiDataWorker } from "@/shared/sekai/update-client"
 import {
@@ -120,9 +121,23 @@ export const useSekaiDataStore = defineStore("sekai-data", () => {
     return promise
   }
 
+  /** Read again once its version is marked: another tab could have replaced and deleted it before. */
+  async function readRegionCacheMetaInUse(region: SekaiRegion) {
+    let marked: string | null = null
+    for (;;) {
+      const meta = await readSekaiRegionCacheMeta(region)
+      const version = meta?.master?.fetchVersion ?? null
+      if (version === marked) {
+        return meta
+      }
+      marked = version
+      await markMasterVersionInUse(region, version)
+    }
+  }
+
   async function readRegionCacheState(region: SekaiRegion) {
     try {
-      const meta = await readSekaiRegionCacheMeta(region)
+      const meta = await readRegionCacheMetaInUse(region)
       const updatedAt = Math.max(meta?.master?.updatedAt ?? 0, meta?.musicMetas?.updatedAt ?? 0)
       if (!meta?.master) {
         updateRegionState(region, {
@@ -396,6 +411,7 @@ export const useSekaiDataStore = defineStore("sekai-data", () => {
     }
 
     if (event.type === "done") {
+      void markMasterVersionInUse(event.region, event.fetchVersion)
       const verifiedAt = Date.now()
       remoteVerifications.set(event.region, {
         masterAt: verifiedAt,
@@ -429,6 +445,7 @@ export const useSekaiDataStore = defineStore("sekai-data", () => {
     }
 
     if (event.type === "cleared") {
+      void markMasterVersionInUse(event.region, null)
       remoteVerifications.delete(event.region)
       resolveRequest(event.requestId, event.region)
       patchQueueItem(event.requestId, {

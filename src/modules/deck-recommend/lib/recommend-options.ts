@@ -8,6 +8,8 @@ import type {
   SingleCardConfig,
   UnitType,
 } from "haruki-sekai-deck-recommend-cpp"
+import { isKnownCharacterId, KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
+import { SEKAI_UNITS, VIRTUAL_SINGER_UNIT } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
 import type { CardTrainingConfig } from "./training-config"
 import type { DeckRecommendSingleCardOverride } from "./user-data-preparation"
@@ -61,13 +63,8 @@ export type DeckRecommendUnitType = UnitType
 
 export type DeckRecommendSupportUnitType = Exclude<UnitType, "piapro">
 
-export const DECK_RECOMMEND_SUPPORT_UNITS: DeckRecommendSupportUnitType[] = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-]
+export const DECK_RECOMMEND_SUPPORT_UNITS: readonly DeckRecommendSupportUnitType[] =
+  SEKAI_UNITS.filter((unit) => unit !== VIRTUAL_SINGER_UNIT)
 
 export type DeckRecommendEventSimulationInput = {
   enabled: boolean
@@ -381,7 +378,7 @@ export function parseDeckCustomBonusCharacterIdsInput(value: string): DeckIntege
   const seen = new Set<number>()
   for (const token of tokens) {
     const characterId = Number(token)
-    if (!Number.isInteger(characterId) || characterId < 1 || characterId > 26) {
+    if (!isKnownCharacterId(characterId)) {
       invalidTokens.push(token)
       continue
     }
@@ -408,9 +405,7 @@ export function parseDeckCustomBonusSupportUnitsInput(value: string): DeckCustom
     const supportUnit = match?.[2]?.toLowerCase()
     if (
       !characterId
-      || !Number.isInteger(characterId)
-      || characterId < 21
-      || characterId > 26
+      || !KNOWN_VIRTUAL_SINGER_IDS.has(characterId)
       || !supportUnit
       || !isDeckRecommendSupportUnit(supportUnit)
     ) {
@@ -504,13 +499,28 @@ export function resolveCurrentDeckCards(userData: unknown): number[] {
   ], normalizePositiveInteger(deck.leader))
 }
 
-export function resolveCurrentDeckCardsWithProfile(userData: unknown, profileData: unknown): number[] {
-  const profileDeck = resolveCurrentDeckCards(profileData)
-  if (profileDeck.length === 5) {
-    return profileDeck
+/** Where the player's current team came from: the game just now, or the last upload. */
+export type DeckRecommendCurrentDeckSource = "live" | "uploaded"
+
+/**
+ * The player's current team. Without a complete one from the game (a null
+ * profile could not be read at all) it is the team in the uploaded data,
+ * which may be an old one: the source says so and has to reach the page.
+ */
+export function resolveCurrentDeckWithProfile(
+  userData: unknown,
+  profileData: unknown,
+): { cards: number[]; source: DeckRecommendCurrentDeckSource } {
+  const liveDeck = resolveCurrentDeckCards(profileData)
+  if (liveDeck.length === 5) {
+    return { cards: liveDeck, source: "live" }
   }
 
-  return resolveCurrentDeckCards(userData)
+  const uploadedDeck = resolveCurrentDeckCards(userData)
+  if (uploadedDeck.length !== 5) {
+    throw new Error(profileData == null ? "uploaded deck requires 5 cards" : "current deck requires 5 cards")
+  }
+  return { cards: uploadedDeck, source: "uploaded" }
 }
 
 function resolveRecommendTarget(
@@ -669,7 +679,8 @@ function normalizeTargetBonuses(values: readonly number[] | undefined): number[]
   return targets
 }
 
-function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined): number[] {
+/** The picked characters a custom bonus can go to: the engine skips every card of the others. */
+export function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined): number[] {
   if (!values) {
     return []
   }
@@ -677,7 +688,7 @@ function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined)
   const seen = new Set<number>()
   const normalized: number[] = []
   for (const value of values) {
-    if (!Number.isInteger(value) || value < 1 || value > 26 || seen.has(value)) {
+    if (!isKnownCharacterId(value) || seen.has(value)) {
       continue
     }
     seen.add(value)
@@ -699,9 +710,7 @@ function normalizeCustomBonusSupportUnits(
   for (const [rawCharacterId, unit] of Object.entries(values)) {
     const characterId = Number(rawCharacterId)
     if (
-      !Number.isInteger(characterId)
-      || characterId < 21
-      || characterId > 26
+      !KNOWN_VIRTUAL_SINGER_IDS.has(characterId)
       || !customBonusCharacterIdSet.has(characterId)
       || !isDeckRecommendSupportUnit(unit)
     ) {

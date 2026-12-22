@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { SEKAI_UNITS } from "./catalog"
+import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { resolveUnitLogoUrl } from "./data-sources"
 import {
   SEKAI_UNIT_EMBLEMS,

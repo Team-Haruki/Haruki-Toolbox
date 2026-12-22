@@ -5,6 +5,14 @@ import {
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
 import { formatCompactNumber } from "@/lib/number-format"
+import {
+  classifyAreaItemTarget,
+  type AreaItemLevel,
+  type AreaItemTarget,
+} from "@/shared/sekai/rules/area-items"
+import { normalizeAttrName } from "@/shared/sekai/rules/attributes"
+import { KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
+import { isSekaiUnit, normalizeUnitName, VIRTUAL_SINGER_UNIT, type SekaiUnit } from "@/shared/sekai/rules/units"
 
 /**
  * Area item upgrade-material math, ported from Haruki-Cloud
@@ -19,7 +27,7 @@ export const AREA_TREE_AREA_ID = 11
 export const AREA_FLOWER_AREA_ID = 13
 
 /** Go: areaFilterUnitAreaIDs. */
-export const AREA_FILTER_UNIT_AREA_IDS: Record<string, number> = {
+const AREA_FILTER_UNIT_AREA_IDS: Record<Exclude<SekaiUnit, typeof VIRTUAL_SINGER_UNIT>, number> = {
   light_sound: 5,
   idol: 7,
   street: 8,
@@ -38,22 +46,11 @@ export const AREA_ITEM_SHOP_ID_BY_AREA_ID: Record<number, number> = {
   13: 11,
 }
 
-const PIAPRO_CHARACTER_IDS = new Set([21, 22, 23, 24, 25, 26])
-
 export type AreaItemMaster = {
   id: number
   areaId: number
   name: string
   assetbundleName: string
-}
-
-export type AreaItemLevelMaster = {
-  areaItemId: number
-  level: number
-  targetUnit: string
-  targetCardAttr: string
-  targetGameCharacterId: number
-  power1BonusRate: number
 }
 
 export type AreaShopItemCost = {
@@ -78,34 +75,6 @@ export type AreaShopResourceBoxDetail = {
   level: number
 }
 
-/** Go: normalizeUnit — unit alias normalization shared by filters. */
-export function normalizeAreaUnit(unit: unknown): string {
-  const value = typeof unit === "string" ? unit.trim().toLowerCase() : ""
-  switch (value) {
-    case "":
-    case "any":
-      return ""
-    case "light_sound_club":
-      return "light_sound"
-    case "more_more_jump":
-      return "idol"
-    case "vivid_bad_squad":
-      return "street"
-    case "wonderlands_x_showtime":
-      return "theme_park"
-    case "25_ji_night_cord_de":
-      return "school_refusal"
-    default:
-      return value
-  }
-}
-
-/** Go: normalizeAttr. */
-export function normalizeAreaAttr(attr: unknown): string {
-  const value = typeof attr === "string" ? attr.trim().toLowerCase() : ""
-  return value === "any" ? "" : value
-}
-
 export function normalizeAreaItems(raw: unknown): AreaItemMaster[] {
   const items: AreaItemMaster[] = []
   for (const record of normalizeCatalogRecords(raw)) {
@@ -123,28 +92,6 @@ export function normalizeAreaItems(raw: unknown): AreaItemMaster[] {
   }
 
   return items
-}
-
-export function normalizeAreaItemLevels(raw: unknown): AreaItemLevelMaster[] {
-  const levels: AreaItemLevelMaster[] = []
-  for (const record of normalizeCatalogRecords(raw)) {
-    const areaItemId = normalizeCatalogNumber(record.areaItemId)
-    const level = normalizeCatalogNumber(record.level)
-    if (areaItemId == null || areaItemId <= 0 || level == null || level <= 0) {
-      continue
-    }
-
-    levels.push({
-      areaItemId,
-      level,
-      targetUnit: normalizeCatalogString(record.targetUnit),
-      targetCardAttr: normalizeCatalogString(record.targetCardAttr),
-      targetGameCharacterId: normalizeCatalogNumber(record.targetGameCharacterId) ?? 0,
-      power1BonusRate: normalizeCatalogNumber(record.power1BonusRate) ?? 0,
-    })
-  }
-
-  return levels
 }
 
 function normalizeShopItemCost(record: Record<string, unknown>): AreaShopItemCost | null {
@@ -235,25 +182,6 @@ export function normalizeAreaShopResourceBoxDetails(rawBoxes: unknown, rawDetail
   return details
 }
 
-/** Go: collectUserAreaItemLevels — max level per area item over all areas. */
-export function collectUserAreaItemLevels(rawUserAreas: unknown): Map<number, number> {
-  const levels = new Map<number, number>()
-  for (const area of normalizeCatalogRecords(rawUserAreas)) {
-    for (const item of normalizeCatalogRecords(area.areaItems)) {
-      const areaItemId = normalizeCatalogNumber(item.areaItemId)
-      const level = normalizeCatalogNumber(item.level)
-      if (areaItemId == null || areaItemId <= 0 || level == null) {
-        continue
-      }
-      if (level > (levels.get(areaItemId) ?? 0)) {
-        levels.set(areaItemId, level)
-      }
-    }
-  }
-
-  return levels
-}
-
 /** Material quantities keyed by material id, with coin under {@link AREA_COIN_MATERIAL_ID}. */
 export function collectUserMaterials(rawUserMaterials: unknown, rawUserGamedata: unknown): Map<number, number> {
   const materials = new Map<number, number>()
@@ -304,39 +232,37 @@ export function hasAreaItemFilter(filter: AreaItemFilter | null | undefined): bo
     return false
   }
 
-  return normalizeAreaUnit(filter.unit) !== ""
-    || normalizeAreaAttr(filter.attr) !== ""
+  return normalizeUnitName(filter.unit) !== ""
+    || normalizeAttrName(filter.attr) !== ""
     || (filter.characterId ?? 0) > 0
     || filter.tree === true
     || filter.flower === true
     || filter.allCharacters === true
 }
 
-export function isAllCharacterAreaItemLevel(level: AreaItemLevelMaster): boolean {
-  return level.targetGameCharacterId <= 0
-    && level.targetUnit.trim().toLowerCase() === "any"
-    && level.targetCardAttr.trim().toLowerCase() === "any"
+export function isAllCharacterAreaItemLevel(level: AreaItemLevel): boolean {
+  return classifyAreaItemTarget(level).type === "all"
 }
 
-/** Go: areaItemMatchesFilter — exact port including VS-item exclusion. */
-function isVirtualSingerAreaLevel(level: AreaItemLevelMaster): boolean {
-  return normalizeAreaUnit(level.targetUnit) === "piapro"
-    || PIAPRO_CHARACTER_IDS.has(level.targetGameCharacterId)
+function isVirtualSingerAreaLevel(level: AreaItemLevel, virtualSingerIds: ReadonlySet<number>): boolean {
+  return normalizeUnitName(level.targetUnit) === VIRTUAL_SINGER_UNIT
+    || virtualSingerIds.has(level.targetGameCharacterId)
 }
 
 function areaLevelMatchesFilter(
-  level: AreaItemLevelMaster,
+  level: AreaItemLevel,
   filterPiapro: boolean,
   filterCharacterId: number,
   filterAttr: string,
+  virtualSingerIds: ReadonlySet<number>,
 ): boolean {
-  if (filterPiapro && isVirtualSingerAreaLevel(level)) {
+  if (filterPiapro && isVirtualSingerAreaLevel(level, virtualSingerIds)) {
     return true
   }
   if (filterCharacterId > 0 && level.targetGameCharacterId === filterCharacterId) {
     return true
   }
-  return filterAttr !== "" && normalizeAreaAttr(level.targetCardAttr) === filterAttr
+  return filterAttr !== "" && normalizeAttrName(level.targetCardAttr) === filterAttr
 }
 
 function matchesSpecialArea(item: AreaItemMaster, filter: AreaItemFilter): boolean {
@@ -345,25 +271,26 @@ function matchesSpecialArea(item: AreaItemMaster, filter: AreaItemFilter): boole
 }
 
 function matchesUnitArea(item: AreaItemMaster, filterUnit: string, isVSItem: boolean): boolean {
-  if (filterUnit === "" || isVSItem) {
-    return false
-  }
-  const areaId = AREA_FILTER_UNIT_AREA_IDS[filterUnit]
-  return areaId != null && item.areaId === areaId
+  return isSekaiUnit(filterUnit)
+    && filterUnit !== VIRTUAL_SINGER_UNIT
+    && !isVSItem
+    && item.areaId === AREA_FILTER_UNIT_AREA_IDS[filterUnit]
 }
 
+/** Go: areaItemMatchesFilter — exact port including VS-item exclusion. */
 export function areaItemMatchesFilter(
   item: AreaItemMaster,
-  levels: readonly AreaItemLevelMaster[],
+  levels: readonly AreaItemLevel[],
   filter: AreaItemFilter,
+  virtualSingerIds: ReadonlySet<number> = KNOWN_VIRTUAL_SINGER_IDS,
 ): boolean {
-  const normalizedUnit = normalizeAreaUnit(filter.unit)
-  const filterAttr = normalizeAreaAttr(filter.attr)
-  const filterPiapro = normalizedUnit === "piapro"
+  const normalizedUnit = normalizeUnitName(filter.unit)
+  const filterAttr = normalizeAttrName(filter.attr)
+  const filterPiapro = normalizedUnit === VIRTUAL_SINGER_UNIT
   const filterUnit = filterPiapro ? "" : normalizedUnit
   const filterCid = filter.characterId ?? 0
-  const matchesLevel = levels.some((level) => areaLevelMatchesFilter(level, filterPiapro, filterCid, filterAttr))
-  const isVSItem = levels.some(isVirtualSingerAreaLevel)
+  const matchesLevel = levels.some((level) => areaLevelMatchesFilter(level, filterPiapro, filterCid, filterAttr, virtualSingerIds))
+  const isVSItem = levels.some((level) => isVirtualSingerAreaLevel(level, virtualSingerIds))
   return matchesLevel
     || matchesSpecialArea(item, filter)
     || matchesUnitArea(item, filterUnit, isVSItem)
@@ -371,7 +298,7 @@ export function areaItemMatchesFilter(
 }
 
 /** Go: sortedAreaItemLevels — unique positive level numbers ascending. */
-export function sortedAreaItemLevelNumbers(levels: readonly AreaItemLevelMaster[]): number[] {
+export function sortedAreaItemLevelNumbers(levels: readonly AreaItemLevel[]): number[] {
   const seen = new Set<number>()
   for (const level of levels) {
     if (level.level > 0) {
@@ -421,7 +348,7 @@ function mapAreaShopDetails(
 export function buildAreaItemShopItems(args: {
   itemIds: readonly number[]
   areaItemById: Map<number, AreaItemMaster>
-  levelsByItem: Map<number, AreaItemLevelMaster[]>
+  levelsByItem: Map<number, AreaItemLevel[]>
   shopItems: readonly AreaShopItem[]
   shopDetails: readonly AreaShopResourceBoxDetail[]
   nowMs: number
@@ -440,7 +367,7 @@ type ShopTarget = { itemId: number; sortedLevels: number[] }
 function groupAreaTargetsByShop(args: {
   itemIds: readonly number[]
   areaItemById: Map<number, AreaItemMaster>
-  levelsByItem: Map<number, AreaItemLevelMaster[]>
+  levelsByItem: Map<number, AreaItemLevel[]>
 }): Map<number, ShopTarget[]> {
   const targetsByShopId = new Map<number, ShopTarget[]>()
   for (const itemId of args.itemIds) {
@@ -505,7 +432,7 @@ function fillShopTargetGroup(
 export function fillAreaItemShopItemsByShopSequence(args: {
   itemIds: readonly number[]
   areaItemById: Map<number, AreaItemMaster>
-  levelsByItem: Map<number, AreaItemLevelMaster[]>
+  levelsByItem: Map<number, AreaItemLevel[]>
   shopItems: readonly AreaShopItem[]
   result: Map<number, Map<number, AreaShopItem>>
   nowMs: number
@@ -533,7 +460,7 @@ export function fillAreaItemShopItemsByShopSequence(args: {
  * availability. Fallback cap for dumps without resource box data (currently
  * cn), where no shop mapping can be built at all.
  */
-export function masterAreaItemLevelCap(levels: readonly AreaItemLevelMaster[]): number {
+export function masterAreaItemLevelCap(levels: readonly AreaItemLevel[]): number {
   const levelSet = new Set<number>()
   for (const level of levels) {
     if (level.level > 0) {
@@ -554,7 +481,7 @@ export function masterAreaItemLevelCap(levels: readonly AreaItemLevelMaster[]): 
 
 /** Go: releasedAreaItemLevelCap — highest contiguous level from 1 with masterdata and a shop item. */
 export function releasedAreaItemLevelCap(
-  levels: readonly AreaItemLevelMaster[],
+  levels: readonly AreaItemLevel[],
   shopLevels: Map<number, AreaShopItem> | undefined,
 ): number {
   if (levels.length === 0 || shopLevels == null || shopLevels.size === 0) {
@@ -585,36 +512,13 @@ export function releasedAreaItemLevelCap(
   return releasedMaxLevel
 }
 
-export type AreaItemTarget =
-  | { type: "character"; characterId: number }
-  | { type: "unit"; unit: string }
-  | { type: "attr"; attr: string }
-  | { type: "all" }
-  | { type: "multi_unit" }
-
-/** Go: areaItemTargetIcon — first target found across the item's levels. */
-export function resolveAreaItemTarget(levels: readonly AreaItemLevelMaster[]): AreaItemTarget | null {
-  if (levels.some(isAllCharacterAreaItemLevel)) {
-    return { type: "all" }
-  }
-  for (const level of levels) {
-    if (level.targetGameCharacterId > 0) {
-      return { type: "character", characterId: level.targetGameCharacterId }
-    }
-    const unit = normalizeAreaUnit(level.targetUnit)
-    if (unit === "multi_unit") {
-      return { type: "multi_unit" }
-    }
-    if (unit !== "") {
-      return { type: "unit", unit }
-    }
-    const attr = normalizeAreaAttr(level.targetCardAttr)
-    if (attr !== "") {
-      return { type: "attr", attr }
-    }
-  }
-
-  return null
+/** The item's target across its levels: everybody first, else the first one understood. */
+export function resolveAreaItemTarget(levels: readonly AreaItemLevel[]): AreaItemTarget | null {
+  const targets = levels.map(classifyAreaItemTarget)
+  return targets.find((target) => target.type === "all")
+    ?? targets.find((target) => target.type !== "unknown")
+    ?? targets[0]
+    ?? null
 }
 
 export type AreaItemMaterialView = {
@@ -651,19 +555,21 @@ export type AreaItemView = {
 
 type BuildAreaItemViewsArgs = {
   areaItems: readonly AreaItemMaster[]
-  areaItemLevels: readonly AreaItemLevelMaster[]
+  areaItemLevels: readonly AreaItemLevel[]
   shopItems: readonly AreaShopItem[]
   shopDetails: readonly AreaShopResourceBoxDetail[]
   userAreaLevels: Map<number, number>
   userMaterials: Map<number, number>
+  /** The server's Virtual Singers (see `collectVirtualSingerIds`). */
+  virtualSingerIds?: ReadonlySet<number>
   filter?: AreaItemFilter | null
   nowMs?: number
 }
 
 type AreaItemRenderState = {
   item: AreaItemMaster
-  levels: AreaItemLevelMaster[]
-  levelMap: Map<number, AreaItemLevelMaster[]>
+  levels: AreaItemLevel[]
+  levelMap: Map<number, AreaItemLevel[]>
   shopLevels: Map<number, AreaShopItem> | undefined
   currentLevel: number
   maxVisibleLevel: number
@@ -674,9 +580,9 @@ function indexAreaItemMasters(areaItems: readonly AreaItemMaster[]): Map<number,
 }
 
 function groupAreaItemLevels(
-  areaItemLevels: readonly AreaItemLevelMaster[],
-): Map<number, AreaItemLevelMaster[]> {
-  const levelsByItem = new Map<number, AreaItemLevelMaster[]>()
+  areaItemLevels: readonly AreaItemLevel[],
+): Map<number, AreaItemLevel[]> {
+  const levelsByItem = new Map<number, AreaItemLevel[]>()
   for (const level of areaItemLevels) {
     const levels = levelsByItem.get(level.areaItemId) ?? []
     levels.push(level)
@@ -687,7 +593,7 @@ function groupAreaItemLevels(
 
 function resolveAreaItemIds(
   args: BuildAreaItemViewsArgs,
-  levelsByItem: ReadonlyMap<number, AreaItemLevelMaster[]>,
+  levelsByItem: ReadonlyMap<number, AreaItemLevel[]>,
 ): number[] {
   const filter = args.filter ?? null
   if (!hasAreaItemFilter(filter)) {
@@ -698,7 +604,7 @@ function resolveAreaItemIds(
   return args.areaItems
     .filter((item) => {
       const levels = levelsByItem.get(item.id) ?? []
-      return levels.length > 0 && areaItemMatchesFilter(item, levels, filter as AreaItemFilter)
+      return levels.length > 0 && areaItemMatchesFilter(item, levels, filter as AreaItemFilter, args.virtualSingerIds)
     })
     .map((item) => item.id)
     .sort((a, b) => a - b)
@@ -707,7 +613,7 @@ function resolveAreaItemIds(
 function buildAreaItemRenderStates(args: {
   itemIds: readonly number[]
   areaItemById: ReadonlyMap<number, AreaItemMaster>
-  levelsByItem: ReadonlyMap<number, AreaItemLevelMaster[]>
+  levelsByItem: ReadonlyMap<number, AreaItemLevel[]>
   levelShopItems: ReadonlyMap<number, Map<number, AreaShopItem>>
   userAreaLevels: ReadonlyMap<number, number>
 }): { states: AreaItemRenderState[]; minCurrentLevel: number } {
@@ -720,7 +626,7 @@ function buildAreaItemRenderStates(args: {
     if (!item || levels.length === 0) {
       continue
     }
-    const levelMap = new Map<number, AreaItemLevelMaster[]>()
+    const levelMap = new Map<number, AreaItemLevel[]>()
     for (const level of levels) {
       const effects = levelMap.get(level.level) ?? []
       effects.push(level)
@@ -789,11 +695,11 @@ function buildAreaItemLevelViews(
   return levelViews
 }
 
-function areaItemLevelBonuses(levels: readonly AreaItemLevelMaster[]) {
+function areaItemLevelBonuses(levels: readonly AreaItemLevel[]) {
   let bonus = 0
   let multiUnitBonus = 0
   for (const level of levels) {
-    if (normalizeAreaUnit(level.targetUnit) === "multi_unit") {
+    if (classifyAreaItemTarget(level).type === "multi_unit") {
       multiUnitBonus += level.power1BonusRate
     } else {
       bonus += level.power1BonusRate

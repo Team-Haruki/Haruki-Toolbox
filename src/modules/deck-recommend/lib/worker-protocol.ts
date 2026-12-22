@@ -134,4 +134,6 @@ export type DeckRecommendWorkerEvent =
     type: "error"
     requestId: string
     message: string
+    /** The engine cannot be used again (see `isFatalDeckRecommendEngineError`). */
+    fatal?: boolean
   }

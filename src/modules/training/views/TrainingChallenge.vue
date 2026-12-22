@@ -57,6 +57,7 @@ const { isLoading, hasError, isReady, suiteDataMissing, errorMessage, errorDetai
 const numberFormatter = computed(() => new Intl.NumberFormat(locale.value))
 
 const cells = computed(() => buildChallengeGrid({
+  characterIds: characterMap.value.keys(),
   results: suiteData.value?.userChallengeLiveSoloResults,
   stages: suiteData.value?.userChallengeLiveSoloStages,
   rewardMasters: rewardMasters.value,

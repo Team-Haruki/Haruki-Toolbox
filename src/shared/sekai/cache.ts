@@ -4,22 +4,38 @@ import type {
   SekaiMusicMetasRecord,
   SekaiRegionCacheMeta,
 } from "./types"
+import { createIdbConnection, requestToPromise } from "@/lib/idb"
 import { normalizeSekaiMasterFileName } from "./data-sources"
+import { withUnreadMasterVersion } from "./master-version-lock"
 
-const DB_NAME = "haruki-sekai-data"
-const DB_VERSION = 1
 const META_STORE = "metadata"
 const MASTER_FILES_STORE = "masterFiles"
 const MUSIC_METAS_STORE = "musicMetas"
 
-let dbPromise: Promise<IDBDatabase> | null = null
+const database = createIdbConnection({
+  name: "haruki-sekai-data",
+  version: 1,
+  upgrade: ({ db }) => {
+    for (const storeName of [META_STORE, MASTER_FILES_STORE, MUSIC_METAS_STORE]) {
+      if (!db.objectStoreNames.contains(storeName)) {
+        db.createObjectStore(storeName, { keyPath: "key" })
+      }
+    }
+  },
+})
+
+type RegionMetaRecord = { key: string; value: SekaiRegionCacheMeta }
 
 export function makeSekaiRegionMetaKey(region: SekaiRegion): string {
   return `region:${region}:meta`
 }
 
+function masterRegionKeyPrefix(region: SekaiRegion): string {
+  return `master:${region}:`
+}
+
 function masterVersionKeyPrefix(region: SekaiRegion, version: string): string {
-  return `master:${region}:${version}:`
+  return `${masterRegionKeyPrefix(region)}${version}:`
 }
 
 export function makeSekaiMasterFileKey(region: SekaiRegion, version: string, name: string): string {
@@ -63,17 +79,27 @@ export function omitLostRecords(meta: SekaiRegionCacheMeta, storedKeys: Readonly
 }
 
 async function readStoredRegionCacheMeta(region: SekaiRegion): Promise<SekaiRegionCacheMeta | null> {
-  const record = await readStoreRecord<{ key: string; value: SekaiRegionCacheMeta }>(
-    META_STORE,
-    makeSekaiRegionMetaKey(region),
-  )
+  const record = await database.read<RegionMetaRecord>(META_STORE, makeSekaiRegionMetaKey(region))
   return record?.value ?? null
 }
 
-export async function writeSekaiRegionCacheMeta(meta: SekaiRegionCacheMeta): Promise<void> {
-  await writeStoreRecord(META_STORE, {
-    key: makeSekaiRegionMetaKey(meta.region),
-    value: meta,
+/**
+ * Replaces a region's metadata with what `next` makes of the stored one, in
+ * one transaction: another tab may have added files or moved on meanwhile.
+ * Nothing is written when `next` returns null.
+ */
+export async function updateSekaiRegionCacheMeta<T extends SekaiRegionCacheMeta | null>(
+  region: SekaiRegion,
+  next: (stored: SekaiRegionCacheMeta | null) => T,
+): Promise<T> {
+  return database.run(META_STORE, "readwrite", async (transaction) => {
+    const store = transaction.objectStore(META_STORE)
+    const key = makeSekaiRegionMetaKey(region)
+    const value = next((await requestToPromise<RegionMetaRecord | undefined>(store.get(key)))?.value ?? null)
+    if (value) {
+      store.put({ key, value } satisfies RegionMetaRecord)
+    }
+    return value
   })
 }
 
@@ -88,7 +114,7 @@ export async function readSekaiMasterFile<T = unknown>(
     return null
   }
 
-  const record = await readStoreRecord<SekaiMasterFileRecord<T>>(
+  const record = await database.read<SekaiMasterFileRecord<T>>(
     MASTER_FILES_STORE,
     makeSekaiMasterFileKey(region, activeVersion, fileName),
   )
@@ -123,27 +149,92 @@ export async function writeSekaiMasterFiles(
   files: Record<string, unknown>,
 ): Promise<void> {
   const updatedAt = Date.now()
-  const db = await openSekaiDataDatabase()
-  const transaction = db.transaction(MASTER_FILES_STORE, "readwrite")
-  const store = transaction.objectStore(MASTER_FILES_STORE)
+  await database.run(MASTER_FILES_STORE, "readwrite", (transaction) => {
+    const store = transaction.objectStore(MASTER_FILES_STORE)
+    for (const [name, data] of Object.entries(files)) {
+      const fileName = normalizeSekaiMasterFileName(name)
+      store.put({
+        key: makeSekaiMasterFileKey(region, version, fileName),
+        region,
+        version,
+        name: fileName,
+        data,
+        updatedAt,
+      } satisfies SekaiMasterFileRecord)
+    }
+  })
+}
 
-  for (const [name, data] of Object.entries(files)) {
-    const fileName = normalizeSekaiMasterFileName(name)
-    store.put({
-      key: makeSekaiMasterFileKey(region, version, fileName),
-      region,
-      version,
-      name: fileName,
-      data,
-      updatedAt,
-    } satisfies SekaiMasterFileRecord)
+/** The files stored for a version, whether or not a region's metadata lists them. */
+export async function readStoredMasterFileNames(region: SekaiRegion, version: string): Promise<string[]> {
+  const prefix = masterVersionKeyPrefix(region, version)
+  return (await readStoreKeys(MASTER_FILES_STORE, prefix)).map((key) => key.slice(prefix.length))
+}
+
+/** Copies files of one stored version to another; returns the names it found. */
+export async function copySekaiMasterFiles(
+  region: SekaiRegion,
+  from: string,
+  to: string,
+  names: readonly string[],
+): Promise<string[]> {
+  const copied: string[] = []
+  // One at a time: the biggest tables are tens of megabytes in memory.
+  for (const name of names) {
+    await database.run(MASTER_FILES_STORE, "readwrite", async (transaction) => {
+      const store = transaction.objectStore(MASTER_FILES_STORE)
+      const record = await requestToPromise<SekaiMasterFileRecord | undefined>(
+        store.get(makeSekaiMasterFileKey(region, from, name)),
+      )
+      if (record) {
+        store.put({ ...record, key: makeSekaiMasterFileKey(region, to, name), version: to })
+        copied.push(name)
+      }
+    })
   }
+  return copied
+}
 
-  await waitForTransaction(transaction)
+/**
+ * Deletes the master versions a region has moved on from. A version stays
+ * while a tab reads it, while it is being written, and as long as nothing is
+ * stored of the version that should replace it. A failure is only logged: the
+ * next call deletes what is left.
+ */
+export async function deleteSupersededMasterVersions(): Promise<void> {
+  try {
+    const versions = new Set((await readStoreKeys(MASTER_FILES_STORE, "master:"))
+      .map((key) => key.split(":", 3).slice(1).join(":")))
+    for (const entry of versions) {
+      const [region, version] = entry.split(":") as [SekaiRegion, string]
+      if (version === (await readStoredRegionCacheMeta(region))?.master?.fetchVersion) {
+        continue
+      }
+      await withUnreadMasterVersion(region, version, () => deleteSupersededMasterVersion(region, version))
+    }
+  } catch (error) {
+    console.warn("Old master data could not be deleted", error)
+  }
+}
+
+async function deleteSupersededMasterVersion(region: SekaiRegion, version: string): Promise<void> {
+  await database.run([META_STORE, MASTER_FILES_STORE], "readwrite", async (transaction) => {
+    const files = transaction.objectStore(MASTER_FILES_STORE)
+    const meta = await requestToPromise<RegionMetaRecord | undefined>(
+      transaction.objectStore(META_STORE).get(makeSekaiRegionMetaKey(region)),
+    )
+    const current = meta?.value.master?.fetchVersion
+    if (!current || current === version) {
+      return
+    }
+    if (await requestToPromise(files.count(keysStartingWith(masterVersionKeyPrefix(region, current)))) > 0) {
+      files.delete(keysStartingWith(masterVersionKeyPrefix(region, version)))
+    }
+  })
 }
 
 export async function readSekaiMusicMetas<T = unknown>(region: SekaiRegion): Promise<T | null> {
-  const record = await readStoreRecord<SekaiMusicMetasRecord<T>>(
+  const record = await database.read<SekaiMusicMetasRecord<T>>(
     MUSIC_METAS_STORE,
     makeSekaiMusicMetasKey(region),
   )
@@ -161,7 +252,7 @@ export async function writeSekaiMusicMetas(
     contentLength?: string | null
   } = {},
 ): Promise<void> {
-  await writeStoreRecord(MUSIC_METAS_STORE, {
+  await database.write(MUSIC_METAS_STORE, {
     key: makeSekaiMusicMetasKey(region),
     region,
     data,
@@ -175,22 +266,11 @@ export async function writeSekaiMusicMetas(
 }
 
 export async function clearSekaiRegionCache(region: SekaiRegion): Promise<void> {
-  const db = await openSekaiDataDatabase()
-  const transaction = db.transaction([META_STORE, MASTER_FILES_STORE, MUSIC_METAS_STORE], "readwrite")
-  transaction.objectStore(META_STORE).delete(makeSekaiRegionMetaKey(region))
-  transaction.objectStore(MUSIC_METAS_STORE).delete(makeSekaiMusicMetasKey(region))
-
-  await deleteRegionRecords(transaction.objectStore(MASTER_FILES_STORE), region)
-  await waitForTransaction(transaction)
-}
-
-async function readStoreRecord<T>(storeName: string, key: IDBValidKey): Promise<T | undefined> {
-  const db = await openSekaiDataDatabase()
-  const transaction = db.transaction(storeName, "readonly")
-  const request = transaction.objectStore(storeName).get(key)
-  const result = await requestToPromise<T | undefined>(request)
-  await waitForTransaction(transaction)
-  return result
+  await database.run([META_STORE, MASTER_FILES_STORE, MUSIC_METAS_STORE], "readwrite", (transaction) => {
+    transaction.objectStore(META_STORE).delete(makeSekaiRegionMetaKey(region))
+    transaction.objectStore(MUSIC_METAS_STORE).delete(makeSekaiMusicMetasKey(region))
+    transaction.objectStore(MASTER_FILES_STORE).delete(keysStartingWith(masterRegionKeyPrefix(region)))
+  })
 }
 
 /** Keys starting with `prefix`; none for a null prefix. The records themselves are not read. */
@@ -198,81 +278,11 @@ async function readStoreKeys(storeName: string, prefix: string | null): Promise<
   if (prefix == null) {
     return []
   }
-  const db = await openSekaiDataDatabase()
-  const transaction = db.transaction(storeName, "readonly")
-  const request = transaction.objectStore(storeName).getAllKeys(IDBKeyRange.bound(prefix, `${prefix}\uffff`))
-  const keys = await requestToPromise(request)
-  await waitForTransaction(transaction)
+  const keys = await database.run(storeName, "readonly", (transaction) =>
+    requestToPromise(transaction.objectStore(storeName).getAllKeys(keysStartingWith(prefix))))
   return keys.map(String)
 }
 
-async function writeStoreRecord<T extends { key: string }>(storeName: string, record: T): Promise<void> {
-  const db = await openSekaiDataDatabase()
-  const transaction = db.transaction(storeName, "readwrite")
-  transaction.objectStore(storeName).put(record)
-  await waitForTransaction(transaction)
-}
-
-function openSekaiDataDatabase(): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") {
-    return Promise.reject(new Error("IndexedDB is unavailable"))
-  }
-
-  dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (!db.objectStoreNames.contains(META_STORE)) {
-        db.createObjectStore(META_STORE, { keyPath: "key" })
-      }
-      if (!db.objectStoreNames.contains(MASTER_FILES_STORE)) {
-        db.createObjectStore(MASTER_FILES_STORE, { keyPath: "key" })
-      }
-      if (!db.objectStoreNames.contains(MUSIC_METAS_STORE)) {
-        db.createObjectStore(MUSIC_METAS_STORE, { keyPath: "key" })
-      }
-    }
-
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("Failed to open Sekai IndexedDB"))
-    request.onblocked = () => reject(new Error("Sekai IndexedDB upgrade is blocked"))
-  })
-
-  return dbPromise
-}
-
-function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"))
-  })
-}
-
-function waitForTransaction(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed"))
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted"))
-  })
-}
-
-function deleteRegionRecords(store: IDBObjectStore, region: SekaiRegion): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = store.openCursor()
-    request.onerror = () => reject(request.error ?? new Error("Failed to scan Sekai cache records"))
-    request.onsuccess = () => {
-      const cursor = request.result
-      if (!cursor) {
-        resolve()
-        return
-      }
-
-      const value = cursor.value as { region?: unknown }
-      if (value.region === region) {
-        cursor.delete()
-      }
-      cursor.continue()
-    }
-  })
+function keysStartingWith(prefix: string): IDBKeyRange {
+  return IDBKeyRange.bound(prefix, `${prefix}\uffff`)
 }

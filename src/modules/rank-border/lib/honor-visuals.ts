@@ -7,6 +7,7 @@ import {
   resolveSekaiGameAssetUrl,
   resolveTrainRankImageUrl,
 } from "@/shared/sekai/data-sources"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type {
@@ -172,11 +173,7 @@ export function resolveCardTrainedArt(result: RankBorderLatest) {
 }
 
 function resolveCardDisplayAfterTraining(result: RankBorderLatest, rarity: string | null) {
-  if (rarity === "rarity_3" || rarity === "rarity_4") {
-    return true
-  }
-
-  return resolveCardTrainedArt(result)
+  return (rarity != null && cardRarityHasTrainedArt(rarity)) || resolveCardTrainedArt(result)
 }
 
 export function buildProfileHonorViews(

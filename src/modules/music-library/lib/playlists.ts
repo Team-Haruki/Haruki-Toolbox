@@ -4,6 +4,7 @@
  * has the song) and remembers the server it was added from, where the song
  * is known to exist.
  */
+import { isSekaiRegion } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types"
 import type { QueueItem } from "@/modules/music-library/player/play-queue"
 
@@ -65,8 +66,6 @@ export const PLAYLIST_NAME_MAX_LENGTH = 40
 /** The id every endpoint accepts for the caller's favorites. */
 export const FAVORITES_PLAYLIST_ID = "favorites"
 
-const REGIONS: readonly string[] = ["jp", "en", "tw", "kr", "cn"]
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value != null && typeof value === "object" && !Array.isArray(value)
 }
@@ -84,7 +83,7 @@ function timestamp(value: unknown): string | null {
 }
 
 function region(value: unknown): SekaiRegion | null {
-  return typeof value === "string" && REGIONS.includes(value) ? value as SekaiRegion : null
+  return isSekaiRegion(value) ? value : null
 }
 
 function musicIds(value: unknown): number[] {

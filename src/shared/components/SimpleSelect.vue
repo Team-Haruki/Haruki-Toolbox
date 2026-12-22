@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 export type SimpleSelectOption = {
   value: string
@@ -67,13 +68,11 @@ function handleUpdate(value: unknown) {
     <SelectTrigger :class="triggerClass" :size="size" :aria-labelledby="`${selectId}-label`">
       <SelectValue :placeholder="placeholder">
         <template v-if="selectedOption">
-          <img
+          <SekaiImage
             v-if="selectedOption.iconUrl"
             :src="selectedOption.iconUrl"
-            alt=""
             class="size-5 rounded-sm object-cover"
-            loading="lazy"
-          >
+          />
           <span class="truncate">{{ selectedOption.label }}</span>
         </template>
       </SelectValue>
@@ -84,13 +83,11 @@ function handleUpdate(value: unknown) {
         :key="option.value"
         :value="toInternal(option.value)"
       >
-        <img
+        <SekaiImage
           v-if="option.iconUrl"
           :src="option.iconUrl"
-          alt=""
           class="size-6 rounded-sm object-cover"
-          loading="lazy"
-        >
+        />
         <span class="truncate">{{ option.label }}</span>
       </SelectItem>
     </SelectContent>

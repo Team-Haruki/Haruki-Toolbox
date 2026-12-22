@@ -70,7 +70,6 @@ const {
   entries,
   characters,
   characterMap,
-  unitColorMap,
   musicEventBoxes,
   musicVocalCharacters,
   vocalsByMusic,
@@ -79,6 +78,8 @@ const {
   yearOptions: yearValues,
   levelOptions,
   hasCategories,
+  filterData,
+  failedFilters,
   charactersReady,
   loading,
   refreshing,
@@ -140,7 +141,7 @@ const viewOptions = computed<CatalogViewOption[]>(() => [
   { value: "list", label: t("catalog.view.list"), icon: List },
 ])
 
-const filter = computed(() => toMusicLibraryFilter(state, { hasCategories: hasCategories.value }))
+const filter = computed(() => toMusicLibraryFilter(state, { hasCategories: hasCategories.value, failed: failedFilters.value }))
 
 const visibleEntries = computed(() => {
   const filtered = filterMusicEntries(entries.value, filter.value, {
@@ -246,9 +247,10 @@ function handleViewUpdate(value: string) {
           :category-options="categoryOptions"
           :year-options="yearOptions"
           :characters="characters"
-          :unit-color-map="unitColorMap"
           :level-options="levelOptions"
           :has-categories="hasCategories"
+          :data-state="filterData"
+          :failed-filters="failedFilters"
         />
       </CatalogFilterPanel>
     </template>

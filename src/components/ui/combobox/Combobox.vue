@@ -16,7 +16,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 export type ComboboxOption = {
   value: string
@@ -65,10 +65,6 @@ const selectedOption = computed(() =>
   props.options.find((option) => option.value === props.modelValue) ?? null,
 )
 
-function handleIconError(event: Event, option: ComboboxOption) {
-  handleSekaiImageError(event, option.iconUrl, option.iconFallbackUrl)
-}
-
 watch(
   () => props.disabled,
   (disabled) => {
@@ -98,14 +94,12 @@ function selectOption(value: string) {
         :class="cn('min-w-0 max-w-full w-full justify-between overflow-hidden', props.triggerClass)"
       >
         <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-left">
-          <img
+          <SekaiImage
             v-if="selectedOption?.iconUrl"
             :src="selectedOption.iconUrl"
-            alt=""
             class="size-5 shrink-0 rounded-sm object-cover"
-            loading="lazy"
-            @error="handleIconError($event, selectedOption)"
-          >
+            :fallback-src="selectedOption.iconFallbackUrl"
+          />
           <component
             :is="props.iconComponent"
             v-else-if="props.iconComponent"
@@ -151,14 +145,12 @@ function selectOption(value: string) {
               <CheckIcon
                 :class="cn('mr-1 size-4 shrink-0', props.modelValue === option.value ? 'opacity-100' : 'opacity-0')"
               />
-              <img
+              <SekaiImage
                 v-if="option.iconUrl"
                 :src="option.iconUrl"
-                alt=""
                 class="size-6 shrink-0 rounded-sm object-cover"
-                loading="lazy"
-                @error="handleIconError($event, option)"
-              >
+                :fallback-src="option.iconFallbackUrl"
+              />
               <span class="min-w-0 flex-1">
                 <span class="block truncate">{{ option.label }}</span>
                 <span v-if="option.tags?.length" class="mt-1 flex flex-wrap gap-1">

@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import LazyOverrideCombobox, { type LazyOverrideComboboxOption } from "./LazyOverrideCombobox.vue"
 import type { DeckRecommendAreaItemOption } from "../lib/area-item-options"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 type AreaItemOverrideAreaGroup = {
   key: string
@@ -132,14 +132,12 @@ function detailLabel(item: DeckRecommendAreaItemOption) {
             :key="item.id"
             class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_100px] items-center gap-2 rounded-md bg-muted/40 p-2 text-sm"
           >
-            <img
+            <SekaiImage
               v-if="item.iconUrl"
               :src="item.iconUrl"
               :alt="targetLabel(item)"
               class="size-8 rounded object-contain"
-              loading="lazy"
-              @error="handleSekaiImageError($event, item.iconUrl)"
-            >
+            />
             <span v-else class="size-8 rounded bg-muted" />
             <span class="min-w-0">
               <span class="block truncate font-medium">{{ targetLabel(item) }}</span>

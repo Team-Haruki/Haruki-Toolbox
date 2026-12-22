@@ -87,7 +87,12 @@ describe("buildMusicsIndex", () => {
     expect(index.byId.get(3)?.categories).toEqual(["mv_2d", "image"])
   })
 
-  it("tolerates missing or malformed files", () => {
+  it("fails on songs it cannot read instead of indexing nothing", () => {
+    expect(() => buildMusicsIndex({ musics: { data: [] } })).toThrow("musics is not a list")
+    expect(() => buildMusicsIndex({ musics: [{ musicId: 1 }] })).toThrow("only 0 of 1 rows")
+  })
+
+  it("tolerates missing files and malformed side files", () => {
     const empty = buildMusicsIndex({})
     expect(empty.entries).toEqual([])
     expect(empty.byId.size).toBe(0)

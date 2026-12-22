@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import type { SekaiCardThumbnailView } from "@/shared/sekai/catalog"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 
 const props = withDefaults(defineProps<{
   thumbnail: SekaiCardThumbnailView
@@ -64,12 +64,6 @@ watch(artUrl, () => {
   artFailed.value = false
 })
 
-// Art failures first run the shared purge-and-retry recovery; the numeric
-// placeholder only takes over once the retries are exhausted.
-function handleArtError(event: Event) {
-  artFailed.value = !handleSekaiImageError(event, artUrl.value)
-}
-
 const rareIndexes = computed(() => Array.from({ length: props.thumbnail.rareCount }, (_, index) => index))
 
 const rareIconUrl = computed(() => {
@@ -91,15 +85,12 @@ const showBand = computed(() => props.levelBand || props.levelLabel != null)
     ]"
     :aria-label="title ?? thumbnail.title ?? `#${thumbnail.cardId}`"
   >
-    <img
-      decoding="async"
+    <SekaiImage
       v-if="artUrl && !artFailed"
       :src="artUrl"
-      alt=""
       class="absolute inset-0 h-full w-full object-cover"
-      loading="lazy"
-      @error="handleArtError"
-    >
+      @failed="artFailed = true"
+    />
     <div v-else class="absolute inset-0 flex items-center justify-center px-1 text-center font-mono text-xs">
       #{{ thumbnail.cardId }}
     </div>
@@ -109,22 +100,16 @@ const showBand = computed(() => props.levelBand || props.levelLabel != null)
       class="absolute inset-x-0 bottom-0 h-[18.75%] bg-[rgb(70_70_100)]"
       aria-hidden="true"
     />
-    <img
-      decoding="async"
+    <SekaiImage
       v-if="thumbnail.frameUrl"
       :src="thumbnail.frameUrl"
-      alt=""
       class="absolute inset-0 h-full w-full object-cover"
-      loading="lazy"
-    >
-    <img
-      decoding="async"
+    />
+    <SekaiImage
       v-if="thumbnail.attrIconUrl"
       :src="thumbnail.attrIconUrl"
-      alt=""
       class="absolute left-0 top-0 w-[24%]"
-      loading="lazy"
-    >
+    />
     <div
       v-if="rareIconUrl && rareIndexes.length > 0"
       :class="[
@@ -132,15 +117,12 @@ const showBand = computed(() => props.levelBand || props.levelLabel != null)
         showBand ? 'bottom-[20%] left-[5%] w-[72%]' : 'bottom-[5%] left-[6%] w-[74%]',
       ]"
     >
-      <img
-        decoding="async"
+      <SekaiImage
         v-for="index in rareIndexes"
         :key="index"
         :src="rareIconUrl"
-        alt=""
         class="w-[18%] max-w-4"
-        loading="lazy"
-      >
+      />
     </div>
     <span
       v-if="levelLabel"
@@ -148,22 +130,16 @@ const showBand = computed(() => props.levelBand || props.levelLabel != null)
     >
       {{ levelLabel }}
     </span>
-    <img
-      decoding="async"
+    <SekaiImage
       v-if="thumbnail.trainRankUrl"
       :src="thumbnail.trainRankUrl"
-      alt=""
       class="absolute bottom-0 right-0 w-[35%]"
-      loading="lazy"
-    >
-    <img
-      decoding="async"
+    />
+    <SekaiImage
       v-if="!unreleased && !cornerBadge && thumbnail.canvasIconUrl"
       :src="thumbnail.canvasIconUrl"
-      alt=""
       class="absolute right-1 top-1 size-4 rounded bg-background/85 p-0.5"
-      loading="lazy"
-    >
+    />
     <span
       v-if="!unreleased && cornerBadge"
       class="absolute right-1 top-1 max-w-[72%] truncate rounded bg-primary px-1 py-0.5 font-mono text-[10px] font-semibold leading-none text-primary-foreground shadow-sm"

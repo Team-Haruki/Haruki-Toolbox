@@ -19,7 +19,7 @@ export function useUserDataPageState(input: {
   error: Readonly<Ref<unknown>>
   masterLoading: Readonly<Ref<boolean>>
   masterError: Readonly<Ref<string | null>>
-  /** The selected account; needed to recognise a lapsed grant (403 on a granted account). */
+  /** The selected account; needed to recognise a lapsed grant. */
   account?: Readonly<Ref<{ ownership: "own" | "granted" } | null>>
   /** Localized "failed to load" text used when the failure has no translation of its own. */
   fallback?: () => string

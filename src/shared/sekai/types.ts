@@ -18,6 +18,8 @@ export type SekaiMasterCacheState = {
   fetchVersion: string
   cdnVersion: string | null
   files: string[]
+  /** Manifest sha256 of the listed files; tells the next version which of them it can take over. */
+  hashes?: Record<string, string>
   updatedAt: number
 }
 

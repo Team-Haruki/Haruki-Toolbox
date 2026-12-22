@@ -21,15 +21,19 @@ import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue
 import CatalogFilterPanel from "@/shared/components/catalog/CatalogFilterPanel.vue"
 import type { CatalogActiveChip } from "@/shared/components/catalog/CatalogFilterPanel.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveSekaiAttrLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 import { useTrainingRefresh } from "@/modules/training/composables/training-context"
-import { SEKAI_CARD_ATTRS, SEKAI_CARD_ATTR_COLORS, SEKAI_UNITS, resolveSekaiCharacterColor, type SekaiUnit } from "@/shared/sekai/catalog"
+import { resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl, resolveSekaiGameAssetUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
+import { collectUserAreaItemLevels } from "@/shared/sekai/rules/area-items"
+import { SEKAI_CARD_ATTRS, resolveCardAttrColor } from "@/shared/sekai/rules/attributes"
+import { collectVirtualSingerIds } from "@/shared/sekai/rules/roster"
+import { SEKAI_UNITS, resolveUnitColor } from "@/shared/sekai/rules/units"
 import { useTrainingArea } from "@/modules/training/composables/useTrainingArea"
 import {
   areaItemIconAssetPath,
   buildAreaItemViews,
-  collectUserAreaItemLevels,
   collectUserMaterials,
   formatAreaBonusRate,
   formatCompactQuantity,
@@ -58,7 +62,6 @@ const {
   shopItems,
   shopDetails,
   characterMap,
-  unitColorMap,
   reloadMaster,
 } = useTrainingArea()
 
@@ -92,7 +95,7 @@ const unitOptions = computed<CatalogFieldOption[]>(() => SEKAI_UNITS.map((unit) 
   value: unit,
   label: resolveSekaiUnitLabel(labels, unit),
   iconUrl: resolveUnitLogoUrl(unit),
-  color: unitColorMap.value.get(unit) ?? null,
+  color: resolveUnitColor(unit),
 })))
 
 const attrOptions = computed<CatalogFieldOption[]>(() => SEKAI_CARD_ATTRS.map((attr) => ({
@@ -150,6 +153,7 @@ const itemViews = computed<AreaItemView[]>(() => {
     shopItems: shopItems.value,
     shopDetails: shopDetails.value,
     userAreaLevels: collectUserAreaItemLevels(suiteData.value?.userAreas),
+    virtualSingerIds: collectVirtualSingerIds(characterMap.value.values()),
     userMaterials: collectUserMaterials(suiteData.value?.userMaterials, suiteData.value?.userGamedata),
     nowMs,
   }
@@ -258,7 +262,10 @@ function targetLabel(view: AreaItemView): string | null {
   if (target.type === "multi_unit") {
     return t("training.area.multiUnitTarget")
   }
-  return resolveSekaiAttrLabel(labels, target.attr)
+  if (target.type === "attr") {
+    return resolveSekaiAttrLabel(labels, target.attr)
+  }
+  return target.value || null
 }
 
 function targetIconUrl(view: AreaItemView): string | null {
@@ -277,11 +284,7 @@ function targetIconUrl(view: AreaItemView): string | null {
 }
 
 function targetUnitColor(view: AreaItemView): string | null {
-  if (view.target?.type !== "unit") {
-    return null
-  }
-
-  return unitColorMap.value.get(view.target.unit as SekaiUnit) ?? null
+  return view.target?.type === "unit" ? resolveUnitColor(view.target.unit) : null
 }
 
 const failedUnitLogos = ref<Set<string>>(new Set())
@@ -309,9 +312,9 @@ function targetColor(view: AreaItemView): string | null {
     return resolveSekaiCharacterColor(target.characterId)
   }
   if (target.type === "attr") {
-    return SEKAI_CARD_ATTR_COLORS[target.attr] ?? null
+    return resolveCardAttrColor(target.attr)
   }
-  return target.type === "unit" ? unitColorMap.value.get(target.unit as SekaiUnit) ?? null : null
+  return target.type === "unit" ? resolveUnitColor(target.unit) : null
 }
 
 function maxLevel(view: AreaItemView): number {
@@ -397,7 +400,6 @@ function retry() {
           v-if="characterOptions.length > 0"
           v-model="filters.characterIds"
           :characters="characterOptions"
-          :unit-color-map="unitColorMap"
           :label="t('training.area.filters.character')"
         />
         <CatalogChipsField v-model="filters.units" :label="t('training.area.filters.unit')" :options="unitOptions" compact />
@@ -429,32 +431,26 @@ function retry() {
           >
             <!-- Item, who it is for, and where it stands: bonus over level. -->
             <div class="flex items-center gap-2.5">
-              <img
+              <SekaiImage
                 v-if="itemIconUrl(view)"
                 :src="itemIconUrl(view)!"
-                alt=""
                 class="size-9 shrink-0 rounded-md object-contain"
-                loading="lazy"
-              >
+              />
               <div class="min-w-0 flex-1">
                 <!-- Two lines rather than an ellipsis: a `title` tooltip is unreachable on touch. -->
                 <p class="line-clamp-2 text-sm leading-tight font-medium break-words" :title="view.name">{{ view.name }}</p>
                 <p v-if="targetLabel(view)" class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                  <img
+                  <SekaiImage
                     v-if="targetIconUrl(view)"
                     :src="targetIconUrl(view)!"
-                    alt=""
                     class="size-4 shrink-0 rounded-full"
-                    loading="lazy"
-                  >
-                  <img
+                  />
+                  <SekaiImage
                     v-else-if="targetUnitLogoUrl(view)"
                     :src="targetUnitLogoUrl(view)!"
-                    alt=""
                     class="h-4 w-auto max-w-9 shrink-0 object-contain"
-                    loading="lazy"
-                    @error="view.target?.type === 'unit' && markUnitLogoFailed(view.target.unit)"
-                  >
+                    @failed="view.target?.type === 'unit' && markUnitLogoFailed(view.target.unit)"
+                  />
                   <span
                     v-else-if="targetUnitColor(view)"
                     class="inline-block size-2.5 shrink-0 rounded-full"
@@ -542,13 +538,11 @@ function retry() {
                   :key="material.materialId"
                   class="inline-flex items-center gap-1 text-xs tabular-nums"
                 >
-                  <img
+                  <SekaiImage
                     v-if="materialIconUrl(material.resourceType, material.materialId)"
                     :src="materialIconUrl(material.resourceType, material.materialId)!"
-                    alt=""
                     class="size-5 object-contain"
-                    loading="lazy"
-                  >
+                  />
                   <span
                     :class="material.isEnough
                       ? 'text-emerald-600 dark:text-emerald-400'
@@ -568,13 +562,11 @@ function retry() {
         <DialogContent :description="t('training.area.description')">
           <DialogHeader v-if="dialogView">
             <DialogTitle class="flex items-center gap-2">
-              <img
+              <SekaiImage
                 v-if="itemIconUrl(dialogView)"
                 :src="itemIconUrl(dialogView)!"
-                alt=""
                 class="size-8 shrink-0 rounded-md object-contain"
-                loading="lazy"
-              >
+              />
               <span class="truncate">{{ dialogView.name }}</span>
               <span class="ml-auto shrink-0 text-sm font-semibold tabular-nums">
                 {{ t("training.area.level", { level: dialogView.currentLevel }) }}/{{ maxLevel(dialogView) }}
@@ -606,13 +598,11 @@ function retry() {
                   :key="material.materialId"
                   class="inline-flex items-center gap-1 text-xs tabular-nums"
                 >
-                  <img
+                  <SekaiImage
                     v-if="materialIconUrl(material.resourceType, material.materialId)"
                     :src="materialIconUrl(material.resourceType, material.materialId)!"
-                    alt=""
                     class="size-5 object-contain"
-                    loading="lazy"
-                  >
+                  />
                   <span
                     :class="material.isEnough
                       ? 'text-emerald-600 dark:text-emerald-400'

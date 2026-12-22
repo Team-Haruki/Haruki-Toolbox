@@ -56,6 +56,7 @@ const leaderResult = computed(() => {
   }
 
   return buildLeaderCounts({
+    characterIds: characterMap.value.keys(),
     userCharacterMissionV2s: suiteData.value?.userCharacterMissionV2s,
     userCharacterLiveUsageCounts: suiteData.value?.userCharacterLiveUsageCounts,
     userCharacterMissionV2Statuses: suiteData.value?.userCharacterMissionV2Statuses,

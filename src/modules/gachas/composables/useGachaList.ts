@@ -3,7 +3,7 @@ import type { SekaiRegion } from "@/types"
 import { useNowTick } from "@/composables/useNowTick"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
@@ -47,7 +47,6 @@ export type GachaListModel = {
   reload: () => Promise<void>
   characters: ComputedRef<CatalogCharacter[]>
   characterMap: ComputedRef<ReadonlyMap<number, CatalogCharacter>>
-  unitColorMap: ComputedRef<ReadonlyMap<SekaiUnit, string> | null>
   cardNames: ComputedRef<ReadonlyMap<number, string>>
   /** The characters / cards index has data (ids resolve, or are found missing). */
   charactersReady: ComputedRef<boolean>
@@ -77,7 +76,6 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
   const list = computed(() => gachas.data.value?.list ?? [])
   const characterMap = computed<ReadonlyMap<number, CatalogCharacter>>(() => charactersIndex.data.value?.characterMap ?? new Map())
   const characters = computed(() => charactersIndex.data.value?.characters ?? [])
-  const unitColorMap = computed(() => charactersIndex.data.value?.unitColorMap ?? null)
 
   const cardCharacterById = computed(() => {
     const map = new Map<number, number | null>()
@@ -193,7 +191,6 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
     },
     characters,
     characterMap,
-    unitColorMap,
     cardNames,
     charactersReady: computed(() => charactersIndex.data.value != null),
     cardsReady: computed(() => cards.data.value != null),

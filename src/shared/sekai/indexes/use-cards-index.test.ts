@@ -127,8 +127,8 @@ describe("buildCardsIndex", () => {
     expect(index.powerTables.has(2)).toBe(false)
   })
 
-  test("tolerates missing or malformed files", () => {
-    for (const input of [{}, { cards: "nope", cardSupplies: 42 }]) {
+  test("tolerates missing files and a malformed side file", () => {
+    for (const input of [{}, { cards: null, cardSupplies: 42 }]) {
       const empty = buildCardsIndex(input)
       expect(empty.list).toEqual([])
       expect(empty.byId.size).toBe(0)
@@ -137,5 +137,19 @@ describe("buildCardsIndex", () => {
       expect(empty.extrasById.size).toBe(0)
       expect(empty.powerTables.size).toBe(0)
     }
+  })
+
+  test("reads the power columns tw/kr/cn ship instead of rows", () => {
+    const { powerTables } = buildCardsIndex({
+      cards: [{ id: 1, cardParameters: { param1: [2507, 2636], param2: [2300, 2410], param3: [2100, 2205] } }],
+    })
+    expect(powerTables.get(1)).toEqual({ maxLevel: 2, p1: [2507, 2636], p2: [2300, 2410], p3: [2100, 2205] })
+  })
+
+  // Read leniently, both would be an empty catalogue for the whole master version.
+  test("fails on cards it cannot read instead of indexing nothing", () => {
+    expect(() => buildCardsIndex({ cards: { data: [{ id: 1 }] } })).toThrow("cards is not a list")
+    expect(() => buildCardsIndex({ cards: [{ cardId: 1 }, { cardId: 2 }] })).toThrow("only 0 of 2 rows")
+    expect(buildCardsIndex({ cards: [null, { id: 1 }, { cardId: 2 }] }).list.map((card) => card.id)).toEqual([1])
   })
 })

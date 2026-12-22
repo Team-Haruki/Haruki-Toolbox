@@ -1,4 +1,4 @@
-import type { SekaiUnit } from "./catalog"
+import type { SekaiUnit } from "@/shared/sekai/rules/units"
 import { SEKAI_UNIT_EMBLEM_SVGS } from "./unit-emblems.data"
 
 /**

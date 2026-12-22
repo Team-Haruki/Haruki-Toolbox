@@ -1,6 +1,7 @@
 import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords, pushCatalogGroup } from "@/shared/sekai/catalog"
+import { reportUncoveredFields, requireReadableRows } from "@/shared/sekai/master-shape"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { buildEventBonusAttrMap, normalizeEventDeckBonus, type EventDeckBonusRow } from "@/shared/sekai/indexes/event-bonus"
 import { normalizeEventItems, sortEventsByStartAtDesc, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
@@ -145,6 +146,11 @@ function buildDeckBonusIndexes(rawDeckBonuses: unknown): Pick<EventsIndex, "deck
 export function buildEventsIndex(files: Record<string, unknown>): EventsIndex {
   const rawEvents = normalizeCatalogRecords(files.events)
   const list = sortEventsByStartAtDesc(normalizeEventItems(rawEvents))
+  requireReadableRows("events", files.events, list.length)
+  reportUncoveredFields("events", list, {
+    eventType: (event) => event.eventType != null,
+    startAt: (event) => event.startAt != null,
+  })
   const byId = new Map<number, SekaiEventItem>()
   for (const event of list) {
     byId.set(event.id, event)

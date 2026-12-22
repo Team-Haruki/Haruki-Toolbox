@@ -47,4 +47,31 @@ describe("deck recommend card options", () => {
     expect(keywords).toContain("四星")
     expect(keywords).toContain("蓝")
   })
+
+  it("counts a Virtual Singer's card for both units and tags it with the one it supports", () => {
+    const [support, original] = buildMasterCardOptions({
+      cards: [
+        { id: 1, characterId: 21, cardRarityType: "rarity_4", supportUnit: "light_sound" },
+        { id: 2, characterId: 21, cardRarityType: "rarity_4", supportUnit: "none" },
+      ],
+      gameCharacters: [{ id: 21, unit: "piapro", givenName: "ミク" }],
+      unitProfiles: [{ unit: "light_sound", unitName: "Leo/need" }, { unit: "piapro", unitName: "VIRTUAL SINGER" }],
+    }, "jp", "china_cdn")
+
+    expect(support).toMatchObject({ unit: "light_sound", unitProfileName: "Leo/need", units: ["piapro", "light_sound"] })
+    expect(support?.keywords).toEqual(expect.arrayContaining(["Leo/need", "VIRTUAL SINGER"]))
+    expect(original).toMatchObject({ unit: "piapro", units: ["piapro"] })
+  })
+
+  it("keeps a rarity the game adds and its caps, and guesses none it cannot read", () => {
+    const cards = [{ id: 1, characterId: 1, cardRarityType: "rarity_5" }]
+    const [option] = buildMasterCardOptions({
+      cards,
+      cardRarities: [{ cardRarityType: "rarity_5", maxLevel: 60, trainingMaxLevel: 70, maxSkillLevel: 5 }],
+    }, "jp", "china_cdn")
+    expect(option).toMatchObject({ rarity: "rarity_5", maxLevel: 70, maxSkillLevel: 5, canSpecialTrain: true })
+
+    const [unread] = buildMasterCardOptions({ cards }, "jp", "china_cdn")
+    expect(unread).toMatchObject({ rarity: "rarity_5", maxLevel: null, maxSkillLevel: null, canSpecialTrain: false })
+  })
 })

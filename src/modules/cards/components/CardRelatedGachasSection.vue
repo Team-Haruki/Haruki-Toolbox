@@ -5,7 +5,9 @@ import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { Badge } from "@/components/ui/badge"
 import { formatLocalizedDateRange } from "@/lib/date-time"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { resolveSekaiGachaTypeLabel } from "@/shared/sekai/labels"
 import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
@@ -19,6 +21,7 @@ const props = defineProps<{
   bannerAliasMap: ReadonlyMap<number, number>
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
+  state: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -37,12 +40,13 @@ function period(gacha: CatalogGachaSummary): string {
 </script>
 
 <template>
-  <div v-if="gachas.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-gachas">
+  <div v-if="state.error.value != null || gachas.length > 0" class="flex min-w-0 flex-col gap-1.5" data-testid="card-related-gachas">
     <p class="flex items-center gap-1.5 text-sm text-muted-foreground">
       <LucideTicket class="size-4 shrink-0" aria-hidden="true" />
       {{ t("cardCatalog.detail.relatedGachas.title") }}
     </p>
-    <ul class="flex flex-col gap-1.5">
+    <CatalogSectionError :state="state" />
+    <ul v-if="gachas.length > 0" class="flex flex-col gap-1.5">
       <li v-for="gacha in gachas" :key="gacha.id">
         <RouterLink
           :to="{ name: 'gachas.detail', params: { gachaId: gacha.id } }"

@@ -2,8 +2,8 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { cn } from "@/lib/utils"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveCardAttrRoundIconUrl } from "@/shared/sekai/data-sources"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
 import { resolveSekaiAttrLabel } from "@/shared/sekai/labels"
 
 const props = withDefaults(defineProps<{
@@ -38,14 +38,11 @@ const iconClass = computed(() => {
 
 <template>
   <span :class="cn('inline-flex shrink-0 items-center gap-1', props.class)" :title="label">
-    <img
+    <SekaiImage
       :src="url"
       :alt="showLabel ? '' : label"
       :class="cn('shrink-0', iconClass)"
-      loading="lazy"
-      decoding="async"
-      @error="handleSekaiImageError($event, url)"
-    >
+    />
     <span v-if="showLabel" class="truncate">{{ label }}</span>
   </span>
 </template>

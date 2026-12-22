@@ -22,7 +22,8 @@ import {
   type CatalogSortOption,
   type CatalogViewOption,
 } from "@/shared/components/catalog/types"
-import { SEKAI_CARD_ATTRS, type CatalogCharacter } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
 import { applyCatalogRegionQuery, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { resolveSekaiAttrLabel, resolveSekaiEventTypeLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 import { useSettingsStore } from "@/shared/stores/settings"
@@ -56,7 +57,6 @@ const resultsEl = ref<HTMLElement | null>(null)
 useCatalogScrollMemory(list.eventsIndex.ready)
 
 const characters = computed(() => list.charactersIndex.data.value?.characters ?? NO_CHARACTERS)
-const unitColorMap = computed(() => list.charactersIndex.data.value?.unitColorMap ?? null)
 
 const sortOptions = computed<CatalogSortOption[]>(() =>
   EVENT_SORT_KEYS.map((key) => ({ value: key, label: t(`eventCatalog.sort.${key}`) })),
@@ -160,7 +160,6 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
           :state="state"
           @patch="patch"
           :characters="characters"
-          :unit-color-map="unitColorMap"
           :years="list.years.value"
         />
       </CatalogFilterPanel>

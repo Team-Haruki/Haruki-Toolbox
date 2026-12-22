@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { SEKAI_CARD_ATTRS } from "./catalog"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
 import { resolveCardAttrIconUrl, resolveCardAttrRoundIconUrl } from "./data-sources"
 
 describe("attribute icons", () => {

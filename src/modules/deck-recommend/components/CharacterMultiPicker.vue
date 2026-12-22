@@ -15,7 +15,8 @@ import {
 import type { SekaiRegion } from "@/types"
 import { useCharacterOptions } from "../composables/useCharacterOptions"
 import type { CharacterOption } from "../lib/master-options"
-import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = withDefaults(defineProps<{
   modelValue: readonly number[]
@@ -37,7 +38,8 @@ const { t } = useI18n()
 const fieldId = useId()
 const fieldLabelId = `${fieldId}-label`
 const regionRef = toRef(props, "region")
-const { options, loading } = useCharacterOptions(regionRef)
+const { options, state } = useCharacterOptions(regionRef)
+const { loading } = state
 const pendingCharacterId = ref("")
 
 const selectedIds = computed(() => props.modelValue ?? [])
@@ -98,11 +100,12 @@ function createUnknownCharacterOption(characterId: number): CharacterOption {
       </SelectTrigger>
       <SelectContent class="max-h-72">
         <SelectItem v-for="option in filteredOptions" :key="option.id" :value="option.value">
-          <img :src="option.iconUrl" alt="" aria-hidden="true" class="size-6 rounded-sm object-cover" loading="lazy" @error="handleSekaiImageError($event, option.iconUrl)">
+          <SekaiImage :src="option.iconUrl" aria-hidden="true" class="size-6 rounded-sm object-cover" />
           <span class="truncate">{{ option.label }}</span>
         </SelectItem>
       </SelectContent>
     </Select>
+    <CatalogInlineError :state="state" :message="t('deckRecommend.select.loadError')" />
 
     <div v-if="selectedCharacters.length === 0" class="text-sm text-muted-foreground">
       {{ t("deckRecommend.options.constraints.noSelectedCharacters") }}
@@ -113,14 +116,11 @@ function createUnknownCharacterOption(characterId: number): CharacterOption {
         :key="character.id"
         class="flex min-w-0 items-center gap-2 rounded-md bg-muted/40 p-2"
       >
-        <img
+        <SekaiImage
           v-if="character.iconUrl"
           :src="character.iconUrl"
-          alt=""
           class="size-10 shrink-0 rounded-md object-cover"
-          loading="lazy"
-          @error="handleSekaiImageError($event, character.iconUrl)"
-        >
+        />
         <div v-else class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
           #{{ character.id }}
         </div>

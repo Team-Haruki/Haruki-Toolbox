@@ -1,14 +1,11 @@
 import type {
   DeckRecommendLiveType,
   DeckRecommendMode,
-  DeckRecommendSingleCardOverride,
+  DeckRecommendSkillReferenceStrategy,
   DeckRecommendTarget,
   DeckRecommendUnitType,
 } from "./recommend-options"
-import { isDeckRecommendLiveType, isDeckRecommendUnit } from "./saved-config"
-import type { CardTrainingConfig } from "./training-config"
-
-export type NumericInputValue = string | number
+import { isDeckRecommendLiveType, isDeckRecommendUnit, type NumericInputValue } from "./form-fields"
 
 export const MYSEKAI_FIXTURE_BONUS_RATE_MAX = 100
 
@@ -66,51 +63,13 @@ export function toggleSelectedValue<T extends string>(values: readonly T[], valu
   return values.filter((item) => item !== value)
 }
 
-export function stringArraySignature(values: readonly string[]) {
-  return values.join(",")
-}
-
-export function numberArraySignature(values: readonly number[]) {
-  return values.join(",")
-}
-
-export function sortedRecordSignature(record: Record<string, string>) {
-  return Object.entries(record)
-    .sort(([left], [right]) => Number(left) - Number(right))
-    .map(([key, value]) => `${key}=${value}`)
-    .join(",")
-}
-
-export function singleCardOverridesSignature(values: readonly DeckRecommendSingleCardOverride[]) {
-  return values
-    .map((item) => [
-      item.cardId,
-      item.disabled ? 1 : 0,
-      item.level ?? "",
-      item.skillLevel ?? "",
-      item.masterRank ?? "",
-      item.episodeState ?? "",
-      item.canvas == null ? "" : item.canvas ? 1 : 0,
-    ].join(":"))
-    .join(",")
-}
-
-export function trainingConfigSignature(values: readonly CardTrainingConfig[]) {
-  return values
-    .map((item) => [
-      item.rarity,
-      item.disabled ? 1 : 0,
-      item.maxLevel ? 1 : 0,
-      item.episodesRead ? 1 : 0,
-      item.maxMasterRank ? 1 : 0,
-      item.maxSkillLevel ? 1 : 0,
-      item.mySekaiCanvas ? 1 : 0,
-    ].join(":"))
-    .join(",")
-}
-
 export function hasRequiredFiles(cachedFiles: readonly string[], requiredFiles: readonly string[]): boolean {
   return requiredFiles.every((fileName) => cachedFiles.includes(fileName))
+}
+
+/** The account a form starts with, and goes back to when it is cleared; "" without any. */
+export function pickDefaultDeckAccountKey(accounts: readonly { key: string; isDefault: boolean }[]): string {
+  return (accounts.find((account) => account.isDefault) ?? accounts[0])?.key ?? ""
 }
 
 export function mergeMasterFileNames(...groups: readonly (readonly string[])[]): string[] {
@@ -138,6 +97,19 @@ export function allowedRecommendTargets(mode: DeckRecommendMode): DeckRecommendT
 
 export function defaultRecommendTarget(mode: DeckRecommendMode): DeckRecommendTarget {
   return mode === "bonus" ? "bonus" : "score"
+}
+
+export function isLiveTypeLockedMode(mode: DeckRecommendMode): boolean {
+  return mode === "bonus" || mode === "challenge"
+}
+
+/** The skill strategy the form sets for a mode, target and live type; the player can change it afterwards. */
+export function defaultSkillStrategyForForm(
+  mode: DeckRecommendMode,
+  target: DeckRecommendTarget,
+  liveType: DeckRecommendLiveType,
+): DeckRecommendSkillReferenceStrategy {
+  return (mode === "challenge" && liveType !== "auto") || target === "skill" ? "max" : "average"
 }
 
 export function normalizeLegacyRecommendModeTarget(
