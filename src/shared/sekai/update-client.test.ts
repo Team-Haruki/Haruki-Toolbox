@@ -22,7 +22,7 @@ afterAll(() => {
 
 const SETTLE_MS = 10
 const request = () => postSekaiDataWorkerRequest({ type: "ensure-region", region: "jp" })
-const finish = (requestId: string) => listeners.get("message")?.({ data: { type: "done", requestId } })
+const finish = (requestId: string) => listeners.get("message")?.({ data: { type: "cleared", requestId, region: "jp" } })
 
 function idle() {
   const state = { reached: false }

@@ -1,5 +1,5 @@
 import "@/core/session/session-test-storage"
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { consumeLoginSuccessPendingFlag, markLoginSuccessPending } from "@/modules/auth/lib/login-success"
 import { installStorageStubs } from "@/core/session/session-test-storage"
 import { openBrowserStorage } from "./browser-storage"
@@ -15,6 +15,7 @@ function blockStorage() {
   }
 }
 
+beforeEach(installStorageStubs)
 afterEach(installStorageStubs)
 
 describe("openBrowserStorage", () => {

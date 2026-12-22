@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test"
 import { createPinia, setActivePinia } from "pinia"
-import { IDBFactory, IDBKeyRange } from "fake-indexeddb"
+import { testIndexedDb } from "@/lib/idb-test-support"
 import type { SekaiDataWorkerRequest } from "@/shared/sekai/worker-protocol"
 import { useSekaiDataStore } from "./sekai-data"
 
@@ -8,11 +8,14 @@ type EnsureRequest = Extract<SekaiDataWorkerRequest, { type: "ensure-region" }>
 
 let posted: EnsureRequest[] = []
 let answer: (data: unknown) => void = () => {}
+let breakWorker: () => void = () => {}
 
 class FakeWorker {
-  addEventListener(type: string, listener: (event: { data: unknown }) => void) {
+  addEventListener(type: string, listener: (event: { data?: unknown; message?: string }) => void) {
     if (type === "message") {
       answer = (data) => listener({ data })
+    } else if (type === "error") {
+      breakWorker = () => listener({ message: "over" })
     }
   }
 
@@ -23,16 +26,19 @@ class FakeWorker {
   terminate() {}
 }
 
-const before = { indexedDB: globalThis.indexedDB, IDBKeyRange: globalThis.IDBKeyRange, Worker: globalThis.Worker }
-Object.assign(globalThis, { IDBKeyRange, Worker: FakeWorker })
+const before = { Worker: globalThis.Worker }
+Object.assign(globalThis, { Worker: FakeWorker })
 
 afterAll(() => {
+  // The client keeps its worker until it breaks: the next file gets its own.
+  breakWorker()
+  testIndexedDb.remove()
   Object.assign(globalThis, before)
 })
 
 beforeEach(() => {
   posted = []
-  globalThis.indexedDB = new IDBFactory()
+  testIndexedDb.install()
   setActivePinia(createPinia())
 })
 

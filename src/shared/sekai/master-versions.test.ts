@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test"
-import { IDBFactory, IDBKeyRange, IDBObjectStore } from "fake-indexeddb"
+import { IDBObjectStore } from "fake-indexeddb"
+import { testIndexedDb } from "@/lib/idb-test-support"
 import type { SekaiDataWorkerEvent, SekaiDataWorkerRequest } from "./worker-protocol"
 
 // The update worker on a real (in-memory) IndexedDB: which master versions
@@ -35,17 +36,14 @@ let gatedHash = ""
 const waiting = new Map<string, (event: SekaiDataWorkerEvent) => void>()
 
 const before = {
-  indexedDB: globalThis.indexedDB,
-  IDBKeyRange: globalThis.IDBKeyRange,
   fetch: globalThis.fetch,
   postMessage: globalThis.postMessage,
   onmessage: globalThis.onmessage,
   locks: Object.getOwnPropertyDescriptor(navigator, "locks"),
 }
 Object.defineProperty(navigator, "locks", { value: locks, configurable: true })
+testIndexedDb.install()
 Object.assign(globalThis, {
-  indexedDB: new IDBFactory(),
-  IDBKeyRange,
   postMessage: (event: SekaiDataWorkerEvent) => {
     if (event.type === "done" || event.type === "error") {
       waiting.get(event.requestId)?.(event)
@@ -78,9 +76,8 @@ afterAll(() => {
   } else {
     Reflect.deleteProperty(navigator, "locks")
   }
+  testIndexedDb.remove()
   Object.assign(globalThis, {
-    indexedDB: before.indexedDB,
-    IDBKeyRange: before.IDBKeyRange,
     fetch: before.fetch,
     postMessage: before.postMessage,
     onmessage: before.onmessage,
