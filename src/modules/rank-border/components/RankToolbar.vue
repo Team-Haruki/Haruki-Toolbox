@@ -266,7 +266,7 @@ function waitForEventSelection(timeoutMs = 12_000): Promise<boolean> {
           />
         </div>
 
-        <Select :model-value="selectedRegion" :disabled="masterOptions.loading.value" :aria-label="t('rankBorder.fields.region')" @update:model-value="updateRegion">
+        <Select :model-value="selectedRegion" :aria-label="t('rankBorder.fields.region')" @update:model-value="updateRegion">
           <SelectTrigger class="rank-border-toolbar-field" :aria-label="t('rankBorder.fields.region')">
             <SelectValue />
           </SelectTrigger>

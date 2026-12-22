@@ -4,36 +4,28 @@ import { useI18n } from "vue-i18n"
 import type { ComboboxOption } from "@/components/ui/combobox"
 import { formatLocalizedDateTime } from "@/lib/date-time"
 import { formatGameAccountLabel } from "@/lib/game-account-display"
-import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
-import { resolveInitialRankBorderRegion } from "../lib/initial-region"
+import { isSekaiRegion, resolveSekaiRegionLabel } from "@/lib/sekai-region"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
 import type { SekaiRegion } from "@/types"
+import { useIntervalOptions } from "./useIntervalOptions"
 import { useRankBorderMasterData } from "./useRankBorderMasterData"
-import {
-  buildMasterRecordMap,
-  type RankBorderMasterBondsHonor,
-  type RankBorderMasterBondsHonorWord,
-  type RankBorderMasterCard,
-  type RankBorderMasterGameCharacterUnit,
-  type RankBorderMasterHonor,
-  type RankBorderMasterHonorGroup,
-} from "../lib/master-data-types"
-import {
-  normalizeTrackerEndpoint,
-  type RankBorderMode,
-} from "../lib/rank-border"
-import {
-  DEFAULT_INTERVAL_SECONDS,
-  DEFAULT_TRACKER_ENDPOINT,
-  LEGACY_DIRECT_TRACKER_ENDPOINTS,
-  STORAGE_KEY,
-} from "../lib/rank-border-constants"
+import { resolveDefaultEventId } from "../lib/default-event"
+import { resolveInitialRankBorderRegion } from "../lib/initial-region"
+import type { RankBorderMode } from "../lib/rank-border"
+import { DEFAULT_INTERVAL_SECONDS, STORAGE_KEY } from "../lib/rank-border-constants"
 import type { AccountOption, PersistedState } from "../lib/rank-border-types"
 import {
   hasWorldBloomChapters,
   resolveWorldBloomModeSelection,
 } from "../lib/world-bloom-mode"
+
+/**
+ * The event picked by hand, for the way back from a detail page. The page
+ * otherwise opens on the running event, so a tab that stays open for days does
+ * not keep showing the one that was running when it was opened.
+ */
+let pickedEvent: { region: SekaiRegion; eventId: string } | null = null
 
 /**
  * QUERY / FILTER state cluster for the rank-border view.
@@ -51,18 +43,12 @@ export function useRankBorderQuery() {
 
   const persistedState = readPersistedState()
 
-  const trackerEndpoint = ref(resolveInitialTrackerEndpoint(persistedState.endpoint))
-  // First visit: the same server the catalog pages open on (bound account in
-  // follow mode, else the configured region) rather than a hard-coded one.
-  const defaultBinding = (userStore.gameAccountBindings ?? []).find((account) => account.isDefault === true)
-    ?? userStore.gameAccountBindings?.[0]
-  const selectedRegion = ref<SekaiRegion>(resolveInitialRankBorderRegion({
-    persisted: persistedState.region,
-    mode: settingsStore.sekaiCatalogRegionMode,
-    catalogRegion: settingsStore.sekaiCatalogRegion,
-    accountServer: defaultBinding?.server ?? settingsStore.followedAccountRegion,
-  }))
-  const selectedEventId = ref<string | null>(persistedState.eventId ?? null)
+  const selectedRegion = ref<SekaiRegion>(resolveStartRegion())
+  // A first visit opens before the account is known, on the last known server;
+  // until the account is there, or the person picks a server, the choice is
+  // open and not remembered.
+  const regionSettled = ref(isSekaiRegion(persistedState.region))
+  const selectedEventId = ref<string | null>(pickedEventId())
   const mode = ref<RankBorderMode>(persistedState.mode ?? "normal")
   const selectedWorldBloomCharacterId = ref<string | null>(persistedState.worldBloomCharacterId ?? null)
   const intervalSeconds = ref(persistedState.intervalSeconds ?? DEFAULT_INTERVAL_SECONDS)
@@ -135,26 +121,11 @@ export function useRankBorderQuery() {
     ?? selectedEvent.value?.closedAt
     ?? null,
   )
-  const cardById = computed<Map<number, RankBorderMasterCard>>(() => buildMasterRecordMap(masterOptions.cards.value))
-  const honorById = computed<Map<number, RankBorderMasterHonor>>(() => buildMasterRecordMap(masterOptions.honors.value))
-  const honorGroupById = computed<Map<number, RankBorderMasterHonorGroup>>(() =>
-    buildMasterRecordMap(masterOptions.honorGroups.value),
-  )
-  const bondsHonorById = computed<Map<number, RankBorderMasterBondsHonor>>(() =>
-    buildMasterRecordMap(masterOptions.bondsHonors.value),
-  )
-  const bondsHonorWordById = computed<Map<number, RankBorderMasterBondsHonorWord>>(() =>
-    buildMasterRecordMap(masterOptions.bondsHonorWords.value),
-  )
-  const gameCharacterUnitById = computed<Map<number, RankBorderMasterGameCharacterUnit>>(() =>
-    buildMasterRecordMap(masterOptions.gameCharacterUnits.value),
-  )
   const selectedIntervalSeconds = computed(() => normalizePositiveInteger(intervalSeconds.value, Number(DEFAULT_INTERVAL_SECONDS)))
   const selectedEventIdNumber = computed(() => normalizePositiveInteger(selectedEventId.value, 0))
   const selectedWorldBloomCharacterIdNumber = computed(() =>
     normalizePositiveInteger(selectedWorldBloomCharacterId.value, 0),
   )
-  const trackerEndpointReady = computed(() => normalizeTrackerEndpoint(trackerEndpoint.value) !== "")
 
   // Chapters exist only for a World Link event with started chapters; the
   // chapter switch is hidden (and total mode forced) for every other event.
@@ -172,24 +143,16 @@ export function useRankBorderQuery() {
     return options
   })
 
-  const intervalOptions = computed(() => [
-    { value: "900", label: t("rankBorder.intervals.minutes", { value: 15 }, 15) },
-    { value: "3600", label: t("rankBorder.intervals.hours", { value: 1 }, 1) },
-    { value: "21600", label: t("rankBorder.intervals.hours", { value: 6 }, 6) },
-    { value: "86400", label: t("rankBorder.intervals.hours", { value: 24 }, 24) },
-  ])
+  const intervalOptions = useIntervalOptions()
 
   watch(
     () => masterOptions.eventOptions.value,
     (options) => {
       if (options.length === 0) {
-        selectedEventId.value = null
         return
       }
-
-      if (!selectedEventId.value || !options.some((option) => option.value === selectedEventId.value)) {
-        selectedEventId.value = resolveDefaultEventId(options)
-      }
+      const picked = pickedEventId()
+      selectedEventId.value = options.some((option) => option.value === picked) ? picked : resolveDefaultEventId(options)
     },
     { immediate: true },
   )
@@ -217,9 +180,8 @@ export function useRankBorderQuery() {
 
   watch(
     [
-      trackerEndpoint,
       selectedRegion,
-      selectedEventId,
+      regionSettled,
       mode,
       selectedWorldBloomCharacterId,
       intervalSeconds,
@@ -230,11 +192,15 @@ export function useRankBorderQuery() {
   )
 
   watch(
-    accountOptions,
-    (options) => {
+    [accountOptions, () => userStore.isAccountPending],
+    ([options, accountPending]) => {
+      if (!regionSettled.value && !accountPending) {
+        switchRegion(resolveStartRegion())
+      }
+
       if (options.length === 0) {
         // The page can open before the account is known: the saved choice stays until it is.
-        if (!userStore.isAccountPending) {
+        if (!accountPending) {
           selectedAccountKey.value = ""
         }
         return
@@ -249,7 +215,7 @@ export function useRankBorderQuery() {
   )
 
   function updateRegion(value: AcceptableValue) {
-    if (typeof value === "string" && isSekaiRegionValue(value)) {
+    if (isSekaiRegion(value)) {
       switchRegion(value)
     }
   }
@@ -271,6 +237,11 @@ export function useRankBorderQuery() {
       selectedWorldBloomCharacterId.value = null
     }
     selectedEventId.value = value
+    // Picking the event the page would open on anyway is not worth holding on to.
+    pickedEvent = value && value !== resolveDefaultEventId(masterOptions.eventOptions.value)
+      ? { region: selectedRegion.value, eventId: value }
+      : null
+    regionSettled.value = true
   }
 
   function updateWorldBloomCharacter(value: AcceptableValue) {
@@ -288,12 +259,14 @@ export function useRankBorderQuery() {
   }
 
   function switchRegion(region: SekaiRegion) {
+    regionSettled.value = true
     if (region === selectedRegion.value) {
       return
     }
 
     selectedRegion.value = region
     selectedEventId.value = null
+    pickedEvent = null
     selectedWorldBloomCharacterId.value = null
     mode.value = "normal"
   }
@@ -301,9 +274,7 @@ export function useRankBorderQuery() {
   function persistState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        endpoint: trackerEndpoint.value,
-        region: selectedRegion.value,
-        eventId: selectedEventId.value,
+        region: regionSettled.value ? selectedRegion.value : undefined,
         mode: mode.value,
         worldBloomCharacterId: selectedWorldBloomCharacterId.value,
         intervalSeconds: intervalSeconds.value,
@@ -328,29 +299,20 @@ export function useRankBorderQuery() {
     }
   }
 
-  function resolveInitialTrackerEndpoint(endpoint: string | undefined) {
-    const normalized = normalizeTrackerEndpoint(endpoint)
-    if (!normalized || LEGACY_DIRECT_TRACKER_ENDPOINTS.has(normalized)) {
-      return DEFAULT_TRACKER_ENDPOINT
-    }
-
-    return normalized
+  /** The remembered server, else the one the catalog pages open on. */
+  function resolveStartRegion(): SekaiRegion {
+    const bindings = userStore.gameAccountBindings ?? []
+    const defaultBinding = bindings.find((account) => account.isDefault === true) ?? bindings[0]
+    return resolveInitialRankBorderRegion({
+      persisted: persistedState.region,
+      mode: settingsStore.sekaiCatalogRegionMode,
+      catalogRegion: settingsStore.sekaiCatalogRegion,
+      accountServer: defaultBinding?.server ?? settingsStore.followedAccountRegion,
+    })
   }
 
-  function resolveDefaultEventId(options: Array<{ value: string; startAt: number | null; aggregateAt: number | null }>): string | null {
-    const now = Math.floor(Date.now() / 1000)
-    const active = options.find((option) =>
-      option.startAt != null
-      && option.aggregateAt != null
-      && option.startAt <= now
-      && option.aggregateAt >= now,
-    )
-
-    return active?.value ?? options[0]?.value ?? null
-  }
-
-  function isSekaiRegionValue(value: string): value is SekaiRegion {
-    return SEKAI_REGION_OPTIONS.some((option) => option.value === value)
+  function pickedEventId(): string | null {
+    return pickedEvent?.region === selectedRegion.value ? pickedEvent.eventId : null
   }
 
   function normalizePositiveInteger(value: unknown, fallback: number): number {
@@ -367,7 +329,6 @@ export function useRankBorderQuery() {
   }
 
   return {
-    trackerEndpoint,
     selectedRegion,
     selectedEventId,
     mode,
@@ -383,19 +344,12 @@ export function useRankBorderQuery() {
     selectedWorldBloomCharacter,
     selectedActivityStartAt,
     selectedActivityEndAt,
-    cardById,
-    honorById,
-    honorGroupById,
-    bondsHonorById,
-    bondsHonorWordById,
-    gameCharacterUnitById,
     selectedIntervalSeconds,
     selectedEventIdNumber,
     selectedWorldBloomCharacterIdNumber,
     isSelectedWorldBloomEvent,
     modeOptions,
     intervalOptions,
-    trackerEndpointReady,
     updateRegion,
     updateMode,
     updateInterval,

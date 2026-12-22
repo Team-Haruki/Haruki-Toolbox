@@ -62,3 +62,8 @@ export function richNameSegmentStyle(segment: RichNameSegment) {
 export function plainNameText(name: string): string {
   return parseRichNameSegments(name).map((segment) => segment.text).join("")
 }
+
+/** The same for a name the tracker may not know. */
+export function plainPlayerName(name: string | null | undefined): string | null {
+  return name ? plainNameText(name) : null
+}

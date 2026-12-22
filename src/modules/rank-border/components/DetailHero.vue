@@ -1,33 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n"
-import type { RouteLocationRaw } from "vue-router"
+import type { DetailHeroLine, DetailHeroNeighbour } from "../lib/detail-standing"
 import type { RankBorderLeaderVisual } from "../lib/honor-visuals"
 import type { RankBorderHonorView, RichNameSegment } from "../lib/rank-border-types"
 import { richNameSegmentStyle } from "../lib/rich-name"
 import HonorBadge from "./HonorBadge.vue"
 import LeaderCard from "./LeaderCard.vue"
-
-export type DetailHeroNeighbour = {
-  key: string
-  rankLabel: string
-  /** Player name, or null for a border line (the rank label says it all). */
-  name: string | null
-  scoreLabel: string
-  /** Signed distance from the page's subject: "+37,440" above, "−42,715" below. */
-  gapLabel: string | null
-  /** Catch-up estimate at the current speeds, when there is one. */
-  note: string | null
-  current: boolean
-  to: RouteLocationRaw | null
-}
-
-export type DetailHeroLine = {
-  key: string
-  label: string
-  gapLabel: string
-  note: string | null
-  to: RouteLocationRaw | null
-}
 
 /**
  * The top of the detail page: who or what the page is about (card, name,

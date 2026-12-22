@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { DETAIL_CHART_HEIGHT, DETAIL_CHART_WIDTH } from "../lib/rank-border-constants"
 import { chartLabelTop } from "../lib/rank-border-chart"
 import type { DetailMetricChart } from "../lib/detail-charts"
+import { formatPt } from "../lib/rank-border-format"
 import type {
   RankBorderChartPoint,
   RankBorderChartTimeTick,
@@ -16,7 +17,7 @@ import type {
  * comparison overlays (colored via `comparisonMeta`), optional planner lines,
  * reference grid + hoverable sample points.
  */
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   title: string
   unitLabel: string
   svgClass: string
@@ -42,6 +43,11 @@ withDefaults(defineProps<{
 const emit = defineEmits<{ expand: [] }>()
 
 const { t } = useI18n()
+
+/** By key: a comparison without a path yet is not among the drawn ones. */
+function comparisonOf(key: string) {
+  return props.comparisonMeta.find((entry) => entry.key === key)
+}
 
 function pointStyle(point: RankBorderChartPoint) {
   return {
@@ -104,10 +110,10 @@ function pointStyle(point: RankBorderChartPoint) {
             :y2="line.y"
           />
           <path
-            v-for="(series, index) in chart.comparisonPaths"
+            v-for="series in chart.comparisonPaths"
             :key="`cmp-${series.key}`"
             class="rank-border-detail-line rank-border-detail-line--comparison"
-            :style="{ stroke: comparisonMeta[index % Math.max(1, comparisonMeta.length)]?.color ?? 'rgb(168 85 247 / 0.85)' }"
+            :style="{ stroke: comparisonOf(series.key)?.color }"
             :d="series.path"
           />
           <path class="rank-border-detail-line" :d="chart.path" />
@@ -159,17 +165,27 @@ function pointStyle(point: RankBorderChartPoint) {
         {{ primaryLabel }}
       </span>
       <span
-        v-for="(series, index) in chart.comparisonPaths"
+        v-for="series in chart.comparisonPaths"
         :key="`legend-${series.key}`"
         class="inline-flex items-center gap-1"
       >
         <span
           class="inline-block h-0.5 w-4 rounded-full"
-          :style="{ background: comparisonMeta[index % Math.max(1, comparisonMeta.length)]?.color ?? 'rgb(168 85 247 / 0.85)' }"
+          :style="{ background: comparisonOf(series.key)?.color }"
         />
-        {{ comparisonMeta[index % Math.max(1, comparisonMeta.length)]?.label ?? series.key }}
+        {{ comparisonOf(series.key)?.label ?? series.key }}
       </span>
-      <slot name="legend-extra" />
+      <span
+        v-for="line in plannerLines"
+        :key="`plan-legend-${line.key}`"
+        class="inline-flex items-center gap-1"
+      >
+        <span
+          class="inline-block h-0.5 w-4 rounded-full"
+          :class="line.tone === 'target' ? 'bg-amber-500/90' : 'bg-emerald-500/90'"
+        />
+        {{ line.label }} {{ formatPt(line.value) }}
+      </span>
     </div>
   </div>
 </template>

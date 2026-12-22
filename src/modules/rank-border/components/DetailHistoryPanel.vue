@@ -21,6 +21,7 @@ import {
   HEATMAP_ACTIVE_ROUND_SPAN,
   HEATMAP_MYSEKAI_ROUND_THRESHOLD,
 } from "../lib/rank-border-constants"
+import { formatGrowth } from "../lib/rank-border-format"
 import type {
   RankBorderHeatmapCell,
   RankBorderHeatmapDay,
@@ -179,11 +180,6 @@ function selectHeatmapWindow(cell: RankBorderHeatmapCell) {
     }),
     anchorTimestamp: findPreviousTracePoint(props.trace, cell.start)?.timestamp ?? null,
   })
-}
-
-function formatGrowth(value: number) {
-  const sign = value > 0 ? "+" : ""
-  return `${sign}${formatNumberCN(value)}`
 }
 
 function formatRoundCount(value: number) {

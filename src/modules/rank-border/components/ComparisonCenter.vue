@@ -5,23 +5,7 @@ import { ListOrdered, Plus, X } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox"
 import { Input } from "@/components/ui/input"
-
-export type ComparisonTableRow = {
-  id: string
-  label: string
-  color: string | null
-  removable: boolean
-  loading: boolean
-  error: boolean
-  currentLabel: string
-  gapLabel: string | null
-  gapTone: "up" | "down" | null
-  hourlySpeedLabel: string
-  recentAverageLabel: string
-  latestPointLabel: string
-  threeWindowSpeedLabel: string
-  loopCountLabel: string
-}
+import type { ComparisonTableRow } from "../lib/detail-comparison"
 
 /**
  * Comparison center on the detail page: add up to N rank/player targets, show
