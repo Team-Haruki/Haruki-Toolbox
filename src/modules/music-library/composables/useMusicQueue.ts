@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue"
+import { computed, effectScope, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue"
 import { toast } from "vue-sonner"
 import { i18n, translate } from "@/shared/i18n"
 import {
@@ -433,7 +433,6 @@ function bindMediaSession() {
 }
 
 function initialize() {
-  if (initialized) return
   initialized = true
   setPlayerQueueHooks({
     ended: handleEnded,
@@ -467,7 +466,8 @@ function initialize() {
  * song goes through here so the queue and the bar never disagree.
  */
 export function useMusicQueue(): MusicQueue {
-  initialize()
+  // Detached: the queue outlives the component that asked for it first.
+  if (!initialized) effectScope(true).run(initialize)
   return {
     items: computed(() => queue.value.items),
     index: computed(() => queue.value.index),

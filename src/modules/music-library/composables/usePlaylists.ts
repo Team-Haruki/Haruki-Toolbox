@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
+import { computed, effectScope, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
 import { redirectToLogin } from "@/core/router/navigation"
@@ -264,13 +264,14 @@ export function usePlaylists(): Playlists {
   if (!watching) {
     watching = true
     // Another account, or signing out, starts from nothing.
-    watch(
+    // Detached: the shared list outlives the component that asked for it first.
+    effectScope(true).run(() => watch(
       () => (userStore.isLoggedIn ? userStore.userId : null),
       (userId) => {
         if (userId !== owner) reset(userId ?? null)
       },
       { immediate: true },
-    )
+    ))
   }
   return {
     summaries,
