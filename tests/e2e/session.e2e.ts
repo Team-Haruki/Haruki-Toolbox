@@ -275,6 +275,47 @@ test("a session that owes its second factor can be signed out on /logout", async
   expect(services.count("/self-service/logout")).toBe(1)
 })
 
+test("a session that a ban could not end can be signed out on /logout", async ({ page }) => {
+  const services = await mockServices(page, {
+    "/api/user/me": { status: 403, body: { status: 403, message: "Your account has been banned" } },
+    "/sessions/whoami": WHOAMI_ACTIVE,
+    "/self-service/logout/browser": DOWN,
+    "/self-service/logout": { status: 204 },
+  })
+  await page.goto("/logout")
+  await expect(page.getByText("账号已被封禁", { exact: true })).toBeVisible()
+  const signOut = page.locator("[data-oauth-page]").getByRole("button", { name: SIGN_OUT })
+  await expect(signOut).toBeVisible()
+  await expect(page.getByText("你当前没有登录")).toHaveCount(0)
+
+  await services.answer("/self-service/logout/browser", LOGOUT_FLOW)
+  await forgetSession(services)
+  await signOut.click()
+  await page.waitForURL(/\/user\/login$/)
+  expect(services.count("/self-service/logout")).toBe(1)
+})
+
+test("a new upload code is not offered while nobody knows whether there is one", async ({ page }) => {
+  const services = await mockServices(page, { "/api/user/me": DOWN, "/sessions/whoami": WHOAMI_ACTIVE })
+  await page.goto("/upload-data?tab=ios")
+  const failed = page.getByText("没能读取你的上传码")
+  // The app tries three more times by itself.
+  await expect(failed).toBeVisible({ timeout: 30_000 })
+  const generate = page.getByRole("button", { name: "生成上传码" })
+  await expect(generate).toHaveCount(0)
+
+  const retry = page.locator("[role=alert]", { has: failed }).getByRole("button", { name: "重试" })
+  const tries = services.count("/api/user/me")
+  await retry.click()
+  await expect.poll(() => services.count("/api/user/me")).toBeGreaterThan(tries)
+  await expect(failed).toBeVisible()
+  await expect(generate).toHaveCount(0)
+
+  await services.answer("/api/user/me", ME)
+  await retry.click()
+  await expect(generate).toBeVisible()
+})
+
 test("an app's sign-out is not confirmed to it while this site is still signed in", async ({ page }) => {
   const accept = "/api/oauth2/logout/accept"
   const services = await mockServices(page, {
@@ -423,6 +464,36 @@ test.describe("two tabs", () => {
     // Time enough to store them, if anything still wanted to.
     await other.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)))
     expect(await recordsOfPlayer(other)).toEqual([])
+  })
+
+  test("an upload code that arrives after somebody else signed in is not shown to them", async ({ context, page }) => {
+    const generate = `/api/user/${USER_ID}/ios/generate-upload-code`
+    const services = await mockServices(context, {
+      "/api/user/me": ME,
+      "/sessions/whoami": WHOAMI_ACTIVE,
+      "/self-service/logout/browser": LOGOUT_FLOW,
+      "/self-service/logout": { status: 204 },
+      [generate]: null,
+    })
+    await page.goto("/upload-data?tab=ios")
+    const button = page.getByRole("button", { name: "生成上传码" })
+    await button.click()
+    await expect.poll(() => services.count(generate)).toBe(1)
+
+    const other = await context.newPage()
+    await other.goto("/about")
+    await expect(accountButton(other, /Kanade/)).toBeVisible()
+    await forgetSession(services)
+    await signOutFromSidebar(other)
+    await expect(accountButton(page, /未登录/)).toBeVisible()
+    await services.answer("/api/user/me", { status: 200, body: { status: 200, message: "ok", updatedData: { userId: "session-e2e-2", name: "Mafuyu", role: "user" } } })
+    await (await context.newPage()).goto("/about")
+    await expect(accountButton(page, /Mafuyu/)).toBeVisible()
+
+    await services.answer(generate, { status: 200, body: { status: 200, message: "ok", updatedData: "code-of-kanade" } })
+    await expect(button).toBeEnabled()
+    await expect(page.locator("#ios-upload-code")).toHaveCount(0)
+    expect(await page.evaluate(() => sessionStorage.getItem("user"))).not.toContain("code-of-kanade")
   })
 
   test("somebody else's sign-in in one starts the other over as that account", async ({ context, page }) => {

@@ -44,19 +44,19 @@ const clientName = computed(() => {
   return client?.client_name?.trim() || client?.client_id?.trim() || ""
 })
 const accountName = computed(() => (userStore.isLoggedIn ? userStore.name || userStore.userId || "" : ""))
-// A session that still owes its second factor counts as signed out on every
-// other page. It is alive all the same, and this is the page that ends it.
-const owesSecondFactor = ref(false)
+// Signed out on every other page, and still a session in Kratos: one that owes
+// its second factor, or one that a ban could not end. This is the page that ends it.
+const isAliveInKratos = ref(false)
 watch(
   () => userStore.sessionStatus,
   async (status) => {
-    owesSecondFactor.value = status === "signed-out"
-      && (await loadKratosSessionState())?.status === "second-factor-required"
+    const state = status === "signed-out" ? await loadKratosSessionState() : null
+    isAliveInKratos.value = state !== null && state.status !== "none"
   },
   { immediate: true }
 )
 // Only once it is known: a session nobody could confirm can still be ended.
-const isSignedOut = computed(() => userStore.sessionStatus === "signed-out" && !owesSecondFactor.value)
+const isSignedOut = computed(() => userStore.sessionStatus === "signed-out" && !isAliveInKratos.value)
 // Which button carries the spinner while a request is in flight. Presentation only.
 const pendingChoice = ref<"confirm" | "cancel">("confirm")
 
