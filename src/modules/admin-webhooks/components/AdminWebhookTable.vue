@@ -28,7 +28,6 @@ import type { ErrorDescription } from "@/lib/error-utils"
 import type { AdminWebhookEndpoint } from "@/types/admin"
 
 const props = defineProps<{
-  canMutate: boolean
   endpointsLoading: boolean
   /** A failed list load; shown in place of the (empty) list with a retry. */
   error?: ErrorDescription | null
@@ -62,7 +61,7 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
         <LucideRefreshCw v-else class="size-4" />
         {{ t("adminWebhooks.actions.refresh") }}
       </Button>
-      <Button v-if="props.canMutate" size="sm" @click="emit('create')">
+      <Button size="sm" @click="emit('create')">
         <LucidePlus class="size-4" />
         {{ t("adminWebhooks.actions.create") }}
       </Button>
@@ -89,7 +88,7 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
     <div v-else-if="props.endpoints.length === 0" class="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center">
       <LucideWebhook class="size-8 text-muted-foreground/60" aria-hidden="true" />
       <p class="text-sm text-muted-foreground">{{ t("adminWebhooks.table.empty") }}</p>
-      <Button v-if="props.canMutate" size="sm" @click="emit('create')">
+      <Button size="sm" @click="emit('create')">
         <LucidePlus class="size-4" />
         {{ t("adminWebhooks.actions.create") }}
       </Button>
@@ -184,28 +183,26 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
             >
               <LucideUsers class="size-4" />
             </Button>
-            <template v-if="props.canMutate">
-              <Button
-                variant="ghost"
-                size="icon"
-                :class="ICON_BUTTON"
-                :title="t('adminWebhooks.actions.edit')"
-                :aria-label="t('adminWebhooks.actions.edit')"
-                @click="emit('open-edit', webhook)"
-              >
-                <LucidePencil class="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                :class="[ICON_BUTTON, 'text-destructive hover:text-destructive']"
-                :title="t('adminWebhooks.actions.delete')"
-                :aria-label="t('adminWebhooks.actions.delete')"
-                @click="emit('confirm-delete', webhook)"
-              >
-                <LucideTrash2 class="size-4" />
-              </Button>
-            </template>
+            <Button
+              variant="ghost"
+              size="icon"
+              :class="ICON_BUTTON"
+              :title="t('adminWebhooks.actions.edit')"
+              :aria-label="t('adminWebhooks.actions.edit')"
+              @click="emit('open-edit', webhook)"
+            >
+              <LucidePencil class="size-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              :class="[ICON_BUTTON, 'text-destructive hover:text-destructive']"
+              :title="t('adminWebhooks.actions.delete')"
+              :aria-label="t('adminWebhooks.actions.delete')"
+              @click="emit('confirm-delete', webhook)"
+            >
+              <LucideTrash2 class="size-4" />
+            </Button>
           </div>
         </li>
       </ul>

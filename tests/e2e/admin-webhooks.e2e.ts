@@ -255,14 +255,13 @@ test.describe("admin webhooks", () => {
     await expect(statTile(page, "delivering")).toContainText("2")
   })
 
-  test("hides the mutating actions from a plain admin", async ({ page }) => {
-    await openWebhookAdmin(page, { endpoints: ENDPOINTS, settings: { enabled: true, jwtSecretConfigured: true } }, () => undefined, "admin")
-    await expect(endpointRow(page, "1")).toBeVisible({ timeout: 30_000 })
-
-    await expect(endpointRow(page, "1").getByRole("button", { name: /^(查看订阅者|Subscribers)$/ })).toBeVisible()
-    await expect(endpointRow(page, "1").getByRole("button", { name: /^(编辑|Edit)$/ })).toHaveCount(0)
-    await expect(page.getByRole("button", { name: /创建 endpoint|Create endpoint/ })).toHaveCount(0)
-    await expect(page.getByTestId("admin-webhook-settings").getByRole("switch")).toBeDisabled()
-    await expect(page.getByTestId("admin-webhook-settings").getByRole("button", { name: /^(保存|Save)$/ })).toHaveCount(0)
+  test("is not offered to a plain admin", async ({ page }) => {
+    // The backend answers a plain admin with a 403 on the endpoint list itself.
+    const calls = await openWebhookAdmin(page, { endpoints: ENDPOINTS, settings: { enabled: true, jwtSecretConfigured: true } }, () => undefined, "admin")
+    await expect(page).toHaveURL(/\/admin\/dashboard$/, { timeout: 30_000 })
+    await expect(page.getByText(/需要超级管理员|super[- ]admin/i).first()).toBeVisible()
+    await expect(page.locator('a[href="/admin/users"]').first()).toBeVisible()
+    await expect(page.locator('a[href="/admin/webhooks"]')).toHaveCount(0)
+    expect(calls).toHaveLength(0)
   })
 })

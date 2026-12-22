@@ -1,7 +1,6 @@
 import { computed, onMounted, ref } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
-import { useUserStore } from "@/shared/stores/user"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { formatLocalizedDateTime } from "@/lib/date-time"
 import { focusInvalidField } from "@/lib/form-focus"
@@ -57,7 +56,6 @@ type FormSnapshot = {
 }
 
 export function useAdminWebhookManagement() {
-  const userStore = useUserStore()
   const { t } = useI18n()
 
   const settingsLoading = ref(true)
@@ -108,8 +106,6 @@ export function useAdminWebhookManagement() {
   const subscribers = ref<AdminWebhookSubscriber[]>([])
   const subscribersGeneratedAt = ref("")
   const subscribersWebhook = ref<AdminWebhookEndpoint | null>(null)
-
-  const canMutate = computed(() => userStore.isSuperAdmin)
 
   /** Saving with nothing changed would only re-PUT the same values. */
   const settingsDirty = computed(() =>
@@ -271,7 +267,7 @@ export function useAdminWebhookManagement() {
   }
 
   async function saveWebhook() {
-    if (!canMutate.value || formSaving.value) {
+    if (formSaving.value) {
       return
     }
     if (!validateWebhookForm()) {
@@ -337,7 +333,7 @@ export function useAdminWebhookManagement() {
    * shows a failure inline, so this lets the error propagate instead of toasting.
    */
   async function executeDelete() {
-    if (!canMutate.value || deleting.value || !deleteTarget.value) {
+    if (deleting.value || !deleteTarget.value) {
       return
     }
 
@@ -353,7 +349,7 @@ export function useAdminWebhookManagement() {
 
   /** The PUT itself; rethrows so the disable ConfirmDialog can report inline. */
   async function executeSaveSettings() {
-    if (!canMutate.value || settingsSaving.value) {
+    if (settingsSaving.value) {
       return
     }
 
@@ -377,7 +373,7 @@ export function useAdminWebhookManagement() {
 
   /** Switching global delivery off is confirmed first; everything else saves directly. */
   async function saveSettings() {
-    if (!canMutate.value || settingsSaving.value || !settingsDirty.value) {
+    if (settingsSaving.value || !settingsDirty.value) {
       return
     }
     if (!validateSettingsForm()) {
@@ -471,8 +467,6 @@ export function useAdminWebhookManagement() {
   })
 
   return {
-    userStore,
-    canMutate,
     settingsLoading,
     settingsSaving,
     settingsError,

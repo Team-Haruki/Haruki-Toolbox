@@ -26,6 +26,7 @@ import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
 import SponsorDurationPanel from "@/modules/admin-sponsors/components/SponsorDurationPanel.vue"
 import SponsorManualDurationDialog from "@/modules/admin-sponsors/components/SponsorManualDurationDialog.vue"
 import SponsorStatsPanel from "@/modules/admin-sponsors/components/SponsorStatsPanel.vue"
+import { useUserStore } from "@/shared/stores/user"
 import SponsorTable from "@/modules/admin-sponsors/components/SponsorTable.vue"
 import ToolboxSponsorPanel from "@/modules/admin-sponsors/components/ToolboxSponsorPanel.vue"
 import {
@@ -36,6 +37,7 @@ import { categoryBadgeVariant } from "@/modules/admin-sponsors/lib/manual-durati
 import type { AdminSponsorProfile } from "@/types/admin"
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const {
   loading,
@@ -139,6 +141,7 @@ function handleManualDialogOpen(open: boolean) {
     <SponsorStatsPanel :sponsors="sponsors" :total="total" :loading="loading" :failed="!!loadError" />
 
     <SponsorTable
+      :can-sync="userStore.isSuperAdmin"
       :sponsors="sponsors"
       :loading="loading"
       :load-error="loadError"

@@ -41,6 +41,8 @@ import { formatSponsorAmount } from "@/modules/admin-sponsors/lib/sponsor-stats"
 import type { AdminSponsorProfile } from "@/types/admin"
 
 const props = defineProps<{
+  /** Reading Afdian is a super admin action on the backend. */
+  canSync: boolean
   sponsors: AdminSponsorProfile[]
   loading: boolean
   loadError: ErrorDescription | null
@@ -134,7 +136,7 @@ function syncStateLabel(sponsor: AdminSponsorProfile) {
         <LucideRefreshCw v-else class="size-4" />
       </Button>
       <!-- Sync and create stay off while the list could not be loaded; refresh is the way back. -->
-      <Button variant="outline" size="sm" :disabled="loading || syncing || !!loadError" @click="emit('sync')">
+      <Button v-if="canSync" variant="outline" size="sm" :disabled="loading || syncing || !!loadError" @click="emit('sync')">
         <LucideLoader2 v-if="syncing" class="size-4 animate-spin" />
         <LucideSparkles v-else class="size-4" />
         {{ t("adminSponsors.actions.syncAfdian") }}
@@ -171,7 +173,7 @@ function syncStateLabel(sponsor: AdminSponsorProfile) {
       <div v-else-if="sponsors.length === 0" class="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center">
         <LucideHeartHandshake class="size-8 text-muted-foreground/60" />
         <p class="text-sm text-muted-foreground">{{ t("adminSponsors.table.empty") }}</p>
-        <Button variant="outline" size="sm" :disabled="syncing" @click="emit('sync')">
+        <Button v-if="canSync" variant="outline" size="sm" :disabled="syncing" @click="emit('sync')">
           <LucideLoader2 v-if="syncing" class="size-4 animate-spin" />
           <LucideSparkles v-else class="size-4" />
           {{ t("adminSponsors.actions.syncAfdian") }}

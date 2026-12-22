@@ -998,8 +998,6 @@ export default {
       "jwtSecretLabel": "Webhook JWT 密钥",
       "jwtSecretPlaceholder": "留空表示保持当前密钥不变",
       "jwtSecretHelp": "只有在您想替换当前密钥时才需要填写新值",
-      "readOnlyNoticeTitle": "只读视图",
-      "readOnlyNoticeDescription": "你可以查看 Webhook 设置和端点，但修改需要超级管理员权限",
       "noChanges": "没有需要保存的更改",
       "disableDialog": {
         "title": "关闭全局 webhook 投递？",

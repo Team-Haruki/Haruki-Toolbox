@@ -116,6 +116,7 @@ export interface AdminNavItem {
   segment: string
   routeName: string
   titleKey: string
+  /** Hidden from plain admins; goes with `requiresSuperAdmin` on the route. */
   superOnly?: boolean
 }
 
@@ -251,6 +252,7 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         segment: "webhooks",
         routeName: "admin.webhooks",
         titleKey: "route.admin.webhooks",
+        superOnly: true,
       },
       {
         value: "config",

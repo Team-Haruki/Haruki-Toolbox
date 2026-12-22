@@ -21,7 +21,6 @@ import { rankEndpointsBySubscriptions, summarizeWebhookEndpoints } from "@/modul
 const { t } = useI18n()
 
 const {
-  canMutate,
   settingsLoading,
   settingsSaving,
   settingsError,
@@ -119,7 +118,6 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
     />
 
     <AdminWebhookTable
-      :can-mutate="canMutate"
       :endpoints-loading="endpointsLoading"
       :error="endpointsError"
       :endpoints="endpoints"
@@ -138,7 +136,6 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
     <div class="@container">
       <div class="grid items-start gap-4 @min-[52rem]:grid-cols-2">
         <AdminWebhookSettingsCard
-          :can-mutate="canMutate"
           :settings-loading="settingsLoading"
           :settings-saving="settingsSaving"
           :error="settingsError"

@@ -9,7 +9,6 @@ import { InputWithToggle } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
-  LucideInfo,
   LucideKeyRound,
   LucideLoader2,
   LucidePower,
@@ -26,7 +25,6 @@ import type { ErrorDescription } from "@/lib/error-utils"
 import type { AdminWebhookSettings } from "@/types/admin"
 
 const props = defineProps<{
-  canMutate: boolean
   settingsLoading: boolean
   settingsSaving: boolean
   /** A failed load; shown in place of the values, which would otherwise be defaults. */
@@ -70,14 +68,6 @@ const { t } = useI18n()
         @retry="emit('retry')"
       />
       <template v-else>
-        <p v-if="!props.canMutate" class="flex items-start gap-2 px-4 py-2.5 text-xs text-muted-foreground" role="note">
-          <LucideInfo class="mt-px size-3.5 shrink-0" aria-hidden="true" />
-          <span>
-            <span class="font-medium text-foreground">{{ t("adminWebhooks.settings.readOnlyNoticeTitle") }}</span>
-            {{ t("adminWebhooks.settings.readOnlyNoticeDescription") }}
-          </span>
-        </p>
-
         <SettingsRow
           :icon="LucidePower"
           :tone="props.settings.enabled ? 'success' : 'default'"
@@ -94,7 +84,7 @@ const { t } = useI18n()
           <Switch
             id="admin-webhooks-enabled"
             :model-value="props.settingsEnabled"
-            :disabled="!props.canMutate || props.settingsSaving"
+            :disabled="props.settingsSaving"
             @update:model-value="emit('update:settingsEnabled', !!$event)"
           />
         </SettingsRow>
@@ -124,7 +114,7 @@ const { t } = useI18n()
                 :model-value="props.jwtSecretInput"
                 type="password"
                 :placeholder="t('adminWebhooks.settings.jwtSecretPlaceholder')"
-                :disabled="!props.canMutate || props.settingsSaving"
+                :disabled="props.settingsSaving"
                 :aria-invalid="!!props.jwtSecretError || undefined"
                 :aria-describedby="props.jwtSecretError ? `${WEBHOOK_JWT_SECRET_FIELD_ID}-error` : undefined"
                 @update:model-value="emit('update:jwtSecretInput', String($event ?? ''))"
@@ -136,7 +126,7 @@ const { t } = useI18n()
         </SettingsRow>
       </template>
 
-      <template v-if="props.canMutate && !props.settingsLoading && !props.error" #footer>
+      <template v-if="!props.settingsLoading && !props.error" #footer>
         <span v-if="!props.settingsDirty" class="self-center text-xs text-muted-foreground">
           {{ t("adminWebhooks.settings.noChanges") }}
         </span>

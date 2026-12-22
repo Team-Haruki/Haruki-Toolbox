@@ -998,8 +998,6 @@ export default {
       "jwtSecretLabel": "Webhook JWT secret",
       "jwtSecretPlaceholder": "Leave empty to keep the current secret",
       "jwtSecretHelp": "Only enter a value when you want to replace the current JWT secret",
-      "readOnlyNoticeTitle": "Read-only view",
-      "readOnlyNoticeDescription": "You can view webhook settings and endpoints, but modifying them requires super-admin permission",
       "noChanges": "No changes to save",
       "disableDialog": {
         "title": "Disable global webhook delivery?",
