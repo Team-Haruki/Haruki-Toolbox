@@ -1569,6 +1569,8 @@ export default {
         "speed": "流速",
         "zoomFit": "适应高度",
         "zoom": "缩放比例",
+        "save": "保存图片",
+        "saveError": "图片保存失败，请重试",
         "silent": "未找到音频，静音播放"
       },
       "eventsTitle": "关联活动"

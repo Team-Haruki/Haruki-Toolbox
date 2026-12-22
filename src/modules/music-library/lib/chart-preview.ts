@@ -6,6 +6,7 @@
  */
 
 import chartThemeCss from "../wasm/pjsekai-scores/black.css?raw"
+import { CHART_JACKET_ADDRESS, CHART_PICTURE_HOST, defineChartPictures } from "./chart-pictures"
 import { CHART_WEB_FONT_CSS, stretchChartNoteMiddles } from "./chart-svg"
 
 type ChartEngine = typeof import("../wasm/pjsekai-scores/pjsekai_scores_rs.js")
@@ -31,9 +32,6 @@ async function loadChartEngine(): Promise<ChartEngine> {
   return enginePromise
 }
 
-/** Public note-sprite host used by the upstream renderer's default theme. */
-const CHART_NOTE_HOST = "https://asset3.pjsekai.moe/live/note/custom01"
-
 export type ChartSvgRequest = {
   /** Raw `.sus` chart text. */
   sus: string
@@ -42,10 +40,12 @@ export type ChartSvgRequest = {
   difficulty?: string | null
   playLevel?: string | number | null
   musicId?: number | null
-  jacketUrl?: string | null
 }
 
-/** Renders a `.sus` chart to a standalone SVG string. */
+/**
+ * Renders a `.sus` chart to an SVG string that asks for nothing: its pictures
+ * are plain shapes until `fillChartPictures` puts the files in.
+ */
 export async function renderChartSvg(request: ChartSvgRequest): Promise<string> {
   const engine = await loadChartEngine()
   const score = engine.Score.fromSus(request.sus)
@@ -55,14 +55,15 @@ export async function renderChartSvg(request: ChartSvgRequest): Promise<string> 
     setMetaField(score, "difficulty", request.difficulty)
     setMetaField(score, "playlevel", request.playLevel != null ? String(request.playLevel) : null)
     setMetaField(score, "songid", request.musicId != null ? String(request.musicId) : null)
-    setMetaField(score, "jacket", request.jacketUrl)
+    // Without one the engine names a picture on somebody else's host.
+    setMetaField(score, "jacket", CHART_JACKET_ADDRESS)
 
     const drawing = new engine.Drawing()
     try {
-      drawing.setNoteHost(CHART_NOTE_HOST)
+      drawing.setNoteHost(CHART_PICTURE_HOST)
       drawing.setGenerator("Haruki Toolbox")
       drawing.setStyleSheet(CHART_STYLE_SHEET)
-      return stretchChartNoteMiddles(drawing.svg(score))
+      return defineChartPictures(stretchChartNoteMiddles(drawing.svg(score)))
     } finally {
       drawing.free()
     }
