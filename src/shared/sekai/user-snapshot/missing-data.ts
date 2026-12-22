@@ -22,15 +22,15 @@ export function getMissingUploadDataType(error: unknown): MissingUploadDataType 
 }
 
 /**
- * True when a granted account's read was refused: the grant lapsed after it
- * was listed. The backend answers as if the account did not exist (404
- * "binding not found"), which is not its answer for data never uploaded.
+ * True when the backend refused to read a granted account: the grant lapsed
+ * after it was listed. It answers as if the account did not exist (404
+ * "binding not found"); data never uploaded has another message, and a 403
+ * on this read does not come from the grant check.
  */
 export function isLapsedGrantError(error: unknown, ownership: "own" | "granted" | null | undefined): boolean {
   if (ownership !== "granted" || !isAxiosError<{ message?: unknown }>(error)) {
     return false
   }
   const message = error.response?.data?.message
-  return error.response?.status === 403
-    || (error.response?.status === 404 && typeof message === "string" && /^binding not found\.?$/i.test(message.trim()))
+  return error.response?.status === 404 && typeof message === "string" && /^binding not found\.?$/i.test(message.trim())
 }

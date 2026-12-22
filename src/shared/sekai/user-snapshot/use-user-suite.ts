@@ -233,8 +233,9 @@ export function useUserSuite(
     }
   }
 
+  // One source per value: a refreshed account list brings new objects for the same accounts.
   watch(
-    () => [userId.value, account.value?.key ?? null] as const,
+    [userId, () => account.value?.key, () => account.value?.verified],
     () => {
       void loadWithRevalidate()
     },
