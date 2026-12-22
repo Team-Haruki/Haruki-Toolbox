@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
+import CatalogFilterError from "@/shared/components/catalog/CatalogFilterError.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
 import {
@@ -30,7 +31,8 @@ import {
   isCardSupplyType,
   type CardRarityType,
 } from "@/modules/cards/lib/card-filter"
-import type { CardsQueryState } from "@/modules/cards/lib/card-query"
+import type { CardDataFilter, CardsQueryState } from "@/modules/cards/lib/card-query"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { CARD_SKILL_FILTER_TYPES, isCardSkillFilterType } from "@/modules/cards/lib/card-skill"
 
 /**
@@ -42,6 +44,8 @@ const props = defineProps<{
   characters: readonly CatalogCharacter[]
   unitColorMap: ReadonlyMap<SekaiUnit, string> | null
   years: readonly number[]
+  dataState: CatalogSectionState
+  failedFilters: ReadonlySet<CardDataFilter>
 }>()
 
 const emit = defineEmits<{
@@ -187,6 +191,7 @@ function rarityLabel(rarity: CardRarityType): string {
     :model-value="state.supply"
     :label="t('cardCatalog.filters.supply')"
     :options="supplyOptions"
+    :disabled="failedFilters.has('supply')"
     compact
     @update:model-value="setSupply"
   />
@@ -196,6 +201,7 @@ function rarityLabel(rarity: CardRarityType): string {
       :model-value="state.skill"
       :label="t('cardCatalog.filters.skillType')"
       :options="skillOptions"
+      :disabled="failedFilters.has('skill')"
       compact
       @update:model-value="setSkill"
     />
@@ -221,4 +227,6 @@ function rarityLabel(rarity: CardRarityType): string {
       </ToggleGroup>
     </div>
   </div>
+
+  <CatalogFilterError :state="dataState" />
 </template>

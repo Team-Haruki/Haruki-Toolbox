@@ -9,8 +9,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import type { CatalogFieldOption } from "./types"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
+import type { CatalogFieldOption } from "./types"
 
 const ALL_OPTION = "__all__"
 

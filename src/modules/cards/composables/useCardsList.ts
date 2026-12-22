@@ -4,12 +4,14 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useCardSkills } from "@/modules/cards/composables/useCardSkills"
 import { collectWorldBloomCardIds } from "@/modules/cards/lib/card-filter"
 import { buildCardMaxPowerMap } from "@/modules/cards/lib/card-power"
+import type { CardDataFilter } from "@/modules/cards/lib/card-query"
 
 const EMPTY_CARDS: CatalogMasterCard[] = []
 const EMPTY_CHARACTERS: CatalogCharacter[] = []
@@ -39,6 +41,10 @@ export type UseCardsListResult = {
   skillTypeBySkillId: ComputedRef<ReadonlyMap<number, string>>
   /** cardId → total base power at max level (the "power" sort). */
   maxPowerById: ComputedRef<ReadonlyMap<number, number>>
+  /** The data behind the supply and skill filters. */
+  filterData: CatalogSectionState
+  /** Filters whose data did not load. */
+  failedFilters: ComputedRef<ReadonlySet<CardDataFilter>>
   reload: () => void
 }
 
@@ -88,6 +94,9 @@ export function useCardsList(): UseCardsListResult {
     () => buildCardMaxPowerMap(cardsIndex.data.value?.powerTables ?? new Map()),
   )
 
+  const eventsData = combineSectionState([eventsIndex])
+  const skillsData = combineSectionState([skills])
+
   function reload() {
     void Promise.all([
       cardsIndex.reload(),
@@ -114,6 +123,11 @@ export function useCardsList(): UseCardsListResult {
     worldBloomCardIds,
     skillTypeBySkillId,
     maxPowerById,
+    filterData: combineSectionState([eventsIndex, skills]),
+    failedFilters: computed(() => new Set([
+      ...(eventsData.error.value != null ? ["supply"] as const : []),
+      ...(skillsData.error.value != null ? ["skill"] as const : []),
+    ])),
     reload,
   }
 }

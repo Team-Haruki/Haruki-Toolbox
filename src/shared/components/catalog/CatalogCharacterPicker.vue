@@ -19,11 +19,13 @@ const props = withDefaults(defineProps<{
   unitColorMap?: ReadonlyMap<SekaiUnit, string> | null
   /** `default` renders 40 px avatars on phones (touch target) and 32 px from `md` up. */
   size?: "sm" | "default"
+  disabled?: boolean
   class?: string
 }>(), {
   label: null,
   unitColorMap: null,
   size: "default",
+  disabled: false,
   class: undefined,
 })
 
@@ -113,9 +115,10 @@ const placeholderGroups = computed(() => (props.characters.length === 0 ? PLACEH
         v-if="group.unit"
         type="button"
         :class="[
-          'ml-1 inline-flex h-8 shrink-0 items-center rounded-md px-1.5 transition-colors hover:bg-muted pointer-coarse:min-h-10 pointer-coarse:min-w-10',
+          'ml-1 inline-flex h-8 shrink-0 items-center rounded-md px-1.5 transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10',
           groupSelected(group.characters) ? 'bg-primary/10' : '',
         ]"
+        :disabled="disabled"
         :title="t('catalog.character.toggleUnit', { unit: unitLabel(group.unit) })"
         :aria-label="t('catalog.character.toggleUnit', { unit: unitLabel(group.unit) })"
         :aria-pressed="groupSelected(group.characters)"
@@ -128,10 +131,11 @@ const placeholderGroups = computed(() => (props.characters.length === 0 ? PLACEH
         :key="character.id"
         type="button"
         :class="[
-          'relative shrink-0 rounded-full ring-2 transition',
+          'relative shrink-0 rounded-full ring-2 transition disabled:pointer-events-none disabled:opacity-50',
           selected.has(character.id) ? 'ring-primary' : 'ring-transparent hover:ring-border',
           hasSelection && !selected.has(character.id) ? 'opacity-60' : '',
         ]"
+        :disabled="disabled"
         :title="character.name"
         :aria-label="character.name"
         :aria-pressed="selected.has(character.id)"

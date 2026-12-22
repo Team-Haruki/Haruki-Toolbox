@@ -5,6 +5,7 @@ import { useNowTick } from "@/composables/useNowTick"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import {
   buildCatalogCardThumbnail,
   cardRarityHasTrainedArt,
@@ -72,19 +73,20 @@ export type UseCardDetailResult = {
   /** Skill records (null while the skills resource loads). */
   skill: ComputedRef<CardSkillRecord | null>
   trainedSkill: ComputedRef<CardSkillRecord | null>
-  skillsLoading: ComputedRef<boolean>
+  skillsSection: CatalogSectionState
   episodes: ComputedRef<CardEpisodeRow[]>
   rarityInfo: ComputedRef<CardRarityInfo | null>
   masterLessons: ComputedRef<CardPowerBonus[]>
   canvasBonus: ComputedRef<CardPowerBonus | null>
   /** Material id → name for the side-story unlock costs. */
   materialNames: ComputedRef<ReadonlyMap<number, string>>
-  detailExtrasLoading: ComputedRef<boolean>
+  /** What the power section needs besides the card itself. */
+  powerSection: CatalogSectionState
   relatedEvents: ComputedRef<CardRelatedEvent[]>
-  eventsLoading: ComputedRef<boolean>
+  eventsSection: CatalogSectionState
   relatedGachas: ComputedRef<CatalogGachaSummary[]>
   gachaBannerAliasMap: ComputedRef<ReadonlyMap<number, number>>
-  gachasLoading: ComputedRef<boolean>
+  gachasSection: CatalogSectionState
   sameCharacterCards: ComputedRef<CardSameCharacterEntry[]>
   /** Every card of the character, for the "view all" count. */
   characterCardCount: ComputedRef<number>
@@ -94,8 +96,8 @@ export type UseCardDetailResult = {
 /**
  * Detail-page state for one card id: the canonical indexes (cards,
  * characters, events, gachas) plus the skills and detail-extras resources.
- * Secondary resources report their own loading flags so each section can
- * show its skeleton while the shell already renders the card.
+ * Each section gets the state of the resources behind it, so it can show its
+ * skeleton, or its failure, while the shell already renders the card.
  */
 export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
   const settingsStore = useSettingsStore()
@@ -150,7 +152,6 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
   const trainedSkill = computed(() => (extras.value?.specialTrainingSkillId != null
     ? skills.data.value?.byId.get(extras.value.specialTrainingSkillId) ?? null
     : null))
-  const skillsLoading = computed(() => skills.loading.value)
 
   const episodes = computed(() => (card.value
     ? detailExtras.data.value?.episodesByCard.get(card.value.id) ?? EMPTY_EPISODES
@@ -165,7 +166,6 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
     ? detailExtras.data.value?.canvasBonusByRarity.get(card.value.cardRarityType) ?? null
     : null))
   const materialNames = computed<ReadonlyMap<number, string>>(() => detailExtras.data.value?.materialNameById ?? EMPTY_MATERIAL_NAMES)
-  const detailExtrasLoading = computed(() => detailExtras.loading.value)
 
   const relatedEvents = computed(() => {
     const events = eventsIndex.data.value
@@ -173,7 +173,6 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
       ? selectCardRelatedEvents(card.value.id, events.cardLinksByCard, events.byId)
       : EMPTY_EVENTS
   })
-  const eventsLoading = computed(() => eventsIndex.loading.value)
 
   const relatedGachas = computed(() => {
     const gachas = gachasIndex.data.value
@@ -184,7 +183,6 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
   const gachaBannerAliasMap = computed<ReadonlyMap<number, number>>(
     () => gachasIndex.data.value?.bannerAliasMap ?? new Map<number, number>(),
   )
-  const gachasLoading = computed(() => gachasIndex.loading.value)
 
   const sameCharacterCards = computed<CardSameCharacterEntry[]>(() => {
     if (!card.value) {
@@ -231,18 +229,18 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
     powerTable,
     skill,
     trainedSkill,
-    skillsLoading,
+    skillsSection: combineSectionState([skills]),
     episodes,
     rarityInfo,
     masterLessons,
     canvasBonus,
     materialNames,
-    detailExtrasLoading,
+    powerSection: combineSectionState([detailExtras]),
     relatedEvents,
-    eventsLoading,
+    eventsSection: combineSectionState([eventsIndex]),
     relatedGachas,
     gachaBannerAliasMap,
-    gachasLoading,
+    gachasSection: combineSectionState([gachasIndex]),
     sameCharacterCards,
     characterCardCount,
     reload,

@@ -71,7 +71,7 @@ const visibleCards = computed(() => excludeUnreleasedCards(list.cards.value, hid
 const years = computed(() => collectCardReleaseYears(visibleCards.value))
 
 const sortedCards = computed(() => sortCardsBy(
-  filterCards(visibleCards.value, toCardListFilters(state), {
+  filterCards(visibleCards.value, toCardListFilters(state, list.failedFilters.value), {
     characterMap: list.characterMap.value,
     supplyTypeMap: list.supplyTypeMap.value,
     worldBloomCardIds: list.worldBloomCardIds.value,
@@ -175,6 +175,8 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
           :characters="list.characters.value"
           :unit-color-map="list.unitColorMap.value"
           :years="years"
+          :data-state="list.filterData"
+          :failed-filters="list.failedFilters.value"
         />
       </CatalogFilterPanel>
     </template>

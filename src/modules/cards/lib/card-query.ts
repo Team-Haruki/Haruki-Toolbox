@@ -160,15 +160,19 @@ export const cardsQueryCodec: QueryCodec<CardsQueryState> = {
 }
 
 /** The URL state in the shape `filterCards` consumes. */
-export function toCardListFilters(state: CardsQueryState): CardListFilters {
+/** Filters that need more than the cards themselves: event data (World Link cards) and the skills. */
+export type CardDataFilter = "supply" | "skill"
+
+/** A filter whose data failed to load is left out: applied, it would say that no card matches. */
+export function toCardListFilters(state: CardsQueryState, failed: ReadonlySet<CardDataFilter> = new Set()): CardListFilters {
   return {
     query: state.q,
     characterIds: state.chars,
     units: state.units,
     attrs: state.attrs,
     rarities: state.rar,
-    supplyTypes: state.supply,
-    skillTypes: state.skill,
+    supplyTypes: failed.has("supply") ? [] : state.supply,
+    skillTypes: failed.has("skill") ? [] : state.skill,
     year: state.year,
   }
 }

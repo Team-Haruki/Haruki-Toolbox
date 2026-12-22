@@ -10,6 +10,7 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import CatalogEntityGrid from "@/shared/components/catalog/CatalogEntityGrid.vue"
 import CatalogPagination from "@/shared/components/catalog/CatalogPagination.vue"
 import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.vue"
@@ -33,7 +34,7 @@ const props = defineProps<{
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
   blurUnreleased: boolean
-  loading: boolean
+  state: CatalogSectionState
   wishSelectCount: number
 }>()
 
@@ -71,7 +72,7 @@ function resetFilter() {
     :icon="LucideLayers"
     collapsible
     :default-open="false"
-    :loading="loading"
+    :state="state"
     :empty="cards.length === 0"
     :empty-message="t('gachaCatalog.pool.empty')"
     content-class="flex flex-col gap-3"

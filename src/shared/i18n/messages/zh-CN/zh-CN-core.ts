@@ -2107,6 +2107,7 @@ export default {
       "clearAll": "清除全部",
       "done": "完成",
       "sheetDescription": "调整筛选条件，结果会立即更新",
+      "loadError": "部分筛选数据加载失败",
     },
     "results": {
       "count": "共 {count} 项",

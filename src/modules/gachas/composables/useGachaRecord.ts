@@ -1,4 +1,4 @@
-import { ref, shallowRef, watch, type Ref, type ShallowRef } from "vue"
+import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
@@ -7,7 +7,9 @@ import { normalizeCatalogGacha, type CatalogGacha } from "@/shared/sekai/indexes
 
 export type GachaRecordResource = {
   data: ShallowRef<CatalogGacha | null>
-  loading: Ref<boolean>
+  /** Loading with no record to show yet. */
+  loading: ComputedRef<boolean>
+  refreshing: Ref<boolean>
   error: Ref<string | null>
   reload: () => Promise<void>
 }
@@ -23,7 +25,7 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
   const sekaiDataStore = useSekaiDataStore()
 
   const data = shallowRef<CatalogGacha | null>(null)
-  const loading = ref(false)
+  const refreshing = ref(false)
   const error = ref<string | null>(null)
   let token = 0
 
@@ -33,14 +35,14 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
     const current = ++token
     if (id == null) {
       data.value = null
-      loading.value = false
+      refreshing.value = false
       error.value = null
       return
     }
     if (data.value?.id !== id) {
       data.value = null
     }
-    loading.value = true
+    refreshing.value = true
     error.value = null
     try {
       const files = await catalogStore.readFiles(targetRegion, ["gachas"])
@@ -57,7 +59,7 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
       data.value = null
     } finally {
       if (current === token) {
-        loading.value = false
+        refreshing.value = false
       }
     }
   }
@@ -70,5 +72,5 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
     { immediate: true },
   )
 
-  return { data, loading, error, reload: load }
+  return { data, loading: computed(() => refreshing.value && data.value == null), refreshing, error, reload: load }
 }

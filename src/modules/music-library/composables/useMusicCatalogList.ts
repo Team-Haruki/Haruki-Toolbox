@@ -1,6 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import type { EventBoxInfo } from "@/modules/music-library/lib/event-box"
 import type { MusicLibraryEntry, MusicVocalCharacterSummary, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
@@ -11,6 +12,7 @@ import {
   listMusicLevelOptions,
 } from "@/modules/music-library/lib/music-filter"
 import { MUSIC_CATEGORY_ORDER, MUSIC_TAG_ORDER } from "@/modules/music-library/lib/music-labels"
+import type { MusicDataFilter } from "@/modules/music-library/lib/music-query"
 import { useMusicEventContext } from "./useMusicEventContext"
 import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useMusicVocalsResource } from "./useMusicVocalsResource"
@@ -43,6 +45,10 @@ export type MusicCatalogList = {
   /** Data is on screen but the last remote refresh failed (offline notice). */
   warning: ComputedRef<string | null>
   ready: ComputedRef<boolean>
+  /** The data behind the singer filter and the tags that come from events. */
+  filterData: CatalogSectionState
+  /** Filters whose data did not load. */
+  failedFilters: ComputedRef<ReadonlySet<MusicDataFilter>>
   /** Kept for `useMusicLibraryList` (deck-recommend song picker). */
   regionState: ComputedRef<ReturnType<typeof useSekaiDataStore>["regionStates"][SekaiRegion]>
   reload: () => Promise<void>
@@ -61,6 +67,9 @@ export function useMusicCatalogList(region: Ref<SekaiRegion>): MusicCatalogList 
   const { characters } = context
 
   const entries = computed(() => context.tagEntries(musics.data.value?.entries ?? EMPTY_ENTRIES))
+
+  const vocalsData = combineSectionState([vocals])
+  const eventData = combineSectionState([context.events, context.cards, characters, context.eventMusics])
 
   const resources = [musics, vocals, context.events, context.cards, characters, context.eventMusics]
 
@@ -85,6 +94,11 @@ export function useMusicCatalogList(region: Ref<SekaiRegion>): MusicCatalogList 
     error: musics.error,
     warning: musics.warning,
     ready: musics.ready,
+    filterData: combineSectionState([vocals, context.events, context.cards, characters, context.eventMusics]),
+    failedFilters: computed(() => new Set([
+      ...(vocalsData.error.value != null ? ["singers"] as const : []),
+      ...(eventData.error.value != null ? ["eventTags"] as const : []),
+    ])),
     regionState: computed(() => sekaiDataStore.regionStates[region.value]),
     reload: async () => {
       await Promise.all(resources.map((resource) => resource.reload()))

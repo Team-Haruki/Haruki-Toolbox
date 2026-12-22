@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
+import CatalogFilterError from "@/shared/components/catalog/CatalogFilterError.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
 import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
 import { isMusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
@@ -20,7 +21,8 @@ import {
   type MusicCharacterFilterScope,
   type MusicNoteCountFilterMode,
 } from "@/modules/music-library/lib/music-filter"
-import type { MusicQueryState } from "@/modules/music-library/lib/music-query"
+import type { MusicDataFilter, MusicQueryState } from "@/modules/music-library/lib/music-query"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 
 /**
  * The `/music` filter panel body. Emits typed patches of the page's query
@@ -44,6 +46,8 @@ const props = defineProps<{
   unitColorMap: ReadonlyMap<SekaiUnit, string> | null
   levelOptions: readonly number[]
   hasCategories: boolean
+  dataState: CatalogSectionState
+  failedFilters: ReadonlySet<MusicDataFilter>
 }>()
 
 const emit = defineEmits<{
@@ -358,6 +362,7 @@ function updateScope(value: AcceptableValue | AcceptableValue[] | undefined) {
       :label="t('musicLibrary.list.filters.character')"
       :characters="characters"
       :unit-color-map="unitColorMap"
+      :disabled="failedFilters.has('singers')"
     >
       <!-- Trails the avatars. The scope only exists once a character is picked. -->
       <template v-if="state.chars.length > 0">
@@ -378,5 +383,7 @@ function updateScope(value: AcceptableValue | AcceptableValue[] | undefined) {
         </ToggleGroup>
       </template>
     </CatalogCharacterPicker>
+
+    <CatalogFilterError :state="dataState" />
   </div>
 </template>

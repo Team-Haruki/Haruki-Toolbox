@@ -6,7 +6,9 @@ import { Badge } from "@/components/ui/badge"
 import { formatLocalizedDate } from "@/lib/date-time"
 import { resolveCatalogStatus } from "@/shared/components/catalog/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
 import EventTypeBadge from "@/modules/events/components/EventTypeBadge.vue"
 import type { GachaRelatedEvent } from "@/modules/gachas/lib/gacha-related"
@@ -16,6 +18,7 @@ defineProps<{
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
   nowMs: number
+  state: CatalogSectionState
 }>()
 
 const { t } = useI18n()
@@ -26,12 +29,13 @@ function formatDate(value: number | null): string {
 </script>
 
 <template>
-  <div v-if="events.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="gacha-related-events">
+  <div v-if="state.error.value != null || events.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="gacha-related-events">
     <p class="flex items-center gap-1.5 text-sm text-muted-foreground">
       <LucideCalendarRange class="size-4 shrink-0" aria-hidden="true" />
       {{ t("gachaCatalog.related.title") }}
     </p>
-    <ul class="grid gap-1.5 @min-[44rem]:grid-cols-2">
+    <CatalogSectionError :state="state" />
+    <ul v-if="events.length > 0" class="grid gap-1.5 @min-[44rem]:grid-cols-2">
       <li v-for="entry in events" :key="entry.event.id" class="min-w-0">
         <RouterLink
           :to="{ name: 'events.detail', params: { eventId: entry.event.id } }"

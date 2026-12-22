@@ -52,6 +52,13 @@ const sameCharacterEntries = computed(() => (hideUnreleased.value
   ? detail.sameCharacterCards.value.filter((entry) => !entry.unreleased)
   : detail.sameCharacterCards.value))
 
+const showRelated = computed(() => (
+  detail.relatedEvents.value.length > 0
+  || detail.relatedGachas.value.length > 0
+  || detail.eventsSection.error.value != null
+  || detail.gachasSection.error.value != null
+))
+
 /** Secondary sections start collapsed on phones so the hero and info stay first. */
 const sectionsOpen = !isNarrowViewport()
 </script>
@@ -110,18 +117,20 @@ const sectionsOpen = !isNarrowViewport()
         :unit-color-map="detail.unitColorMap.value"
         :extras="detail.extras.value"
       >
-        <template v-if="detail.relatedEvents.value.length > 0 || detail.relatedGachas.value.length > 0" #footer>
+        <template v-if="showRelated" #footer>
           <div class="grid gap-x-6 gap-y-3 lg:grid-cols-2">
             <CardRelatedEventsSection
               :events="detail.relatedEvents.value"
               :region="detail.region.value"
               :asset-endpoint="detail.assetEndpoint.value"
+              :state="detail.eventsSection"
             />
             <CardRelatedGachasSection
               :gachas="detail.relatedGachas.value"
               :banner-alias-map="detail.gachaBannerAliasMap.value"
               :region="detail.region.value"
               :asset-endpoint="detail.assetEndpoint.value"
+              :state="detail.gachasSection"
             />
           </div>
         </template>
@@ -143,7 +152,7 @@ const sectionsOpen = !isNarrowViewport()
           :trained-by-default="card.trainedByDefault === true"
           :material-names="detail.materialNames.value"
           :playable="storyPlayable"
-          :loading="detail.detailExtrasLoading.value"
+          :state="detail.powerSection"
         />
         <CardSkillSection
           :skill="detail.skill.value"
@@ -151,7 +160,7 @@ const sectionsOpen = !isNarrowViewport()
           :skill-name="card.skillName ?? null"
           :trained-skill-name="detail.extras.value?.specialTrainingSkillName ?? null"
           :character-name="detail.character.value?.name ?? null"
-          :loading="detail.skillsLoading.value"
+          :state="detail.skillsSection"
         />
       </div>
 

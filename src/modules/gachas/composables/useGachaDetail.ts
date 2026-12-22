@@ -5,6 +5,7 @@ import { resolveCatalogStatus, type CatalogStatus } from "@/shared/components/ca
 import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
@@ -55,8 +56,10 @@ export type GachaDetailModel = {
   summary: ComputedRef<CatalogGachaSummary | null>
   /** Full record with pool weights, behaviors and information text. */
   gacha: ComputedRef<CatalogGacha | null>
+  /** Sections that need the full record. */
+  recordSection: CatalogSectionState
   /** Sections that need the full record and the cards index. */
-  sectionsLoading: ComputedRef<boolean>
+  cardsSection: CatalogSectionState
   loading: ComputedRef<boolean>
   error: ComputedRef<string | null>
   notFound: ComputedRef<boolean>
@@ -83,15 +86,14 @@ export type GachaDetailModel = {
   poolCharacters: ComputedRef<CatalogCharacter[]>
   ceilItem: ComputedRef<CatalogGachaCeilItem | null>
   ceilItemSources: ComputedRef<string[]>
-  ceilItemsLoading: Ref<boolean>
+  ceilItemsSection: CatalogSectionState
   ceilExchangeSummary: ComputedRef<GachaCeilExchangeSummary | null>
   ceilExchangeRows: ComputedRef<GachaCeilExchangeRow[]>
   ceilBoxesAvailable: ComputedRef<boolean>
-  ceilExchangeLoading: Ref<boolean>
-  ceilExchangeError: Ref<string | null>
+  ceilExchangeSection: CatalogSectionState
   openCeilExchange: () => void
   relatedEvents: ComputedRef<GachaRelatedEvent[]>
-  eventsLoading: Ref<boolean>
+  eventsSection: CatalogSectionState
   summaryText: ComputedRef<string>
   descriptionText: ComputedRef<string>
 }
@@ -119,10 +121,6 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
   const notFound = computed(() => gachaId.value == null || (gachas.ready.value && summary.value == null))
   const loading = computed(() => gachas.loading.value)
   const error = computed(() => gachas.error.value ?? record.error.value)
-  const sectionsLoading = computed(() => (
-    (record.loading.value && gacha.value == null)
-    || (cards.loading.value && cards.data.value == null)
-  ))
 
   const status = computed(() => (summary.value ? resolveCatalogStatus(summary.value.startAt, summary.value.endAt, now.value) : null))
   const unreleased = computed(() => summary.value != null && isUnreleasedContent(summary.value.startAt, now.value))
@@ -230,11 +228,12 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
     assetEndpoint,
     summary,
     gacha,
-    sectionsLoading,
+    recordSection: combineSectionState([record]),
+    cardsSection: combineSectionState([record, cards]),
     loading,
     error,
     notFound,
-    retrying: computed(() => gachas.refreshing.value || record.loading.value),
+    retrying: computed(() => gachas.refreshing.value || record.refreshing.value),
     reload,
     status,
     unreleased,
@@ -257,17 +256,16 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
     poolCharacters,
     ceilItem,
     ceilItemSources,
-    ceilItemsLoading: ceilItems.loading,
+    ceilItemsSection: combineSectionState([ceilItems]),
     ceilExchangeSummary,
     ceilExchangeRows,
     ceilBoxesAvailable,
-    ceilExchangeLoading: ceilExchange.loading,
-    ceilExchangeError: ceilExchange.error,
+    ceilExchangeSection: combineSectionState([ceilExchange]),
     openCeilExchange: () => {
       ceilExchangeOpened.value = true
     },
     relatedEvents,
-    eventsLoading: events.loading,
+    eventsSection: combineSectionState([events]),
     summaryText: computed(() => (gacha.value ? stripGachaMarkup(gacha.value.information.summary) : "")),
     descriptionText: computed(() => (gacha.value ? stripGachaMarkup(gacha.value.information.description) : "")),
   }

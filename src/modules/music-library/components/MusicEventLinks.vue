@@ -6,10 +6,12 @@ import { ChevronRight, PartyPopper } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import { useNowTick } from "@/composables/useNowTick"
 import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
 import { resolveCatalogStatus } from "@/shared/components/catalog/types"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { MusicRelatedEvent } from "@/modules/music-library/composables/useMusicCatalogDetail"
 import { useMusicDateFormatter } from "@/modules/music-library/composables/useMusicDateFormatter"
@@ -26,6 +28,7 @@ const props = defineProps<{
   region: SekaiRegion
   preference: SekaiAssetEndpointPreference
   characterMap: ReadonlyMap<number, CatalogCharacter>
+  state: CatalogSectionState
 }>()
 
 const { t } = useI18n()
@@ -45,12 +48,13 @@ const rows = computed(() => props.events.map(({ event, box }) => ({
 </script>
 
 <template>
-  <div v-if="rows.length > 0" class="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-start sm:gap-2.5" data-testid="music-detail-events">
+  <div v-if="state.error.value != null || rows.length > 0" class="flex flex-col gap-1.5 text-sm sm:flex-row sm:items-start sm:gap-2.5" data-testid="music-detail-events">
     <p class="flex shrink-0 items-center gap-1.5 text-muted-foreground sm:mt-2.5">
       <PartyPopper class="size-4 shrink-0" aria-hidden="true" />
       {{ t("musicLibrary.detail.eventsTitle") }}
     </p>
-    <ul class="flex min-w-0 flex-1 flex-col gap-1.5">
+    <CatalogSectionError :state="state" class="flex-1" />
+    <ul v-if="rows.length > 0" class="flex min-w-0 flex-1 flex-col gap-1.5">
       <li v-for="row in rows" :key="row.event.id">
         <RouterLink
           :to="`/events/${row.event.id}`"

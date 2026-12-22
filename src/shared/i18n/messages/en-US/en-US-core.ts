@@ -2107,6 +2107,7 @@ export default {
       "clearAll": "Clear all",
       "done": "Done",
       "sheetDescription": "Adjust the filters; the results update immediately",
+      "loadError": "Some filter data failed to load",
     },
     "results": {
       "count": "{count} results",
