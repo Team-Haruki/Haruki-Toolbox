@@ -67,6 +67,26 @@ export function createAllowedReturnToOrigins(
   ])
 }
 
+/**
+ * The frontend origin a settings flow comes back to: the one `returnTo` names
+ * when it is allowed, else the configured site, else the current page's.
+ * Addresses of the identity service itself never count as a frontend.
+ */
+export function resolveSettingsReturnOrigin(options: {
+  currentOrigin: string
+  kratosOrigin: string
+  webUrl?: string
+  returnTo?: unknown
+}): string {
+  const readFrontend = (value: unknown): string => {
+    const url = typeof value === "string" ? parseReturnToUrl(value, options.currentOrigin) : null
+    return url && url.origin !== options.kratosOrigin && !url.pathname.startsWith("/self-service/") ? url.origin : ""
+  }
+  const site = readFrontend(options.webUrl)
+  const requested = readFrontend(options.returnTo)
+  return createAllowedReturnToOrigins(options.currentOrigin, [site]).has(requested) ? requested : site || options.currentOrigin
+}
+
 export function isAllowedFlowReturnTo(
   value: string,
   options: FlowReturnToOptions,

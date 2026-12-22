@@ -15,7 +15,7 @@ import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue
 import KratosSettingsActions from "@/modules/user-settings/components/settings/KratosSettingsActions.vue"
 import { getKratosPublicUrl } from "@/core/session/kratos-client"
 import { formatKratosProviderName } from "@/modules/auth/lib/kratos-messages"
-import { createAllowedReturnToOrigins, resolveBrowserOrigin } from "@/modules/auth/lib/return-to"
+import { resolveBrowserOrigin, resolveSettingsReturnOrigin } from "@/modules/auth/lib/return-to"
 import { SECOND_FACTOR_REDIRECT_QUERY, resolveSecondFactorRedirect } from "@/core/session/assurance"
 import { useKratosSettingsRedirect } from "@/modules/user-settings/composables/useKratosSettingsRedirect"
 import {
@@ -23,9 +23,11 @@ import {
   hasSecondFactorMethod,
   isKratosSettingsMethodGroup,
   pickSettingsEnterTarget,
+  pickSettingsGroups,
   resolveSettingsDangerKind,
   resolveSettingsDangerVerb,
   resolveSettingsMethodStatus,
+  resolveShownSettingsGroups,
   splitSettingsCodeList,
   type KratosSettingsMethodGroup,
   type KratosSettingsMethodStatus,
@@ -43,89 +45,12 @@ const props = defineProps<{
 const route = useRoute()
 const initialSection = computed(() => normalizeSection(props.section))
 
-function resolveSectionPath(): string {
-  return "/user/settings"
-}
-
 function resolveKratosOrigin(): string {
-  if (typeof window === "undefined") {
-    return ""
-  }
-
   try {
     return new URL(getKratosPublicUrl(), window.location.origin).origin
   } catch {
     return ""
   }
-}
-
-function parseAbsoluteUrl(value: string): URL | null {
-  if (typeof window === "undefined") {
-    return null
-  }
-
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return null
-  }
-
-  try {
-    return new URL(trimmed, window.location.origin)
-  } catch {
-    return null
-  }
-}
-
-function isKratosCandidate(url: URL, kratosOrigin: string): boolean {
-  if (url.pathname.startsWith("/self-service/")) {
-    return true
-  }
-
-  return kratosOrigin !== "" && url.origin === kratosOrigin
-}
-
-function resolveFrontendOrigin(): string {
-  if (typeof window === "undefined") {
-    return ""
-  }
-
-  const kratosOrigin = resolveKratosOrigin()
-  const allowedOrigins = createAllowedReturnToOrigins(window.location.origin)
-  const envFrontend = parseAbsoluteUrl(import.meta.env.VITE_HARUKI_TOOLBOX_WEB_URL ?? "")
-  if (envFrontend && !isKratosCandidate(envFrontend, kratosOrigin)) {
-    allowedOrigins.add(envFrontend.origin)
-  }
-
-  const queryReturnTo = typeof route.query.return_to === "string" ? route.query.return_to : ""
-  const searchReturnTo = new URLSearchParams(window.location.search).get("return_to") ?? ""
-  const candidates = [
-    queryReturnTo,
-    searchReturnTo,
-  ]
-
-  for (const candidate of candidates) {
-    const parsed = parseAbsoluteUrl(candidate)
-    if (!parsed) {
-      continue
-    }
-
-    if (isKratosCandidate(parsed, kratosOrigin)) {
-      continue
-    }
-
-    if (!allowedOrigins.has(parsed.origin)) {
-      continue
-    }
-
-    return parsed.origin
-  }
-
-  if (envFrontend && allowedOrigins.has(envFrontend.origin)) {
-    return envFrontend.origin
-  }
-
-  // Fallback to current frontend origin.
-  return window.location.origin
 }
 
 // The page that needs a second factor and sent the person here to set one up
@@ -139,9 +64,12 @@ const settingsReturnTo = computed(() => {
   }
 
   const section = normalizeSection(route.query.section) || initialSection.value
-  const safePath = resolveSectionPath()
-  const baseOrigin = resolveFrontendOrigin()
-  const url = new URL(safePath, baseOrigin)
+  const url = new URL("/user/settings", resolveSettingsReturnOrigin({
+    currentOrigin: window.location.origin,
+    kratosOrigin: resolveKratosOrigin(),
+    webUrl: import.meta.env.VITE_HARUKI_TOOLBOX_WEB_URL,
+    returnTo: route.query.return_to,
+  }))
   if (section) {
     url.searchParams.set("section", section)
   }
@@ -198,26 +126,6 @@ watch(
 const knownSection = computed<KratosSettingsSection>(() => resolveKnownKratosSettingsSection(requestedSection.value))
 const pageTitle = computed(() => t(`userSettings.kratosFlow.titles.${knownSection.value}`))
 
-function resolveSectionGroups(section: string): string[] {
-  if (section === "profile") {
-    return ["profile"]
-  }
-
-  if (section === "password") {
-    return ["password"]
-  }
-
-  if (section === "mfa") {
-    return ["totp", "webauthn", "passkey", "lookup_secret"]
-  }
-
-  if (section === "oidc") {
-    return ["oidc"]
-  }
-
-  return section ? [section] : []
-}
-
 function readSectionFromReturnTo(value: string): string {
   const trimmed = value.trim()
   if (!trimmed) {
@@ -255,110 +163,18 @@ const requestedSection = computed(() => {
   return initialSection.value
 })
 
-const activeGroup = computed(() => {
-  const submits = submitFields.value
-  if (submits.length === 0) {
-    return ""
-  }
-
-  const requested = requestedSection.value
-  if (requested) {
-    const requestedGroups = resolveSectionGroups(requested)
-    const exactGroup = submits.find((submit) => requestedGroups.includes(submit.group))
-    if (exactGroup) {
-      return exactGroup.group
-    }
-
-    const byMethod = submits.find((submit) => requestedGroups.includes(submit.value.trim().toLowerCase()))
-    if (byMethod) {
-      return byMethod.group
-    }
-  }
-
-  const preferredGroups = ["profile", "password", "oidc", "totp", "webauthn", "passkey", "lookup_secret"]
-  for (const group of preferredGroups) {
-    const match = submits.find((submit) => {
-      const method = submit.value.trim().toLowerCase()
-      return submit.group === group || method === group
-    })
-    if (match) {
-      return match.group
-    }
-  }
-
-  return submits[0]?.group ?? ""
-})
-
-const availableGroups = computed(() => {
-  const groups = new Set<string>()
-
-  visibleFields.value.forEach((field) => groups.add(field.group))
-  buttonFields.value.forEach((field) => groups.add(field.group))
-  submitFields.value.forEach((field) => groups.add(field.group))
-  displayFields.value.forEach((field) => groups.add(field.group))
-
-  return groups
-})
-
-const allowedGroups = computed(() => {
-  const requestedGroups = resolveSectionGroups(requestedSection.value)
-  if (requestedGroups.length > 0) {
-    const methodGroups = new Set(submitFields.value.map((submit) => submit.value.trim().toLowerCase()))
-    const matched = requestedGroups.filter((group) => {
-      return availableGroups.value.has(group) || methodGroups.has(group)
-    })
-    if (matched.length > 0) {
-      return matched
-    }
-  }
-
-  return activeGroup.value ? [activeGroup.value] : []
-})
-
-const displayedVisibleFields = computed(() => {
-  const groups = allowedGroups.value
-  if (groups.length === 0) {
-    return visibleFields.value
-  }
-
-  return visibleFields.value.filter((field) => groups.includes(field.group))
-})
-
-const displayedButtonFields = computed(() => {
-  const groups = allowedGroups.value
-  if (groups.length === 0) {
-    return buttonFields.value
-  }
-
-  return buttonFields.value.filter((field) => groups.includes(field.group))
-})
-
+const shownGroups = computed(() => resolveShownSettingsGroups(
+  requestedSection.value,
+  submitFields.value,
+  [...visibleFields.value, ...buttonFields.value, ...displayFields.value],
+))
+const displayedVisibleFields = computed(() => pickSettingsGroups(visibleFields.value, shownGroups.value))
+const displayedButtonFields = computed(() => pickSettingsGroups(buttonFields.value, shownGroups.value))
+const displayedDisplayFields = computed(() => pickSettingsGroups(displayFields.value, shownGroups.value))
+const displayedSubmitFields = computed(() => pickSettingsGroups(submitFields.value, shownGroups.value))
 const displayedHiddenFields = computed(() => {
-  const groups = allowedGroups.value
-  if (groups.length === 0) {
-    return hiddenFields.value
-  }
-
-  const filtered = hiddenFields.value.filter((field) => field.group === "default" || groups.includes(field.group))
-  return filtered.length > 0 ? filtered : hiddenFields.value
-})
-
-const displayedDisplayFields = computed(() => {
-  const groups = allowedGroups.value
-  if (groups.length === 0) {
-    return displayFields.value
-  }
-
-  return displayFields.value.filter((field) => groups.includes(field.group))
-})
-
-const displayedSubmitFields = computed(() => {
-  const groups = allowedGroups.value
-  if (groups.length === 0) {
-    return submitFields.value
-  }
-
-  return submitFields.value.filter((submit) => groups.includes(submit.group))
+  const fields = pickSettingsGroups(hiddenFields.value, shownGroups.value.length > 0 ? ["default", ...shownGroups.value] : [])
+  return fields.length > 0 ? fields : hiddenFields.value
 })
 
 function groupTitle(group: string): string {
@@ -402,7 +218,7 @@ const groupedSections = computed(() => {
   // in with a passkey is not one of them and comes last.
   const preferred = isMfaSection.value
     ? ["totp", "webauthn", "lookup_secret", "passkey"]
-    : allowedGroups.value
+    : shownGroups.value
 
   const addGroup = (group: string) => {
     if (!group || seen.has(group)) {
