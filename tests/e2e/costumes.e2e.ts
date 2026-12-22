@@ -7,6 +7,7 @@ import { expect, test, type Page, type Route } from "@playwright/test"
 test.describe.configure({ timeout: 60_000 })
 
 const MIRROR = "https://sekai-assets-haruki.seiunx.net/raw-bundles/"
+const CHINA_MIRROR = "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/raw-bundles/"
 const ENGINE = "/costumes/vendor/haruki-3d-engine/"
 
 const CHARACTERS = [
@@ -26,7 +27,7 @@ const gameCharacterUnits = CHARACTERS.map(({ id, unit }) => ({
   skinShadowColorCode2: "#ddcccc",
 }))
 
-/** A character's parts: `<id>01` / `02` bodies, `<id>11` a full head set, `<id>21` / `22` hairs, and the unset head. */
+/** A character's parts: `<id>01` / `02` bodies, `<id>11` a full head set, `<id>12` an accessory, `<id>21` / `22` hairs, and the unset head. */
 function parts(id: number) {
   const part = (costume3dId: number, partType: string, name: string, headType: string | null = null) =>
     ({ id: costume3dId, partType, name: `${name} ${id}`, headType })
@@ -35,6 +36,7 @@ function parts(id: number) {
     part(id * 100 + 1, "body", "制服"),
     part(id * 100 + 2, "body", "便服"),
     part(id * 100 + 11, "head", "发饰套装", "head_and_hair"),
+    part(id * 100 + 12, "head", "蝴蝶结", "head_only"),
     part(id * 100 + 21, "hair", "原发型"),
     part(id * 100 + 22, "hair", "新发型"),
   ].map((entry) => ({ bare: false, ...entry }))
@@ -52,13 +54,14 @@ function characterSlice(id: number, forbidden: { head: number; hair: number }[])
     costume3ds: parts(id).map((part) => ({ id: part.id, costume3dGroupId: 1000 * part.id, name: part.name, partType: part.partType, colorId: 1, colorName: "普通", characterId: id, assetbundleName: `cos_${part.partType}` })),
     costume3dModels: parts(id).map((part) => ({ id: part.id, costume3dId: part.id, unit, assetbundleName: part.bare ? "head_default_01" : "01/0001", headCostume3dAssetbundleType: part.headType })),
     costume3dModelNotAvailablePatterns: forbidden.map(({ head, hair }, index) => ({ id: index + 1, headCostume3dId: head, hairCostume3dId: hair, unit })),
-    costume3dModelDefaultHairs: [{ id: 1, headCostume3dId: id * 100 + 11, hairCostume3dId: id * 100 + 22, unit }],
+    costume3dModelDefaultHairs: [11, 12].map((head) => ({ id: head, headCostume3dId: id * 100 + head, hairCostume3dId: id * 100 + 22, unit })),
   }
 }
 
 const BUNDLES = [
   "live_pv/model/characterv2/body/01/0001/ladies_s",
   "live_pv/model/characterv2/face/01/0001",
+  "live_pv/model/characterv2/head_optional/01/0001",
   ...CHARACTERS.map(({ id }) => `character/motion/costume_setting/${id}_00`),
 ]
 const catalog = {
@@ -71,35 +74,42 @@ type MirrorState = {
   requested: string[]
   /** Whether the mirror answers. */
   up: boolean
+  /** The version `current.json` names; only version 1 is there. */
+  version: string
   /** Holds a character's slice back until it resolves. */
   hold: Map<number, Promise<void>>
   forbidden: { head: number; hair: number }[]
   /** How many requests of the engine's worker script still fail. */
   workerDrops: number
+  /** Answers the backdrop's files; without it they are missing. */
+  backdrop: ((route: Route) => Promise<void>) | null
 }
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
 
-/** Serves the app, its master data (`master`) and the mirror; everything else fails. */
-async function open(page: Page, path: string, { region = "jp", master = {} as Record<string, unknown>, hold = new Map<number, Promise<void>>(), workerDrops = 0 } = {}) {
-  const state: MirrorState = { requested: [], up: true, hold, forbidden: [], workerDrops }
+type Setup = Partial<MirrorState> & { region?: string; endpoint?: string; master?: Record<string, unknown> }
+
+/** Serves the app, its master data (`master`) and the mirror on both routes; everything else fails. */
+async function open(page: Page, path: string, { region = "jp", endpoint = "global", master = {}, ...setup }: Setup = {}) {
+  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), forbidden: [], workerDrops: 0, backdrop: null, ...setup }
   const files: Record<string, unknown> = { gameCharacters, gameCharacterUnits, ...master }
   const hashes = Object.fromEntries(Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]))
-  await page.addInitScript(([server]) => {
+  await page.addInitScript(([server, route]) => {
     if (!localStorage.getItem("settings")) {
       localStorage.setItem("settings", JSON.stringify({
         locale: "zh-CN",
         sekaiCatalogRegion: server,
         sekaiCatalogRegionMode: "manual",
-        preferredAssetEndpoint: "global",
+        preferredAssetEndpoint: route,
         assetEndpointManuallySelected: true,
       }))
     }
-  }, [region])
+  }, [region, endpoint])
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url())
-    if (url.pathname.includes(ENGINE) || url.href.startsWith(MIRROR)) {
+    const mirrored = url.href.startsWith(MIRROR) || url.href.startsWith(CHINA_MIRROR)
+    if (url.pathname.includes(ENGINE) || mirrored) {
       state.requested.push(url.href)
     }
     if (url.pathname.includes("/assets/originalPartWorker") && state.workerDrops > 0) {
@@ -109,13 +119,16 @@ async function open(page: Page, path: string, { region = "jp", master = {} as Re
     if (url.host === "127.0.0.1:4173") {
       return route.continue()
     }
-    if (url.href.startsWith(MIRROR)) {
+    if (mirrored) {
       const file = url.pathname.split("/android/")[1] ?? ""
       if (!state.up) {
         return json(route, {}, 404)
       }
       if (file === "current.json") {
-        return json(route, { catalog: "catalogs/1.json" })
+        return json(route, { catalog: `catalogs/${state.version}.json` })
+      }
+      if (file.startsWith("ui/archive-background/") && state.backdrop) {
+        return state.backdrop(route)
       }
       if (file === "catalogs/1.json") {
         return json(route, catalog)
@@ -202,9 +215,20 @@ test("a link's parts that are not there, or cannot be worn together, are correct
   await dressed(page, { body: "101" })
   await expect.poll(() => Object.keys(query(page)).filter((name) => name.includes("From") || name === "motion")).toEqual([])
 
-  state.forbidden = [{ head: 111, hair: 121 }]
-  await page.goto("/costumes?characterId=1&head=111&hair=121")
-  await dressed(page, { head: "111", hair: "122" })
+  state.forbidden = [{ head: 112, hair: 121 }]
+  await page.goto("/costumes?characterId=1&head=112&hair=121")
+  await dressed(page, { head: "112", hair: "122" })
+})
+
+test("a full head set is worn although the unit lists it against every hair", async ({ page }) => {
+  await open(page, "/costumes", { forbidden: [{ head: 111, hair: 121 }, { head: 111, hair: 122 }] })
+  await dressed(page, { head: "1", hair: "121" })
+  await slot(page, "头饰").click()
+  // Its badges are part of the tile's name.
+  const set = tile(page, "专属 发型 发饰套装 1")
+  await set.click()
+  await expect(set).toHaveAttribute("aria-checked", "true")
+  await expect.poll(() => query(page).head).toBe("111")
 })
 
 test("a borrowed head has no accessory of its own to show alone", async ({ page }) => {
@@ -237,6 +261,60 @@ test("missing content shows an error, and retry loads it once it is there", asyn
   state.up = true
   await page.getByRole("button", { name: "重试" }).first().click()
   await expect(tile(page, "制服 1")).toBeVisible()
+})
+
+/** How often the mirror's version was asked for. */
+const versionReads = (state: MirrorState) => state.requested.filter((url) => url.endsWith("/current.json")).length
+
+// The browser or the CDN can still have the old current.json when its catalog is gone.
+for (const [name, press] of [
+  ["the rack's", (page: Page) => page.locator("p", { hasText: "该角色的 3D 部件清单加载失败" }).locator("..").getByRole("button", { name: "重试" }).click()],
+  ["the stage's", (page: Page) => page.getByText("3D 模型加载失败").locator("..").getByRole("button").click()],
+] as const) {
+  test(`${name} retry reads the mirror's version anew, once`, async ({ page }) => {
+    const state = await open(page, "/costumes", { version: "0" })
+    await expect(page.getByText(/catalogs\/0\.json: HTTP 404/).first()).toBeVisible({ timeout: 30_000 })
+    expect(versionReads(state)).toBe(1)
+
+    state.version = "1"
+    await press(page)
+    await expect(tile(page, "制服 1")).toBeVisible({ timeout: 15_000 })
+    // The model asks for its bundles on the same content.
+    await expect.poll(() => state.requested.some((url) => url.includes("/bundles/"))).toBe(true)
+    expect(versionReads(state)).toBe(2)
+  })
+}
+
+test("a backdrop that fails after the switch to the plain frame does not come back", async ({ page }) => {
+  let fail = () => {}
+  const failed = new Promise<void>((resolve) => { fail = resolve })
+  const asked = { china: 0, global: 0 }
+  await open(page, "/costumes", {
+    endpoint: "china_cdn",
+    backdrop: async (route) => {
+      const china = route.request().url().startsWith(CHINA_MIRROR)
+      asked[china ? "china" : "global"] += 1
+      if (china) {
+        await failed
+      }
+      await json(route, {}, 404)
+    },
+  })
+  await expect.poll(() => asked.china, { timeout: 30_000 }).toBeGreaterThan(0)
+  await page.getByRole("combobox", { name: "背景" }).click()
+  await page.getByRole("option", { name: "纯色背景" }).click()
+  await expect.poll(() => query(page).bg).toBe("plain")
+
+  const answered = page.waitForEvent("requestfinished", (request) => request.url().startsWith(`${CHINA_MIRROR}jp/android/ui/`))
+  fail()
+  await answered
+  await page.waitForTimeout(500)
+  expect(asked.global).toBe(0)
+
+  // Switched on again, it takes the fallback.
+  await page.getByRole("combobox", { name: "背景" }).click()
+  await page.getByRole("option", { name: "游戏背景" }).click()
+  await expect.poll(() => asked.global).toBeGreaterThan(0)
 })
 
 test("a worker that did not start is started again, also by retry", async ({ page }) => {
