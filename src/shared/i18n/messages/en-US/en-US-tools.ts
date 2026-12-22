@@ -935,7 +935,7 @@ export default {
         "game_degraded": "The game server is unstable at the moment; please try again later",
         "jp_inherit_paused": "The JP server has introduced an image CAPTCHA, so transfer-code uploads are temporarily unavailable",
         "captcha_required": "The game is asking for a CAPTCHA; please complete it and try again",
-        "vault_unavailable": "Transfer-code uploads are unavailable right now; please try again later",
+        "vault_unavailable": "Transfers are unavailable right now; try again later",
         "identity_unavailable": "Your account details cannot be checked right now; please try again later",
         "store_unavailable": "The service is unavailable right now; please try again later",
         "job_not_found": "The record of this transfer does not exist or has expired",

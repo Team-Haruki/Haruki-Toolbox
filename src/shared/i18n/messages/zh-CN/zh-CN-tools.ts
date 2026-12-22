@@ -935,7 +935,7 @@ export default {
         "game_degraded": "游戏服务器暂时不稳定，请稍后再试",
         "jp_inherit_paused": "由于日服引入图形验证码，引继功能暂时无法使用",
         "captcha_required": "游戏要求完成人机验证，请完成后重试",
-        "vault_unavailable": "引继码上传暂时不可用，请稍后再试",
+        "vault_unavailable": "引继功能暂时不可用，请稍后再试",
         "identity_unavailable": "暂时无法核对你的账号信息，请稍后再试",
         "store_unavailable": "服务暂时不可用，请稍后再试",
         "job_not_found": "这次引继的记录不存在或已过期",
