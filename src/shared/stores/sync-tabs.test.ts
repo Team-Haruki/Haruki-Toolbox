@@ -179,6 +179,29 @@ describe("event-planner plans of two tabs", () => {
     }
   })
 
+  it("saves no plan for an event that was only looked at, but keeps one that was cleared", async () => {
+    browser.saved.set("event-planner", JSON.stringify({ plans: { a: { ...plan("100"), updatedAt: 1 } } }))
+    const [here, there] = [first.run(useEventPlannerStore), second.run(useEventPlannerStore)]
+    first.run(() => here.savePlan("looked-at", plan("")))
+    expect(here.getPlan("looked-at")).toBeNull()
+
+    first.run(() => here.savePlan("a", plan("")))
+    await browser.deliver()
+    expect(there.getPlan("a")?.targetPointInput).toBe("")
+  })
+
+  it("drops the empty plans of older versions before a real one", () => {
+    const real = { ...plan("100"), updatedAt: 1 }
+    const empty = Object.fromEntries(Array.from({ length: 19 }, (_, index) => [`viewed-${index}`, { ...plan(""), updatedAt: index + 2 }]))
+    browser.saved.set("event-planner", JSON.stringify({ plans: { real, ...empty } }))
+    const store = first.run(useEventPlannerStore)
+    first.run(() => store.savePlan("new", plan("200")))
+    expect(Object.keys(store.plans)).toHaveLength(20)
+    expect(store.getPlan("real")).not.toBeNull()
+    expect(store.getPlan("viewed-0")).toBeNull()
+    expect(store.getPlan("viewed-1")).not.toBeNull()
+  })
+
   it("ignores saved values that are not plans", () => {
     browser.saved.set("event-planner", JSON.stringify({ plans: { a: plan("1"), b: null, c: { ...plan("3"), updatedAt: 3 } } }))
     expect(Object.keys(first.run(useEventPlannerStore).plans)).toEqual(["c"])

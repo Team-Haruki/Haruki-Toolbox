@@ -57,6 +57,7 @@ const {
   characterSelectAllowedIds,
   worldBloomCharacterSelectAllowNone,
   worldBloomChapters,
+  worldBloomChaptersKnown,
   simulatedEventMode,
   updateEventSimulationMode,
   eventSimulationModeOptions,
@@ -241,7 +242,7 @@ const selectedAccountOption = computed(() =>
             :region="dataRegion"
             :allowed-character-ids="characterSelectAllowedIds"
             :allow-none-option="worldBloomCharacterSelectAllowNone"
-            :disabled="!dataReady || worldBloomChapters.loading.value"
+            :disabled="!dataReady || !worldBloomChaptersKnown"
           />
           <CatalogInlineError class="col-start-2" :state="worldBloomChapters" :message="t('deckRecommend.select.chaptersLoadError')" />
         </div>

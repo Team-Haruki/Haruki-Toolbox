@@ -32,7 +32,9 @@ import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import { buildDeckResultViews, type DeckResultDeckView } from "../lib/card-thumbnail"
 import {
@@ -57,8 +59,12 @@ const props = defineProps<{
   dataRegion: SekaiRegion
   account: { server: SekaiRegion; uid: string } | null
   eventId: string | null
+  /** The World Bloom chapter's character. */
   characterId: string | null
   forcedLeaderCharacterId: string | null
+  /** False while it is not known who a World Bloom event is for; no deck can be built then. */
+  chaptersKnown: boolean
+  chaptersState: CatalogSectionState
   algorithms: DeckRecommendAlgorithm[]
   existingBrushes: PlannerBrush[]
   /** Brush being edited; null creates a new one. Loops per hour stay outside. */
@@ -108,7 +114,8 @@ const canRunDeck = computed(() =>
   !runner.running.value
   && !rankingLoading.value
   && props.account != null
-  && props.eventId != null,
+  && props.eventId != null
+  && props.chaptersKnown,
 )
 
 const runnerPhaseText = computed(() => {
@@ -202,7 +209,7 @@ async function runDeck() {
       algorithms: props.algorithms,
       executionMode: "sequential",
       eventId: props.eventId,
-      characterId: props.forcedLeaderCharacterId ? null : props.characterId,
+      characterId: props.characterId,
       forcedLeaderCharacterId: props.forcedLeaderCharacterId,
       eventSimulation: {
         enabled: false,
@@ -394,6 +401,7 @@ function save() {
             </a>
           </div>
           <p class="text-[11px] text-muted-foreground">{{ t("eventPlanner.dialog.savedConfigHint") }}</p>
+          <CatalogInlineError v-if="!chaptersKnown" :state="chaptersState" :message="t('deckRecommend.select.chaptersLoadError')" />
         </div>
 
         <MissingGameDataNotice v-if="missingDataType" :data-type="missingDataType" class="py-4" />

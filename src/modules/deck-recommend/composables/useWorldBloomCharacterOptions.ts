@@ -33,8 +33,19 @@ export function useWorldBloomCharacterOptions(
     characterIds,
     defaultCharacterId: computed(() =>
       resolveWorldBloomDefaultGameCharacterId(selectedEventId.value, eventList.value, chapters.value)),
-    hasCharacters: computed(() => characterIds.value.length > 0),
-    /** Loading, a failed download and its retry: without the chapters every event looks chapterless. */
+    /**
+     * Whether the event's chapters were read, or it is known to have none. An
+     * empty `characterIds` says nothing before that: it is also what a failed
+     * download leaves.
+     */
+    known: computed(() => {
+      if (selectedEventId.value == null) {
+        return true
+      }
+      const event = events.data.value?.byId.get(Number(selectedEventId.value))
+      return events.data.value != null && (event?.eventType !== "world_bloom" || worldBlooms.data.value != null)
+    }),
+    /** Loading, a failed download and its retry. */
     state: combineSectionState([events, worldBlooms], () => selectedEventId.value != null),
   }
 }

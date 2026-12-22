@@ -184,6 +184,7 @@ export type DeckRecommendFormContext = {
   characterSelectAllowedIds: ComputedRef<readonly number[] | null>
   worldBloomCharacterSelectAllowNone: ComputedRef<boolean>
   worldBloomChapters: CatalogSectionState
+  worldBloomChaptersKnown: ComputedRef<boolean>
   simulatedEventMode: Ref<DeckRecommendEventSimulationMode>
   updateEventSimulationMode: (value: AcceptableValue) => void
   eventSimulationModeOptions: ComputedRef<Array<SelectOption<DeckRecommendEventSimulationMode>>>

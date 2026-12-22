@@ -10,19 +10,12 @@ import { toast } from "vue-sonner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import { resolveSekaiRegionLabel } from "@/lib/sekai-region"
-import { formatGameAccountLabel } from "@/lib/game-account-display"
 import {
   SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES,
 } from "@/shared/sekai/worker-protocol"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
-import {
-  ensureAccessibleGameAccountsLoaded,
-  getAccessibleGameAccountsRef,
-  getAccessibleGameAccountsSettledRef,
-} from "@/shared/sekai/user-snapshot/accessible-accounts"
-import { buildSelectableGameAccounts, type SelectableGameAccount } from "@/shared/sekai/user-snapshot/selectable-accounts"
 import type { SekaiRegion } from "@/types"
 import CustomBonusSimulationDialog from "../components/CustomBonusSimulationDialog.vue"
 import DeckAdvancedSection from "../components/DeckAdvancedSection.vue"
@@ -114,22 +107,13 @@ import { DeckRecommendEngineReleasedError } from "../lib/recommend-worker-client
 import { isDeckRecommendParallelLimited } from "../lib/worker-pool-policy"
 import { useDeckRecommendRouteQuery } from "../composables/useDeckRecommendRouteQuery"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
+import { useWorldBloomLeader } from "../composables/useWorldBloomLeader"
+import { pickDefaultDeckAccountKey, useDeckAccountOptions } from "../composables/useDeckAccountOptions"
 import {
   resolveEventCardBonusLimit,
   resolveEventSkillScoreUpLimit,
   resolveEventTotalPowerLimit,
 } from "../lib/master-options"
-
-type BoundAccountOption = {
-  key: string
-  server: SekaiRegion
-  uid: string
-  label: string
-  verified?: boolean
-  isDefault?: boolean
-  ownership?: "own" | "granted"
-  ownerName?: string | null
-}
 
 const DEFAULT_MUSIC_ID = "74"
 const DEFAULT_MUSIC_DIFFICULTY = "expert"
@@ -214,7 +198,6 @@ const showConfigCard = computed(() => isTwoPane.value || !configCollapsed.value)
 const showSummaryBar = computed(() => !isTwoPane.value && configCollapsed.value)
 const trainingConfig = ref(initialSavedConfig.trainingConfig ?? createDefaultCardTrainingConfig())
 const characterOptions = useCharacterOptions(dataRegion)
-const worldBloomCharacters = useWorldBloomCharacterOptions(dataRegion, selectedEventId)
 let routeRegionLocked = initialSavedConfig.dataRegion != null
 let preserveInitialSavedSkillStrategy = Boolean(initialSavedConfig.skillOrderStrategy || initialSavedConfig.skillReferenceStrategy)
 let pendingSavedAccountKey = initialSavedConfig.selectedAccountKey ?? ""
@@ -264,27 +247,7 @@ const {
   characterOptions: characterOptions.options,
 })
 
-const accessibleAccounts = getAccessibleGameAccountsRef()
-const accessibleAccountsSettled = getAccessibleGameAccountsSettledRef()
-watch(
-  () => userStore.userId,
-  (value) => {
-    ensureAccessibleGameAccountsLoaded(value || null)
-  },
-  { immediate: true },
-)
-
-const accountOptions = computed<BoundAccountOption[]>(() => {
-  // Hold until the post-login sync hydrates bindings: a grants-only list in
-  // that window would steal the saved own-account selection.
-  if (!Array.isArray(userStore.gameAccountBindings)) {
-    return []
-  }
-  // Every mode reads only the Suite upload (MySekai mode included), which the
-  // "recommend" capability already requires.
-  return buildSelectableGameAccounts(userStore.gameAccountBindings, accessibleAccounts.value, "recommend")
-    .map((account) => createAccountOption(account))
-})
+const { accountOptions, accountsSettled } = useDeckAccountOptions()
 
 const selectedAccount = computed(() => {
   return accountOptions.value.find((account) => account.key === selectedAccountKey.value) ?? null
@@ -399,44 +362,20 @@ const isCustomBonusSimulation = computed(() =>
 const activeSimulatedEventUnit = computed<DeckRecommendUnitType | null>(() =>
   simulatedEventUnit.value && isDeckRecommendUnit(simulatedEventUnit.value) ? simulatedEventUnit.value : null,
 )
-const showWorldBloomCharacterSelect = computed(() =>
-  isEventLikeMode.value
-  && !isEventSimulationActive.value
-  && selectedEventType.value === "world_bloom",
-)
 const showChallengeCharacterSelect = computed(() => recommendMode.value === "challenge")
 const showEventConditionSection = computed(() => !showChallengeCharacterSelect.value)
-const worldBloomCharacterSelectAllowNone = computed(() =>
-  selectedEventType.value === "world_bloom" && !worldBloomCharacters.hasCharacters.value,
-)
-const worldBloomCharacterFallbackId = computed(() =>
-  worldBloomCharacterSelectAllowNone.value
-    ? null
-    : selectedCharacterId.value != null
-      ? Number(selectedCharacterId.value)
-      : worldBloomCharacters.defaultCharacterId.value
-        ?? worldBloomCharacters.characterIds.value[0]
-        ?? characterOptions.options.value[0]?.id
-        ?? null,
-)
-// Only event-like modes have a World Bloom finale: the selected event type survives a
+// Only event-like modes have a World Bloom event: the selected event type survives a
 // switch to challenge mode, and a finale there would steal the challenge character
 // as a forced leader (ticket: "challenge_live_character_id is required").
-const isWorldBloomFinaleSelection = computed(() =>
-  isEventLikeMode.value
-  && selectedEventType.value === "world_bloom"
-  && !isEventSimulationActive.value
-  && !worldBloomCharacters.hasCharacters.value,
-)
+const worldBloom = useWorldBloomLeader({
+  chapters: useWorldBloomCharacterOptions(dataRegion, selectedEventId),
+  eventType: selectedEventType,
+  characterId: selectedCharacterId,
+  enabled: () => isEventLikeMode.value && !isEventSimulationActive.value,
+})
+const showWorldBloomCharacterSelect = worldBloom.isWorldBloom
 const showCharacterSelect = computed(() =>
   showChallengeCharacterSelect.value || showWorldBloomCharacterSelect.value,
-)
-const characterSelectAllowedIds = computed<readonly number[] | null>(() =>
-  recommendMode.value === "challenge"
-    ? null
-    : worldBloomCharacters.characterIds.value.length > 0
-      ? worldBloomCharacters.characterIds.value
-      : null,
 )
 const simulatedWorldBloomCharacterOption = computed(() =>
   characterOptions.options.value.find((option) => option.value === simulatedWorldBloomCharacterId.value) ?? null,
@@ -444,27 +383,8 @@ const simulatedWorldBloomCharacterOption = computed(() =>
 const simulatedWorldBloomCharacterUnit = computed<DeckRecommendUnitType | null>(() =>
   normalizeDeckRecommendUnit(simulatedWorldBloomCharacterOption.value?.unit),
 )
-const activeCharacterId = computed(() => {
-  if (!showCharacterSelect.value || isEventSimulationActive.value) {
-    return null
-  }
-
-  if (recommendMode.value === "challenge") {
-    return selectedCharacterId.value
-  }
-
-  if (showWorldBloomCharacterSelect.value) {
-    return worldBloomCharacterSelectAllowNone.value
-      ? selectedCharacterId.value
-      : worldBloomCharacterFallbackId.value == null
-        ? null
-        : String(worldBloomCharacterFallbackId.value)
-  }
-
-  return selectedCharacterId.value
-})
-const activeForcedLeaderCharacterId = computed(() =>
-  isWorldBloomFinaleSelection.value ? activeCharacterId.value : null,
+const activeCharacterId = computed(() =>
+  recommendMode.value === "challenge" ? selectedCharacterId.value : worldBloom.chapterCharacterId.value,
 )
 const activeAlgorithms = computed<DeckRecommendAlgorithm[]>(() =>
   recommendMode.value === "bonus" ? ["dfs"] : selectedAlgorithms.value,
@@ -618,6 +538,9 @@ const runBlockedHint = computed<string | null>(() => {
   if (selectedAccountDataMissing.value) {
     return t("deckRecommend.runner.blocked.dataMissing")
   }
+  if (isEventLikeMode.value && !worldBloom.chaptersKnown.value && worldBloom.chaptersState.error.value != null) {
+    return t("deckRecommend.select.chaptersLoadError")
+  }
   return null
 })
 
@@ -640,11 +563,8 @@ const canRunRecommend = computed(() => {
   if (recommendMode.value === "challenge") {
     return Boolean(selectedCharacterId.value)
   }
-  if (isEventLikeMode.value && !isEventSimulationActive.value && worldBloomCharacters.state.loading.value) {
+  if (isEventLikeMode.value && !isEventSimulationActive.value && !worldBloom.chaptersKnown.value) {
     return false
-  }
-  if (!isEventSimulationActive.value && showWorldBloomCharacterSelect.value && !worldBloomCharacterSelectAllowNone.value) {
-    return Boolean(worldBloomCharacterFallbackId.value)
   }
   if (recommendMode.value === "event" || recommendMode.value === "bonus" || recommendMode.value === "mysekai") {
     return isEventSimulationActive.value || Boolean(selectedEventId.value)
@@ -825,7 +745,7 @@ const {
 })
 
 watch(
-  [accountOptions, accessibleAccountsSettled],
+  [accountOptions, accountsSettled],
   ([accounts]) => {
     if (accounts.length === 0) {
       if (!pendingSavedAccountKey) {
@@ -842,17 +762,17 @@ watch(
       }
       // A saved granted selection cannot resolve before the aggregate's
       // first load settles — keep waiting instead of dropping it.
-      if (pendingSavedAccountKey.startsWith("grant:") && !accessibleAccountsSettled.value) {
+      if (pendingSavedAccountKey.startsWith("grant:") && !accountsSettled.value) {
         return
       }
       pendingSavedAccountKey = ""
     }
 
     if (!accounts.some((account) => account.key === selectedAccountKey.value)) {
-      if (selectedAccountKey.value.startsWith("grant:") && !accessibleAccountsSettled.value) {
+      if (selectedAccountKey.value.startsWith("grant:") && !accountsSettled.value) {
         return
       }
-      selectedAccountKey.value = (accounts.find((account) => account.isDefault) ?? accounts[0]).key
+      selectedAccountKey.value = pickDefaultDeckAccountKey(accounts)
     }
   },
   { immediate: true },
@@ -1072,53 +992,10 @@ watch(
 )
 
 watch(
-  [showCharacterSelect, characterSelectAllowedIds],
-  () => {
-    if (!showCharacterSelect.value) {
+  showCharacterSelect,
+  (shown) => {
+    if (!shown) {
       selectedCharacterId.value = null
-      return
-    }
-
-    const allowedIds = characterSelectAllowedIds.value
-    if (!allowedIds || selectedCharacterId.value == null) {
-      return
-    }
-
-    if (!allowedIds.includes(Number(selectedCharacterId.value))) {
-      selectedCharacterId.value = null
-    }
-  },
-  { immediate: true },
-)
-
-watch(
-  [
-    showWorldBloomCharacterSelect,
-    worldBloomCharacterSelectAllowNone,
-    () => worldBloomCharacters.defaultCharacterId.value,
-    () => worldBloomCharacters.characterIds.value.join(","),
-  ],
-  () => {
-    if (!showWorldBloomCharacterSelect.value) {
-      return
-    }
-
-    if (worldBloomCharacterSelectAllowNone.value) {
-      selectedCharacterId.value = null
-      return
-    }
-
-    const defaultCharacterId = worldBloomCharacters.defaultCharacterId.value
-      ?? worldBloomCharacters.characterIds.value[0]
-      ?? null
-    if (!defaultCharacterId) {
-      selectedCharacterId.value = null
-      return
-    }
-
-    const currentId = selectedCharacterId.value == null ? null : Number(selectedCharacterId.value)
-    if (!currentId || !worldBloomCharacters.characterIds.value.includes(currentId)) {
-      selectedCharacterId.value = String(defaultCharacterId)
     }
   },
   { immediate: true },
@@ -1179,24 +1056,6 @@ onBeforeUnmount(() => {
   invalidateDataPreload()
   void runner.disposeEngine().catch(() => undefined)
 })
-
-function createAccountOption(account: SelectableGameAccount): BoundAccountOption {
-  const uid = String(account.userId)
-  return {
-    key: account.key,
-    server: account.server,
-    uid,
-    verified: account.verified === true,
-    isDefault: account.isDefault === true,
-    ownership: account.ownership,
-    ownerName: account.owner?.name ?? null,
-    label: formatGameAccountLabel({
-      regionLabel: resolveSekaiRegionLabel(account.server, t),
-      uid,
-      hideUid: settingsStore.hideGameUserId,
-    }),
-  }
-}
 
 function updateAccount(value: AcceptableValue) {
   routeRegionLocked = false
@@ -1365,8 +1224,8 @@ function createDeckRecommendRunnerInput(): DeckRecommendRunnerInput {
     algorithms: activeAlgorithms.value,
     executionMode: executionMode.value,
     eventId: selectedEventId.value,
-    characterId: activeForcedLeaderCharacterId.value ? null : activeCharacterId.value,
-    forcedLeaderCharacterId: activeForcedLeaderCharacterId.value,
+    characterId: activeCharacterId.value,
+    forcedLeaderCharacterId: worldBloom.forcedLeaderCharacterId.value,
     eventSimulation: eventSimulation.value,
     targetBonuses: bonusTargets.value.targets,
     ...customBonusRunnerOptions(),
@@ -1497,7 +1356,7 @@ function createCurrentDeckRecommendConfig(): DeckRecommendSavedConfig {
 function resetDeckRecommendConfig() {
   routeRegionLocked = false
   pendingSavedAccountKey = ""
-  selectedAccountKey.value = accountOptions.value[0]?.key ?? ""
+  selectedAccountKey.value = pickDefaultDeckAccountKey(accountOptions.value)
   dataRegion.value = selectedAccount.value?.server ?? "jp"
   recommendMode.value = "event"
   recommendTarget.value = "score"
@@ -1747,9 +1606,10 @@ provideDeckRecommendFormContext({
   selectedEventId,
   selectedEventType,
   showWorldBloomCharacterSelect,
-  characterSelectAllowedIds,
-  worldBloomCharacterSelectAllowNone,
-  worldBloomChapters: worldBloomCharacters.state,
+  characterSelectAllowedIds: worldBloom.allowedCharacterIds,
+  worldBloomCharacterSelectAllowNone: worldBloom.isFinale,
+  worldBloomChapters: worldBloom.chaptersState,
+  worldBloomChaptersKnown: worldBloom.chaptersKnown,
   simulatedEventMode,
   updateEventSimulationMode,
   eventSimulationModeOptions,
