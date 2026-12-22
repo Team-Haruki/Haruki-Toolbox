@@ -113,6 +113,11 @@ export function hasRequiredFiles(cachedFiles: readonly string[], requiredFiles: 
   return requiredFiles.every((fileName) => cachedFiles.includes(fileName))
 }
 
+/** The account a form starts with, and goes back to when it is cleared; "" without any. */
+export function pickDefaultDeckAccountKey(accounts: readonly { key: string; isDefault: boolean }[]): string {
+  return (accounts.find((account) => account.isDefault) ?? accounts[0])?.key ?? ""
+}
+
 export function mergeMasterFileNames(...groups: readonly (readonly string[])[]): string[] {
   return [...new Set(groups.flat())]
 }

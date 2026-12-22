@@ -56,9 +56,10 @@ import {
   type PlannerBrush,
 } from "@/shared/sekai/event-planner/planner-calendar"
 import { resolveSekaiLiveBoostMultiplier } from "@/shared/sekai/live-boost"
+import { pickDefaultDeckAccountKey } from "../lib/recommend-form-utils"
 import { DEFAULT_DECK_RECOMMEND_ALGORITHMS, type DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { pickDefaultDeckAccountKey, useDeckAccountOptions } from "../composables/useDeckAccountOptions"
+import { useDeckAccountOptions } from "../composables/useDeckAccountOptions"
 import { useEventPlannerPlan } from "../composables/useEventPlannerPlan"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
 import { useWorldBloomLeader } from "../composables/useWorldBloomLeader"

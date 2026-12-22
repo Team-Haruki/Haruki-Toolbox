@@ -19,8 +19,9 @@ import {
 } from "@/shared/sekai/worker-protocol"
 import {
   buildDeckRecommendOptions,
-  resolveCurrentDeckCardsWithProfile,
+  resolveCurrentDeckWithProfile,
   type DeckRecommendAlgorithm,
+  type DeckRecommendCurrentDeckSource,
   type DeckRecommendEventAttr,
   type DeckRecommendEventSimulationInput,
   type DeckRecommendLiveType,
@@ -157,6 +158,7 @@ type DeckRecommendLastRun = {
   recommendElapsedMs: number | null
   resultExecutionMode: DeckRecommendExecutionMode | null
   algorithmTimings: DeckRecommendAlgorithmTiming[]
+  currentDeckSource: DeckRecommendCurrentDeckSource | null
 }
 
 let lastRun: DeckRecommendLastRun | null = null
@@ -189,6 +191,8 @@ export function useDeckRecommendRunner() {
   /** How the last run actually executed; the device may downgrade "parallel". */
   const resultExecutionMode = ref<DeckRecommendExecutionMode | null>(null)
   const algorithmTimings = ref<DeckRecommendAlgorithmTiming[]>([])
+  /** Which team the last run scored as the player's current one; null when it searched for a team. */
+  const currentDeckSource = ref<DeckRecommendCurrentDeckSource | null>(null)
   const userDataRefreshing = ref(false)
   const userDataCacheHit = ref<boolean | null>(null)
   const userDataCacheUpdatedAt = ref<number | null>(null)
@@ -216,6 +220,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs.value = null
     resultExecutionMode.value = null
     algorithmTimings.value = []
+    currentDeckSource.value = null
     lastRun = null
 
     try {
@@ -252,12 +257,10 @@ export function useDeckRecommendRunner() {
       ])
       dataElapsedMs.value = createElapsedMs(dataStartedAt)
       masterData.value = pageMaster
-      const currentDeckCards = input.useCurrentDeck
-        ? resolveCurrentDeckCardsWithProfile(userDataResponse.userData, profileData)
-        : []
-      if (input.useCurrentDeck && currentDeckCards.length !== 5) {
-        throw new Error("current deck requires 5 cards")
-      }
+      const currentDeck = input.useCurrentDeck
+        ? resolveCurrentDeckWithProfile(userDataResponse.userData, profileData)
+        : null
+      currentDeckSource.value = currentDeck?.source ?? null
       const compactUserData = prepareRecommendUserDataForWasm(userDataResponse.userData)
       const preparedUserData = createPreparedDeckRecommendUserDataString({
         userData: compactUserData,
@@ -310,7 +313,7 @@ export function useDeckRecommendRunner() {
         limit: input.resultLimit ?? undefined,
         timeoutMs: input.timeoutMs ?? undefined,
         fixedCards: input.fixedCards,
-        currentDeckCards,
+        currentDeckCards: currentDeck?.cards,
         useCurrentDeck: input.useCurrentDeck,
         fixedCharacters: input.fixedCharacters,
         excludedCards: input.excludedCards,
@@ -361,6 +364,7 @@ export function useDeckRecommendRunner() {
         recommendElapsedMs: recommendElapsedMs.value,
         resultExecutionMode: resultExecutionMode.value,
         algorithmTimings: algorithmTimings.value,
+        currentDeckSource: currentDeckSource.value,
       }
     } catch (runError) {
       const message = normalizeDeckRecommendWorkerError(runError)
@@ -390,6 +394,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs.value = null
     resultExecutionMode.value = null
     algorithmTimings.value = []
+    currentDeckSource.value = null
   }
 
   /**
@@ -412,6 +417,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs.value = lastRun.recommendElapsedMs
     resultExecutionMode.value = lastRun.resultExecutionMode
     algorithmTimings.value = lastRun.algorithmTimings
+    currentDeckSource.value = lastRun.currentDeckSource
     return true
   }
 
@@ -442,6 +448,7 @@ export function useDeckRecommendRunner() {
     }
   }
 
+  /** The live profile; null when it could not be read, and the run then says which team it used instead. */
   async function fetchUserProfile(input: DeckRecommendRunnerInput): Promise<unknown | null> {
     try {
       const fetched = await fetchGameProfileWithCache({
@@ -602,6 +609,7 @@ export function useDeckRecommendRunner() {
     recommendElapsedMs,
     resultExecutionMode,
     algorithmTimings,
+    currentDeckSource,
     userDataRefreshing,
     userDataCacheHit,
     userDataCacheUpdatedAt,

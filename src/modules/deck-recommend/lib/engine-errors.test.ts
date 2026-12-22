@@ -23,6 +23,7 @@ describe("describeDeckRecommendError", () => {
     expect(describeDeckRecommendError(new Error("master data is not ready")).message).toBe(zhCNDeck.deckRecommend.errors.masterNotReady)
     expect(describeDeckRecommendError(new Error("music metas are not ready")).message).toBe(zhCNDeck.deckRecommend.errors.masterNotReady)
     expect(describeDeckRecommendError(new Error("current deck requires 5 cards")).message).toBe(zhCNDeck.deckRecommend.errors.currentDeckIncomplete)
+    expect(describeDeckRecommendError(new Error("uploaded deck requires 5 cards")).message).toBe(zhCNDeck.deckRecommend.errors.uploadedDeckIncomplete)
     expect(describeDeckRecommendError(new Error("music_id is required")).message).toBe(zhCNDeck.deckRecommend.errors.musicRequired)
     expect(describeDeckRecommendError(new Error("wasm engine failed to execute recommendation")).message).toBe(zhCNDeck.deckRecommend.errors.engineFailed)
     expect(describeDeckRecommendError(new Error("Deck recommend worker recommend timed out")).message).toBe(zhCNDeck.deckRecommend.errors.timeout)

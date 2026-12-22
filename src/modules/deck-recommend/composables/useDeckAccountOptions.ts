@@ -72,8 +72,3 @@ export function useDeckAccountOptions() {
     accountsSettled: getAccessibleGameAccountsSettledRef(),
   }
 }
-
-/** The account a page starts with; "" without any. */
-export function pickDefaultDeckAccountKey(accounts: readonly Pick<DeckAccountOption, "key" | "isDefault">[]): string {
-  return (accounts.find((account) => account.isDefault) ?? accounts[0])?.key ?? ""
-}

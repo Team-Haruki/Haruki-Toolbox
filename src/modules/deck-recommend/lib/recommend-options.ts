@@ -499,13 +499,28 @@ export function resolveCurrentDeckCards(userData: unknown): number[] {
   ], normalizePositiveInteger(deck.leader))
 }
 
-export function resolveCurrentDeckCardsWithProfile(userData: unknown, profileData: unknown): number[] {
-  const profileDeck = resolveCurrentDeckCards(profileData)
-  if (profileDeck.length === 5) {
-    return profileDeck
+/** Where the player's current team came from: the game just now, or the last upload. */
+export type DeckRecommendCurrentDeckSource = "live" | "uploaded"
+
+/**
+ * The player's current team. Without a complete one from the game (a null
+ * profile could not be read at all) it is the team in the uploaded data,
+ * which may be an old one: the source says so and has to reach the page.
+ */
+export function resolveCurrentDeckWithProfile(
+  userData: unknown,
+  profileData: unknown,
+): { cards: number[]; source: DeckRecommendCurrentDeckSource } {
+  const liveDeck = resolveCurrentDeckCards(profileData)
+  if (liveDeck.length === 5) {
+    return { cards: liveDeck, source: "live" }
   }
 
-  return resolveCurrentDeckCards(userData)
+  const uploadedDeck = resolveCurrentDeckCards(userData)
+  if (uploadedDeck.length !== 5) {
+    throw new Error(profileData == null ? "uploaded deck requires 5 cards" : "current deck requires 5 cards")
+  }
+  return { cards: uploadedDeck, source: "uploaded" }
 }
 
 function resolveRecommendTarget(

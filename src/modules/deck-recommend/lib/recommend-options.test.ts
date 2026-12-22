@@ -7,7 +7,7 @@ import {
   parseDeckIntegerListInput,
   parseDeckSkillOrderInput,
   resolveCurrentDeckCards,
-  resolveCurrentDeckCardsWithProfile,
+  resolveCurrentDeckWithProfile,
   resolveWasmLiveType,
 } from "./recommend-options"
 import { createDefaultCardTrainingConfig } from "./training-config"
@@ -575,7 +575,7 @@ describe("deck recommend wasm option helpers", () => {
     expect(cards).toEqual([1005, 1001, 1002, 1003, 1004])
   })
 
-  it("prefers profile current deck and falls back to suite data", () => {
+  it("prefers the live team and says when it used the uploaded one", () => {
     const suiteData = {
       userGamedata: { deck: 1 },
       userDecks: [
@@ -583,7 +583,7 @@ describe("deck recommend wasm option helpers", () => {
       ],
     }
 
-    expect(resolveCurrentDeckCardsWithProfile(suiteData, {
+    expect(resolveCurrentDeckWithProfile(suiteData, {
       userDeck: {
         leader: 105,
         member1: 101,
@@ -592,9 +592,14 @@ describe("deck recommend wasm option helpers", () => {
         member4: 104,
         member5: 105,
       },
-    })).toEqual([105, 101, 102, 103, 104])
+    })).toEqual({ cards: [105, 101, 102, 103, 104], source: "live" })
 
-    expect(resolveCurrentDeckCardsWithProfile(suiteData, null)).toEqual([201, 202, 203, 204, 205])
+    expect(resolveCurrentDeckWithProfile(suiteData, null)).toEqual({ cards: [201, 202, 203, 204, 205], source: "uploaded" })
+  })
+
+  it("does not blame the live team when it could not be read", () => {
+    expect(() => resolveCurrentDeckWithProfile({}, null)).toThrow("uploaded deck requires 5 cards")
+    expect(() => resolveCurrentDeckWithProfile({}, { userDeck: { leader: 1, member1: 1 } })).toThrow("current deck requires 5 cards")
   })
 })
 

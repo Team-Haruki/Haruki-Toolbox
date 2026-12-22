@@ -60,6 +60,7 @@ import {
   numberArraySignature,
   parseOptionalNumberInput,
   parseWorldBloomTurn,
+  pickDefaultDeckAccountKey,
   singleCardOverridesSignature,
   sortedRecordSignature,
   stringArraySignature,
@@ -108,7 +109,7 @@ import { isDeckRecommendParallelLimited } from "../lib/worker-pool-policy"
 import { useDeckRecommendRouteQuery } from "../composables/useDeckRecommendRouteQuery"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
 import { useWorldBloomLeader } from "../composables/useWorldBloomLeader"
-import { pickDefaultDeckAccountKey, useDeckAccountOptions } from "../composables/useDeckAccountOptions"
+import { useDeckAccountOptions } from "../composables/useDeckAccountOptions"
 import {
   resolveEventCardBonusLimit,
   resolveEventSkillScoreUpLimit,
@@ -346,10 +347,15 @@ const eventRuleWarnings = computed(() => {
   return warnings
 })
 const resultWarnings = computed(() => {
+  const warnings = [...eventRuleWarnings.value]
   const timeoutMs = engineTimeoutMs.value.value ?? DEFAULT_DECK_RECOMMEND_TIMEOUT_MS
-  return didDeckRecommendSearchTimeOut(runner.algorithmTimings.value, timeoutMs)
-    ? [{ key: "search-timeout", message: t("deckRecommend.result.searchTimeoutWarning") }, ...eventRuleWarnings.value]
-    : eventRuleWarnings.value
+  if (didDeckRecommendSearchTimeOut(runner.algorithmTimings.value, timeoutMs)) {
+    warnings.unshift({ key: "search-timeout", message: t("deckRecommend.result.searchTimeoutWarning") })
+  }
+  if (runner.currentDeckSource.value === "uploaded") {
+    warnings.unshift({ key: "uploaded-deck", message: t("deckRecommend.result.uploadedDeckWarning") })
+  }
+  return warnings
 })
 const isMemoryEventSimulation = computed(() => simulatedEventMode.value === "memory_event")
 const isWorldBloomSimulation = computed(() => simulatedEventMode.value === "world_bloom")
