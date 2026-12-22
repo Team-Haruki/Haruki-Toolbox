@@ -97,6 +97,8 @@ export function useCatalogResource<T>(
         loadedRegion = null
         loading.value = false
         refreshing.value = false
+        error.value = null
+        loadWarning.value = null
       }
       return
     }
