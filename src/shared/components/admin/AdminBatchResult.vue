@@ -13,7 +13,7 @@ import { describeBatchCounts, type AdminBatchReport } from "@/shared/lib/admin/b
 
 const props = defineProps<{
   report: AdminBatchReport
-  /** Offers to send the listed items again; left out when that would not help. */
+  /** Offers to send those of the listed items again that it can help; left out when there are none. */
   retryLabel?: string
   retrying?: boolean
 }>()

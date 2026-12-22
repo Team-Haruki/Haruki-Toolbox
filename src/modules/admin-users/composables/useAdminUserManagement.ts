@@ -9,7 +9,7 @@ import {
   batchUnban,
   getUsers,
 } from "@/modules/admin-users/api/user"
-import { buildUserBatchReport, type UserBatchAction } from "@/modules/admin-users/lib/action-outcome"
+import { buildUserBatchReport, retryableBanIds, type UserBatchAction } from "@/modules/admin-users/lib/action-outcome"
 import type { AdminUser, AdminUserBatchItem } from "@/types/admin"
 import type { UserRole } from "@/types/common"
 import { runAsyncAction } from "@/composables/useAsyncAction"
@@ -84,8 +84,8 @@ export function useAdminUserManagement() {
   const batchLoading = ref(false)
   const { batchReport, setBatchReport } = useAdminBatchReport(batchLoading)
   /**
-   * The users of the shown report when it is about a ban. Banning somebody
-   * again repeats the clean-up that failed, so all of them can be sent again.
+   * The users of the shown report that another ban can help, when it is about
+   * a ban. Banning somebody again repeats the clean-up that failed.
    */
   const unfinishedBanIds = ref<string[]>([])
   const batchRoleTarget = ref<UserRole>("user")
@@ -243,9 +243,7 @@ export function useAdminUserManagement() {
       onSuccess: async (outcome) => {
         // Set before the reload: the report must not depend on it.
         setBatchReport(buildUserBatchReport(outcome, config.kind, (userId) => names.get(userId), t))
-        unfinishedBanIds.value = config.kind === "ban"
-          ? [...outcome.failed, ...outcome.incomplete].map((item) => item.userId)
-          : []
+        unfinishedBanIds.value = config.kind === "ban" ? retryableBanIds(outcome) : []
         selectedIds.value = []
         await loadUsers({ throwOnError: true, notifyOnError: false })
         // Loading the list clears the selection; the failed users that are

@@ -189,7 +189,7 @@ test.describe("admin user pages", () => {
         if (method !== "POST" || path !== "/batch-ban") return null
         bodies.push(body)
         if (bodies.length === 2) {
-          return { data: { action: "ban", total: 2, success: 2, failed: 0, results: [{ userId: "1234500003", success: true }, { userId: "1234500002", success: true }] } }
+          return { data: { action: "ban", total: 1, success: 1, failed: 0, results: [{ userId: "1234500002", success: true }] } }
         }
         // The backend counts the second user as a success: only its code and message say otherwise.
         return { data: {
@@ -221,11 +221,11 @@ test.describe("admin user pages", () => {
     await expect(page.getByTestId("admin-users-batch")).toContainText("已选 1 个用户")
     await expect(page.getByRole("checkbox", { name: "选择 已不存在的用户" })).toBeChecked()
 
-    // Banning again repeats the clean-up, for both of them at once.
-    await result.getByRole("button", { name: "再试一次（2 个用户）" }).click()
+    // Banning again repeats the clean-up; the user who is gone cannot be banned however often one tries.
+    await result.getByRole("button", { name: "再试一次（1 个用户）" }).click()
     await expect(page.getByText(/已批量封禁/)).toBeVisible()
     await expect(result).toHaveCount(0)
-    expect(bodies[1]).toEqual({ userIds: ["1234500003", "1234500002"] })
+    expect(bodies[1]).toEqual({ userIds: ["1234500002"] })
   })
 
   test("keeps the list of a batch ban when another try is refused", async ({ page }) => {
