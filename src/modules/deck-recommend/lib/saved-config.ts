@@ -8,6 +8,7 @@ import {
   storeDeckForm,
   type DeckFormValues,
 } from "./form-fields"
+import { isLiveTypeLockedMode } from "./recommend-form-utils"
 import type { DeckRecommendAlgorithm } from "./recommend-options"
 import type { DeckRecommendExecutionMode } from "./worker-pool-policy"
 
@@ -41,9 +42,14 @@ export function resolveInitialDeckForm(
   const algorithms = savedConfig.selectedAlgorithms ?? preferences.algorithms ?? []
   // A stored selection only counts while it names an algorithm; otherwise the default applies.
   const isManual = algorithms.length > 0 && resolveInitialAlgorithmSelectionIsManual(savedConfig, preferences)
+  // Bonus and challenge mode used to store the "solo" they run as over the player's choice.
+  const isLockedLiveType = savedConfig.liveType === "solo"
+    && savedConfig.recommendMode != null
+    && isLiveTypeLockedMode(savedConfig.recommendMode)
   return {
     ...defaults,
     ...savedConfig,
+    ...(isLockedLiveType ? { liveType: defaults.liveType } : {}),
     selectedAlgorithms: isManual ? algorithms : defaults.selectedAlgorithms,
     algorithmSelectionMode: isManual ? "manual" : "auto",
     executionMode: savedConfig.executionMode ?? preferences.executionMode ?? defaults.executionMode,

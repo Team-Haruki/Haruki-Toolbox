@@ -41,7 +41,7 @@ const {
   dataRegion,
   recommendMode,
   activeRecommendTarget,
-  liveType,
+  activeLiveType,
   selectedAlgorithms,
   selectedEventId,
   selectedAccount,
@@ -80,7 +80,7 @@ const configSummaryItems = computed<string[]>(() => {
     form.selectedAccountLabel.value,
     resolveSekaiRegionLabel(dataRegion.value, t),
     form.showRecommendTargetSelect.value ? form.activeRecommendTargetLabel.value : "",
-    form.showLiveTypeSelect.value ? labelOf(form.liveTypeOptions.value, liveType.value) : "",
+    form.showLiveTypeSelect.value ? labelOf(form.liveTypeOptions.value, activeLiveType.value) : "",
     hasOwnAlgorithms ? selectedAlgorithms.value.map((value) => algorithmLabel(t, value)).join(" + ") : "",
   ].filter((item) => item.length > 0)
 })
@@ -128,7 +128,7 @@ const resultWarnings = computed(() => {
 const songRankingAvailable = computed(() =>
   recommendMode.value === "event" && selectedEventId.value != null && !isEventSimulationActive.value,
 )
-const songRankingLiveType = computed<"multi" | "solo">(() => liveType.value === "solo" ? "solo" : "multi")
+const songRankingLiveType = computed<"multi" | "solo">(() => activeLiveType.value === "solo" ? "solo" : "multi")
 const assumeWorldBloomResult = computed(() =>
   form.showWorldBloomCharacterSelect.value || (isEventSimulationActive.value && isWorldBloomSimulation.value),
 )

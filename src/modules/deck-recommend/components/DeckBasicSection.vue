@@ -41,7 +41,7 @@ const {
   selectedCharacterId,
   characterOptionsLoading,
   showLiveTypeSelect,
-  liveType,
+  activeLiveType,
   isLiveTypeLocked,
   updateLiveType,
   liveTypeOptions,
@@ -168,7 +168,7 @@ const selectedAccountOption = computed(() =>
           <Label id="deck-live-type-label" for="deck-live-type" class="text-sm leading-tight font-normal text-muted-foreground">{{ t("deckRecommend.form.liveType") }}</Label>
           <Select
             id="deck-live-type"
-            :model-value="liveType"
+            :model-value="activeLiveType"
             :disabled="running || isLiveTypeLocked"
             @update:model-value="updateLiveType"
           >

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import { effectScope, nextTick, type EffectScope } from "vue"
 import { createDefaultDeckForm, parseStoredDeckForm, storeDeckForm, type DeckFormValues } from "../lib/form-fields"
+import { resolveInitialDeckForm } from "../lib/saved-config"
 import { useDeckFormRules } from "./useDeckFormRules"
 import { useDeckFormState } from "./useDeckFormState"
 
@@ -54,27 +55,32 @@ describe("what one field does to the others", () => {
     const form = open({ liveType: "auto" })
     form.recommendMode.value = "challenge"
     await nextTick()
-    expect([form.liveType.value, form.isLiveTypeLocked.value]).toEqual(["solo", true])
+    expect([form.activeLiveType.value, form.isLiveTypeLocked.value]).toEqual(["solo", true])
     form.recommendMode.value = "bonus"
     await nextTick()
-    expect(form.liveType.value).toBe("solo")
+    expect(form.activeLiveType.value).toBe("solo")
     form.recommendMode.value = "event"
     await nextTick()
-    expect(form.liveType.value).toBe("auto")
+    expect(form.activeLiveType.value).toBe("auto")
   })
 
   it("starts from multi live after a form that was saved locked", async () => {
-    const form = open({ recommendMode: "challenge", liveType: "solo" })
+    const form = open(resolveInitialDeckForm({ recommendMode: "challenge", liveType: "solo" }, {}))
+    expect(form.activeLiveType.value).toBe("solo")
     form.recommendMode.value = "event"
     await nextTick()
-    expect(form.liveType.value).toBe("multi")
+    expect(form.activeLiveType.value).toBe("multi")
   })
 
-  it("keeps a live type chosen together with the mode", async () => {
-    const form = open({ recommendMode: "challenge" })
-    form.fill({ recommendMode: "event", liveType: "auto" })
-    await nextTick()
-    expect(form.liveType.value).toBe("auto")
+  it("keeps a live type chosen together with the mode, solo included", async () => {
+    for (const liveType of ["auto", "solo", "multi"] as const) {
+      const form = open()
+      form.recommendMode.value = "challenge"
+      await nextTick()
+      form.fill({ recommendMode: "event", liveType })
+      await nextTick()
+      expect(form.activeLiveType.value).toBe(liveType)
+    }
   })
 
   it("keeps saved skill strategies until the mode, target or live type changes", async () => {

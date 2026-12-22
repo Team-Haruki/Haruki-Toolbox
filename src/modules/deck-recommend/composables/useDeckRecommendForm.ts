@@ -88,7 +88,7 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
   const saved = readDeckRecommendSavedConfig()
   const form = useDeckFormState(resolveInitialDeckForm(saved, readDeckRecommendPreferences()))
   const {
-    selectedAccountKey, dataRegion, recommendMode, liveType, executionMode,
+    selectedAccountKey, dataRegion, recommendMode, activeLiveType, executionMode,
     selectedEventId, selectedCharacterId, fixedCardIds, singleCardOverrides, simulatedWorldBloomCharacterId,
   } = form
   const options = useDeckFormOptions(form)
@@ -203,7 +203,7 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
   const numbers = computed(() => parseDeckNumberInputs(form.values.value, limits.value))
   const bonusTargets = computed(() => parseDeckBonusTargetsInput(form.bonusTargetsInput.value))
   const showBonusTargetsInput = computed(() => recommendMode.value === "bonus")
-  const isMultiLiveOptionsEnabled = computed(() => deckRunHasTeammates(recommendMode.value, liveType.value))
+  const isMultiLiveOptionsEnabled = computed(() => deckRunHasTeammates(recommendMode.value, activeLiveType.value))
   const isCurrentDeckEnabled = computed(() => deckRunUsesCurrentDeck(
     { useCurrentDeck: form.useCurrentDeck.value },
     { mode: recommendMode.value, ownAccount: ownAccount.value },
@@ -486,7 +486,7 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
       dataRegion: dataRegion.value,
       mode: recommendMode.value,
       target: form.activeRecommendTarget.value,
-      liveType: liveType.value,
+      liveType: activeLiveType.value,
       algorithms: form.activeAlgorithms.value,
       executionMode: executionMode.value,
       eventId: selectedEventId.value,
@@ -505,7 +505,7 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
       difficulty: form.selectedDifficulty.value,
       ...resolveDeckRunSettings(form.values.value, {
         mode: recommendMode.value,
-        liveType: liveType.value,
+        liveType: activeLiveType.value,
         ownAccount: ownAccount.value,
         limits: limits.value,
       }),
@@ -550,7 +550,7 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
   function updateLiveType(value: AcceptableValue) {
     const next = typeof value === "string" ? normalizeDeckRecommendLiveType(value) : null
     if (next && !form.isLiveTypeLocked.value) {
-      liveType.value = next
+      form.liveType.value = next
     }
   }
 

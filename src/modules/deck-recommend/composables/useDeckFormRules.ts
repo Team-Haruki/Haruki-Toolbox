@@ -1,10 +1,9 @@
 import { watch } from "vue"
-import { DEFAULT_DECK_RECOMMEND_ALGORITHMS, type DeckRecommendLiveType } from "../lib/recommend-options"
+import { DEFAULT_DECK_RECOMMEND_ALGORITHMS } from "../lib/recommend-options"
 import {
   defaultRecommendTarget,
   defaultSkillStrategyForForm,
   isAllowedRecommendTarget,
-  isLiveTypeLockedMode,
 } from "../lib/recommend-form-utils"
 import type { DeckFormState } from "./useDeckFormState"
 
@@ -36,7 +35,7 @@ export function useDeckFormRules(form: DeckFormState, options: { keepSkillStrate
   // Saved strategies survive the first look at the form; after that each
   // mode, target and live type starts from its own.
   let keepSkillStrategies = options.keepSkillStrategies
-  watch([form.recommendMode, form.recommendTarget, form.liveType], ([mode, , liveType]) => {
+  watch([form.recommendMode, form.recommendTarget, form.activeLiveType], ([mode, , liveType]) => {
     if (keepSkillStrategies) {
       keepSkillStrategies = false
       return
@@ -44,27 +43,6 @@ export function useDeckFormRules(form: DeckFormState, options: { keepSkillStrate
     const strategy = defaultSkillStrategyForForm(mode, form.activeRecommendTarget.value, liveType)
     form.skillOrderStrategy.value = strategy
     form.skillReferenceStrategy.value = strategy
-  }, { immediate: true })
-
-  // Bonus and challenge decks only run as solo live, so those modes lock the
-  // live type. The choice made before the lock comes back when the mode unlocks
-  // again; without this, one visit to the challenge tab silently turned every
-  // later event recommendation into a solo-live run.
-  let liveTypeBeforeLock: DeckRecommendLiveType | null = null
-  watch(form.recommendMode, (mode, previousMode) => {
-    const wasLocked = previousMode != null && isLiveTypeLockedMode(previousMode)
-    if (isLiveTypeLockedMode(mode)) {
-      if (previousMode != null && !wasLocked) {
-        liveTypeBeforeLock = form.liveType.value
-      }
-      form.liveType.value = "solo"
-    } else if (wasLocked) {
-      // Not solo any more: the page's address or "clear" chose one together with the mode.
-      if (form.liveType.value === "solo") {
-        form.liveType.value = liveTypeBeforeLock ?? "multi"
-      }
-      liveTypeBeforeLock = null
-    }
   }, { immediate: true })
 
   watch([form.isWorldBloomSimulation, form.eventSimulationEnabled], ([isWorldBloom]) => {

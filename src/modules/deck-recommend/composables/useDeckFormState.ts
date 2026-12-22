@@ -7,7 +7,7 @@ import {
   type DeckFormValues,
 } from "../lib/form-fields"
 import { defaultRecommendTarget, isAllowedRecommendTarget, isLiveTypeLockedMode } from "../lib/recommend-form-utils"
-import type { DeckRecommendAlgorithm, DeckRecommendTarget, DeckRecommendUnitType } from "../lib/recommend-options"
+import type { DeckRecommendAlgorithm, DeckRecommendLiveType, DeckRecommendTarget, DeckRecommendUnitType } from "../lib/recommend-options"
 
 /** One ref per field of the form. */
 export type DeckFormRefs = { [Key in keyof DeckFormValues]: Ref<DeckFormValues[Key]> }
@@ -51,6 +51,10 @@ export function useDeckFormState(initial: DeckFormValues) {
 
     isEventLikeMode,
     isLiveTypeLocked: computed(() => isLiveTypeLockedMode(recommendMode.value)),
+    /** Bonus and challenge decks run as solo live; the choice in `liveType` counts again in the other modes. */
+    activeLiveType: computed<DeckRecommendLiveType>(() =>
+      isLiveTypeLockedMode(recommendMode.value) ? "solo" : fields.liveType.value,
+    ),
     activeRecommendTarget: computed<DeckRecommendTarget>(() =>
       isAllowedRecommendTarget(recommendTarget.value, recommendMode.value)
         ? recommendTarget.value

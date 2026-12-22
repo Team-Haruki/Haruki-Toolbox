@@ -56,8 +56,10 @@ export function useDeckRecommendRouteQuery(input: {
   }
 
   function applyLiveAndMusicQuery() {
-    const normalizedLiveType = normalizeDeckRecommendLiveType(readRouteQueryString("liveType"))
-    form.liveType.value = form.isLiveTypeLocked.value ? "solo" : normalizedLiveType ?? form.liveType.value
+    const queryLiveType = normalizeDeckRecommendLiveType(readRouteQueryString("liveType"))
+    if (queryLiveType) {
+      form.liveType.value = queryLiveType
+    }
     const queryMusicId = readPositiveIntegerRouteQuery("musicId")
     if (queryMusicId) {
       form.selectedMusicId.value = String(queryMusicId)
