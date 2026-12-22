@@ -4,18 +4,18 @@ import {
   buildCatalogCardThumbnail,
   pushCatalogGroup,
   buildCatalogCharacterMap,
-  buildCatalogUnitColorMap,
-  cardRarityHasTrainedArt,
   normalizeCatalogMasterCard,
-  resolveCardRareCount,
   resolveSekaiCharacterColor,
 } from "./catalog"
+import { cardRarityHasTrainedArt, resolveCardRareCount } from "@/shared/sekai/rules/rarity"
 
 describe("buildCatalogCharacterMap", () => {
   it("joins localized first/given names and resolves unit", () => {
     const map = buildCatalogCharacterMap([
       { id: 1, firstName: "星乃", givenName: "一歌", unit: "light_sound" },
       { id: 21, givenNameEnglish: "MIKU", firstNameEnglish: "HATSUNE", unit: "piapro" },
+      { id: 27, firstName: "New", unit: "seventh_unit" },
+      { id: 28, firstName: "Nobody", unit: "none" },
       { id: 0, firstName: "invalid" },
       null,
     ])
@@ -24,6 +24,8 @@ describe("buildCatalogCharacterMap", () => {
     expect(map.get(1)?.unit).toBe("light_sound")
     expect(map.get(21)?.name).toBe("MIKU HATSUNE")
     expect(map.get(21)?.iconUrl).toContain("miku")
+    expect(map.get(27)?.unit).toBe("seventh_unit")
+    expect(map.get(28)?.unit).toBeNull()
     expect(map.has(0)).toBe(false)
   })
 
@@ -33,19 +35,6 @@ describe("buildCatalogCharacterMap", () => {
     ])
 
     expect(map.get(2)?.name).toBe("호시노이치카")
-  })
-})
-
-describe("buildCatalogUnitColorMap", () => {
-  it("keeps the first color per unit", () => {
-    const map = buildCatalogUnitColorMap([
-      { unit: "light_sound", colorCode: "#33aaee" },
-      { unit: "light_sound", colorCode: "#ffffff" },
-      { unit: "unknown_unit", colorCode: "#000000" },
-    ])
-
-    expect(map.get("light_sound")).toBe("#33aaee")
-    expect(map.size).toBe(1)
   })
 })
 

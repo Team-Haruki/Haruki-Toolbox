@@ -17,7 +17,7 @@ import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.v
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import { formatLocalizedDate } from "@/lib/date-time"
-import { SEKAI_CARD_ATTRS } from "@/shared/sekai/catalog"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
 import { resolveCardAttrRoundIconUrl } from "@/shared/sekai/data-sources"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"

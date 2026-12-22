@@ -114,7 +114,6 @@ const sectionsOpen = !isNarrowViewport()
         :unit="detail.unit.value"
         :support-unit="detail.supportUnit.value"
         :supply-type="detail.supplyType.value"
-        :unit-color-map="detail.unitColorMap.value"
         :extras="detail.extras.value"
       >
         <template v-if="showRelated" #footer>

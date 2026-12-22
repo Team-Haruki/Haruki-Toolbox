@@ -8,7 +8,9 @@ import {
   pushCatalogGroup,
   type CatalogMasterCard,
 } from "@/shared/sekai/catalog"
-import { reportUncoveredFields, requireReadableRows } from "@/shared/sekai/master-shape"
+import { reportUncoveredFields, reportUnknownMembers, requireReadableRows } from "@/shared/sekai/master-shape"
+import { isSekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { isCardRarityType } from "@/shared/sekai/rules/rarity"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
@@ -192,6 +194,8 @@ export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {
     skillId: (card) => card.skillId != null,
     cardParameters: (card) => powerTables.has(card.id),
   })
+  reportUnknownMembers("cards.attr", list.flatMap((card) => card.attr || []), isSekaiCardAttr)
+  reportUnknownMembers("cards.cardRarityType", list.flatMap((card) => card.cardRarityType || []), isCardRarityType)
 
   list.sort((a, b) => a.id - b.id)
   for (const group of byCharacter.values()) {

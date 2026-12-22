@@ -12,7 +12,7 @@ import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacter
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { isMusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 import { formatMusicLevel } from "@/shared/sekai/indexes/music-level"
 import {
@@ -43,7 +43,6 @@ const props = defineProps<{
   categoryOptions: readonly CatalogFieldOption[]
   yearOptions: readonly CatalogFieldOption[]
   characters: readonly CatalogCharacter[]
-  unitColorMap: ReadonlyMap<SekaiUnit, string> | null
   levelOptions: readonly number[]
   hasCategories: boolean
   dataState: CatalogSectionState
@@ -361,7 +360,6 @@ function updateScope(value: AcceptableValue | AcceptableValue[] | undefined) {
       v-model="pickerModel"
       :label="t('musicLibrary.list.filters.character')"
       :characters="characters"
-      :unit-color-map="unitColorMap"
       :disabled="failedFilters.has('singers')"
     >
       <!-- Trails the avatars. The scope only exists once a character is picked. -->

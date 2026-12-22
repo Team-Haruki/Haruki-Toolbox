@@ -1,6 +1,6 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { EventBoxInfo } from "@/modules/music-library/lib/event-box"
 import type { MusicLibraryEntry, MusicVocalCharacterSummary, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
@@ -23,7 +23,6 @@ export type MusicCatalogList = {
   entries: ComputedRef<MusicLibraryEntry[]>
   characters: ComputedRef<CatalogCharacter[]>
   characterMap: ComputedRef<Map<number, CatalogCharacter>>
-  unitColorMap: ComputedRef<Map<SekaiUnit, string> | null>
   musicEventBoxes: ComputedRef<Map<number, EventBoxInfo>>
   musicVocalCharacters: ComputedRef<Map<number, MusicVocalCharacterSummary>>
   /** Every vocal version by song (null until the vocals index is loaded): what the list's play buttons start. */
@@ -75,7 +74,6 @@ export function useMusicCatalogList(region: Ref<SekaiRegion>): MusicCatalogList 
     entries,
     characters: computed(() => characters.data.value?.characters ?? []),
     characterMap: computed(() => characters.data.value?.characterMap ?? new Map<number, CatalogCharacter>()),
-    unitColorMap: computed(() => characters.data.value?.unitColorMap ?? null),
     musicEventBoxes: context.musicEventBoxes,
     musicVocalCharacters: computed(
       () => vocals.data.value?.characterSummaries ?? new Map<number, MusicVocalCharacterSummary>(),

@@ -12,7 +12,6 @@ import {
 } from "@/lib/query-codec"
 import { CATALOG_PAGE_SIZES, isCatalogSortDirection, type CatalogSortDirection } from "@/shared/components/catalog/types"
 import type { CatalogActiveChip } from "@/shared/components/catalog/CatalogFilterPanel.vue"
-import { SEKAI_CARD_ATTRS, SEKAI_UNITS, type SekaiCardAttr, type SekaiUnit } from "@/shared/sekai/catalog"
 import {
   resolveSekaiAttrLabel,
   resolveSekaiEnumLabel,
@@ -22,15 +21,16 @@ import {
   type SekaiLabelContext,
 } from "@/shared/sekai/labels"
 import {
-  CARD_RARITY_TYPES,
   CARD_SORTS,
   CARD_SUPPLY_TYPES,
   isCardSort,
   type CardListFilters,
-  type CardRarityType,
   type CardSort,
   type CardSupplyType,
 } from "@/modules/cards/lib/card-filter"
+import { SEKAI_CARD_ATTRS, type SekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units"
 import { CARD_SKILL_FILTER_TYPES, type CardSkillFilterType } from "@/modules/cards/lib/card-skill"
 
 /**

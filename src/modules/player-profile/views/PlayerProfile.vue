@@ -26,7 +26,6 @@ import {
   type PlayerProfileSource,
 } from "@/modules/player-profile/composables/usePlayerProfile"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
-import { SEKAI_UNITS } from "@/shared/sekai/catalog"
 import { buildProfileCharacterGroups, summarizeMusicClears } from "@/modules/player-profile/lib/profile-overview"
 import { useProfileHonors } from "@/modules/player-profile/composables/useProfileHonors"
 import HonorBadge from "@/modules/rank-border/components/HonorBadge.vue"
@@ -65,7 +64,8 @@ import {
   normalizeUserCards,
   summarizeCollection,
 } from "@/modules/cards/lib/card-box"
-import { CARD_RARITY_TYPES, type CardRarityType } from "@/modules/cards/lib/card-filter"
+import { CARD_RARITY_TYPES, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { resolveUnitColor, SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import { MUSIC_PROGRESS_STATUS_COLORS, buildMusicProgress } from "@/modules/music-library/lib/music-progress"
 import { useMusicProgressMasterData } from "@/modules/music-library/composables/useMusicProgressMasterData"
@@ -118,7 +118,6 @@ const {
   reloadEvents,
   cardMap,
   characterMap,
-  unitColorMap,
   refreshMaster,
 } = usePlayerProfile({ initialSource: sourceQuery.state.source })
 
@@ -298,12 +297,11 @@ const musicStatRows = computed(() => {
 
 const characterRankCells = computed(() => buildCharacterRanks(snapshotData.value?.userCharacters).map((entry) => {
   const character = characterMap.value.get(entry.characterId) ?? null
-  const unitColor = character?.unit != null ? unitColorMap.value.get(character.unit) ?? null : null
   return {
     ...entry,
     name: character?.name ?? t("playerProfile.unknownCharacter"),
     iconUrl: character?.iconUrl ?? null,
-    color: resolveSekaiCharacterColor(entry.characterId) ?? unitColor,
+    color: resolveSekaiCharacterColor(entry.characterId) ?? resolveUnitColor(character?.unit),
   }
 }))
 
@@ -314,6 +312,7 @@ const challengeCells = computed(() => {
   return buildChallengeLiveGrid(
     source?.userChallengeLiveSoloResults,
     source?.userChallengeLiveSoloStages,
+    characterMap.value.keys(),
   )
 })
 
@@ -789,7 +788,7 @@ function retry() {
               :data-unit="group.unit ?? 'other'"
             >
               <h3 class="mb-2 flex h-5 items-center px-0.5 text-xs font-medium text-muted-foreground">
-                <SekaiUnitLogo v-if="group.unit" :unit="group.unit" size="md" show-label :color="unitColorMap.get(group.unit as never) ?? null" />
+                <SekaiUnitLogo v-if="group.unit" :unit="group.unit" size="md" show-label />
                 <template v-else>{{ t("playerProfile.roster.otherUnit") }}</template>
               </h3>
               <ul class="grid grid-cols-2 gap-1.5">

@@ -5,7 +5,7 @@ import { useSettingsStore } from "@/shared/stores/settings"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
-import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useCardSkills } from "@/modules/cards/composables/useCardSkills"
@@ -33,7 +33,6 @@ export type UseCardsListResult = {
   cards: ComputedRef<CatalogMasterCard[]>
   characters: ComputedRef<CatalogCharacter[]>
   characterMap: ComputedRef<Map<number, CatalogCharacter>>
-  unitColorMap: ComputedRef<Map<SekaiUnit, string>>
   supplyTypeMap: ComputedRef<Map<number, string>>
   /** Cards featured in a World Link event (supply-type reclassification). */
   worldBloomCardIds: ComputedRef<ReadonlySet<number>>
@@ -78,7 +77,6 @@ export function useCardsList(): UseCardsListResult {
   const cards = computed(() => cardsIndex.data.value?.list ?? EMPTY_CARDS)
   const characters = computed(() => charactersIndex.data.value?.characters ?? EMPTY_CHARACTERS)
   const characterMap = computed(() => charactersIndex.data.value?.characterMap ?? new Map<number, CatalogCharacter>())
-  const unitColorMap = computed(() => charactersIndex.data.value?.unitColorMap ?? new Map<SekaiUnit, string>())
   const supplyTypeMap = computed(() => cardsIndex.data.value?.supplyTypeMap ?? new Map<number, string>())
 
   const worldBloomCardIds = computed<ReadonlySet<number>>(() => {
@@ -118,7 +116,6 @@ export function useCardsList(): UseCardsListResult {
     cards,
     characters,
     characterMap,
-    unitColorMap,
     supplyTypeMap,
     worldBloomCardIds,
     skillTypeBySkillId,

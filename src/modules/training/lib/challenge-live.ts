@@ -4,9 +4,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-
-/** Challenge live always renders the full character roster (IDs 1..26). */
-export const CHALLENGE_CHARACTER_COUNT = 26
+import { listRosterIds } from "@/shared/sekai/rules/roster"
 
 /** Resource box purpose used by challenge live high score rewards. */
 export const CHALLENGE_RESOURCE_BOX_PURPOSE = "challenge_live_high_score"
@@ -156,6 +154,8 @@ export function collectClaimedChallengeRewardIds(raw: unknown): Set<number> {
 }
 
 export type BuildChallengeGridInput = {
+  /** The server's characters; the known ones while its master data is not loaded. */
+  characterIds?: Iterable<number>
   /** Suite `userChallengeLiveSoloResults`. */
   results: unknown
   /** Suite `userChallengeLiveSoloStages`. */
@@ -205,8 +205,8 @@ function sumUnclaimedChallengeRewards(
 }
 
 /**
- * Ports `BuildChallengeLiveDetailsRequest`: always 26 cells (zeros when the
- * character has no data), high score from results, stage = max stage rank,
+ * Ports `BuildChallengeLiveDetailsRequest`: a cell per character (zeros when
+ * the character has no data), high score from results, stage = max stage rank,
  * and unclaimed jewel/shard totals from the not-yet-claimed reward rows.
  */
 export function buildChallengeGrid(input: BuildChallengeGridInput): ChallengeCell[] {
@@ -215,7 +215,7 @@ export function buildChallengeGrid(input: BuildChallengeGridInput): ChallengeCel
   const rewardsByCharacter = groupChallengeRewardsByCharacter(input.rewardMasters)
 
   const cells: ChallengeCell[] = []
-  for (let characterId = 1; characterId <= CHALLENGE_CHARACTER_COUNT; characterId += 1) {
+  for (const characterId of listRosterIds(input.characterIds ?? [])) {
     const unclaimed = sumUnclaimedChallengeRewards(
       rewardsByCharacter.get(characterId) ?? [],
       input.boxRewards,
@@ -238,16 +238,18 @@ export function buildChallengeGrid(input: BuildChallengeGridInput): ChallengeCel
 
 /**
  * Ports `estimateChallengeMaxScore`: the highest reward threshold across
- * characters 1..26, floored at 3,000,000 for the JP server and 2,500,000
+ * the listed characters, floored at 3,000,000 for the JP server and 2,500,000
  * otherwise.
  */
 export function estimateChallengeMaxScore(
   rewardMasters: readonly ChallengeRewardMaster[],
   region: string | null,
+  characterIds: Iterable<number> = [],
 ): number {
+  const roster = new Set(listRosterIds(characterIds))
   let maxScore = 0
   for (const reward of rewardMasters) {
-    if (reward.characterId < 1 || reward.characterId > CHALLENGE_CHARACTER_COUNT) {
+    if (!roster.has(reward.characterId)) {
       continue
     }
     if (reward.highScore > maxScore) {
@@ -268,7 +270,7 @@ export function resolveChallengeDisplayMax(
   cells: readonly ChallengeCell[],
   region: string | null,
 ): number {
-  let displayMax = estimateChallengeMaxScore(rewardMasters, region)
+  let displayMax = estimateChallengeMaxScore(rewardMasters, region, cells.map((cell) => cell.characterId))
   for (const cell of cells) {
     if (cell.highScore > displayMax) {
       displayMax = cell.highScore

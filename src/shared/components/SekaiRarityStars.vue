@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { cn } from "@/lib/utils"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
-import { resolveCardRareCount } from "@/shared/sekai/catalog"
+import { resolveCardRareCount } from "@/shared/sekai/rules/rarity"
 import { resolveRareBirthdayImageUrl, resolveRareStarImageUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiRarityLabel } from "@/shared/sekai/labels"
 

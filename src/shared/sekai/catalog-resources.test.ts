@@ -24,23 +24,16 @@ const files: Record<string, unknown> = {
 describe("buildCharactersIndex", () => {
   const index = buildCharactersIndex(files)
 
-  test("lists named characters in id order with a guarded unit", () => {
+  test("lists named characters in id order", () => {
     expect(index.characters.map((character) => character.id)).toEqual([1, 2, 21])
     expect(index.characters.map((character) => character.name)).toEqual(["星乃一歌", "Saki Tenma", "初音ミク"])
-    expect(index.characters.map((character) => character.unit)).toEqual(["light_sound", null, "piapro"])
+    expect(index.characters.map((character) => character.unit)).toEqual(["light_sound", "not_a_unit", "piapro"])
     expect(index.characters.every((character) => character.iconUrl.length > 0)).toBe(true)
     expect(index.characterMap.size).toBe(3)
     expect(index.characterMap.get(21)).toBe(index.characters[2]!)
   })
 
-  test("keeps the first color per unit and ignores unknown units", () => {
-    expect(index.unitColorMap).toEqual(new Map([
-      ["light_sound", "#33AAEE"],
-      ["piapro", "#33CCBB"],
-    ]))
-  })
-
-  test("indexes gameCharacterUnits rows by id with guarded unit and color", () => {
+  test("indexes gameCharacterUnits rows by id", () => {
     expect(index.characterUnitById.size).toBe(4)
     expect(index.characterUnitById.get(1)).toEqual({
       id: 1,
@@ -51,7 +44,7 @@ describe("buildCharactersIndex", () => {
     expect(index.characterUnitById.get(23)).toEqual({
       id: 23,
       gameCharacterId: 21,
-      unit: null,
+      unit: "mystery",
       colorCode: null,
     })
   })
@@ -67,7 +60,6 @@ describe("buildCharactersIndex", () => {
     const empty = buildCharactersIndex({})
     expect(empty.characters).toEqual([])
     expect(empty.characterMap.size).toBe(0)
-    expect(empty.unitColorMap.size).toBe(0)
     expect(empty.characterUnitById.size).toBe(0)
     expect(empty.characterUnitIdsByCharacter.size).toBe(0)
   })

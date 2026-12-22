@@ -2,7 +2,7 @@ import { computed, ref, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useNowTick } from "@/composables/useNowTick"
 import { resolveCatalogStatus, type CatalogStatus } from "@/shared/components/catalog/types"
-import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
@@ -75,7 +75,6 @@ export type GachaDetailModel = {
   logoSources: ComputedRef<string[]>
   cardsById: ComputedRef<ReadonlyMap<number, CatalogMasterCard>>
   characterMap: ComputedRef<ReadonlyMap<number, CatalogCharacter>>
-  unitColorMap: ComputedRef<ReadonlyMap<SekaiUnit, string> | null>
   simulatorModel: ComputedRef<GachaSimulatorModel | null>
   cardRates: ComputedRef<ReadonlyMap<number, number> | null>
   rateTable: ComputedRef<GachaRateTable | null>
@@ -156,7 +155,6 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
     return map
   })
   const characterMap = computed<ReadonlyMap<number, CatalogCharacter>>(() => charactersIndex.data.value?.characterMap ?? new Map())
-  const unitColorMap = computed(() => charactersIndex.data.value?.unitColorMap ?? null)
 
   const simulatorModel = computed(() => (gacha.value && cardRarityByCardId.value.size > 0
     ? buildGachaSimulatorModel(gacha.value, cardRarityByCardId.value)
@@ -245,7 +243,6 @@ export function useGachaDetail(gachaId: Ref<number | null>): GachaDetailModel {
     logoSources,
     cardsById,
     characterMap,
-    unitColorMap,
     simulatorModel,
     cardRates,
     rateTable,

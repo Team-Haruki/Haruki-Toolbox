@@ -24,13 +24,16 @@ import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { resolveSekaiAttrLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 import { useTrainingRefresh } from "@/modules/training/composables/training-context"
-import { SEKAI_CARD_ATTRS, SEKAI_CARD_ATTR_COLORS, SEKAI_UNITS, resolveSekaiCharacterColor, type SekaiUnit } from "@/shared/sekai/catalog"
+import { resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl, resolveSekaiGameAssetUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
+import { collectUserAreaItemLevels } from "@/shared/sekai/rules/area-items"
+import { SEKAI_CARD_ATTRS, resolveCardAttrColor } from "@/shared/sekai/rules/attributes"
+import { collectVirtualSingerIds } from "@/shared/sekai/rules/roster"
+import { SEKAI_UNITS, resolveUnitColor } from "@/shared/sekai/rules/units"
 import { useTrainingArea } from "@/modules/training/composables/useTrainingArea"
 import {
   areaItemIconAssetPath,
   buildAreaItemViews,
-  collectUserAreaItemLevels,
   collectUserMaterials,
   formatAreaBonusRate,
   formatCompactQuantity,
@@ -59,7 +62,6 @@ const {
   shopItems,
   shopDetails,
   characterMap,
-  unitColorMap,
   reloadMaster,
 } = useTrainingArea()
 
@@ -93,7 +95,7 @@ const unitOptions = computed<CatalogFieldOption[]>(() => SEKAI_UNITS.map((unit) 
   value: unit,
   label: resolveSekaiUnitLabel(labels, unit),
   iconUrl: resolveUnitLogoUrl(unit),
-  color: unitColorMap.value.get(unit) ?? null,
+  color: resolveUnitColor(unit),
 })))
 
 const attrOptions = computed<CatalogFieldOption[]>(() => SEKAI_CARD_ATTRS.map((attr) => ({
@@ -151,6 +153,7 @@ const itemViews = computed<AreaItemView[]>(() => {
     shopItems: shopItems.value,
     shopDetails: shopDetails.value,
     userAreaLevels: collectUserAreaItemLevels(suiteData.value?.userAreas),
+    virtualSingerIds: collectVirtualSingerIds(characterMap.value.values()),
     userMaterials: collectUserMaterials(suiteData.value?.userMaterials, suiteData.value?.userGamedata),
     nowMs,
   }
@@ -259,7 +262,10 @@ function targetLabel(view: AreaItemView): string | null {
   if (target.type === "multi_unit") {
     return t("training.area.multiUnitTarget")
   }
-  return resolveSekaiAttrLabel(labels, target.attr)
+  if (target.type === "attr") {
+    return resolveSekaiAttrLabel(labels, target.attr)
+  }
+  return target.value || null
 }
 
 function targetIconUrl(view: AreaItemView): string | null {
@@ -278,11 +284,7 @@ function targetIconUrl(view: AreaItemView): string | null {
 }
 
 function targetUnitColor(view: AreaItemView): string | null {
-  if (view.target?.type !== "unit") {
-    return null
-  }
-
-  return unitColorMap.value.get(view.target.unit as SekaiUnit) ?? null
+  return view.target?.type === "unit" ? resolveUnitColor(view.target.unit) : null
 }
 
 const failedUnitLogos = ref<Set<string>>(new Set())
@@ -310,9 +312,9 @@ function targetColor(view: AreaItemView): string | null {
     return resolveSekaiCharacterColor(target.characterId)
   }
   if (target.type === "attr") {
-    return SEKAI_CARD_ATTR_COLORS[target.attr] ?? null
+    return resolveCardAttrColor(target.attr)
   }
-  return target.type === "unit" ? unitColorMap.value.get(target.unit as SekaiUnit) ?? null : null
+  return target.type === "unit" ? resolveUnitColor(target.unit) : null
 }
 
 function maxLevel(view: AreaItemView): number {
@@ -398,7 +400,6 @@ function retry() {
           v-if="characterOptions.length > 0"
           v-model="filters.characterIds"
           :characters="characterOptions"
-          :unit-color-map="unitColorMap"
           :label="t('training.area.filters.character')"
         />
         <CatalogChipsField v-model="filters.units" :label="t('training.area.filters.unit')" :options="unitOptions" compact />

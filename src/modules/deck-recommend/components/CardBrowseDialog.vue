@@ -16,12 +16,11 @@ import CatalogSearchField from "@/shared/components/catalog/CatalogSearchField.v
 import CatalogSelectField from "@/shared/components/catalog/CatalogSelectField.vue"
 import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES } from "@/shared/sekai/rules/rarity"
+import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
 import { createDeckRecommendCardTags } from "../lib/card-tags"
-
-const RARITY_ORDER = ["rarity_1", "rarity_2", "rarity_3", "rarity_4", "rarity_birthday"] as const
-const UNIT_ORDER = ["light_sound", "idol", "street", "theme_park", "school_refusal", "piapro"] as const
-const ATTR_ORDER = ["cute", "cool", "pure", "happy", "mysterious"] as const
 
 const props = defineProps<{
   open: boolean
@@ -71,7 +70,7 @@ const unitFieldOptions = computed<CatalogFieldOption[]>(() => {
       .filter((option) => option.unit != null)
       .map((option) => [option.unit as string, option] as const),
   )
-  return UNIT_ORDER
+  return SEKAI_UNITS
     .filter((unit) => present.has(unit))
     .map((unit) => ({
       value: unit,
@@ -86,7 +85,7 @@ const attrFieldOptions = computed<CatalogFieldOption[]>(() => {
       .filter((option) => option.attr != null)
       .map((option) => [option.attr as string, option] as const),
   )
-  return ATTR_ORDER
+  return SEKAI_CARD_ATTRS
     .filter((attr) => present.has(attr))
     .map((attr) => ({
       value: attr,
@@ -97,7 +96,7 @@ const attrFieldOptions = computed<CatalogFieldOption[]>(() => {
 
 const rarityFieldOptions = computed<CatalogFieldOption[]>(() => {
   const present = new Set(props.cardOptions.map((option) => option.rarity))
-  return RARITY_ORDER
+  return CARD_RARITY_TYPES
     .filter((rarity) => present.has(rarity))
     .map((rarity) => ({ value: rarity, label: t(`deckRecommend.training.rarities.${rarity}`) }))
 })

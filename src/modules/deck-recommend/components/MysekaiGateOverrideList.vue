@@ -4,8 +4,8 @@ import { useI18n } from "vue-i18n"
 import LazyOverrideCombobox, { type LazyOverrideComboboxOption } from "./LazyOverrideCombobox.vue"
 import { resolveUnitIconUrl } from "../lib/area-item-options"
 import type { MysekaiGateOption } from "../lib/master-options"
-import type { DeckRecommendUnitType } from "../lib/recommend-options"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
+import { isSekaiUnit } from "@/shared/sekai/rules/units"
 
 const props = defineProps<{
   modelValue: Record<string, string>
@@ -69,11 +69,7 @@ function createLevelOptions(maxLevel: number): LazyOverrideComboboxOption[] {
 }
 
 function gateIconUrl(gate: MysekaiGateOption) {
-  return gate.unit && isDeckRecommendUnit(gate.unit) ? resolveUnitIconUrl(gate.unit) : null
-}
-
-function isDeckRecommendUnit(value: string): value is DeckRecommendUnitType {
-  return ["light_sound", "idol", "street", "theme_park", "school_refusal", "piapro"].includes(value)
+  return isSekaiUnit(gate.unit) ? resolveUnitIconUrl(gate.unit) : null
 }
 </script>
 

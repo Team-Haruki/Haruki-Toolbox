@@ -1,4 +1,7 @@
 import { resolveCardAttrRoundIconUrl, resolveSekaiCardThumbnailUrl } from "@/shared/sekai/data-sources"
+import { readSekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { isCardRarityType } from "@/shared/sekai/rules/rarity"
+import { readSekaiUnit } from "@/shared/sekai/rules/units"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { SekaiRegion } from "@/types"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
@@ -121,8 +124,8 @@ export function buildMasterCardOptions(
         return null
       }
 
-      const rarity = normalizeRarity(card.cardRarityType)
-      const attr = normalizeAttr(card.attr)
+      const rarity = isCardRarityType(card.cardRarityType) ? card.cardRarityType : null
+      const attr = readSekaiCardAttr(card.attr)
       const rarityConfig = rarity ? rarityMap.get(rarity) : null
       const canSpecialTrain = Boolean(rarityConfig?.trainingMaxLevel)
       const maxLevel = rarityConfig?.trainingMaxLevel || rarityConfig?.maxLevel || 1
@@ -197,7 +200,7 @@ function buildUnitProfileMap(rawUnitProfiles: unknown): Map<DeckRecommendUnitTyp
   }
 
   for (const item of rawUnitProfiles as RawUnitProfile[]) {
-    const unit = normalizeUnit(item.unit)
+    const unit = readSekaiUnit(item.unit)
     const name = normalizeText(item.unitProfileName) ?? normalizeText(item.unitName)
     if (unit) {
       map.set(unit, {
@@ -222,8 +225,8 @@ function buildRarityMap(rawRarities: unknown): Map<DeckRecommendRarity, Required
   }
 
   for (const item of rawRarities as RawCardRarity[]) {
-    const rarity = normalizeRarity(item.cardRarityType)
-    if (!rarity) {
+    const rarity = item.cardRarityType
+    if (!isCardRarityType(rarity)) {
       continue
     }
 
@@ -245,7 +248,7 @@ function buildCharacterInfoMap(rawCharacters: unknown, rawCharacterUnits: unknow
 
   for (const item of rawCharacters as RawGameCharacter[]) {
     const id = normalizePositiveInteger(item.id)
-    const unit = normalizeUnit(item.unit)
+    const unit = readSekaiUnit(item.unit)
     const name = id ? resolveCharacterName(item, id) : null
     if (id) {
       map.set(id, {
@@ -276,7 +279,7 @@ function buildCharacterColorMap(rawCharacterUnits: unknown): Map<number, string>
 }
 
 function resolveCardUnit(card: RawCard, fallbackUnit: DeckRecommendUnitType | null): DeckRecommendUnitType | null {
-  const supportUnit = normalizeUnit(card.supportUnit)
+  const supportUnit = readSekaiUnit(card.supportUnit)
   if (supportUnit && supportUnit !== "piapro") {
     return supportUnit
   }
@@ -330,46 +333,6 @@ function joinText(parts: readonly (string | null | undefined)[], separator: stri
 
 function uniqueKeywords(values: readonly (string | null | undefined)[]): string[] {
   return [...new Set(values.map((value) => normalizeText(value)).filter((value): value is string => Boolean(value)))]
-}
-
-function normalizeRarity(value: unknown): DeckRecommendRarity | null {
-  switch (value) {
-    case "rarity_1":
-    case "rarity_2":
-    case "rarity_3":
-    case "rarity_4":
-    case "rarity_birthday":
-      return value
-    default:
-      return null
-  }
-}
-
-function normalizeAttr(value: unknown): DeckRecommendEventAttr | null {
-  switch (value) {
-    case "happy":
-    case "cute":
-    case "cool":
-    case "pure":
-    case "mysterious":
-      return value
-    default:
-      return null
-  }
-}
-
-function normalizeUnit(value: unknown): DeckRecommendUnitType | null {
-  switch (value) {
-    case "light_sound":
-    case "idol":
-    case "street":
-    case "theme_park":
-    case "school_refusal":
-    case "piapro":
-      return value
-    default:
-      return null
-  }
 }
 
 function normalizePositiveInteger(value: unknown): number | null {

@@ -1102,6 +1102,7 @@ export default {
       "sharedAreaTitle": "全角色区域道具",
       "allCharacterBonus": "全角色基础加成",
       "multiUnitBonus": "多团体条件加成",
+      "unresolvedBonus": "未识别的加成目标：{target}",
       "sharedAreaHint": "全角色加成已计入下方各角色；多团体加成是否生效看实际编成",
       "charactersTitle": "角色综合力加成",
       "unitsTitle": "组合加成",
@@ -1114,22 +1115,7 @@ export default {
       "characterColumn": "角色",
       "unitColumn": "团体",
       "attrColumn": "属性",
-      "gateHint": "虚拟歌手按已有门的最高等级计算；带支援团体的卡用该团体的门",
-      "units": {
-        "light_sound": "Leo/need",
-        "idol": "MORE MORE JUMP!",
-        "street": "Vivid BAD SQUAD",
-        "theme_park": "Wonderlands×Showtime",
-        "school_refusal": "25时,在Nightcord。",
-        "piapro": "VIRTUAL SINGER"
-      },
-      "attrs": {
-        "cute": "可爱",
-        "cool": "帅气",
-        "pure": "纯洁",
-        "happy": "快乐",
-        "mysterious": "神秘"
-      }
+      "gateHint": "虚拟歌手按已有门的最高等级计算；带支援团体的卡用该团体的门"
     },
     "bonds": {
       "title": "牵绊",

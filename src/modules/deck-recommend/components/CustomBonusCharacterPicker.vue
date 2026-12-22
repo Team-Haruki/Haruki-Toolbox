@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
 import type { SekaiRegion } from "@/types"
 import {
   DECK_RECOMMEND_SUPPORT_UNITS,
@@ -46,7 +47,7 @@ const supportUnitOptions = computed(() =>
   })),
 )
 const supportCharacterOptions = computed(() =>
-  options.value.filter((option) => selectedIdSet.value.has(option.id) && isVirtualSingerCharacterId(option.id)),
+  options.value.filter((option) => selectedIdSet.value.has(option.id) && KNOWN_VIRTUAL_SINGER_IDS.has(option.id)),
 )
 
 function isSelected(characterId: number) {
@@ -88,15 +89,11 @@ function filterSupportUnits(
   const result: Record<string, DeckRecommendSupportUnitType> = {}
   for (const [characterId, unit] of Object.entries(value)) {
     const id = Number(characterId)
-    if (allowedIds.has(id) && isVirtualSingerCharacterId(id) && isSupportUnit(unit)) {
+    if (allowedIds.has(id) && KNOWN_VIRTUAL_SINGER_IDS.has(id) && isSupportUnit(unit)) {
       result[String(id)] = unit
     }
   }
   return result
-}
-
-function isVirtualSingerCharacterId(characterId: number) {
-  return characterId >= 21 && characterId <= 26
 }
 
 function isSupportUnit(value: string): value is DeckRecommendSupportUnitType {

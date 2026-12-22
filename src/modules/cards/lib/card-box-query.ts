@@ -9,8 +9,9 @@ import {
   writeQueryValue,
   type QueryWriteRecord,
 } from "@/lib/query-codec"
-import { SEKAI_CARD_ATTRS, SEKAI_UNITS } from "@/shared/sekai/catalog"
-import { CARD_RARITY_TYPES } from "@/modules/cards/lib/card-filter"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES } from "@/shared/sekai/rules/rarity"
+import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { CARD_OWNERSHIP_FILTERS, createCardBoxFilters, type CardBoxFilters } from "@/modules/cards/lib/card-box"
 
 /**

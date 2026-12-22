@@ -1102,6 +1102,7 @@ export default {
       "sharedAreaTitle": "Area items for all characters",
       "allCharacterBonus": "All-character base bonus",
       "multiUnitBonus": "Conditional multi-unit bonus",
+      "unresolvedBonus": "Unrecognized bonus target: {target}",
       "sharedAreaHint": "The all-character bonus is already in each character below; whether the multi-unit bonus applies depends on the deck",
       "charactersTitle": "Character Bonuses",
       "unitsTitle": "Unit Bonuses",
@@ -1114,22 +1115,7 @@ export default {
       "characterColumn": "Character",
       "unitColumn": "Unit",
       "attrColumn": "Attribute",
-      "gateHint": "VIRTUAL SINGER uses your highest owned gate; cards with a support unit use that unit’s gate",
-      "units": {
-        "light_sound": "Leo/need",
-        "idol": "MORE MORE JUMP!",
-        "street": "Vivid BAD SQUAD",
-        "theme_park": "Wonderlands×Showtime",
-        "school_refusal": "Nightcord at 25:00",
-        "piapro": "VIRTUAL SINGER"
-      },
-      "attrs": {
-        "cute": "Cute",
-        "cool": "Cool",
-        "pure": "Pure",
-        "happy": "Happy",
-        "mysterious": "Mysterious"
-      }
+      "gateHint": "VIRTUAL SINGER uses your highest owned gate; cards with a support unit use that unit’s gate"
     },
     "bonds": {
       "title": "Bonds",

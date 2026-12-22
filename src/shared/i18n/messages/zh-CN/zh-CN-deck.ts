@@ -291,7 +291,8 @@ export default {
           "character": "角色道具",
           "unit": "团体道具",
           "attr": "属性道具",
-          "all": "全角色道具"
+          "all": "全角色道具",
+          "unknown": "未识别的道具"
         },
         "targets": {
           "all": "全角色",

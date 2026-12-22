@@ -8,6 +8,7 @@ import type { StoryCatalog, StoryEpisodeLabel, StorySeries, StoryTab } from "../
 import { STORY_TABS } from "../lib/story-catalog";
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery";
 import { preferAssetHost, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback";
+import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units";
 import { imageSourceHtml, storyUrls } from "./urls";
 
 export interface BrowserLabels {
@@ -29,14 +30,17 @@ export interface BrowserLabels {
   jpOnly: string;
 }
 
+const UNIT_BUTTONS: Record<SekaiUnit, { icon: string; short: string; jp: string }> = {
+  light_sound: { icon: "icon_unit_ln", short: "L/n", jp: "Leo/need" },
+  idol: { icon: "icon_unit_mj", short: "MMJ", jp: "MORE MORE JUMP！" },
+  street: { icon: "icon_unit_vb", short: "VBS", jp: "Vivid BAD SQUAD" },
+  theme_park: { icon: "icon_unit_ws", short: "WxS", jp: "ワンダーランズ×ショウタイム" },
+  school_refusal: { icon: "icon_unit_25", short: "N25", jp: "25時、ナイトコードで。" },
+  piapro: { icon: "icon_unit_vs_wh", short: "VS", jp: "バーチャル・シンガー" },
+};
 const UNITS: { key: string; icon: string; short: string; jp: string }[] = [
   { key: "", icon: "icon_unit", short: "ALL", jp: "" },
-  { key: "light_sound", icon: "icon_unit_ln", short: "L/n", jp: "Leo/need" },
-  { key: "idol", icon: "icon_unit_mj", short: "MMJ", jp: "MORE MORE JUMP！" },
-  { key: "street", icon: "icon_unit_vb", short: "VBS", jp: "Vivid BAD SQUAD" },
-  { key: "theme_park", icon: "icon_unit_ws", short: "WxS", jp: "ワンダーランズ×ショウタイム" },
-  { key: "school_refusal", icon: "icon_unit_25", short: "N25", jp: "25時、ナイトコードで。" },
-  { key: "piapro", icon: "icon_unit_vs_wh", short: "VS", jp: "バーチャル・シンガー" },
+  ...SEKAI_UNITS.map((key) => ({ key, ...UNIT_BUTTONS[key] })),
 ];
 
 const esc = (s: string) =>
@@ -204,12 +208,12 @@ export class StoryBrowser {
     return key ? this.labels.units[key] || UNITS.find((u) => u.key === key)?.jp || key : this.labels.all;
   }
 
-  // Characters offered by the filter: the selected unit's members (all 26 without one).
+  // Characters offered by the filter: the selected unit's members (everybody without one).
   private charChoices(): number[] {
     const units = this.cat?.units ?? {};
     return Object.keys(units)
       .map(Number)
-      .filter((id) => id >= 1 && id <= 26 && (!this.unit || units[id] === this.unit))
+      .filter((id) => !this.unit || units[id] === this.unit)
       .sort((a, b) => a - b);
   }
 

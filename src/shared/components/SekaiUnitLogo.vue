@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { cn } from "@/lib/utils"
 import SekaiImage from "@/shared/components/SekaiImage.vue"
-import { SEKAI_UNIT_FALLBACK_COLORS, type SekaiUnit } from "@/shared/sekai/catalog"
+import { resolveUnitColor } from "@/shared/sekai/rules/units"
 import { resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 
@@ -15,13 +15,10 @@ import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 const props = withDefaults(defineProps<{
   unit: string
   size?: "xs" | "sm" | "md" | "lg"
-  /** Dot color; defaults to the unit's representative color. */
-  color?: string | null
   showLabel?: boolean
   class?: string
 }>(), {
   size: "sm",
-  color: null,
   showLabel: false,
   class: undefined,
 })
@@ -30,7 +27,7 @@ const { t, te } = useI18n()
 
 const url = computed(() => resolveUnitLogoUrl(props.unit))
 const label = computed(() => resolveSekaiUnitLabel({ t, te }, props.unit))
-const dotColor = computed(() => props.color ?? SEKAI_UNIT_FALLBACK_COLORS[props.unit as SekaiUnit] ?? null)
+const dotColor = computed(() => resolveUnitColor(props.unit))
 
 const failed = ref(false)
 

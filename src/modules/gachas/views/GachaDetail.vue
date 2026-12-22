@@ -52,7 +52,6 @@ const {
   logoSources,
   cardsById,
   characterMap,
-  unitColorMap,
   simulatorModel,
   rateTable,
   rateSegments,
@@ -204,7 +203,6 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
           <GachaPoolSection
             :cards="poolCards"
             :characters="poolCharacters"
-            :unit-color-map="unitColorMap"
             :region="region"
             :asset-endpoint="assetEndpoint"
             :blur-unreleased="blurUnreleased"

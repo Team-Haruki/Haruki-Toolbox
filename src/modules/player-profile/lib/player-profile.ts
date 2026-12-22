@@ -4,9 +4,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-
-/** Challenge live always renders the full character roster (IDs 1..26). */
-export const CHALLENGE_LIVE_CHARACTER_COUNT = 26
+import { listRosterIds } from "@/shared/sekai/rules/roster"
 
 export const CHALLENGE_LIVE_SORT_MODES = ["character", "score"] as const
 
@@ -284,7 +282,11 @@ export function buildCharacterRanks(rawCharacters: unknown): CharacterRankEntry[
  * per-character best results, stage = max `rank` among the character's stage
  * rows (floored at 1 when the character has any challenge data, 0 otherwise).
  */
-export function buildChallengeLiveGrid(rawResults: unknown, rawStages: unknown): ChallengeLiveCell[] {
+export function buildChallengeLiveGrid(
+  rawResults: unknown,
+  rawStages: unknown,
+  characterIds: Iterable<number> = [],
+): ChallengeLiveCell[] {
   const highScores = new Map<number, number>()
   for (const record of normalizeCatalogRecords(rawResults)) {
     const characterId = normalizeCatalogNumber(record.characterId)
@@ -308,7 +310,7 @@ export function buildChallengeLiveGrid(rawResults: unknown, rawStages: unknown):
   }
 
   const cells: ChallengeLiveCell[] = []
-  for (let characterId = 1; characterId <= CHALLENGE_LIVE_CHARACTER_COUNT; characterId += 1) {
+  for (const characterId of listRosterIds(characterIds)) {
     const hasData = highScores.has(characterId) || stageRanks.has(characterId)
     cells.push({
       characterId,

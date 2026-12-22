@@ -8,13 +8,12 @@ import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import {
   buildCatalogCardThumbnail,
-  cardRarityHasTrainedArt,
-  SEKAI_UNITS,
   type CatalogCardThumbnail,
   type CatalogCharacter,
   type CatalogMasterCard,
-  type SekaiUnit,
 } from "@/shared/sekai/catalog"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
+import { normalizeUnitName } from "@/shared/sekai/rules/units"
 import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useGachasIndex, type CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import {
@@ -62,9 +61,8 @@ export type UseCardDetailResult = {
   notFound: ComputedRef<boolean>
   card: ComputedRef<CatalogMasterCard | null>
   character: ComputedRef<CatalogCharacter | null>
-  unit: ComputedRef<SekaiUnit | null>
-  supportUnit: ComputedRef<SekaiUnit | null>
-  unitColorMap: ComputedRef<Map<SekaiUnit, string>>
+  unit: ComputedRef<string | null>
+  supportUnit: ComputedRef<string | null>
   supplyType: ComputedRef<CardSupplyType | null>
   unreleased: ComputedRef<boolean>
   hasTrainedArt: ComputedRef<boolean>
@@ -123,15 +121,11 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
   const notFound = computed(() => !loading.value && !error.value && cardsIndex.data.value != null && card.value == null)
 
   const characterMap = computed(() => charactersIndex.data.value?.characterMap ?? new Map<number, CatalogCharacter>())
-  const unitColorMap = computed(() => charactersIndex.data.value?.unitColorMap ?? new Map<SekaiUnit, string>())
   const character = computed(() => (card.value?.characterId != null
     ? characterMap.value.get(card.value.characterId) ?? null
     : null))
   const unit = computed(() => (card.value ? resolveCardUnit(card.value, characterMap.value) : null))
-  const supportUnit = computed<SekaiUnit | null>(() => {
-    const value = card.value?.supportUnit
-    return value && value !== "none" && (SEKAI_UNITS as readonly string[]).includes(value) ? (value as SekaiUnit) : null
-  })
+  const supportUnit = computed(() => normalizeUnitName(card.value?.supportUnit) || null)
 
   const worldBloomCardIds = computed<ReadonlySet<number>>(() => {
     const events = eventsIndex.data.value
@@ -221,7 +215,6 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
     character,
     unit,
     supportUnit,
-    unitColorMap,
     supplyType,
     unreleased,
     hasTrainedArt,

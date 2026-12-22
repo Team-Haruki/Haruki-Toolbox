@@ -54,3 +54,19 @@ export function reportUncoveredFields<T>(
     console.error(`[master-data] No row of ${fileName} has: ${fields.join(", ")}`)
   }
 }
+
+/**
+ * The same signal for a member the game added to one of its closed lists (a
+ * unit, a rarity, a character). Pages show it under its raw name; the list to
+ * extend is in `rules/`.
+ */
+export function reportUnknownMembers<T extends string | number>(
+  field: string,
+  values: Iterable<T>,
+  isKnown: (value: T) => boolean,
+): void {
+  const unknown = [...new Set(values)].filter((value) => !isKnown(value))
+  if (unknown.length > 0) {
+    console.error(`[master-data] ${field} has values this build does not know: ${unknown.join(", ")}`)
+  }
+}

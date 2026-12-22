@@ -70,7 +70,6 @@ const {
   entries,
   characters,
   characterMap,
-  unitColorMap,
   musicEventBoxes,
   musicVocalCharacters,
   vocalsByMusic,
@@ -248,7 +247,6 @@ function handleViewUpdate(value: string) {
           :category-options="categoryOptions"
           :year-options="yearOptions"
           :characters="characters"
-          :unit-color-map="unitColorMap"
           :level-options="levelOptions"
           :has-categories="hasCategories"
           :data-state="filterData"

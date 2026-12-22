@@ -9,13 +9,7 @@ import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue
 import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
-import {
-  SEKAI_CARD_ATTRS,
-  SEKAI_UNITS,
-  type CatalogCharacter,
-  type SekaiCardAttr,
-  type SekaiUnit,
-} from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveCardAttrRoundIconUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import {
   resolveSekaiAttrLabel,
@@ -24,13 +18,10 @@ import {
   resolveSekaiSupplyLabel,
   resolveSekaiUnitLabel,
 } from "@/shared/sekai/labels"
-import {
-  CARD_RARITY_TYPES,
-  CARD_SUPPLY_TYPES,
-  isCardRarityType,
-  isCardSupplyType,
-  type CardRarityType,
-} from "@/modules/cards/lib/card-filter"
+import { CARD_SUPPLY_TYPES, isCardSupplyType } from "@/modules/cards/lib/card-filter"
+import { isSekaiCardAttr, SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES, isCardRarityType, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { isSekaiUnit, resolveUnitColor, SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import type { CardDataFilter, CardsQueryState } from "@/modules/cards/lib/card-query"
 import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { CARD_SKILL_FILTER_TYPES, isCardSkillFilterType } from "@/modules/cards/lib/card-skill"
@@ -42,7 +33,6 @@ import { CARD_SKILL_FILTER_TYPES, isCardSkillFilterType } from "@/modules/cards/
 const props = defineProps<{
   state: CardsQueryState
   characters: readonly CatalogCharacter[]
-  unitColorMap: ReadonlyMap<SekaiUnit, string> | null
   years: readonly number[]
   dataState: CatalogSectionState
   failedFilters: ReadonlySet<CardDataFilter>
@@ -60,7 +50,7 @@ const unitOptions = computed<CatalogFieldOption[]>(() => SEKAI_UNITS.map((unit) 
   value: unit,
   label: resolveSekaiUnitLabel(labels, unit),
   iconUrl: resolveUnitLogoUrl(unit),
-  color: props.unitColorMap?.get(unit) ?? null,
+  color: resolveUnitColor(unit),
 })))
 
 const attrOptions = computed<CatalogFieldOption[]>(() => SEKAI_CARD_ATTRS.map((attr) => ({
@@ -91,14 +81,6 @@ const yearModel = computed(() => (props.state.year == null ? ANY_YEAR : String(p
 // Chip-sized placeholders hold the row's height until the dump arrives, so
 // the grid below does not jump when the years render.
 const yearPlaceholders = computed(() => (props.years.length === 0 ? CATALOG_YEAR_PLACEHOLDER_COUNT : 0))
-
-function isSekaiUnit(value: string): value is SekaiUnit {
-  return (SEKAI_UNITS as readonly string[]).includes(value)
-}
-
-function isSekaiCardAttr(value: string): value is SekaiCardAttr {
-  return (SEKAI_CARD_ATTRS as readonly string[]).includes(value)
-}
 
 function setUnits(values: string[]) {
   emit("patch", { units: values.filter(isSekaiUnit) })
@@ -138,7 +120,6 @@ function rarityLabel(rarity: CardRarityType): string {
   <CatalogCharacterPicker
     :model-value="state.chars"
     :characters="characters"
-    :unit-color-map="unitColorMap"
     :label="t('catalog.character.label')"
     @update:model-value="emit('patch', { chars: $event })"
   />

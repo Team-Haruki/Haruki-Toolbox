@@ -291,7 +291,8 @@ export default {
           "character": "Character items",
           "unit": "Unit items",
           "attr": "Attribute items",
-          "all": "All-character items"
+          "all": "All-character items",
+          "unknown": "Unrecognized items"
         },
         "targets": {
           "all": "All characters",

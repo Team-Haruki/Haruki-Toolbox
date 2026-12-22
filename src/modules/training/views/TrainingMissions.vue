@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import TrainingCharacterStrip, { type TrainingCharacterStripRow } from "@/modules/training/components/TrainingCharacterStrip.vue"
 import { useTrainingRefresh } from "@/modules/training/composables/training-context"
 import { resolveSekaiCharacterColor } from "@/shared/sekai/catalog"
+import { listRosterIds } from "@/shared/sekai/rules/roster"
 import { useTrainingMissions } from "@/modules/training/composables/useTrainingMissions"
 import {
   buildCharacterMissionSummary,
@@ -34,8 +35,6 @@ const {
   characterMap,
   reloadMaster,
 } = useTrainingMissions()
-
-const CHARACTER_IDS = Array.from({ length: 26 }, (_, index) => index + 1)
 
 const selectedCharacterId = ref(1)
 
@@ -70,7 +69,7 @@ const selectedCharacter = computed(() => characterMap.value.get(selectedCharacte
 const selectedColor = computed(() => resolveSekaiCharacterColor(selectedCharacterId.value))
 
 const rosterRows = computed<TrainingCharacterStripRow[]>(() =>
-  CHARACTER_IDS.map((characterId) => ({
+  listRosterIds(characterMap.value.keys()).map((characterId) => ({
     characterId,
     name: characterName(characterId),
     iconUrl: characterMap.value.get(characterId)?.iconUrl ?? null,

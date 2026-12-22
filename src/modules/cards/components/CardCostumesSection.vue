@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import type { SekaiUnit } from "@/shared/sekai/catalog"
 import { resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
 import CostumeViewer, { type CostumeViewerRecipe } from "@/modules/costumes/components/CostumeViewer.vue"
 import { useCostumeRoleData } from "@/modules/costumes/composables/useCostumeRoleData"
@@ -26,7 +25,7 @@ const props = defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   cardId: number | null
   characterId: number | null
-  unit: SekaiUnit | null
+  unit: string | null
 }>()
 
 const { t } = useI18n()

@@ -173,7 +173,6 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
           :state="state"
           @patch="patch"
           :characters="list.characters.value"
-          :unit-color-map="list.unitColorMap.value"
           :years="years"
           :data-state="list.filterData"
           :failed-filters="list.failedFilters.value"

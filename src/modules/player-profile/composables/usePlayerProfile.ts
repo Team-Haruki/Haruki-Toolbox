@@ -1,7 +1,7 @@
 import { getMissingUploadDataType } from "@/shared/sekai/user-snapshot/missing-data"
 import { computed, ref, shallowRef, watch } from "vue"
 import { useSettingsStore } from "@/shared/stores/settings"
-import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
@@ -225,7 +225,6 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
     assetEndpoint: computed(() => settingsStore.currentAssetEndpoint),
     cardMap: computed<ReadonlyMap<number, CatalogMasterCard>>(() => cardsIndex.data.value?.byId ?? new Map()),
     characterMap: computed<ReadonlyMap<number, CatalogCharacter>>(() => charactersIndex.data.value?.characterMap ?? new Map()),
-    unitColorMap: computed<ReadonlyMap<SekaiUnit, string>>(() => charactersIndex.data.value?.unitColorMap ?? new Map()),
     refreshMaster: async () => {
       await Promise.all([cardsIndex.revalidate(), charactersIndex.revalidate()])
     },

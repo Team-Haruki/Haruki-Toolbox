@@ -1,12 +1,13 @@
-import type { CatalogMasterCard, SekaiCardThumbnailView, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogMasterCard, SekaiCardThumbnailView } from "@/shared/sekai/catalog"
 import {
-  SEKAI_CARD_ATTRS,
-  SEKAI_UNITS,
   normalizeCatalogNumber,
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-import { CARD_RARITY_TYPES, isCardRarityType, isCardUnreleased, type CardRarityType } from "./card-filter"
+import { isCardUnreleased } from "./card-filter"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES, isCardRarityType, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { compareUnits, isSekaiUnit, type SekaiUnit } from "@/shared/sekai/rules/units"
 
 /** Normalized entry from the user's suite `userCards` record. */
 export type UserCardRecord = {
@@ -316,22 +317,24 @@ export function buildAttrDistribution(
 }
 
 export type UnitDistributionRow = {
-  unit: SekaiUnit
+  /** Raw name for a unit this build does not know. */
+  unit: string
   owned: number
   total: number
   percent: number
 }
 
 /**
- * Per-unit owned/total rows following the canonical unit order. Cards whose
- * character is unknown (or has no unit) are skipped.
+ * Per-unit owned/total rows following the canonical unit order, units this
+ * build does not know last. Cards whose character is unknown (or has no
+ * unit) are skipped.
  */
 export function buildUnitDistribution(
   cards: readonly CatalogMasterCard[],
   ownedMap: ReadonlyMap<number, UserCardRecord>,
-  unitOf: (characterId: number) => SekaiUnit | null,
+  unitOf: (characterId: number) => string | null,
 ): UnitDistributionRow[] {
-  const rows = new Map<SekaiUnit, UnitDistributionRow>()
+  const rows = new Map<string, UnitDistributionRow>()
   for (const card of cards) {
     const unit = card.characterId != null ? unitOf(card.characterId) : null
     if (unit == null) {
@@ -350,10 +353,7 @@ export function buildUnitDistribution(
     }
   }
 
-  const order = new Map<string, number>(SEKAI_UNITS.map((unit, index) => [unit, index]))
-  const sorted = [...rows.values()].sort(
-    (a, b) => (order.get(a.unit) ?? SEKAI_UNITS.length) - (order.get(b.unit) ?? SEKAI_UNITS.length),
-  )
+  const sorted = [...rows.values()].sort((a, b) => compareUnits(a.unit, b.unit))
   for (const row of sorted) {
     row.percent = computeCollectionPercent(row.owned, row.total)
   }
@@ -362,23 +362,24 @@ export function buildUnitDistribution(
 }
 
 export type RarityDistributionRow = {
-  rarity: CardRarityType
+  /** Raw name for a rarity this build does not know. */
+  rarity: string
   owned: number
   total: number
   percent: number
 }
 
 /**
- * Per-rarity owned/total rows following the canonical rarity order. Cards
- * with an unknown rarity type are skipped; empty rarities are omitted.
+ * Per-rarity owned/total rows following the canonical rarity order, rarities
+ * this build does not know last; empty rarities are omitted.
  */
 export function buildRarityDistribution(
   cards: readonly CatalogMasterCard[],
   ownedMap: ReadonlyMap<number, UserCardRecord>,
 ): RarityDistributionRow[] {
-  const rows = new Map<CardRarityType, RarityDistributionRow>()
+  const rows = new Map<string, RarityDistributionRow>()
   for (const card of cards) {
-    if (!isCardRarityType(card.cardRarityType)) {
+    if (!card.cardRarityType) {
       continue
     }
 
@@ -433,7 +434,7 @@ export function filterCardsByAttr(
 export function filterCardsByUnit(
   cards: readonly CatalogMasterCard[],
   units: readonly SekaiUnit[],
-  unitOf: (characterId: number) => SekaiUnit | null,
+  unitOf: (characterId: number) => string | null,
 ): CatalogMasterCard[] {
   if (units.length === 0) {
     return [...cards]
@@ -441,7 +442,7 @@ export function filterCardsByUnit(
 
   return cards.filter((card) => {
     const unit = card.characterId != null ? unitOf(card.characterId) : null
-    return unit != null && units.includes(unit)
+    return isSekaiUnit(unit) && units.includes(unit)
   })
 }
 
@@ -454,7 +455,7 @@ export function applyCardBoxFilters(
   cards: readonly CatalogMasterCard[],
   ownedMap: ReadonlyMap<number, UserCardRecord>,
   filters: CardBoxFilters,
-  unitOf: (characterId: number) => SekaiUnit | null,
+  unitOf: (characterId: number) => string | null,
 ): { scoped: CatalogMasterCard[]; visible: CatalogMasterCard[] } {
   const scoped = filterCardsByRarity(
     filterCardsByAttr(
