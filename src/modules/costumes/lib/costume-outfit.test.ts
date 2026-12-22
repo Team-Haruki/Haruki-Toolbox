@@ -54,6 +54,13 @@ describe("own parts", () => {
     expect(settleOwnParts(outfit({ head: 201, hair: 32 }), none)).toEqual(outfit({ head: NONE_HEAD, hair: 32 }))
   })
 
+  it("keeps a full head set whatever hairs the unit lists against it", () => {
+    // Miku school_refusal, set 10000005: listed against both of her hairs, the one it brings is not hers.
+    const listed = { ...role, notAvailable: new Set(["202|30", "202|31", "202|32"]) }
+    expect(settleOwnParts(outfit({ head: 202, hair: 30 }), listed)).toEqual(outfit({ head: 202, hair: 30 }))
+    expect(dressCostume({ body: 11, head: 202, hair: null }, listed)).toEqual({ body: 11, head: 202, hair: 30 })
+  })
+
   it("is settled after one pass", () => {
     for (const worn of [outfit({ head: 201 }), outfit({ head: 202, hair: null }), outfit({ body: null })]) {
       const once = settleOwnParts(worn, role)

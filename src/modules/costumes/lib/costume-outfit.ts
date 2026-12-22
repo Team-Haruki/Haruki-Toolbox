@@ -43,11 +43,12 @@ function ownPart(id: number | null, options: readonly RuntimeCostumeOption[], de
 /**
  * A head and a hair the role's unit lets be worn together, for a pair from a link or another unit it forbids (the
  * engine refuses those): the head keeps its place with the hair it brings, or another it goes with, else it comes off.
+ * A full head set covers the hair, so it goes with any: the engine does not check its pairs, though the unit lists some.
  */
 function allowedPair(headId: number | null, hairId: number | null, role: RoleParts): { head: number | null; hair: number | null } {
   const forbidden = (head: number | null, hair: number | null) => role.notAvailable.has(`${head}|${hair}`)
   const head = role.options.head.find((option) => option.id === headId)
-  if (head == null || hairId == null || !forbidden(headId, hairId)) {
+  if (head == null || head.includesHair || hairId == null || !forbidden(headId, hairId)) {
     return { head: headId, hair: hairId }
   }
   const hairs = role.options.hair.map((option) => option.id)
