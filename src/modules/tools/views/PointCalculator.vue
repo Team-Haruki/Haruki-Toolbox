@@ -126,14 +126,19 @@ async function loadScoreControlData() {
   loading.value = true
   loadError.value = null
   try {
-    const state = sekaiDataStore.regionStates[region]
-    if (!state.masterFetchVersion || !state.files.includes("musics")) {
-      await sekaiDataStore.ensureRegionData(region, { files: ["musics"] })
+    // The other pages store songs without this table, so ask for it here on
+    // every visit; a stored one is shown while the check for a newer one runs.
+    await sekaiDataStore.ensureRegionCacheStateLoaded(region)
+    const storedAt = sekaiDataStore.regionStates[region].musicMetasUpdatedAt
+    const check = sekaiDataStore.ensureRegionData(region, { files: ["musics"] })
+    if (storedAt == null) {
+      await check
+    } else {
+      check
+        .then(() => sekaiDataStore.regionStates[region].musicMetasUpdatedAt === storedAt ? undefined : readMusicMetas(region))
+        .catch(() => undefined)
     }
-    const metas = await readSekaiMusicMetas<ScoreControlMusicMeta[]>(region)
-    if (settings.value.region === region) {
-      musicMetas.value = Array.isArray(metas) ? metas : []
-    }
+    await readMusicMetas(region)
   } catch (error) {
     if (settings.value.region === region) {
       musicMetas.value = []
@@ -143,6 +148,13 @@ async function loadScoreControlData() {
     if (settings.value.region === region) {
       loading.value = false
     }
+  }
+}
+
+async function readMusicMetas(region: SekaiRegion) {
+  const metas = await readSekaiMusicMetas<ScoreControlMusicMeta[]>(region)
+  if (settings.value.region === region) {
+    musicMetas.value = Array.isArray(metas) ? metas : []
   }
 }
 
