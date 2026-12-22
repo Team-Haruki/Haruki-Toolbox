@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test"
 import { isAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import { fetchMirrorFile, MirrorFileError, readMirrorFile } from "./costume-mirror-files"
 
-const FILE = "/raw-bundles/jp/ios/bundles/shader/live.bundle"
+const FILE = "/raw-bundles/jp/android/bundles/shader/live.bundle"
 const china = `https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com${FILE}`
 const global = `https://sekai-assets-haruki.seiunx.net${FILE}`
 
@@ -82,7 +82,7 @@ describe("fetchMirrorFile", () => {
     const down = hosts({ [global]: status(503) })
     await expect(fetchMirrorFile(global, undefined, down.fetchFile)).rejects.toThrow("HTTP 503")
     expect(down.asked).toEqual([global])
-    const local = "http://localhost:4200/raw-bundles/jp/ios/a.bundle"
+    const local = "http://localhost:4200/raw-bundles/jp/android/a.bundle"
     const missing = hosts({})
     await expect(fetchMirrorFile(local, undefined, missing.fetchFile)).rejects.toThrow("HTTP 404")
     expect(missing.asked).toEqual([local])

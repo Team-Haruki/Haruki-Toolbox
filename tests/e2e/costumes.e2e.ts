@@ -128,7 +128,7 @@ async function open(page: Page, path: string, { region = "jp", endpoint = "globa
       return route.continue()
     }
     if (mirrored) {
-      const file = url.pathname.split("/ios/")[1] ?? ""
+      const file = url.pathname.split("/android/")[1] ?? ""
       if (!state.up) {
         return json(route, {}, 404)
       }
@@ -400,7 +400,7 @@ test("a backdrop that fails after the switch to the plain frame does not come ba
   await page.getByRole("option", { name: "纯色背景" }).click()
   await expect.poll(() => query(page).bg).toBe("plain")
 
-  const answered = page.waitForEvent("requestfinished", (request) => request.url().startsWith(`${CHINA_MIRROR}jp/ios/ui/`))
+  const answered = page.waitForEvent("requestfinished", (request) => request.url().startsWith(`${CHINA_MIRROR}jp/android/ui/`))
   fail()
   await answered
   await page.waitForTimeout(500)

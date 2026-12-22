@@ -69,7 +69,7 @@ export function serveTestMirror(): TestMirror {
   Reflect.deleteProperty(globalThis, "Worker")
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
-    const [, region, file = ""] = /\/raw-bundles\/([a-z]+)\/ios\/(.*)$/.exec(url) ?? []
+    const [, region, file = ""] = /\/raw-bundles\/([a-z]+)\/android\/(.*)$/.exec(url) ?? []
     if (region === undefined) {
       return realFetch(input, init)
     }
