@@ -3,6 +3,7 @@ import { resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
 import { BundleLoadTracker, trackBundleLoads } from "./costume-load-progress"
+import { describeMirror, restoreCharacterMaster, type MirrorDescription } from "./costume-master"
 import {
   configuredContentRoot,
   fetchMirrorFile,
@@ -15,7 +16,7 @@ import {
 /**
  * The 3D costume kernel reads the game's own content: the AssetBundleInfo, original bundles and master rows, from the
  * raw-bundle mirror on the asset CDN: `<root>/<region>/android/` with `current.json`, `catalogs/`, `bundles/` and one
- * character's master rows at `master/characters/<id>.json`.
+ * character's master rows, in columns where `current.json` says so and at `master/characters/<id>.json` for the rest.
  */
 export function resolveCostumeContentBaseUrl(preference: SekaiAssetEndpointPreference, region: SekaiRegion): string {
   const root = configuredContentRoot() ?? `${resolveSekaiAssetRootUrl(preference)}/raw-bundles`
@@ -41,6 +42,20 @@ export const IDLE_CONTENT_MS = 60_000
 /** Past the browser's copy of a file, unless the server says it is still the current one. */
 const revalidated: FetchMirrorFile = (url, init) => fetch(url, { ...init, cache: "no-cache" })
 
+/** A character's rows from the mirror's smaller files; null when it has none or they cannot be used. */
+async function readCompactMaster({ compactMasterUrl, version }: MirrorDescription, characterId: number) {
+  if (compactMasterUrl == null) {
+    return null
+  }
+  try {
+    const file = await fetchMirrorFile(`${compactMasterUrl}${characterId}.json`)
+    return restoreCharacterMaster(await new Response(file).json(), version)
+  } catch {
+    // The plain file has the same rows; when it fails too, its error is the one to report.
+    return null
+  }
+}
+
 /**
  * Opens the mirror on the first route whose `current.json` can be read, and stays there: the catalog, the bundles and
  * the master rows are asked for on that route. A file the China mirror fails to give comes from `global`, one by one.
@@ -51,14 +66,26 @@ async function openMirror(
   tracker: BundleLoadTracker,
   readCurrent?: FetchMirrorFile,
 ): Promise<HarukiCostumeShopContent> {
-  const mirror = await onMirrorRoutes(baseUrl, (base) =>
-    engine.createMirrorContent(base, {
+  const { mirror, description } = await onMirrorRoutes(baseUrl, async (base) => {
+    let current: unknown = null
+    const content = await engine.createMirrorContent(base, {
       masterLayout: "characters",
-      fetch: async (url) => new Response(await (url === `${base}current.json` ? readMirrorFile(url, undefined, readCurrent) : fetchMirrorFile(url))),
-    }))
+      fetch: async (url) => {
+        if (url !== `${base}current.json`) {
+          return new Response(await fetchMirrorFile(url))
+        }
+        const response = new Response(await readMirrorFile(url, undefined, readCurrent))
+        current = await response.clone().json().catch(() => null)
+        return response
+      },
+    })
+    return { mirror: content, description: describeMirror(base, current) }
+  })
   const catalog = mirror.assetBundleInfo
   return {
     ...trackBundleLoads(mirror, tracker),
+    provideMasterData: async (characterId) =>
+      await readCompactMaster(description, characterId) ?? mirror.provideMasterData(characterId),
     assetBundleInfo: typeof catalog === "string" ? ({ signal }) => fetchMirrorFile(catalog, signal) : catalog,
     cache: CONTENT_CACHE,
   }

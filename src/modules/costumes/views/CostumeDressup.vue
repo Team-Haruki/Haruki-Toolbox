@@ -49,7 +49,7 @@ import { isSekaiUnit } from "@/shared/sekai/rules/units"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
-import { resolveCharacterIconUrl, resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
+import { resolveCharacterIconUrl, resolveCostumeThumbnailUrls } from "@/shared/sekai/data-sources"
 import { applyCatalogRegionQuery, useCatalogRegionQuerySync, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { downloadFile } from "@/lib/download-file"
@@ -893,15 +893,7 @@ function selectBorrowedHair(donorId: number, hair: number) {
 }
 
 function thumbnailSources(option: RuntimeCostumeOption): string[] {
-  if (!option.thumbnailAssetbundleName) {
-    return []
-  }
-  const sources = [resolveCostumeThumbnailUrl(region.value, option.thumbnailAssetbundleName, assetEndpoint.value)]
-  // Regional asset mirrors miss some costume thumbnails; the jp mirror is the superset.
-  if (region.value !== "jp") {
-    sources.push(resolveCostumeThumbnailUrl("jp", option.thumbnailAssetbundleName, assetEndpoint.value))
-  }
-  return sources
+  return resolveCostumeThumbnailUrls(region.value, option.thumbnailAssetbundleName, assetEndpoint.value)
 }
 
 /** What is on the model right now, by name, for the caption under the stage. */

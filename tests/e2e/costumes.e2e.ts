@@ -91,6 +91,27 @@ type MirrorState = {
   workerDrops: number
   /** Answers the backdrop's files; without it they are missing. */
   backdrop: ((route: Route) => Promise<void>) | null
+  /** Whether the mirror has the characters' rows in columns too. */
+  compact: boolean
+}
+
+/** A character's tables as the mirror's smaller files have them: columns, ids as differences. */
+function inColumns(slice: ReturnType<typeof characterSlice>) {
+  const { version, ...tables } = slice
+  expect(version).toBe("1")
+  return Object.fromEntries(Object.entries(tables as Record<string, Record<string, unknown>[]>).map(([name, rows]) => {
+    if (rows.length === 0) {
+      return [name, []]
+    }
+    const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))]
+    const cells = Object.fromEntries(keys.map((key) => [key, rows.map((row) => row[key] ?? null)]))
+    const optional = Object.fromEntries(keys.filter((key) => rows.some((row) => !(key in row))).map((key) => [key, true]))
+    if (rows.every((row) => typeof row.id === "number")) {
+      cells.id = rows.map((row, index) => Number(row.id) - Number(index > 0 ? rows[index - 1]!.id : 0))
+      return [name, { ...cells, __ENUM__: {}, __OPTIONAL__: optional, __DELTA__: { id: true } }]
+    }
+    return [name, { ...cells, __ENUM__: {}, __OPTIONAL__: optional }]
+  }))
 }
 
 const json = (route: Route, body: unknown, status = 200) =>
@@ -100,7 +121,7 @@ type Setup = Partial<MirrorState> & { region?: string; endpoint?: string; master
 
 /** Serves the app, its master data (`master`) and the mirror on both routes; everything else fails. */
 async function open(page: Page, path: string, { region = "jp", endpoint = "global", master = {}, ...setup }: Setup = {}) {
-  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), missing: new Set(), sources: [], forbidden: [], workerDrops: 0, backdrop: null, ...setup }
+  const state: MirrorState = { requested: [], up: true, version: "1", hold: new Map(), missing: new Set(), sources: [], forbidden: [], workerDrops: 0, backdrop: null, compact: false, ...setup }
   const files: Record<string, unknown> = { gameCharacters, gameCharacterUnits, ...master }
   const hashes = Object.fromEntries(Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]))
   await page.addInitScript(([server, route]) => {
@@ -133,13 +154,17 @@ async function open(page: Page, path: string, { region = "jp", endpoint = "globa
         return json(route, {}, 404)
       }
       if (file === "current.json") {
-        return json(route, { catalog: `catalogs/${state.version}.json` })
+        return json(route, { catalog: `catalogs/${state.version}.json`, ...(state.compact ? { compactMaster: "master/compact/", dataVersion: "1" } : {}) })
       }
       if (file.startsWith("ui/archive-background/") && state.backdrop) {
         return state.backdrop(route)
       }
       if (file === "catalogs/1.json") {
         return json(route, catalog)
+      }
+      const compactId = state.compact ? Number(/^master\/compact\/(\d+)\.json$/.exec(file)?.[1]) : 0
+      if (CHARACTERS.some((character) => character.id === compactId)) {
+        return json(route, inColumns(characterSlice(compactId, state)))
       }
       const id = Number(/^master\/characters\/(\d+)\.json$/.exec(file)?.[1])
       if (CHARACTERS.some((character) => character.id === id) && !state.missing.has(id)) {
@@ -188,6 +213,15 @@ test("the dressup opens on the stock outfit and resets to it", async ({ page }) 
   await expect.poll(() => query(page).body).toBe("101")
   // No bundle is served: the model ends in its error, the page around it works.
   await expect(page.getByText("3D 模型加载失败")).toBeVisible()
+})
+
+test("the dressup reads the characters' rows in columns where the mirror has them", async ({ page }) => {
+  const state = await open(page, "/costumes", { compact: true })
+  await dressed(page, { characterId: "1", body: "101", head: "1", hair: "121" })
+  await tile(page, "便服 1").click()
+  await expect.poll(() => query(page).body).toBe("102")
+  expect(state.requested.some((url) => url.endsWith("/master/compact/1.json"))).toBe(true)
+  expect(state.requested.filter((url) => url.includes("/master/characters/"))).toEqual([])
 })
 
 test("reset gives the borrowed parts back too", async ({ page }) => {

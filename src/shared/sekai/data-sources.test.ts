@@ -5,6 +5,7 @@ import {
   normalizeSekaiMasterVersionInfo,
   resolveCardAttrIconUrl,
   resolveCharacterIconUrl,
+  resolveCostumeThumbnailUrls,
   resolveMySekaiCanvasIconUrl,
   resolveSekaiAssetFallbackRootUrl,
   SEKAI_ASSET_ENDPOINT_ROOTS,
@@ -183,6 +184,13 @@ describe("Sekai data source helpers", () => {
     expect(resolveSekaiCardThumbnailUrl("jp", "res005_no001", false)).toBe(
       "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/jp-assets/startapp/thumbnail/chara/res005_no001_normal.png",
     )
+  })
+
+  it("asks for a costume thumbnail's WebP copy before the PNG, then for the jp mirror's", () => {
+    const at = (region: string, format: string) => `https://sekai-assets-haruki.seiunx.net/${region}-assets/startapp/thumbnail/costume/cos0001_body.${format}`
+    expect(resolveCostumeThumbnailUrls("jp", " cos0001_body ", "global")).toEqual([at("jp", "webp"), at("jp", "png")])
+    expect(resolveCostumeThumbnailUrls("cn", "cos0001_body", "global")).toEqual([at("cn", "webp"), at("cn", "png"), at("jp", "webp"), at("jp", "png")])
+    expect(resolveCostumeThumbnailUrls("cn", " ", "global")).toEqual([])
   })
 
   it("offers only the China CDN and the global route", () => {

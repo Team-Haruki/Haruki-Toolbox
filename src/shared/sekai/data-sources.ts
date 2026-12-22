@@ -290,16 +290,22 @@ export function resolveCardAttrRoundIconUrl(attribute: string): string {
   return `${APP_BASE_URL}assets/attr/attr_icon_${attribute}.png`
 }
 
-export function resolveCostumeThumbnailUrl(
+/**
+ * The addresses of a costume's thumbnail in the order to try them: the WebP copy (a fifth of the PNG's size), the PNG,
+ * then the same two of the jp mirror, which has the thumbnails a regional one misses.
+ */
+export function resolveCostumeThumbnailUrls(
   region: SekaiRegion,
   assetbundleName: string,
   preference: SekaiAssetEndpointPreference = DEFAULT_SEKAI_ASSET_ENDPOINT,
-): string {
-  return resolveSekaiGameAssetUrl(
-    region,
-    `startapp/thumbnail/costume/${assetbundleName.trim()}.png`,
-    preference,
-  )
+): string[] {
+  const name = assetbundleName.trim()
+  if (name === "") {
+    return []
+  }
+  const regions: SekaiRegion[] = region === "jp" ? ["jp"] : [region, "jp"]
+  return regions.flatMap((server) => ["webp", "png"].map((format) =>
+    resolveSekaiGameAssetUrl(server, `startapp/thumbnail/costume/${name}.${format}`, preference)))
 }
 
 export function resolveRareStarImageUrl(afterTraining: boolean): string {
