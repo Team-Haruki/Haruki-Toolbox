@@ -1,11 +1,11 @@
 import type { EventBoxInfo } from "./event-box"
 import type { MusicLibraryEntry } from "./music-data"
+import type { MusicLevel } from "./music-level"
 import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS, type MusicDifficulty } from "./music-difficulties"
 
-export type MusicDifficultyPill = {
+export type MusicDifficultyPill = MusicLevel & {
   difficulty: MusicDifficulty
   color: string
-  playLevel: number | null
 }
 
 export type MusicDifficultyRow = MusicDifficultyPill & {
@@ -20,6 +20,7 @@ export function listMusicDifficultyPills(entry: Pick<MusicLibraryEntry, "difficu
       difficulty,
       color: MUSIC_DIFFICULTY_COLORS[difficulty],
       playLevel: entry.difficulties[difficulty]?.playLevel ?? null,
+      ...(entry.difficulties[difficulty]?.isPlus && { isPlus: true }),
     }))
 }
 

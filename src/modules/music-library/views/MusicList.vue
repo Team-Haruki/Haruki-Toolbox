@@ -77,7 +77,7 @@ const {
   tagOptions: tagValues,
   categoryOptions: categoryValues,
   yearOptions: yearValues,
-  levelBounds,
+  levelOptions,
   hasCategories,
   charactersReady,
   loading,
@@ -247,7 +247,7 @@ function handleViewUpdate(value: string) {
           :year-options="yearOptions"
           :characters="characters"
           :unit-color-map="unitColorMap"
-          :level-bounds="levelBounds"
+          :level-options="levelOptions"
           :has-categories="hasCategories"
         />
       </CatalogFilterPanel>

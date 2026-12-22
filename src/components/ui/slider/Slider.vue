@@ -11,11 +11,14 @@ import {
 } from "reka-ui"
 import { cn } from "@/lib/utils"
 
-const props = defineProps<SliderRootProps & { class?: HTMLAttributes["class"] }>()
+const props = defineProps<SliderRootProps & {
+  class?: HTMLAttributes["class"]
+  valueText?: (value: number) => string
+}>()
 
 const emits = defineEmits<SliderRootEmits>()
 
-const delegatedProps = reactiveOmit(props, "class")
+const delegatedProps = reactiveOmit(props, "class", "valueText")
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits)
 </script>
@@ -39,9 +42,10 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits)
       />
     </SliderTrack>
     <SliderThumb
-      v-for="(_, index) in (props.modelValue ?? props.defaultValue ?? [0])"
+      v-for="(value, index) in (props.modelValue ?? props.defaultValue ?? [0])"
       :key="index"
       data-slot="slider-thumb"
+      :aria-valuetext="props.valueText?.(value)"
       :aria-label="($attrs['aria-label'] as string | undefined)"
       class="block size-4 shrink-0 rounded-full border border-primary bg-background shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
     />

@@ -11,6 +11,7 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { resolveSekaiDifficultyLabel } from "@/shared/sekai/labels"
 import { MUSIC_DIFFICULTIES, resolveMusicJacketUrl } from "@/modules/music-library"
 import { resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
 import type { EventDetailMusic } from "@/modules/events/composables/useEventDetail"
 
 const props = withDefaults(defineProps<{
@@ -36,7 +37,7 @@ const rows = computed(() => props.musics.map(({ seq, entry }) => ({
   entry,
   jacket: resolveMusicJacketUrl(props.region, entry.assetbundleName, props.assetEndpoint),
   difficulties: MUSIC_DIFFICULTIES
-    .map((difficulty) => ({ difficulty, level: entry.difficulties[difficulty]?.playLevel ?? null }))
+    .map((difficulty) => ({ difficulty, level: musicLevelLabel(entry.difficulties[difficulty]) }))
     .filter((item) => item.level != null),
 })))
 </script>

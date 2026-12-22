@@ -1,4 +1,5 @@
 import { resolveCharacterIconUrl } from "@/shared/sekai/data-sources"
+import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
 
 export type SekaiGameCharacter = {
   id?: number
@@ -61,6 +62,7 @@ export type SekaiMusicDifficulty = {
   musicId?: number
   musicDifficulty?: string
   playLevel?: number
+  isPlus?: boolean
   totalNoteCount?: number
 }
 
@@ -235,10 +237,11 @@ export function resolveMusicDifficultyOptions(
       }
 
       const playLevel = normalizePositiveNumber(item.playLevel)
+      const level = musicLevelLabel({ playLevel, isPlus: item.isPlus })
       const displayDifficulty = difficulty.toUpperCase()
       return {
         value: difficulty,
-        label: playLevel ? `${displayDifficulty} Lv.${playLevel}` : displayDifficulty,
+        label: level ? `${displayDifficulty} Lv.${level}` : displayDifficulty,
         playLevel,
       }
     })
