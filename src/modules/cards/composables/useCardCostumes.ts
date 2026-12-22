@@ -21,11 +21,7 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
   let loadToken = 0
 
   watch(
-    () => [
-      region.value,
-      cardId.value,
-      sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null,
-    ] as const,
+    [region, cardId, () => sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null],
     () => {
       void load()
     },

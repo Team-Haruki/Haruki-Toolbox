@@ -63,11 +63,7 @@ export function useGachaRecord(region: Ref<SekaiRegion>, gachaId: Ref<number | n
   }
 
   watch(
-    () => [
-      region.value,
-      gachaId.value,
-      sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null,
-    ] as const,
+    [region, gachaId, () => sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null],
     () => {
       void load()
     },

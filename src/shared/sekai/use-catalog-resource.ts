@@ -133,12 +133,15 @@ export function useCatalogResource<T>(
     }
   }
 
+  // One source per value: a getter that returns a new array would load again
+  // on every progress or error patch of the region state, and a failed check
+  // would then start the next one without end.
   watch(
-    () => [
-      region.value,
-      regionState()?.masterFetchVersion ?? null,
-      options.enabled?.value ?? true,
-    ] as const,
+    [
+      () => region.value,
+      () => regionState()?.masterFetchVersion ?? null,
+      () => options.enabled?.value ?? true,
+    ],
     () => {
       void load()
     },

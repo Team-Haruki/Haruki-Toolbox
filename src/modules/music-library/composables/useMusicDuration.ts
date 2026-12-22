@@ -23,11 +23,7 @@ export function useMusicDuration(
   let token = 0
 
   watch(
-    () => [
-      gate.value,
-      region.value,
-      sekaiDataStore.regionStates[region.value]?.musicMetasUpdatedAt ?? null,
-    ] as const,
+    [gate, region, () => sekaiDataStore.regionStates[region.value]?.musicMetasUpdatedAt ?? null] as const,
     async ([ready, targetRegion, updatedAt]) => {
       const current = ++token
       if (!ready) {

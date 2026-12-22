@@ -36,6 +36,8 @@ function useRegionWithFiles(files: string[], onEnsure: (options: EnsureOptions) 
   return ensureRegionData
 }
 
+const settle = () => new Promise((resolve) => setTimeout(resolve))
+
 beforeEach(() => {
   setActivePinia(createPinia())
   stored = {}
@@ -96,6 +98,29 @@ describe("useCatalogResource", () => {
     await nextTick()
     expect(resource.data.value).toBeNull()
     expect(resource.loading.value).toBe(false)
+    scope.stop()
+  })
+
+  // A failed check writes its error into the region state. Loading again for
+  // that would start the next check, without end while the CDN is down.
+  test("checks again for a new master version, not for progress or a failed check", async () => {
+    const ensure = useRegionWithFiles(["cards"])
+    stored = { cards: [{ id: 1 }] }
+    const { regionStates } = useSekaiDataStore()
+    const scope = effectScope()
+    scope.run(() => useCatalogResource(ref<SekaiRegion | null>("jp"), "test/cards", ["cards"], (files) => files.cards))
+    await settle()
+    expect(ensure).toHaveBeenCalledTimes(1)
+
+    regionStates.jp = { ...regionStates.jp, refreshing: true, progress: 40 }
+    await settle()
+    regionStates.jp = { ...regionStates.jp, refreshing: false, error: "Failed to fetch" }
+    await settle()
+    expect(ensure).toHaveBeenCalledTimes(1)
+
+    regionStates.jp = { ...regionStates.jp, masterFetchVersion: "v2" }
+    await settle()
+    expect(ensure).toHaveBeenCalledTimes(2)
     scope.stop()
   })
 })
