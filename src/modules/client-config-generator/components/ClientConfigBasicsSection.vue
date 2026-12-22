@@ -11,13 +11,13 @@ import { useClientConfigForm } from "@/modules/client-config-generator/composabl
 import { isValidPort } from "@/modules/client-config-generator/lib/config-review"
 
 const { t } = useI18n()
-const { form, queryPrefill, prefillApplied } = useClientConfigForm()
+const { form, registeredBot, prefillApplied } = useClientConfigForm()
 
 const portInvalid = computed(() => !isValidPort(form.port))
 const controlPortInvalid = computed(() => !isValidPort(form.controlApiPort, 0))
 
 /** The tag says the values came from registration; the line under it only names whose. */
-const prefillOwner = computed(() => (prefillApplied.value ? queryPrefill.ownerId : ""))
+const prefillOwner = computed(() => (prefillApplied.value ? registeredBot?.ownerId : ""))
 </script>
 
 <template>

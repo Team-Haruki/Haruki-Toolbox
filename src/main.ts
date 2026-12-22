@@ -22,7 +22,7 @@ import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays";
 import { recordToolVisit } from "@/modules/home/lib/tool-usage";
 import { installAppUpdateMessaging, installChunkLoadRecovery, registerAppServiceWorker } from "@/pwa";
 import { isRestrictedBrowser } from "@/lib/restricted-browser";
-import { configureAnalytics } from "@/lib/analytics";
+import { configureAnalytics, followRouterInAnalytics } from "@/lib/analytics";
 
 /**
  * Mounting empties #app, but the first page is only there once its chunks and
@@ -43,8 +43,7 @@ function keepSkeletonUntil(firstPage: Promise<unknown>) {
 // it activates and reloads the ones that do not answer (legacy builds).
 installAppUpdateMessaging()
 
-// The first page view, sent before the router runs (index.html used to send it);
-// its address never carries a device ?user_code= or an OAuth challenge.
+// The first page view, sent before the router runs (index.html used to send it).
 configureAnalytics()
 
 if (isRestrictedBrowser()) {
@@ -69,6 +68,7 @@ if (isRestrictedBrowser()) {
     void settingsStore.initAssetEndpointPreference()
     setupInterceptors(router)
     installChunkLoadRecovery(router)
+    followRouterInAnalytics(router)
     // Feeds the home page's "frequently used" row; kept in this browser only.
     router.afterEach((to, _from, failure) => {
         if (!failure) {

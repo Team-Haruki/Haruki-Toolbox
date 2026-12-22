@@ -1,60 +1,89 @@
 import { describe, expect, it } from "bun:test"
-import { GA_MEASUREMENT_ID, configureAnalytics, sanitizeAnalyticsLocation } from "@/lib/analytics"
+import { createMemoryHistory, createRouter } from "vue-router"
+import {
+  GA_DISABLE_KEY,
+  GA_MEASUREMENT_ID,
+  configureAnalytics,
+  followRouterInAnalytics,
+  isPrivateAddress,
+  toReportedAddress,
+} from "@/lib/analytics"
 
 const ORIGIN = "https://haruki.seiunx.com"
 
-describe("sanitizeAnalyticsLocation", () => {
-  it("drops the device user code", () => {
-    expect(sanitizeAnalyticsLocation(`${ORIGIN}/device?user_code=BCDF-GHJK`)).toBe(`${ORIGIN}/device`)
+function fakeWindow(href: string, referrer = "") {
+  const calls: unknown[][] = []
+  const view = { location: { href }, document: { referrer }, gtag: (...args: unknown[]) => calls.push(args) } as unknown as Window & { [GA_DISABLE_KEY]?: boolean }
+  return { view, calls }
+}
+
+describe("isPrivateAddress", () => {
+  it("knows device codes, challenges, one-time codes and credentials", () => {
+    expect(isPrivateAddress(`${ORIGIN}/device?user_code=BCDF-GHJK`)).toBe(true)
+    expect(isPrivateAddress(`${ORIGIN}/oauth2/login?login_challenge=abc`)).toBe(true)
+    expect(isPrivateAddress(`${ORIGIN}/logout?logout_challenge=abc`)).toBe(true)
+    expect(isPrivateAddress(`${ORIGIN}/user/afdian/callback?code=abc&state=def`)).toBe(true)
+    expect(isPrivateAddress(`${ORIGIN}/client-config-generator?ownerId=1&credential=jwt`)).toBe(true)
   })
 
-  it("drops every Hydra challenge but keeps other parameters", () => {
-    expect(sanitizeAnalyticsLocation(`${ORIGIN}/device?device_challenge=x&user_code=BCDF-GHJK&lang=en`)).toBe(`${ORIGIN}/device?lang=en`)
-    expect(sanitizeAnalyticsLocation(`${ORIGIN}/oauth2/login?login_challenge=abc`)).toBe(`${ORIGIN}/oauth2/login`)
-    expect(sanitizeAnalyticsLocation(`${ORIGIN}/oauth2/consent?consent_challenge=abc`)).toBe(`${ORIGIN}/oauth2/consent`)
-    expect(sanitizeAnalyticsLocation(`${ORIGIN}/logout?logout_challenge=abc`)).toBe(`${ORIGIN}/logout`)
+  it("looks inside the page a sign-in returns to", () => {
+    expect(isPrivateAddress(`${ORIGIN}/user/login?redirect=${encodeURIComponent("/device?user_code=BCDF-GHJK")}`)).toBe(true)
+    const nested = `/user/login?redirect=${encodeURIComponent("/oauth2/login?login_challenge=abc")}`
+    expect(isPrivateAddress(`${ORIGIN}/user/register?return_to=${encodeURIComponent(ORIGIN + nested)}`)).toBe(true)
   })
 
-  it("cleans the code out of a login redirect target", () => {
-    const href = `${ORIGIN}/user/login?redirect=${encodeURIComponent("/device?user_code=BCDF-GHJK")}`
-    const sanitized = new URL(sanitizeAnalyticsLocation(href))
-    expect(sanitized.pathname).toBe("/user/login")
-    expect(sanitized.searchParams.get("redirect")).toBe("/device")
-  })
-
-  it("cleans an absolute return_to", () => {
-    const returnTo = `${ORIGIN}/oauth2/login?login_challenge=abc&x=1`
-    const sanitized = new URL(sanitizeAnalyticsLocation(`${ORIGIN}/user/register?return_to=${encodeURIComponent(returnTo)}`))
-    expect(sanitized.searchParams.get("return_to")).toBe(`${ORIGIN}/oauth2/login?x=1`)
-  })
-
-  it("leaves ordinary addresses untouched", () => {
-    const href = `${ORIGIN}/cards?page=2&sort=id%20desc`
-    expect(sanitizeAnalyticsLocation(href)).toBe(href)
-    const login = `${ORIGIN}/user/login?redirect=${encodeURIComponent("/cards?page=2")}`
-    expect(sanitizeAnalyticsLocation(login)).toBe(login)
-    expect(sanitizeAnalyticsLocation("not a url")).toBe("not a url")
+  it("covers the admin area and leaves ordinary pages alone", () => {
+    expect(isPrivateAddress(`${ORIGIN}/admin/users?user=42`)).toBe(true)
+    expect(isPrivateAddress(`${ORIGIN}/cards?page=2&sort=id%20desc`)).toBe(false)
+    expect(isPrivateAddress(`${ORIGIN}/user/login?redirect=${encodeURIComponent("/cards?page=2")}`)).toBe(false)
+    expect(isPrivateAddress("not a url")).toBe(false)
   })
 })
 
-describe("configureAnalytics", () => {
-  function fakeWindow(href: string, calls: unknown[][]) {
-    return { location: { href }, gtag: (...args: unknown[]) => calls.push(args) } as unknown as Window
-  }
+it("reports the path and campaign tags only", () => {
+  expect(toReportedAddress(`${ORIGIN}/cards?page=2&utm_source=qq&uid=1#top`)).toBe(`${ORIGIN}/cards?utm_source=qq`)
+  expect(toReportedAddress("")).toBe("")
+})
 
-  it("reports a sanitized page_location for a device link", () => {
-    const calls: unknown[][] = []
-    configureAnalytics(fakeWindow(`${ORIGIN}/device?user_code=BCDF-GHJK`, calls))
-    expect(calls).toEqual([["config", GA_MEASUREMENT_ID, { page_location: `${ORIGIN}/device` }]])
+describe("configureAnalytics", () => {
+  it("sends the first page view with a clean address and referrer", () => {
+    const { view, calls } = fakeWindow(`${ORIGIN}/cards?q=miku`, `${ORIGIN}/user/login?redirect=%2Fcards`)
+    configureAnalytics(view)
+    expect(calls).toEqual([
+      ["set", { page_location: `${ORIGIN}/cards` }],
+      ["set", { page_referrer: `${ORIGIN}/user/login` }],
+      ["config", GA_MEASUREMENT_ID],
+    ])
+    expect(view[GA_DISABLE_KEY]).toBeUndefined()
   })
 
-  it("keeps gtag's default page_location elsewhere", () => {
-    const calls: unknown[][] = []
-    configureAnalytics(fakeWindow(`${ORIGIN}/cards`, calls))
-    expect(calls).toEqual([["config", GA_MEASUREMENT_ID]])
+  it("switches analytics off before the config when the address carries a secret", () => {
+    const { view, calls } = fakeWindow(`${ORIGIN}/device?user_code=BCDF-GHJK`)
+    configureAnalytics(view)
+    expect(view[GA_DISABLE_KEY]).toBe(true)
+    expect(JSON.stringify(calls)).not.toContain("BCDF")
   })
 
   it("does nothing without gtag", () => {
-    expect(() => configureAnalytics({ location: { href: ORIGIN } } as unknown as Window)).not.toThrow()
+    expect(() => configureAnalytics({ location: { href: ORIGIN }, document: { referrer: "" } } as unknown as Window)).not.toThrow()
   })
+})
+
+it("judges an in-app navigation before the address changes and stays off afterwards", async () => {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/:any(.*)*", component: { render: () => null } }] })
+  const { view, calls } = fakeWindow(`${ORIGIN}/`)
+  followRouterInAnalytics(router, view)
+
+  await router.push("/cards?q=miku")
+  expect(calls).toEqual([["set", { page_location: `${ORIGIN}/cards` }]])
+  expect(view[GA_DISABLE_KEY]).toBeUndefined()
+
+  let offBeforeChange: boolean | undefined
+  router.beforeResolve(() => {
+    offBeforeChange = view[GA_DISABLE_KEY]
+  })
+  await router.push({ path: "/user/login", query: { redirect: "/device?user_code=BCDF-GHJK" } })
+  expect(offBeforeChange).toBe(true)
+  await router.push("/cards")
+  expect(view[GA_DISABLE_KEY]).toBe(true)
 })

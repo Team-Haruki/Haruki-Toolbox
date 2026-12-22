@@ -84,21 +84,17 @@ describe("client config review", () => {
   })
 
   it("keeps the registration note while a handed-over value is still in the form", () => {
-    const query = { ownerId: "10001", botId: "91145149", credential: "fake-credential" }
+    const bot = { ownerId: "10001", botId: 91145149, credential: "fake-credential" }
 
-    expect(isPrefillStillApplied(query, { botId: 91145149, credential: "fake-credential" })).toBe(true)
-    expect(isPrefillStillApplied(query, { botId: 91145149, credential: "edited" })).toBe(true)
-    expect(isPrefillStillApplied(query, { botId: 7, credential: "fake-credential" })).toBe(true)
+    expect(isPrefillStillApplied(bot, { botId: 91145149, credential: "fake-credential" })).toBe(true)
+    expect(isPrefillStillApplied(bot, { botId: 91145149, credential: "edited" })).toBe(true)
+    expect(isPrefillStillApplied(bot, { botId: 7, credential: "fake-credential" })).toBe(true)
   })
 
   it("drops the registration note once the handed-over values are gone", () => {
-    const query = { ownerId: "10001", botId: "91145149", credential: "fake-credential" }
+    const bot = { ownerId: "10001", botId: 91145149, credential: "fake-credential" }
 
-    expect(isPrefillStillApplied(query, { botId: 0, credential: "" })).toBe(false)
-    expect(isPrefillStillApplied({}, { botId: 91145149, credential: "fake-credential" })).toBe(false)
-  })
-
-  it("keeps the note for a link that only names the owner", () => {
-    expect(isPrefillStillApplied({ owner_id: "10001" }, { botId: 0, credential: "" })).toBe(true)
+    expect(isPrefillStillApplied(bot, { botId: 0, credential: "" })).toBe(false)
+    expect(isPrefillStillApplied(null, { botId: 91145149, credential: "fake-credential" })).toBe(false)
   })
 })

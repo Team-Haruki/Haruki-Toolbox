@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { RouterLink } from "vue-router"
+import { useRouter } from "vue-router"
 import { CircleCheck, DoorClosed, Loader2, TriangleAlert } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,9 +17,11 @@ import {
   BOT_NEO_QQ_INPUT_ID,
   useBotNeoRegistration,
 } from "@/modules/haruki-bot-neo/composables/useBotNeoRegistration"
-import { BOT_NEO_QQ_GROUP, buildConfigGeneratorLocation } from "@/modules/haruki-bot-neo/lib/registration"
+import { handOverRegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
+import { BOT_NEO_QQ_GROUP, toRegisteredBot } from "@/modules/haruki-bot-neo/lib/registration"
 
 const { t } = useI18n()
+const router = useRouter()
 const {
   statusLoading,
   registrationEnabled,
@@ -53,7 +55,13 @@ const CODE_ERROR_ID = "bot-neo-code-error"
 const leaveResultOpen = ref(false)
 
 const mailAddress = computed(() => `${qqNumber.value.trim() || t("botNeo.input.hintQqPlaceholder")}@qq.com`)
-const configGeneratorRoute = computed(() => buildConfigGeneratorLocation(result.value, qqNumber.value))
+/** The generator reads the bot from memory: the credential never becomes part of an address. */
+function openGenerator() {
+  if (!result.value) return
+  handOverRegisteredBot(toRegisteredBot(result.value, qqNumber.value))
+  void router.push("/client-config-generator")
+}
+
 const resultFields = computed(() => {
   const data = result.value
   if (!data) return []
@@ -237,10 +245,8 @@ onMounted(() => {
               <Button type="button" variant="outline" @click="leaveResultOpen = true">
                 {{ t("botNeo.result.registerAnotherButton") }}
               </Button>
-              <Button as-child>
-                <RouterLink :to="configGeneratorRoute" data-testid="bot-neo-open-generator">
-                  {{ t("botNeo.result.openGenerator") }}
-                </RouterLink>
+              <Button type="button" data-testid="bot-neo-open-generator" @click="openGenerator">
+                {{ t("botNeo.result.openGenerator") }}
               </Button>
             </div>
           </div>
