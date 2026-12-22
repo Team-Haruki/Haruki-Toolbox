@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The risk management page against a mocked backend that answers like
 // /api/admin/risk does: events newest first inside a time window (`from`),
@@ -72,16 +73,9 @@ async function openRisk(page: Page, role: "admin" | "super_admin" = "super_admin
   const events = createEvents()
   let rules = createRules()
   const calls: ApiCall[] = []
-  await page.addInitScript(({ userId, role }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Admin",
-      userId,
-      role,
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
-  }, { userId: ADMIN_USER_ID, role })
+  })
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -155,6 +149,11 @@ async function openRisk(page: Page, role: "admin" | "super_admin" = "super_admin
       return reply({ generatedAt: "2026-11-09T09:02:00Z", items: updated })
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Admin",
+    userId: ADMIN_USER_ID,
+    role,
   })
 
   await page.goto("/admin/risk")

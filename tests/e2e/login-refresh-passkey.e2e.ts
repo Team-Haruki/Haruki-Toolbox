@@ -17,8 +17,6 @@ const SIGNED_IN_USER = {
   name: "Kanade",
   userId: "toolbox-e2e",
   gameAccountBindings: [],
-  sessionToken: "e2e-token",
-  tokenExpiration: 4_102_444_800,
 }
 
 interface RefreshFlowOptions {
@@ -139,6 +137,16 @@ async function mockKratos(page: Page, appOrigin: string, flow: unknown): Promise
     if (url.host !== KRATOS_HOST) {
       return route.abort()
     }
+    // The backend shares the closed port of `.env.e2e`. The session lasts until the sign-out.
+    const signedOut = mocked.logoutCalls.includes("logout")
+    if (url.pathname === "/api/user/me") {
+      return route.fulfill(signedOut
+        ? { ...kratosJson(appOrigin, { status: 401, message: "unauthorized" }), status: 401 }
+        : kratosJson(appOrigin, { status: 200, message: "ok", updatedData: SIGNED_IN_USER }))
+    }
+    if (url.pathname === "/sessions/whoami" && signedOut) {
+      return route.fulfill({ ...kratosJson(appOrigin, { error: { code: 401 } }), status: 401 })
+    }
     if (url.pathname === "/self-service/login/flows") {
       return route.fulfill(kratosJson(appOrigin, flow))
     }
@@ -174,18 +182,6 @@ async function mockKratos(page: Page, appOrigin: string, flow: unknown): Promise
 function appOriginOf() {
   return new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
 }
-
-// Seeded once per browser context: after "sign out and sign in again" the
-// store has cleared the user, and re-seeding on the next document would make
-// the guest-only login route bounce back to the settings page.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript((user) => {
-    if (sessionStorage.getItem("__e2e_seeded") === null) {
-      sessionStorage.setItem("__e2e_seeded", "1")
-      sessionStorage.setItem("user", JSON.stringify(user))
-    }
-  }, SIGNED_IN_USER)
-})
 
 test("the refresh passkey button sends a discoverable request and posts the assertion", async ({ page }) => {
   const appOrigin = appOriginOf()

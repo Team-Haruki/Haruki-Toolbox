@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The calendar is laid out in the viewer's wall clock, so the plan below is
 // built in one fixed zone.
@@ -31,11 +32,6 @@ function seededCells() {
 async function openPlanner(page: Page) {
   await page.clock.setFixedTime(new Date(NOW))
   await page.addInitScript(({ uid, plan }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Planner test", userId: "toolbox-test",
-      gameAccountBindings: [{ server: "jp", userId: uid, verified: true, isDefault: true }],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
     localStorage.setItem("haruki:deck-recommend:saved-config", JSON.stringify({ version: 1, config: { selectedEventId: "221" } }))
     if (!localStorage.getItem("event-planner")) {
       localStorage.setItem("event-planner", JSON.stringify({ plans: { [`jp:${uid}|jp|221`]: plan } }))
@@ -72,6 +68,10 @@ async function openPlanner(page: Page) {
       ? { dataVersion: "7.1.0.12", contentHash: "planner", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
       : name ? files[name] : []
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Planner test", userId: "toolbox-test",
+    gameAccountBindings: [{ server: "jp", userId: UID, verified: true, isDefault: true }],
   })
 
   await page.goto("/event-planner")

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { expect, test, type Page, type Request } from "@playwright/test"
+import { signIn } from "./session"
 
 // The identity-settings page draws every group of the Kratos settings flow
 // inside the one Kratos form. Two things follow from that and are checked
@@ -16,17 +17,12 @@ const SIGNED_IN_USER = {
   name: "Kanade",
   userId: "toolbox-e2e",
   gameAccountBindings: [],
-  sessionToken: "e2e-token",
-  tokenExpiration: 4_102_444_800,
 }
 
 async function openSettings(page: Page, fixture: string): Promise<Request[]> {
   const appOrigin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
   const body = readFileSync(join(FIXTURE_DIR, `${fixture}.json`), "utf8")
   const posts: Request[] = []
-  await page.addInitScript((user) => {
-    sessionStorage.setItem("user", JSON.stringify(user))
-  }, SIGNED_IN_USER)
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -54,6 +50,7 @@ async function openSettings(page: Page, fixture: string): Promise<Request[]> {
     }
     return route.abort()
   })
+  await signIn(page, SIGNED_IN_USER)
   await page.goto("/user/settings?flow=e2e-flow&section=mfa")
   await expect(page.locator("[data-kratos-group='passkey']")).toBeVisible()
   return posts

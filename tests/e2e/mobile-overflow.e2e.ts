@@ -1,4 +1,5 @@
 import { devices, expect, test, type Locator, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 test.use({ hasTouch: true })
 
@@ -40,12 +41,7 @@ function cardPickerMasterFiles(): Record<string, unknown> {
 
 async function mockMobileData(page: Page, enlargedText = false, withCards = false) {
   await page.clock.setFixedTime(new Date("2026-10-21T08:00:00Z"))
-  await page.addInitScript(({ uid, enlarged }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Mobile layout test", userId: "toolbox-test",
-      gameAccountBindings: [{ server: "jp", userId: uid, verified: true, isDefault: true }],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((enlarged) => {
     localStorage.setItem("haruki:deck-recommend:saved-config", JSON.stringify({
       version: 1,
       config: { selectedMusicId: "1", selectedDifficulty: "expert", selectedEventId: "221" },
@@ -54,7 +50,7 @@ async function mockMobileData(page: Page, enlargedText = false, withCards = fals
       localStorage.setItem("settings", JSON.stringify({ locale: "en-US" }))
       document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = "20px" })
     }
-  }, { uid: OWN_UID, enlarged: enlargedText })
+  }, enlargedText)
 
   // Use the same manifest/blob protocol as the production master-data worker.
   const files: Record<string, unknown> = {
@@ -96,6 +92,10 @@ async function mockMobileData(page: Page, enlargedText = false, withCards = fals
       ? { dataVersion: "7.1.0.12", contentHash: "mobile-layout", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
       : name ? files[name] : []
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Mobile layout test", userId: "toolbox-test",
+    gameAccountBindings: [{ server: "jp", userId: OWN_UID, verified: true, isDefault: true }],
   })
 }
 

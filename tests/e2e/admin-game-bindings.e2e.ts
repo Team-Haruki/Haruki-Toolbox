@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The global game binding page against a mocked backend: the list answers
 // like /api/admin/game-account-bindings (owner object, `verified`, the two
@@ -48,16 +49,9 @@ function createBindings() {
 async function openBindings(page: Page, options: { failingStats?: boolean } = {}) {
   const bindings = createBindings()
   const calls: ApiCall[] = []
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Admin",
-      userId,
-      role: "admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
-  }, ADMIN_USER_ID)
+  })
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -113,6 +107,11 @@ async function openBindings(page: Page, options: { failingStats?: boolean } = {}
       return reply({})
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Admin",
+    userId: ADMIN_USER_ID,
+    role: "admin",
   })
 
   await page.goto("/admin/game-bindings")

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route, type WebSocketRoute } from "@playwright/test"
+import { signIn as signInAs, visitSignedOut } from "./session"
 
 // The transfer-code upload runs as a backend job followed over a ticketed
 // WebSocket (docs/inherit-jobs.md in the backend). Every backend call is
@@ -91,13 +92,6 @@ function problem(status: number, code: string, message = code) {
 
 async function signIn(page: Page, extra: { legacyInherit?: boolean; activeJob?: boolean } = {}) {
   await page.addInitScript(({ legacyInherit, activeJob, jobId }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Inherit test",
-      userId: "toolbox-test",
-      gameAccountBindings: [],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
     if (legacyInherit) {
       localStorage.setItem("haruki_inherit", JSON.stringify({
         inherit_id: "ABCDEFGH12345678", inherit_password: "old-secret", server: "en", type: "suite", timestamp: Date.now(),
@@ -107,6 +101,7 @@ async function signIn(page: Page, extra: { legacyInherit?: boolean; activeJob?: 
       localStorage.setItem("haruki_inherit_job", JSON.stringify({ jobId, userId: "toolbox-test", createdAt: Date.now(), codeAcknowledged: false }))
     }
   }, { legacyInherit: extra.legacyInherit ?? false, activeJob: extra.activeJob ?? false, jobId: JOB_ID })
+  await signInAs(page, { name: "Inherit test", userId: "toolbox-test", gameAccountBindings: [] })
 }
 
 type ApiHandler = (route: Route, url: URL, method: string) => Promise<void> | void
@@ -129,6 +124,8 @@ async function mockApi(page: Page, options: { snapshot?: () => unknown; vault?: 
     if (url.host !== API_HOST) return route.abort()
     const method = request.method()
     const path = url.pathname
+    // `signIn` answers it.
+    if (path === "/api/user/me") return route.fallback()
     let body: unknown = null
     try {
       body = request.postDataJSON()
@@ -505,6 +502,7 @@ test.describe("transfer-code upload", () => {
 
   test("asks to sign in first", async ({ page }) => {
     await page.route("**/*", (route) => new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort())
+    await visitSignedOut(page)
     await page.goto("/upload-data?tab=inherit")
     await expect(page.getByTestId("inherit-jp-captcha-notice")).toBeVisible()
     await expect(page.getByTestId("inherit-login-required")).toBeVisible()

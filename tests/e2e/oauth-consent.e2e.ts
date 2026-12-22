@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 
 // The generic consent page against a backend that, since the device flow,
 // also sends consent_request_id in GET /api/oauth2/consent. The page must
@@ -10,15 +11,6 @@ const REDIRECT = `http://${APP_HOST}/e2e-consent-done`
 
 test("the consent page ignores consent_request_id and accepts with the known fields only", async ({ page }) => {
   const acceptBodies: unknown[] = []
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Consent test",
-      userId,
-      gameAccountBindings: [],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, USER_ID)
   await page.route(REDIRECT, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>done</title>" }))
   await page.route("**/*", (route) => {
     const request = route.request()
@@ -55,6 +47,11 @@ test("the consent page ignores consent_request_id and accepts with the known fie
       })
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Consent test",
+    userId: USER_ID,
+    gameAccountBindings: [],
   })
 
   await page.goto(`/oauth2/consent?consent_challenge=${CHALLENGE}`)

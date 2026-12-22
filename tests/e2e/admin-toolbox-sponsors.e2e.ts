@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 type SponsorUser = {
   userId: string; name: string; email: string; banned: boolean
@@ -26,7 +27,6 @@ async function setup(page: Page, options: { listFail?: boolean; saveFail?: boole
   let listFail = options.listFail ?? false
   let saveFail = options.saveFail ?? false
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({ userId: "admin-1", name: "Admin", role: "admin", sessionToken: "test-token", tokenExpiration: 4_102_444_800 }))
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
   })
   await page.route("**/*", route => {
@@ -68,6 +68,7 @@ async function setup(page: Page, options: { listFail?: boolean; saveFail?: boole
     }
     return route.abort()
   })
+  await signIn(page, { userId: "admin-1", name: "Admin", role: "admin" })
   return { users, candidate, orderUser, writes, sponsorWrites, recoverList: () => { listFail = false }, recoverSave: () => { saveFail = false } }
 }
 

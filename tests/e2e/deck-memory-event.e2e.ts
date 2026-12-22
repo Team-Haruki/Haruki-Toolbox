@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   test(`memory-event simulation selects a unit and restores its configuration at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport)
     await page.addInitScript(() => {
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
-        sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-      }))
       localStorage.setItem("haruki:deck-recommend:saved-config", JSON.stringify({
         version: 1, config: {
           recommendMode: "event", eventSimulationEnabled: true,
@@ -18,6 +15,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.route("**/*", (route) =>
       new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort(),
     )
+    await signIn(page, {
+      name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
+    })
     await page.goto("/deck-recommend")
     const simulation = page.getByRole("combobox", { name: "活动类型", exact: true })
     const unit = page.getByRole("combobox", { name: "团体", exact: true })

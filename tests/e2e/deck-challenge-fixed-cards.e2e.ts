@@ -1,11 +1,8 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 async function mockChallengeCards(page: Page) {
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
     if (!localStorage.getItem("haruki:deck-recommend:saved-config")) {
       localStorage.setItem("haruki:deck-recommend:saved-config", JSON.stringify({
         version: 1,
@@ -30,6 +27,9 @@ async function mockChallengeCards(page: Page) {
       ? { dataVersion: "7.1.0.12", contentHash: "challenge-fixed-cards", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
       : name ? files[name] : []
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
   })
 }
 

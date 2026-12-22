@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 import type { Page } from "@playwright/test"
 
 // The signed-in user's own ticket pages (/tickets, /tickets/new, /tickets/:id)
@@ -83,16 +84,9 @@ type MockOptions = {
 
 async function mockTickets(page: Page, options: MockOptions = {}) {
   await page.clock.setFixedTime(new Date(NOW))
-  await page.addInitScript(({ userId, theme }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Ena",
-      userId,
-      role: "user",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((theme) => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme }))
-  }, { userId: USER_ID, theme: options.theme ?? "light" })
+  }, options.theme ?? "light")
 
   const tickets = options.noTickets ? [] : seedTickets()
   const messages = seedMessages()
@@ -179,6 +173,11 @@ async function mockTickets(page: Page, options: MockOptions = {}) {
       return ok({ ticket, messages: messages[ticketId] ?? [{ id: 1, senderRole: "user", message: "问题描述", createdAt: ticket.createdAt }] })
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Ena",
+    userId: USER_ID,
+    role: "user",
   })
   return calls
 }

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test"
+import { signIn } from "./session"
 
 // HarukiBot NEO registration against a mocked backend: a three-step form
 // (QQ number, mailed code, the bot's id and shown-once credential).
@@ -21,12 +22,6 @@ const fail = (status: number, message: string, headers?: Record<string, string>)
 
 async function openRegistration(page: Page, backend: Backend = {}) {
   const calls: ApiCall[] = []
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "NEO test", userId: "toolbox-test", gameAccountBindings: [],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
-  })
   await page.route("**/*", (route: Route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -56,6 +51,9 @@ async function openRegistration(page: Page, backend: Backend = {}) {
       return send(backend.register ?? ok({ bot_id: BOT_ID, credential: CREDENTIAL, owner_id: Number(QQ) }))
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "NEO test", userId: "toolbox-test", gameAccountBindings: [],
   })
   await page.goto("/haruki-bot-neo")
   return calls

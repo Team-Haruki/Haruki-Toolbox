@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { signIn } from "./session"
 import type { Page } from "@playwright/test"
 
 const ADMIN_USER_ID = "admin-tickets-test"
@@ -122,16 +123,9 @@ type MockOptions = {
 
 async function mockAdminTickets(page: Page, options: MockOptions = {}) {
   await page.clock.setFixedTime(new Date(NOW))
-  await page.addInitScript(({ userId, theme }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Root",
-      userId,
-      role: "super_admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((theme) => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme }))
-  }, { userId: ADMIN_USER_ID, theme: options.theme ?? "light" })
+  }, options.theme ?? "light")
 
   const calls = {
     /** Single-row list requests: the stat panel's counts and the nav badge. */
@@ -191,6 +185,11 @@ async function mockAdminTickets(page: Page, options: MockOptions = {}) {
     if (path === "/api/admin/tickets/TK-BROKEN") return fail(500, "failed to query ticket detail")
     if (path.startsWith("/api/admin/tickets/")) return fail(404, "ticket not found")
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Root",
+    userId: ADMIN_USER_ID,
+    role: "super_admin",
   })
   return calls
 }

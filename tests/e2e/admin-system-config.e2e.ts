@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The runtime switch for the OAuth2 device flow on the system config page,
 // against a mocked backend. GET /api/admin/config/runtime reports the
@@ -30,15 +31,6 @@ async function openSystemConfig(
   apiKeys: { current: string[] } = { current: [] },
 ) {
   const calls: ApiCall[] = []
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Super admin",
-      userId,
-      role: "super_admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, ADMIN_USER_ID)
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -93,6 +85,11 @@ async function openSystemConfig(
       return reply(null)
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Super admin",
+    userId: ADMIN_USER_ID,
+    role: "super_admin",
   })
 
   await page.goto("/admin/config")

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The score-control song: basic pt 100, so an idle game earns exactly
 // (100 + bonus) × the boost multiplier.
@@ -26,6 +27,7 @@ async function mockScoreControlData(page: Page) {
 
 async function openCalculator(page: Page) {
   await mockScoreControlData(page)
+  await signIn(page, { name: "Score control test", userId: "toolbox-test", gameAccountBindings: [] })
   await page.goto("/pt-calculator")
   await expect(page.getByTestId("score-control-form")).toBeVisible()
   // The basic pt line appears once the song data is in.
@@ -83,10 +85,6 @@ test("a step hands its bonus and boost to deck recommend", async ({ page }) => {
   // Deck recommend needs a session, and consumes its query once read: record
   // the navigation itself rather than the address bar afterwards.
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Score control test", userId: "toolbox-test",
-      gameAccountBindings: [], sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
     const pushed: string[] = []
     Object.assign(window, { __pushed: pushed })
     const push = history.pushState.bind(history)

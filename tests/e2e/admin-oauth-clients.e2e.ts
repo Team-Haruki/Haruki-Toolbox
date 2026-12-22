@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 // The admin OAuth client page against a mocked backend that answers like the
 // per-subject revocation and JSON Patch lifecycle do: an edit that switches a
@@ -74,15 +75,6 @@ async function openOAuthClientAdmin(
   const calls: ApiCall[] = []
   // Time runs normally until a test fast-forwards it past a toast's lifetime.
   await page.clock.install()
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Super admin",
-      userId,
-      role: "super_admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, ADMIN_USER_ID)
   await page.addInitScript(() => {
     // Records every toast that is ever rendered, as "type:text". Sonner removes
     // a toast after 4 s, so a toast that is gone may still have been shown.
@@ -123,6 +115,11 @@ async function openOAuthClientAdmin(
       return route.abort()
     }
     return route.fulfill({ status: answer.status, contentType: "application/json", body: JSON.stringify(answer) })
+  })
+  await signIn(page, {
+    name: "Super admin",
+    userId: ADMIN_USER_ID,
+    role: "super_admin",
   })
 
   await page.goto("/admin/oauth-clients")

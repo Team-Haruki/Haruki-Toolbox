@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn as signInAs, visitSignedOut } from "./session"
 
 const USER_ID = "8532047001"
 
@@ -131,16 +132,10 @@ async function mockPlaylistApi(page: Page, seed: (lists: StoredPlaylist[]) => vo
 }
 
 async function signIn(page: Page) {
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Tester",
-      userId,
-      role: "user",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
-  }, USER_ID)
+  })
+  await signInAs(page, { name: "Tester", userId: USER_ID, role: "user" })
 }
 
 const practice = (): StoredPlaylist => ({
@@ -164,6 +159,7 @@ test("a guest is sent to the login page and back", async ({ page }) => {
   page.on("framenavigated", (frame) => {
     if (frame === page.mainFrame()) visited.push(frame.url())
   })
+  await visitSignedOut(page)
   await page.goto("/music/playlists")
 
   await expect

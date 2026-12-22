@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
+import { signIn } from "./session"
 
 const OWN_UID = "123456789012345678"
 
@@ -7,11 +8,9 @@ const OWN_UID = "123456789012345678"
 async function mockDeckData(page: Page) {
   await page.clock.setFixedTime(new Date("2026-10-21T08:00:00Z"))
   await page.addInitScript((uid) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Deck test", userId: "toolbox-test",
-      gameAccountBindings: [{ server: "jp", userId: uid, verified: true, isDefault: true }],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
+    // The warm-up after sign-in ran a moment ago: it would already know that
+    // there is no upload and keep the run button off.
+    sessionStorage.setItem(`haruki-toolbox-once:bound-account-prefetch:toolbox-test:jp:${uid}`, String(Date.now()))
     localStorage.setItem("haruki:deck-recommend:saved-config", JSON.stringify({
       version: 1,
       config: { selectedMusicId: "1", selectedDifficulty: "expert", selectedEventId: "221", recommendMode: "mysekai" },
@@ -54,6 +53,10 @@ async function mockDeckData(page: Page) {
       ? { dataVersion: "7.1.0.12", contentHash: "deck-mysekai-data", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
       : name ? files[name] : []
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Deck test", userId: "toolbox-test",
+    gameAccountBindings: [{ server: "jp", userId: OWN_UID, verified: true, isDefault: true }],
   })
 }
 
