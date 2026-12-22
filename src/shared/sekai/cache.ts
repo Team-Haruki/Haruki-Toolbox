@@ -6,6 +6,7 @@ import type {
 } from "./types"
 import { createIdbConnection, requestToPromise } from "@/lib/idb"
 import { normalizeSekaiMasterFileName } from "./data-sources"
+import { withUnreadMasterVersion } from "./master-version-lock"
 
 const META_STORE = "metadata"
 const MASTER_FILES_STORE = "masterFiles"
@@ -22,6 +23,8 @@ const database = createIdbConnection({
     }
   },
 })
+
+type RegionMetaRecord = { key: string; value: SekaiRegionCacheMeta }
 
 export function makeSekaiRegionMetaKey(region: SekaiRegion): string {
   return `region:${region}:meta`
@@ -76,17 +79,27 @@ export function omitLostRecords(meta: SekaiRegionCacheMeta, storedKeys: Readonly
 }
 
 async function readStoredRegionCacheMeta(region: SekaiRegion): Promise<SekaiRegionCacheMeta | null> {
-  const record = await database.read<{ key: string; value: SekaiRegionCacheMeta }>(
-    META_STORE,
-    makeSekaiRegionMetaKey(region),
-  )
+  const record = await database.read<RegionMetaRecord>(META_STORE, makeSekaiRegionMetaKey(region))
   return record?.value ?? null
 }
 
-export async function writeSekaiRegionCacheMeta(meta: SekaiRegionCacheMeta): Promise<void> {
-  await database.write(META_STORE, {
-    key: makeSekaiRegionMetaKey(meta.region),
-    value: meta,
+/**
+ * Replaces a region's metadata with what `next` makes of the stored one, in
+ * one transaction: another tab may have added files or moved on meanwhile.
+ * Nothing is written when `next` returns null.
+ */
+export async function updateSekaiRegionCacheMeta<T extends SekaiRegionCacheMeta | null>(
+  region: SekaiRegion,
+  next: (stored: SekaiRegionCacheMeta | null) => T,
+): Promise<T> {
+  return database.run(META_STORE, "readwrite", async (transaction) => {
+    const store = transaction.objectStore(META_STORE)
+    const key = makeSekaiRegionMetaKey(region)
+    const value = next((await requestToPromise<RegionMetaRecord | undefined>(store.get(key)))?.value ?? null)
+    if (value) {
+      store.put({ key, value } satisfies RegionMetaRecord)
+    }
+    return value
   })
 }
 
@@ -148,6 +161,69 @@ export async function writeSekaiMasterFiles(
         data,
         updatedAt,
       } satisfies SekaiMasterFileRecord)
+    }
+  })
+}
+
+/** The files stored for a version, whether or not a region's metadata lists them. */
+export async function readStoredMasterFileNames(region: SekaiRegion, version: string): Promise<string[]> {
+  const prefix = masterVersionKeyPrefix(region, version)
+  return (await readStoreKeys(MASTER_FILES_STORE, prefix)).map((key) => key.slice(prefix.length))
+}
+
+/** Copies files of one stored version to another; returns the names it found. */
+export async function copySekaiMasterFiles(
+  region: SekaiRegion,
+  from: string,
+  to: string,
+  names: readonly string[],
+): Promise<string[]> {
+  const copied: string[] = []
+  // One at a time: the biggest tables are tens of megabytes in memory.
+  for (const name of names) {
+    await database.run(MASTER_FILES_STORE, "readwrite", async (transaction) => {
+      const store = transaction.objectStore(MASTER_FILES_STORE)
+      const record = await requestToPromise<SekaiMasterFileRecord | undefined>(
+        store.get(makeSekaiMasterFileKey(region, from, name)),
+      )
+      if (record) {
+        store.put({ ...record, key: makeSekaiMasterFileKey(region, to, name), version: to })
+        copied.push(name)
+      }
+    })
+  }
+  return copied
+}
+
+/**
+ * Deletes the master versions a region has moved on from. A version stays
+ * while a tab reads it, while it is being written, and as long as nothing is
+ * stored of the version that should replace it.
+ */
+export async function deleteSupersededMasterVersions(): Promise<void> {
+  const versions = new Set((await readStoreKeys(MASTER_FILES_STORE, "master:"))
+    .map((key) => key.split(":", 3).slice(1).join(":")))
+  for (const entry of versions) {
+    const [region, version] = entry.split(":") as [SekaiRegion, string]
+    if (version === (await readStoredRegionCacheMeta(region))?.master?.fetchVersion) {
+      continue
+    }
+    await withUnreadMasterVersion(region, version, () => deleteSupersededMasterVersion(region, version))
+  }
+}
+
+async function deleteSupersededMasterVersion(region: SekaiRegion, version: string): Promise<void> {
+  await database.run([META_STORE, MASTER_FILES_STORE], "readwrite", async (transaction) => {
+    const files = transaction.objectStore(MASTER_FILES_STORE)
+    const meta = await requestToPromise<RegionMetaRecord | undefined>(
+      transaction.objectStore(META_STORE).get(makeSekaiRegionMetaKey(region)),
+    )
+    const current = meta?.value.master?.fetchVersion
+    if (!current || current === version) {
+      return
+    }
+    if (await requestToPromise(files.count(keysStartingWith(masterVersionKeyPrefix(region, current)))) > 0) {
+      files.delete(keysStartingWith(masterVersionKeyPrefix(region, version)))
     }
   })
 }

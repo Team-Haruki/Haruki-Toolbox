@@ -70,3 +70,40 @@ test("a master file whose cached record is gone is downloaded again", async ({ p
   // Only the lost file, not the whole set.
   expect(downloads.sort()).toEqual(["events", "events", "gameCharacters"])
 })
+
+// Real Web Locks and IndexedDB: the unit tests stand in for both.
+test("an old master version is deleted once the last tab reading it is gone", async ({ page: reader, context }) => {
+  await context.route("**/cache-version-probe", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Cache probe</title>" }))
+  const updater = await context.newPage()
+  await Promise.all([reader, updater].map((page) => page.goto("/cache-version-probe")))
+
+  const store = (page: typeof reader, version: string) => page.evaluate(async (stored) => {
+    const modulePath = "/src/shared/sekai/cache.ts"
+    const cache = await import(modulePath)
+    await cache.writeSekaiMasterFiles("jp", stored, { events: [{ id: 1, version: stored }] })
+    await cache.updateSekaiRegionCacheMeta("jp", () => ({
+      region: "jp",
+      master: { repo: "", dataVersion: stored, displayVersion: stored, fetchVersion: stored, cdnVersion: null, files: ["events"], updatedAt: 1 },
+      musicMetas: null,
+    }))
+  }, version)
+  const versionsAfterCleanUp = () => updater.evaluate(async () => {
+    const modulePath = "/src/shared/sekai/cache.ts"
+    const cache = await import(modulePath)
+    await cache.deleteSupersededMasterVersions()
+    const stored = await Promise.all(["v0", "v1", "v2"].map((version) => cache.readStoredMasterFileNames("jp", version)))
+    return stored.map((names) => names.length)
+  })
+
+  await store(reader, "v0")
+  await store(reader, "v1")
+  await reader.evaluate(async () => {
+    const modulePath = "/src/shared/sekai/master-version-lock.ts"
+    await (await import(modulePath)).markMasterVersionInUse("jp", "v1")
+  })
+  await store(updater, "v2")
+  expect(await versionsAfterCleanUp()).toEqual([0, 1, 1])
+
+  await reader.close()
+  await expect.poll(versionsAfterCleanUp).toEqual([0, 0, 1])
+})

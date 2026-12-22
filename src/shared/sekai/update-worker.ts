@@ -10,11 +10,15 @@ import {
 } from "./data-sources"
 import {
   clearSekaiRegionCache,
+  copySekaiMasterFiles,
+  deleteSupersededMasterVersions,
   readSekaiRegionCacheMeta,
+  readStoredMasterFileNames,
+  updateSekaiRegionCacheMeta,
   writeSekaiMasterFiles,
   writeSekaiMusicMetas,
-  writeSekaiRegionCacheMeta,
 } from "./cache"
+import { holdMasterVersion } from "./master-version-lock"
 import {
   SEKAI_DATA_DEFAULT_MASTER_FILES,
   SEKAI_DATA_OPTIONAL_MASTER_FILES,
@@ -23,7 +27,7 @@ import {
   type SekaiDataWorkerRequest,
   type SekaiDataUpdatePhase,
 } from "./worker-protocol"
-import type { SekaiMasterCacheState, SekaiMusicMetasCacheState } from "./types"
+import type { SekaiMasterCacheState, SekaiMasterVersionInfo, SekaiMusicMetasCacheState } from "./types"
 import type { DedicatedWorkerScope } from "@/lib/worker-scope"
 import { loadSekaiMasterDownload } from "./compact-master"
 import { DEFAULT_FETCH_RETRY_POLICY, planFetchRetry } from "./fetch-retry"
@@ -31,6 +35,8 @@ import { DEFAULT_FETCH_RETRY_POLICY, planFetchRetry } from "./fetch-retry"
 const workerScope = globalThis as unknown as DedicatedWorkerScope<SekaiDataWorkerRequest, SekaiDataWorkerEvent>
 const OPTIONAL_MASTER_FILE_SET = new Set<string>(SEKAI_DATA_OPTIONAL_MASTER_FILES)
 const MASTER_FILE_FETCH_CONCURRENCY = 3
+/** Old versions are deleted once the page has read what it asked for. */
+const CLEAN_UP_DELAY_MS = 5000
 
 workerScope.onmessage = (event: MessageEvent<SekaiDataWorkerRequest>) => {
   void handleRequest(event.data)
@@ -74,9 +80,41 @@ async function handleRequest(request: SekaiDataWorkerRequest): Promise<void> {
       stage: error instanceof StageError ? error.stage : undefined,
     })
   }
+  scheduleCleanUp()
 }
 
-async function ensureRegion(request: Extract<SekaiDataWorkerRequest, { type: "ensure-region" }>) {
+let cleanUpTimer: ReturnType<typeof setTimeout> | null = null
+
+function scheduleCleanUp() {
+  if (cleanUpTimer != null) {
+    clearTimeout(cleanUpTimer)
+  }
+  cleanUpTimer = setTimeout(() => {
+    deleteSupersededMasterVersions().catch((error: unknown) => {
+      console.warn("Old master data could not be deleted", error)
+    })
+  }, CLEAN_UP_DELAY_MS)
+}
+
+type EnsureRegionRequest = Extract<SekaiDataWorkerRequest, { type: "ensure-region" }>
+
+async function ensureRegion(request: EnsureRegionRequest) {
+  const region = request.region
+  postProgress(request.requestId, region, "checking", 5)
+  const versionInfo = normalizeSekaiMasterVersionInfo(
+    await withStage("version", () => fetchJson(resolveSekaiMasterVersionUrl(region))),
+  )
+  const fetchVersion = resolveSekaiMasterFetchVersion(region, versionInfo)
+  // Until its metadata is written, another tab could take the new version for a leftover.
+  const release = await holdMasterVersion(region, fetchVersion)
+  try {
+    await ensureRegionVersion(request, versionInfo, fetchVersion)
+  } finally {
+    release()
+  }
+}
+
+async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: SekaiMasterVersionInfo, fetchVersion: string) {
   const region = request.region
   const files = normalizeFileList(request.files)
   const optionalFiles = new Set<string>([
@@ -84,30 +122,22 @@ async function ensureRegion(request: Extract<SekaiDataWorkerRequest, { type: "en
     ...(request.optionalFiles ?? []).map(normalizeSekaiMasterFileName),
   ])
   const includeMusicMetas = request.musicMetas !== false
-
-  postProgress(request.requestId, region, "checking", 5)
-  const versionInfo = normalizeSekaiMasterVersionInfo(
-    await withStage("version", () => fetchJson(resolveSekaiMasterVersionUrl(region))),
-  )
-  const fetchVersion = resolveSekaiMasterFetchVersion(region, versionInfo)
   const displayVersion = versionInfo.dataVersion
   const cachedMeta = await withStage("cache", () => readSekaiRegionCacheMeta(region))
   const musicMetasBaseUrl = resolveSekaiMusicMetasUrl(region)
   const musicMetasRemoteState = includeMusicMetas
     ? await withStage("music-metas", () => fetchMusicMetasRemoteState(musicMetasBaseUrl))
     : null
-  const cachedMasterFiles = cachedMeta?.master?.fetchVersion === fetchVersion
-    ? cachedMeta.master.files
-    : []
+  const cachedMaster = cachedMeta?.master?.fetchVersion === fetchVersion ? cachedMeta.master : null
+  /** The version this one replaces. */
+  const formerMaster = cachedMaster ? null : cachedMeta?.master ?? null
   const masterCacheHit = !request.force
-    && cachedMeta?.master?.fetchVersion === fetchVersion
-    && files.every((fileName) => cachedMeta.master?.files.includes(fileName))
+    && cachedMaster != null
+    && files.every((fileName) => cachedMaster.files.includes(fileName))
   const musicMetasCacheHit = musicMetasRemoteState == null
     || musicMetasCacheMatches(cachedMeta?.musicMetas, musicMetasBaseUrl, musicMetasRemoteState)
-  const cacheHit = masterCacheHit
-    && musicMetasCacheHit
 
-  if (cacheHit) {
+  if (masterCacheHit && musicMetasCacheHit) {
     postEvent({
       type: "done",
       requestId: request.requestId,
@@ -115,24 +145,32 @@ async function ensureRegion(request: Extract<SekaiDataWorkerRequest, { type: "en
       cacheHit: true,
       dataVersion: versionInfo.dataVersion,
       cdnVersion: versionInfo.cdnVersion,
-      displayVersion: cachedMeta.master?.displayVersion ?? displayVersion,
+      displayVersion: cachedMaster.displayVersion,
       fetchVersion,
-      files: cachedMeta.master?.files ?? files,
-      musicMetasUpdatedAt: cachedMeta.musicMetas?.updatedAt ?? null,
+      files: cachedMaster.files,
+      musicMetasUpdatedAt: cachedMeta?.musicMetas?.updatedAt ?? null,
       musicMetasChecked: includeMusicMetas,
-      updatedAt: resolveCacheUpdatedAt(cachedMeta.master ?? null, cachedMeta.musicMetas ?? null),
+      updatedAt: resolveCacheUpdatedAt(cachedMaster, cachedMeta?.musicMetas ?? null),
     })
+    if (!cachedMaster.hashes) {
+      await afterDone(() => rememberMasterFiles(region, fetchVersion, versionInfo, []))
+    }
     return
   }
 
-  const filesToFetch = request.force
-    ? files
-    : files.filter((fileName) => !cachedMasterFiles.includes(fileName))
-
   // Optional files that failed transiently are neither written nor listed
   // as cached, so the next ensure requests them again.
-  let skippedFiles: string[] = []
+  let storedFiles = files
+  let changed = false
   if (!masterCacheHit) {
+    const present = new Set(request.force ? [] : await withStage("cache", () => takeOverMasterFiles({
+      region,
+      files,
+      former: formerMaster,
+      fetchVersion,
+      versionInfo,
+    })))
+    const filesToFetch = files.filter((fileName) => !present.has(fileName))
     const masterFiles = await withStage("master", () => fetchMasterFilesConcurrently({
       filesToFetch,
       optionalFiles,
@@ -140,10 +178,11 @@ async function ensureRegion(request: Extract<SekaiDataWorkerRequest, { type: "en
       requestId: request.requestId,
       versionInfo,
     }))
-    skippedFiles = filesToFetch.filter((fileName) => !(fileName in masterFiles))
+    storedFiles = files.filter((fileName) => present.has(fileName) || fileName in masterFiles)
+    changed = filesToFetch.length > 0
 
     if (Object.keys(masterFiles).length > 0) {
-      await withStage("cache", () => writeSekaiMasterFiles(region, fetchVersion, masterFiles))
+      await withStage("cache", () => writeMasterFiles(region, fetchVersion, masterFiles))
     }
   }
 
@@ -158,36 +197,32 @@ async function ensureRegion(request: Extract<SekaiDataWorkerRequest, { type: "en
 
   postProgress(request.requestId, region, "writing-cache", 88)
   const now = Date.now()
-  const nextMasterMeta = resolveNextMasterMeta({
-    cachedMaster: cachedMeta?.master ?? null,
-    displayVersion,
-    fetchVersion,
-    files: files.filter((fileName) => !skippedFiles.includes(fileName)),
-    filesToFetch,
-    region,
-    versionInfo,
-    now,
-  })
-  const nextMusicMetasMeta = musicMetasRemoteState == null || (musicMetasCacheHit && cachedMeta?.musicMetas)
-    ? cachedMeta?.musicMetas ?? null
-    : {
-        url: musicMetasBaseUrl,
-        pairedMasterDisplayVersion: displayVersion,
-        etag: musicMetasRemoteState.etag,
-        lastModified: musicMetasRemoteState.lastModified,
-        contentLength: musicMetasRemoteState.contentLength,
-        updatedAt: now,
-      }
-
-  await withStage("cache", async () => {
+  const nextMeta = await withStage("cache", async () => {
     if (musicMetas != null && musicMetasRemoteState != null) {
       await writeSekaiMusicMetas(region, musicMetas, musicMetasBaseUrl, displayVersion, musicMetasRemoteState)
     }
-    await writeSekaiRegionCacheMeta({
+    return updateSekaiRegionCacheMeta(region, (stored) => ({
       region,
-      master: nextMasterMeta,
-      musicMetas: nextMusicMetasMeta,
-    })
+      master: resolveNextMasterMeta({
+        cachedMaster: stored?.master ?? null,
+        fetchVersion,
+        files: storedFiles,
+        changed,
+        region,
+        versionInfo,
+        now,
+      }),
+      musicMetas: musicMetas == null || musicMetasRemoteState == null
+        ? stored?.musicMetas ?? null
+        : {
+            url: musicMetasBaseUrl,
+            pairedMasterDisplayVersion: displayVersion,
+            etag: musicMetasRemoteState.etag,
+            lastModified: musicMetasRemoteState.lastModified,
+            contentLength: musicMetasRemoteState.contentLength,
+            updatedAt: now,
+          },
+    }))
   })
 
   postEvent({
@@ -199,11 +234,85 @@ async function ensureRegion(request: Extract<SekaiDataWorkerRequest, { type: "en
     cdnVersion: versionInfo.cdnVersion,
     displayVersion,
     fetchVersion,
-    files: nextMasterMeta.files,
-    musicMetasUpdatedAt: nextMusicMetasMeta?.updatedAt ?? null,
+    files: nextMeta.master?.files ?? storedFiles,
+    musicMetasUpdatedAt: nextMeta.musicMetas?.updatedAt ?? null,
     musicMetasChecked: includeMusicMetas,
-    updatedAt: resolveCacheUpdatedAt(nextMasterMeta, nextMusicMetasMeta),
+    updatedAt: resolveCacheUpdatedAt(nextMeta.master, nextMeta.musicMetas),
   })
+
+  if (formerMaster) {
+    // What other pages use of the former version goes along before it is deleted.
+    await afterDone(async () => {
+      const taken = await takeOverMasterFiles({ region, files: formerMaster.files, former: formerMaster, fetchVersion, versionInfo })
+      await rememberMasterFiles(region, fetchVersion, versionInfo, taken)
+    })
+  }
+}
+
+/** Housekeeping for the next update: the request is answered, so a failure costs a download and nothing else. */
+async function afterDone(task: () => Promise<void>): Promise<void> {
+  try {
+    await task()
+  } catch (error) {
+    console.warn("Master data housekeeping failed", error)
+  }
+}
+
+/**
+ * Which of `files` are stored for the new version, after copying the ones
+ * whose content the former version already has: most updates change a few
+ * small tables and leave the big ones as they were.
+ */
+async function takeOverMasterFiles(input: {
+  region: SekaiDataWorkerRequest["region"]
+  files: readonly string[]
+  former: SekaiMasterCacheState | null
+  fetchVersion: string
+  versionInfo: SekaiMasterVersionInfo
+}): Promise<string[]> {
+  const { region, files, former, fetchVersion, versionInfo } = input
+  const stored = new Set(await readStoredMasterFileNames(region, fetchVersion))
+  const present = files.filter((fileName) => stored.has(fileName))
+  const unchanged = files.filter((fileName) => !stored.has(fileName)
+    && former?.hashes?.[fileName] !== undefined
+    && former.hashes[fileName] === versionInfo.files[fileName])
+  return former && unchanged.length > 0
+    ? [...present, ...await copySekaiMasterFiles(region, former.fetchVersion, fetchVersion, unchanged)]
+    : present
+}
+
+/** Lists further stored files in the region's metadata, unless the region has moved on. */
+async function rememberMasterFiles(
+  region: SekaiDataWorkerRequest["region"],
+  fetchVersion: string,
+  versionInfo: SekaiMasterVersionInfo,
+  files: readonly string[],
+): Promise<void> {
+  await updateSekaiRegionCacheMeta(region, (stored) => {
+    const master = stored?.master
+    if (!stored || master?.fetchVersion !== fetchVersion) {
+      return null
+    }
+    const listed = mergeFileLists(master.files, files)
+    return { ...stored, master: { ...master, files: listed, hashes: resolveMasterFileHashes(versionInfo, listed) } }
+  })
+}
+
+async function writeMasterFiles(
+  region: SekaiDataWorkerRequest["region"],
+  fetchVersion: string,
+  masterFiles: Record<string, unknown>,
+): Promise<void> {
+  try {
+    await writeSekaiMasterFiles(region, fetchVersion, masterFiles)
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "QuotaExceededError")) {
+      throw error
+    }
+    // Versions nobody reads any more may be all that fills the storage.
+    await deleteSupersededMasterVersions()
+    await writeSekaiMasterFiles(region, fetchVersion, masterFiles)
+  }
 }
 
 // Transient network failures ("Failed to fetch") and gateway hiccups are
@@ -451,46 +560,36 @@ function normalizeFileList(files: string[] | undefined): string[] {
 
 function resolveNextMasterMeta(input: {
   cachedMaster: SekaiMasterCacheState | null
-  displayVersion: string
   fetchVersion: string
   files: string[]
-  filesToFetch: string[]
+  changed: boolean
   region: SekaiDataWorkerRequest["region"]
-  versionInfo: ReturnType<typeof normalizeSekaiMasterVersionInfo>
+  versionInfo: SekaiMasterVersionInfo
   now: number
 }): SekaiMasterCacheState {
-  const {
-    cachedMaster,
-    displayVersion,
-    fetchVersion,
-    files,
-    filesToFetch,
-    region,
-    versionInfo,
-    now,
-  } = input
-  if (cachedMaster?.fetchVersion === fetchVersion) {
-    return {
-      ...cachedMaster,
-      repo: resolveSekaiMasterRepo(region),
-      dataVersion: versionInfo.dataVersion,
-      displayVersion,
-      fetchVersion,
-      cdnVersion: versionInfo.cdnVersion,
-      files: mergeFileLists(cachedMaster.files, files),
-      updatedAt: filesToFetch.length > 0 ? now : cachedMaster.updatedAt,
-    }
-  }
-
+  const { fetchVersion, region, versionInfo, now } = input
+  const cachedMaster = input.cachedMaster?.fetchVersion === fetchVersion ? input.cachedMaster : null
+  const files = mergeFileLists(cachedMaster?.files ?? [], input.files)
   return {
     repo: resolveSekaiMasterRepo(region),
     dataVersion: versionInfo.dataVersion,
-    displayVersion,
+    displayVersion: versionInfo.dataVersion,
     fetchVersion,
     cdnVersion: versionInfo.cdnVersion,
     files,
-    updatedAt: now,
+    hashes: resolveMasterFileHashes(versionInfo, files),
+    updatedAt: cachedMaster && !input.changed ? cachedMaster.updatedAt : now,
   }
+}
+
+/** Only a content hash makes the version stand for exactly these files. */
+function resolveMasterFileHashes(versionInfo: SekaiMasterVersionInfo, files: readonly string[]): Record<string, string> {
+  return versionInfo.contentHash
+    ? Object.fromEntries(files.flatMap((fileName) => {
+        const hash = Object.hasOwn(versionInfo.files, fileName) ? versionInfo.files[fileName] : undefined
+        return hash ? [[fileName, hash]] : []
+      }))
+    : {}
 }
 
 function mergeFileLists(first: readonly string[], second: readonly string[]): string[] {
