@@ -909,8 +909,6 @@ export default {
     "toast": {
       "loadClientsFailedTitle": "Failed to load OAuth clients",
       "loadStatsFailedTitle": "Failed to load statistics",
-      "loadAuthorizationsFailedTitle": "Failed to load OAuth client authorizations",
-      "loadAuditLogsFailedTitle": "Failed to load OAuth client audit logs",
       "loadWebhooksFailedTitle": "Failed to load OAuth client webhooks",
       "actionFailedFallback": "Action failed",
       "createFailedTitle": "Create failed",

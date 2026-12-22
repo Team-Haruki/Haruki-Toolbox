@@ -57,22 +57,6 @@ export interface OAuthClientStatistics {
   trend: OAuthClientTrendPoint[]
 }
 
-export interface OAuthClientAuthorization {
-  userId: string
-  userName: string
-  authorizedAt: string
-  scopes?: string[]
-}
-
-export interface OAuthAuditLog {
-  id: string
-  action: string
-  actorId: string
-  actorName?: string
-  detail?: string
-  createdAt: string
-}
-
 export interface OAuthClientWebhook {
   id: string
   clientId: string

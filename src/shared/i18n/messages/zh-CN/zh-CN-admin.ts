@@ -909,8 +909,6 @@ export default {
     "toast": {
       "loadClientsFailedTitle": "加载OAuth客户端失败",
       "loadStatsFailedTitle": "加载统计失败",
-      "loadAuthorizationsFailedTitle": "加载OAuth客户端授权列表失败",
-      "loadAuditLogsFailedTitle": "加载OAuth客户端审计日志失败",
       "loadWebhooksFailedTitle": "加载 OAuth client webhook 失败",
       "actionFailedFallback": "操作失败",
       "createFailedTitle": "创建失败",
