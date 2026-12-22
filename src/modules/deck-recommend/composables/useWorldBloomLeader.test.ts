@@ -39,7 +39,9 @@ describe("who a World Bloom run is for", () => {
   })
 
   it("is nobody in the finale, where a picked character leads the team", async () => {
-    const { characterId, leader } = setup("world_bloom", { ids: [] }, "3")
+    const { loaded, characterId, leader } = setup("world_bloom", { ids: [3, 4] }, "3")
+    loaded.value = { ids: [] }
+    await nextTick()
     expect([leader.isFinale.value, characterId.value, leader.forcedLeaderCharacterId.value]).toEqual([true, null, null])
     characterId.value = "21"
     await nextTick()
@@ -53,6 +55,13 @@ describe("who a World Bloom run is for", () => {
     loaded.value = { ids: [5, 6], current: 6 }
     await nextTick()
     expect([leader.chaptersKnown.value, leader.chapterCharacterId.value]).toEqual([true, "5"])
+  })
+
+  it("keeps the leader a form was saved with", async () => {
+    const { loaded, leader } = setup("world_bloom", null, "21")
+    loaded.value = { ids: [] }
+    await nextTick()
+    expect([leader.isFinale.value, leader.forcedLeaderCharacterId.value]).toEqual([true, "21"])
   })
 
   it("replaces a character the next event has no chapter for", async () => {

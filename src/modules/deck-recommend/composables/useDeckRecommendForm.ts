@@ -436,8 +436,15 @@ export function useDeckRecommendForm(runner: ReturnType<typeof useDeckRecommendR
     }
   }, { immediate: true })
 
-  watch(showCharacterSelect, (shown) => {
-    if (!shown) {
+  // A character belongs to the challenge or the World Bloom event it was picked
+  // for. The saved one waits for the type of the saved event.
+  watch([
+    showCharacterSelect,
+    () => selectedEventId.value != null && selectedEventType.value == null,
+    recommendMode,
+  ], ([isShown, isTypeUnknown, mode], [, , previousMode]) => {
+    const isOtherMode = previousMode != null && mode !== previousMode
+    if (!isShown && (!isTypeUnknown || isOtherMode)) {
       selectedCharacterId.value = null
     }
   }, { immediate: true })

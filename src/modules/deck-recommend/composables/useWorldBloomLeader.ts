@@ -22,6 +22,9 @@ export function useWorldBloomLeader(input: {
   const isFinale = computed(() =>
     isWorldBloom.value && chapters.known.value && chapters.characterIds.value.length === 0)
 
+  // A saved form names its character before the chapters are read. It may be
+  // the leader of a finale; one picked for another event may not.
+  let isSavedPick = true
   watch(
     [
       isWorldBloom,
@@ -33,14 +36,13 @@ export function useWorldBloomLeader(input: {
       if (!isWorldBloom.value || !chapters.known.value) {
         return
       }
-      if (isFinale.value) {
-        input.characterId.value = null
-        return
-      }
       const allowedIds = chapters.characterIds.value
-      if (input.characterId.value == null || !allowedIds.includes(Number(input.characterId.value))) {
+      if (isFinale.value) {
+        input.characterId.value = isSavedPick ? input.characterId.value : null
+      } else if (input.characterId.value == null || !allowedIds.includes(Number(input.characterId.value))) {
         input.characterId.value = String(chapters.defaultCharacterId.value ?? allowedIds[0])
       }
+      isSavedPick = false
     },
     { immediate: true },
   )
