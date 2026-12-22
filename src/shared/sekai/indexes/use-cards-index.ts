@@ -184,6 +184,6 @@ export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {
   }
 }
 
-export function useCardsIndex(region: Ref<SekaiRegion>): CatalogResource<CardsIndex> {
+export function useCardsIndex(region: Ref<SekaiRegion | null>): CatalogResource<CardsIndex> {
   return useCatalogResource(region, CARDS_INDEX_KEY, CARDS_INDEX_FILES, buildCardsIndex)
 }

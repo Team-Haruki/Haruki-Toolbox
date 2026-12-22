@@ -78,7 +78,7 @@ export function buildCharactersIndex(files: Record<string, unknown>): Characters
   return { characters, characterMap, unitColorMap, characterUnitById, characterUnitIdsByCharacter }
 }
 
-export function useCharactersIndex(region: Ref<SekaiRegion>): CatalogResource<CharactersIndex> {
+export function useCharactersIndex(region: Ref<SekaiRegion | null>): CatalogResource<CharactersIndex> {
   return useCatalogResource(region, CHARACTERS_INDEX_KEY, CHARACTERS_INDEX_FILES, buildCharactersIndex)
 }
 

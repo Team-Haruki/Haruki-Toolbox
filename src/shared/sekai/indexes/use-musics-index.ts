@@ -44,7 +44,7 @@ export function buildMusicsIndex(files: Record<string, unknown>): MusicsIndex {
   return { entries, byId, hasCategories }
 }
 
-export function useMusicsIndex(region: Ref<SekaiRegion>): CatalogResource<MusicsIndex> {
+export function useMusicsIndex(region: Ref<SekaiRegion | null>): CatalogResource<MusicsIndex> {
   return useCatalogResource(region, MUSICS_INDEX_KEY, MUSICS_INDEX_FILES, buildMusicsIndex, {
     optional: MUSICS_INDEX_OPTIONAL,
   })

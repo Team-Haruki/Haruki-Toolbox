@@ -1,0 +1,101 @@
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
+import { createPinia, setActivePinia } from "pinia"
+import { effectScope, nextTick, ref } from "vue"
+import type { SekaiRegion } from "@/types"
+
+const storage = {
+  length: 0, clear: () => undefined, getItem: () => null, key: () => null,
+  removeItem: () => undefined, setItem: () => undefined,
+}
+Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
+Object.defineProperty(globalThis, "sessionStorage", { value: storage, configurable: true })
+
+// mock.module patches the real module in place, so keep it to restore.
+const cache = await import("@/shared/sekai/cache")
+const realReadMasterFiles = cache.readSekaiMasterFiles
+let stored: Record<string, unknown> = {}
+const readMasterFiles = mock(async (_region: SekaiRegion, names: readonly string[]) =>
+  Object.fromEntries(names.filter((name) => name in stored).map((name) => [name, stored[name]])))
+mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: readMasterFiles }))
+afterAll(() => {
+  mock.module("@/shared/sekai/cache", () => ({ ...cache, readSekaiMasterFiles: realReadMasterFiles }))
+})
+
+const { useSekaiCatalogStore } = await import("./catalog-store")
+const { useCatalogResource } = await import("./use-catalog-resource")
+const { useSekaiDataStore } = await import("@/shared/stores/sekai-data")
+
+type EnsureOptions = { force?: boolean; files?: readonly string[] }
+
+/** A region whose metadata lists `files`; `onEnsure` plays the download worker. */
+function useRegionWithFiles(files: string[], onEnsure: (options: EnsureOptions) => void = () => {}) {
+  const dataStore = useSekaiDataStore()
+  dataStore.regionStates.jp = { ...dataStore.regionStates.jp, masterFetchVersion: "v1", files, checkedAt: 1 }
+  const ensureRegionData = mock(async (_region: SekaiRegion, options: EnsureOptions = {}) => onEnsure(options))
+  dataStore.ensureRegionData = ensureRegionData
+  return ensureRegionData
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+  stored = {}
+  readMasterFiles.mockClear()
+})
+
+describe("catalog store", () => {
+  test("downloads a listed file again when its record is gone, instead of building an empty catalog", async () => {
+    const ensure = useRegionWithFiles(["cards"], (options) => {
+      if (options.force) {
+        stored.cards = [{ id: 1 }]
+      }
+    })
+    const { value } = await useSekaiCatalogStore().getResource("jp", "test/cards", ["cards"], (files) => files.cards)
+    expect(value).toEqual([{ id: 1 }])
+    expect(ensure.mock.calls.filter(([, options]) => options?.force)).toHaveLength(1)
+  })
+
+  test("fails when the download does not bring the file back", async () => {
+    useRegionWithFiles(["cards"])
+    await expect(useSekaiCatalogStore().readFiles("jp", ["cards"])).rejects.toThrow("Sekai master files missing for jp: cards")
+  })
+
+  test("keeps raw files for the next reader unless told not to", async () => {
+    useRegionWithFiles(["cards", "gachas"])
+    stored = { cards: [{ id: 1 }], gachas: [{ id: 2 }] }
+    const store = useSekaiCatalogStore()
+
+    await store.readFiles("jp", ["cards"], { keepRaw: false })
+    await store.readFiles("jp", ["cards"], { keepRaw: false })
+    expect(readMasterFiles).toHaveBeenCalledTimes(2)
+
+    await store.readFiles("jp", ["gachas"])
+    await store.readFiles("jp", ["gachas"])
+    expect(readMasterFiles).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe("useCatalogResource", () => {
+  test("is empty and loads nothing while there is no region, then follows it", async () => {
+    const ensure = useRegionWithFiles(["cards"])
+    stored = { cards: [{ id: 1 }] }
+    const region = ref<SekaiRegion | null>(null)
+    const scope = effectScope()
+    const resource = scope.run(() => useCatalogResource(region, "test/cards", ["cards"], (files) => files.cards))!
+
+    expect(resource.data.value).toBeNull()
+    expect(resource.loading.value).toBe(false)
+    expect(ensure).not.toHaveBeenCalled()
+
+    region.value = "jp"
+    await nextTick()
+    expect(resource.loading.value).toBe(true)
+    await resource.revalidate()
+    expect(resource.data.value).toEqual([{ id: 1 }])
+
+    region.value = null
+    await nextTick()
+    expect(resource.data.value).toBeNull()
+    expect(resource.loading.value).toBe(false)
+    scope.stop()
+  })
+})

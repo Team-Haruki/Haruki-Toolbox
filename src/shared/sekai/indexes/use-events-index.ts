@@ -166,6 +166,6 @@ export function buildEventsIndex(files: Record<string, unknown>): EventsIndex {
   }
 }
 
-export function useEventsIndex(region: Ref<SekaiRegion>): CatalogResource<EventsIndex> {
+export function useEventsIndex(region: Ref<SekaiRegion | null>): CatalogResource<EventsIndex> {
   return useCatalogResource(region, EVENTS_INDEX_KEY, EVENTS_INDEX_FILES, buildEventsIndex)
 }
