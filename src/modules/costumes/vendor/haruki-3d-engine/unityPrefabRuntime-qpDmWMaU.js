@@ -181,10 +181,10 @@ function m(e) {
 	return t === "head_only" || t === "head_all" || t === "head_front" || t === "head_back";
 }
 function h(e, t) {
-	return `${e}:${ne(t)}`;
+	return `${e}:${re(t)}`;
 }
 function g(e, t, n, r = {}) {
-	return e.registry.filter((e) => e.characterId === t).filter((e) => r.unit === void 0 || re(e.unit, r.unit)).filter((e) => f(e) === n).filter(O).sort((e, t) => e.costume3dId - t.costume3dId);
+	return e.registry.filter((e) => e.characterId === t).filter((e) => r.unit === void 0 || ie(e.unit, r.unit)).filter((e) => f(e) === n).filter(D).sort((e, t) => e.costume3dId - t.costume3dId);
 }
 function _(e) {
 	let { partSet: t, selection: n, activeRoleId: r } = e, i = h(n.characterId, n.unit);
@@ -193,20 +193,20 @@ function _(e) {
 		...n,
 		headPackagePath: o.packagePath
 	}, l = S(t, c, o), u = l && d(l.part) === "head" ? l : s, f = l && d(l.part) === "head_optional" ? l : null, p = C(t, n);
-	A(n.characterId, n.unit, [
+	k(n.characterId, n.unit, [
 		a,
 		u,
 		f,
 		p
-	].filter(Boolean)), ee(t.compatibility, c, d(o));
+	].filter(Boolean)), te(t.compatibility, c, d(o));
 	let m = [
 		a,
 		u,
 		f,
 		p
-	].filter(Boolean), g = ie(o), _ = ae(m, g), w = t.role && h(t.role.characterId, t.role.unit) === i ? t.role : null;
+	].filter(Boolean), g = ae(o), _ = oe(m, g), w = t.role && h(t.role.characterId, t.role.unit) === i ? t.role : null;
 	if (!w) throw Error(`The part set has no role ${i}.`);
-	let T = [a, ...ae([
+	let T = [a, ...oe([
 		u,
 		f,
 		p
@@ -227,11 +227,11 @@ function _(e) {
 		characterHeightMeters: w.characterHeightMeters,
 		skinColors: w.skinColors,
 		materialSlots: T,
-		runtimeExtension: se(_)
+		runtimeExtension: ce(_)
 	};
 }
 function v(e, t, n, r, i) {
-	let a = D(e, t, n, r, i);
+	let a = ee(e, t, n, r, i);
 	if (!a) throw Error(`Missing ${r} registry entry for role ${h(t, n)}, costume3dId ${i}.`);
 	return y(e, a, r);
 }
@@ -240,7 +240,7 @@ function y(e, t, n) {
 	return E(e.packages.get(t.packagePath), t);
 }
 function b(e, t) {
-	let n = D(e, t.characterId, t.unit, "hair", t.hairCostume3dId);
+	let n = ee(e, t.characterId, t.unit, "hair", t.hairCostume3dId);
 	if (!n) throw Error(`Missing hair registry entry for role ${h(t.characterId, t.unit)}, costume3dId ${t.hairCostume3dId}.`);
 	let r = x(e, t).headCostume3dAssetbundleType?.trim().toLowerCase(), i = r ? n.headTypeVariants?.[r] : void 0;
 	return i ? {
@@ -250,7 +250,7 @@ function b(e, t) {
 	} : n;
 }
 function x(e, t) {
-	let n = t.headPackagePath?.trim() || null, r = e.registry.filter((e) => e.characterId === t.characterId && re(e.unit, t.unit) && e.costume3dId === t.headCostume3dId && ["head", "head_optional"].includes(f(e) ?? "") && O(e) && (n === null || e.packagePath === n)).sort((e, t) => {
+	let n = t.headPackagePath?.trim() || null, r = e.registry.filter((e) => e.characterId === t.characterId && ie(e.unit, t.unit) && e.costume3dId === t.headCostume3dId && ["head", "head_optional"].includes(f(e) ?? "") && D(e) && (n === null || e.packagePath === n)).sort((e, t) => {
 		let n = e.packagePath.localeCompare(t.packagePath);
 		return n === 0 ? d(e).localeCompare(d(t)) : n;
 	});
@@ -265,19 +265,19 @@ function x(e, t) {
 	return r[0];
 }
 function S(e, t, n = x(e, t)) {
-	if (k(n)) return null;
+	if (O(n)) return null;
 	if (!e.packages.has(n.packagePath)) throw Error(`Missing loaded head package for role ${h(t.characterId, t.unit)}, ${T(n)}.`);
 	return E(e.packages.get(n.packagePath), n);
 }
 function C(e, t) {
 	let n = w(e, t);
-	if (!n || k(n)) return null;
+	if (!n || O(n)) return null;
 	if (!e.packages.has(n.packagePath)) throw Error(`Missing loaded head_optional package for role ${h(t.characterId, t.unit)}, ${T(n)}.`);
 	return E(e.packages.get(n.packagePath), n);
 }
 function w(e, t) {
 	if (!t.headOptionalCostume3dId) return null;
-	let n = e.registry.filter((e) => e.characterId === t.characterId && re(e.unit, t.unit) && e.costume3dId === t.headOptionalCostume3dId && f(e) === "head_optional" && O(e)).sort((e, t) => e.packagePath.localeCompare(t.packagePath));
+	let n = e.registry.filter((e) => e.characterId === t.characterId && ie(e.unit, t.unit) && e.costume3dId === t.headOptionalCostume3dId && f(e) === "head_optional" && D(e)).sort((e, t) => e.packagePath.localeCompare(t.packagePath));
 	if (n.length === 0) throw Error(`Missing head_optional registry entry for role ${h(t.characterId, t.unit)}, costume3dId ${t.headOptionalCostume3dId}.`);
 	let r = new Set(n.map((e) => e.packagePath));
 	if (r.size > 1) throw Error(`Ambiguous head_optional registry entry for role ${h(t.characterId, t.unit)}, costume3dId ${t.headOptionalCostume3dId}; the legacy selector cannot identify one original source. Candidates: ${[...r].join(", ")}.`);
@@ -310,41 +310,41 @@ function E(e, t) {
 		}
 	};
 }
-function D(e, t, n, r, i) {
-	return e.registry.find((e) => e.characterId === t && re(e.unit, n) && e.costume3dId === i && f(e) === r && O(e));
+function ee(e, t, n, r, i) {
+	return e.registry.find((e) => e.characterId === t && ie(e.unit, n) && e.costume3dId === i && f(e) === r && D(e));
 }
-function O(e) {
+function D(e) {
 	return e.status !== "missing";
 }
-function k(e) {
+function O(e) {
 	return e.status === "empty" && f(e) === "head_optional";
 }
-function A(e, t, n) {
-	let r = n.find((n) => n.part.characterId !== e || !re(n.part.unit, t));
+function k(e, t, n) {
+	let r = n.find((n) => n.part.characterId !== e || !ie(n.part.unit, t));
 	if (r) throw Error(`Part ${r.part.partType}/${r.part.costume3dId} belongs to role ${h(r.part.characterId, r.part.unit)}, not ${h(e, t)}.`);
 }
-function ee(e, t, n) {
+function te(e, t, n) {
 	if (!e || n === "head") return;
-	let r = te(t.unit, t.headCostume3dId, t.hairCostume3dId);
-	if (j(e).has(r)) throw Error(`Head ${t.headCostume3dId} and hair ${t.hairCostume3dId} are not available together.`);
+	let r = ne(t.unit, t.headCostume3dId, t.hairCostume3dId);
+	if (A(e).has(r)) throw Error(`Head ${t.headCostume3dId} and hair ${t.hairCostume3dId} are not available together.`);
 }
-function j(e) {
+function A(e) {
 	if (!e) return /* @__PURE__ */ new Set();
 	let t = l.get(e);
 	if (t) return t;
-	let n = new Set([...e.denied ?? [], ...(e.rules ?? []).filter((e) => e.state === "not_available")].map((e) => te(e.unit, e.headCostume3dId, e.hairCostume3dId)));
+	let n = new Set([...e.denied ?? [], ...(e.rules ?? []).filter((e) => e.state === "not_available")].map((e) => ne(e.unit, e.headCostume3dId, e.hairCostume3dId)));
 	return l.set(e, n), n;
 }
-function te(e, t, n) {
-	return `${ne(e)}|${t}|${n}`;
+function ne(e, t, n) {
+	return `${re(e)}|${t}|${n}`;
 }
-function ne(e) {
+function re(e) {
 	return e ?? "";
 }
-function re(e, t) {
-	return ne(e) === ne(t);
+function ie(e, t) {
+	return re(e) === re(t);
 }
-function ie(e) {
+function ae(e) {
 	return d(e) === "head_optional" ? {
 		kind: "resolved_head_optional_source",
 		activePartTypes: /* @__PURE__ */ new Set([
@@ -361,41 +361,41 @@ function ie(e) {
 		])
 	};
 }
-function ae(e, t) {
-	return e.filter((e) => oe(e, t));
-}
 function oe(e, t) {
+	return e.filter((e) => se(e, t));
+}
+function se(e, t) {
 	return t.activePartTypes.has(d(e.part));
 }
-function M(e) {
+function j(e) {
 	return typeof e == "string" ? e : "";
 }
-function se(e) {
-	let t = le(e);
+function ce(e) {
+	let t = ue(e);
 	return {
-		characterControllers: ce(e),
-		nativeMeshes: tt(e, t),
+		characterControllers: le(e),
+		nativeMeshes: nt(e, t),
 		pjskSpringBone: {
 			raw: t.raw,
 			runtimeUnitySetup: t
 		}
 	};
 }
-function ce(e) {
+function le(e) {
 	let t = e.findIndex((e) => {
 		let t = d(e.part);
 		return t === "head" || t === "hair";
 	}), n = t >= 0 ? e[t].characterControllers ?? {} : {}, r = (e) => {
 		if (Array.isArray(e)) return e.map(r);
-		if (!P(e) || ArrayBuffer.isView(e)) return e;
+		if (!N(e) || ArrayBuffer.isView(e)) return e;
 		let n = {};
-		for (let [i, a] of Object.entries(e)) n[i] = (i === "pathId" || i === "transformPathId") && typeof a == "number" ? N(a, t) : i === "raw" ? a : r(a);
+		for (let [i, a] of Object.entries(e)) n[i] = (i === "pathId" || i === "transformPathId") && typeof a == "number" ? M(a, t) : i === "raw" ? a : r(a);
 		return n;
 	};
 	return r(n);
 }
-function le(e) {
-	let t = e.map((e, t) => we(e, t)), n = t[0]?.setup ?? {}, r = t.map((e) => e.prefabGraph).filter((e) => e !== null), i = e.flatMap((e) => [...e.warnings ?? [], ...e.springBone?.warnings ?? []]), a = pt(t.flatMap((e) => e.activeRoots)), o = t.flatMap((e) => e.managers), s = t.flatMap((e) => e.bones), c = t.flatMap((e) => e.extraBones), l = t.flatMap((e) => e.colliders), u = t.flatMap((e) => e.constraints), d = Ve(t), f = ue(i, d), p = Ke(t, d), m = Ge(s, d), h = ye(r);
+function ue(e) {
+	let t = e.map((e, t) => Te(e, t)), n = t[0]?.setup ?? {}, r = t.map((e) => e.prefabGraph).filter((e) => e !== null), i = e.flatMap((e) => [...e.warnings ?? [], ...e.springBone?.warnings ?? []]), a = mt(t.flatMap((e) => e.activeRoots)), o = t.flatMap((e) => e.managers), s = t.flatMap((e) => e.bones), c = t.flatMap((e) => e.extraBones), l = t.flatMap((e) => e.colliders), u = t.flatMap((e) => e.constraints), d = He(t), f = de(i, d), p = qe(t, d), m = Ke(s, d), h = be(r);
 	if (!h) throw Error("Composed parts do not provide the official model_combine_setup body/head paths.");
 	let g = {
 		...n,
@@ -426,8 +426,8 @@ function le(e) {
 			activeRoots: a.length ? a : ["body", "face"],
 			inactiveRoots: []
 		},
-		funit: _e(e),
-		raw: ve(t),
+		funit: ve(e),
+		raw: ye(t),
 		managers: o,
 		bones: s,
 		extraBones: c,
@@ -438,28 +438,28 @@ function le(e) {
 			version: "0414",
 			sourceKind: "viewer_composed_part_runtime_package",
 			constraints: u,
-			warnings: pt(t.flatMap((e) => dt(e.setup.constraintSetup?.warnings)))
+			warnings: mt(t.flatMap((e) => ft(e.setup.constraintSetup?.warnings)))
 		},
 		managerColliderCaches: p,
 		warnings: f
 	};
-	return de(t, g, rt(e)), g;
+	return fe(t, g, it(e)), g;
 }
-function ue(e, t) {
+function de(e, t) {
 	let n = t.filter((e) => e.sourceKind === "colliderFlag");
-	return n.length > 0 && n.every((e) => ft(e.colliders).length > 0) ? e.filter((e) => !/has colliderFlag .* but no body colliders matched runtime CL_\* prefixes/.test(e)) : e;
+	return n.length > 0 && n.every((e) => pt(e.colliders).length > 0) ? e.filter((e) => !/has colliderFlag .* but no body colliders matched runtime CL_\* prefixes/.test(e)) : e;
 }
-function de(e, t, n) {
+function fe(e, t, n) {
 	for (let r of e.filter((e) => e.partType === "head_optional")) {
-		let i = r.prefabGraph, a = lt(M(r.runtime.mount?.attachNode)), o = a ? fe(e, a) : null, s = (i?.transforms ?? []).find((e) => e.parentPathId == null && M(e.transformPath) === "optional");
+		let i = r.prefabGraph, a = ut(j(r.runtime.mount?.attachNode)), o = a ? pe(e, a) : null, s = (i?.transforms ?? []).find((e) => e.parentPathId == null && j(e.transformPath) === "optional");
 		if (!i || !o || !s || typeof o.pathId != "number" || typeof s.pathId != "number") {
-			t.warnings?.push(`Head optional prefab '${M(r.runtime.part.modelAssetbundleName) || "<unknown>"}' was not instantiated: official prefab root 'optional' or active attach node '${a || "<missing>"}' was not found.`);
+			t.warnings?.push(`Head optional prefab '${j(r.runtime.part.modelAssetbundleName) || "<unknown>"}' was not instantiated: official prefab root 'optional' or active attach node '${a || "<missing>"}' was not found.`);
 			continue;
 		}
-		let c = (i.monoBehaviours ?? []).find((e) => M(e.scriptName) === "CharacterAccessoryTransformController" && me(M(e.transformPath), "optional"));
+		let c = (i.monoBehaviours ?? []).find((e) => j(e.scriptName) === "CharacterAccessoryTransformController" && he(j(e.transformPath), "optional"));
 		if (c) {
-			let e = M(c.transformPath), a = (i.transforms ?? []).find((t) => M(t.transformPath) === e);
-			a ? (he(a, at(r.runtime, n)), i.headOptionalControllerPath = e) : t.warnings?.push(`Head optional controller target '${e || "<missing>"}' was not found in prefab 'optional'.`);
+			let e = j(c.transformPath), a = (i.transforms ?? []).find((t) => j(t.transformPath) === e);
+			a ? (ge(a, ot(r.runtime, n)), i.headOptionalControllerPath = e) : t.warnings?.push(`Head optional controller target '${e || "<missing>"}' was not found in prefab 'optional'.`);
 		} else s.localPosition = {
 			X: 0,
 			Y: 0,
@@ -470,15 +470,15 @@ function de(e, t, n) {
 			z: 0,
 			w: 1
 		};
-		pe(i, "optional"), s.parentPathId = o.pathId, o.childPathIds = [.../* @__PURE__ */ new Set([...o.childPathIds ?? [], s.pathId])], i.headOptionalAttachPath = M(o.transformPath), i.headOptionalPrefabRootPath = "optional";
+		me(i, "optional"), s.parentPathId = o.pathId, o.childPathIds = [.../* @__PURE__ */ new Set([...o.childPathIds ?? [], s.pathId])], i.headOptionalAttachPath = j(o.transformPath), i.headOptionalPrefabRootPath = "optional";
 	}
 }
-function fe(e, t) {
+function pe(e, t) {
 	for (let n of e) {
 		if (n.partType === "head_optional" || !n.prefabGraph) continue;
-		let e = n.prefabGraph.transforms ?? [], r = new Map(e.filter((e) => typeof e.pathId == "number").map((e) => [e.pathId, e])), i = new Map(F(n.prefabGraph.gameObjects).map((e) => [ct(e.pathId, NaN), e.activeSelf !== !1 && e.activeInHierarchy !== !1])), a = (e) => typeof e.gameObjectPathId != "number" || i.get(e.gameObjectPathId) !== !1, o = (e) => {
+		let e = n.prefabGraph.transforms ?? [], r = new Map(e.filter((e) => typeof e.pathId == "number").map((e) => [e.pathId, e])), i = new Map(P(n.prefabGraph.gameObjects).map((e) => [lt(e.pathId, NaN), e.activeSelf !== !1 && e.activeInHierarchy !== !1])), a = (e) => typeof e.gameObjectPathId != "number" || i.get(e.gameObjectPathId) !== !1, o = (e) => {
 			if (!a(e)) return null;
-			if (M(e.name) === t || lt(M(e.transformPath)) === t) return e;
+			if (j(e.name) === t || ut(j(e.transformPath)) === t) return e;
 			for (let t of e.childPathIds ?? []) {
 				let e = r.get(t), n = e ? o(e) : null;
 				if (n) return n;
@@ -486,32 +486,32 @@ function fe(e, t) {
 			return null;
 		};
 		for (let t of n.activeRoots) {
-			let n = e.find((e) => e.parentPathId == null && M(e.transformPath) === t), r = n ? o(n) : null;
+			let n = e.find((e) => e.parentPathId == null && j(e.transformPath) === t), r = n ? o(n) : null;
 			if (r) return r;
 		}
 	}
 	return null;
 }
-function pe(e, t) {
-	let n = (e) => me(M(e.transformPath), t);
-	e.transforms = (e.transforms ?? []).filter(n), e.gameObjects = F(e.gameObjects).filter(n), e.renderers = F(e.renderers).filter(n), e.animators = F(e.animators).filter(n), e.monoBehaviours = (e.monoBehaviours ?? []).filter(n), e.constraints = F(e.constraints).filter(n), e.rootTransformPathIds = e.transforms.filter((e) => M(e.transformPath) === t).map((e) => e.pathId).filter((e) => typeof e == "number");
-}
 function me(e, t) {
-	return e === t || e.startsWith(`${t}/`);
+	let n = (e) => he(j(e.transformPath), t);
+	e.transforms = (e.transforms ?? []).filter(n), e.gameObjects = P(e.gameObjects).filter(n), e.renderers = P(e.renderers).filter(n), e.animators = P(e.animators).filter(n), e.monoBehaviours = (e.monoBehaviours ?? []).filter(n), e.constraints = P(e.constraints).filter(n), e.rootTransformPathIds = e.transforms.filter((e) => j(e.transformPath) === t).map((e) => e.pathId).filter((e) => typeof e == "number");
 }
 function he(e, t) {
-	let n = st(t?.position, 0, 0, 0), r = st(t?.rotationEulerDegrees, 0, 0, 0), i = st(t?.scale, 1, 1, 1);
+	return e === t || e.startsWith(`${t}/`);
+}
+function ge(e, t) {
+	let n = ct(t?.position, 0, 0, 0), r = ct(t?.rotationEulerDegrees, 0, 0, 0), i = ct(t?.scale, 1, 1, 1);
 	e.localPosition = {
 		X: n.x,
 		Y: n.y,
 		Z: n.z
-	}, e.localRotation = ge(r), e.localScale = {
+	}, e.localRotation = _e(r), e.localScale = {
 		X: Math.abs(i.x),
 		Y: Math.abs(i.y),
 		Z: Math.abs(i.z)
 	};
 }
-function ge(e) {
+function _e(e) {
 	let t = e.x * Math.PI / 180, n = e.y * Math.PI / 180, r = e.z * Math.PI / 180, i = Math.cos(t / 2), a = Math.cos(n / 2), o = Math.cos(r / 2), s = Math.sin(t / 2), c = Math.sin(n / 2), l = Math.sin(r / 2);
 	return {
 		x: s * a * o - i * c * l,
@@ -520,8 +520,8 @@ function ge(e) {
 		w: i * a * o - s * c * l
 	};
 }
-function _e(e) {
-	let t = e.map((e) => ut(e.springBone?.funit)).filter((e) => Object.keys(e).length > 0), n = (e, t) => typeof e[t] == "number" && Number.isFinite(e[t]) ? Math.max(Math.trunc(e[t]), 0) : 0, r = pt(t.flatMap((e) => dt(e.detectedScripts))).sort((e, t) => e.localeCompare(t));
+function ve(e) {
+	let t = e.map((e) => dt(e.springBone?.funit)).filter((e) => Object.keys(e).length > 0), n = (e, t) => typeof e[t] == "number" && Number.isFinite(e[t]) ? Math.max(Math.trunc(e[t]), 0) : 0, r = mt(t.flatMap((e) => ft(e.detectedScripts))).sort((e, t) => e.localeCompare(t));
 	return {
 		present: t.some((e) => e.present === !0),
 		scriptCount: t.reduce((e, t) => e + n(t, "scriptCount"), 0),
@@ -534,16 +534,16 @@ function _e(e) {
 		policy: "metadata_only; do not merge with UTJ/Sekai SpringBone runtime"
 	};
 }
-function ve(e) {
+function ye(e) {
 	let t = e.filter((e) => e.partType === "body").flatMap((e) => e.extraBones), n = e.filter((e) => e.partType === "head" || e.partType === "hair" || e.partType === "head_optional").flatMap((e) => e.extraBones);
 	return {
 		body: { extraBones: t },
 		head: { extraBones: n }
 	};
 }
-function ye(e) {
-	let t = be(e), n = xe(e);
-	return !t || !Se(e, "face") || !n ? null : {
+function be(e) {
+	let t = xe(e), n = Se(e);
+	return !t || !Ce(e, "face") || !n ? null : {
 		version: "0414",
 		sourceKind: "viewer_composed_part_runtime_package",
 		parentRootPath: "body",
@@ -562,16 +562,16 @@ function ye(e) {
 		childCombineNodeBPath: `${n}/Head`
 	};
 }
-function be(e) {
-	return ["body/Position/PositionOffset/Hip/Waist/Spine/Chest/Neck", "body/Position/Hip/Waist/Spine/Chest/Neck"].find((t) => Se(e, t)) ?? null;
-}
 function xe(e) {
-	return ["face/Position/Hip/Waist/Spine/Chest/Neck", "face/Position"].find((t) => Se(e, t)) ?? null;
+	return ["body/Position/PositionOffset/Hip/Waist/Spine/Chest/Neck", "body/Position/Hip/Waist/Spine/Chest/Neck"].find((t) => Ce(e, t)) ?? null;
 }
-function Se(e, t) {
-	return e.some((e) => F(e?.transforms).some((e) => M(e.transformPath) === t));
+function Se(e) {
+	return ["face/Position/Hip/Waist/Spine/Chest/Neck", "face/Position"].find((t) => Ce(e, t)) ?? null;
 }
-function Ce(e) {
+function Ce(e, t) {
+	return e.some((e) => P(e?.transforms).some((e) => j(e.transformPath) === t));
+}
+function we(e) {
 	let t = e.springBone ?? {};
 	return {
 		managers: t.managers,
@@ -586,14 +586,14 @@ function Ce(e) {
 		constraintSetup: t.constraintSetup
 	};
 }
-function we(e, t) {
-	let n = Ce(e), r = d(e.part), i = Te(r, dt(n.activeRootProfile?.activeRoots)), a = Ee(Fe(n.managers, t, r), i), o = Ee(Fe(n.bones, t, r), i), s = Ee(De(n.extraBones, t, r), i), c = Ee(Fe(n.colliders, t, r), i), l = ke(Fe(n.colliderBindings, t, r), o), u = Ae(Fe(n.managerColliderCaches, t, r), a), f = je(n.constraintSetup, t, r, i);
-	return Ne(a, o, u), {
+function Te(e, t) {
+	let n = we(e), r = d(e.part), i = Ee(r, ft(n.activeRootProfile?.activeRoots)), a = De(Ie(n.managers, t, r), i), o = De(Ie(n.bones, t, r), i), s = De(Oe(n.extraBones, t, r), i), c = De(Ie(n.colliders, t, r), i), l = Ae(Ie(n.colliderBindings, t, r), o), u = je(Ie(n.managerColliderCaches, t, r), a), f = Me(n.constraintSetup, t, r, i);
+	return Pe(a, o, u), {
 		runtime: e,
 		partIndex: t,
 		partType: r,
 		setup: n,
-		prefabGraph: Me(e.springBone?.prefabGraph, t),
+		prefabGraph: Ne(e.springBone?.prefabGraph, t),
 		managers: a,
 		bones: o,
 		extraBones: s,
@@ -604,72 +604,72 @@ function we(e, t) {
 		activeRoots: i
 	};
 }
-function Te(e, t) {
+function Ee(e, t) {
 	return e === "body" && t.includes("body") ? ["body"] : (e === "head" || e === "hair") && t.includes("face") ? ["face"] : e === "head_optional" && t.includes("optional") ? ["optional"] : t.length ? [t[0]] : [e === "body" ? "body" : "face"];
 }
-function Ee(e, t) {
-	let n = new Set(t.map((e) => $e(e)));
+function De(e, t) {
+	let n = new Set(t.map((e) => et(e)));
 	return e.filter((e) => {
-		let t = $e(et(e.nodePath) ?? e.poseRoot);
+		let t = et(tt(e.nodePath) ?? e.poseRoot);
 		return n.has(t);
 	});
 }
-function De(e, t, n) {
-	return Fe(e, t, n).map((e) => {
-		let n = e, r = Oe(n.gameObject ?? n.GameObject, t), i = Oe(n.referenceBone ?? n.ReferenceBone, t);
-		return n.gameObject = r, n.GameObject = r, n.referenceBone = i, n.ReferenceBone = i, n.nodePath = r?.transformPath ?? r?.TransformPath ?? null, n.poseRoot = et(n.nodePath) ?? null, n;
+function Oe(e, t, n) {
+	return Ie(e, t, n).map((e) => {
+		let n = e, r = ke(n.gameObject ?? n.GameObject, t), i = ke(n.referenceBone ?? n.ReferenceBone, t);
+		return n.gameObject = r, n.GameObject = r, n.referenceBone = i, n.ReferenceBone = i, n.nodePath = r?.transformPath ?? r?.TransformPath ?? null, n.poseRoot = tt(n.nodePath) ?? null, n;
 	});
 }
-function Oe(e, t) {
-	if (!P(e)) return e;
-	let n = { ...e };
-	return typeof n.pathId == "number" && (n.pathId = N(n.pathId, t)), typeof n.PathId == "number" && (n.PathId = N(n.PathId, t)), n;
-}
 function ke(e, t) {
-	let n = new Set(t.map((e) => e.pathId).filter((e) => typeof e == "number"));
-	return e.filter((e) => typeof e.sourceSpringBonePathId != "number" || n.has(e.sourceSpringBonePathId));
+	if (!N(e)) return e;
+	let n = { ...e };
+	return typeof n.pathId == "number" && (n.pathId = M(n.pathId, t)), typeof n.PathId == "number" && (n.PathId = M(n.PathId, t)), n;
 }
 function Ae(e, t) {
 	let n = new Set(t.map((e) => e.pathId).filter((e) => typeof e == "number"));
+	return e.filter((e) => typeof e.sourceSpringBonePathId != "number" || n.has(e.sourceSpringBonePathId));
+}
+function je(e, t) {
+	let n = new Set(t.map((e) => e.pathId).filter((e) => typeof e == "number"));
 	return e.filter((e) => typeof e.managerPathId != "number" || n.has(e.managerPathId));
 }
-function je(e, t, n, r) {
-	let i = new Set(r.map((e) => $e(e)));
-	return Fe(e?.constraints, t, n).map((e) => {
-		let n = F(e.sources).map((e) => {
+function Me(e, t, n, r) {
+	let i = new Set(r.map((e) => et(e)));
+	return Ie(e?.constraints, t, n).map((e) => {
+		let n = P(e.sources).map((e) => {
 			let n = { ...e };
-			return typeof n.sourcePathId == "number" && (n.sourcePathId = N(n.sourcePathId, t)), n;
+			return typeof n.sourcePathId == "number" && (n.sourcePathId = M(n.sourcePathId, t)), n;
 		});
-		return typeof e.worldUpObjectPathId == "number" && (e.worldUpObjectPathId = N(e.worldUpObjectPathId, t)), {
+		return typeof e.worldUpObjectPathId == "number" && (e.worldUpObjectPathId = M(e.worldUpObjectPathId, t)), {
 			...e,
 			sources: n
 		};
 	}).filter((e) => {
-		let t = $e(et(e.ownerPath));
+		let t = et(tt(e.ownerPath));
 		return !t || i.has(t);
 	});
 }
-function Me(e, t) {
-	if (!P(e)) return null;
+function Ne(e, t) {
+	if (!N(e)) return null;
 	let n = { ...e };
-	return n.runtimePartIndex = t, n.transforms = F(e.transforms).map((e) => {
+	return n.runtimePartIndex = t, n.transforms = P(e.transforms).map((e) => {
 		let n = {
 			...e,
 			runtimePartIndex: t
 		};
-		return typeof n.pathId == "number" && (n.pathId = N(n.pathId, t)), typeof n.PathId == "number" && (n.PathId = N(n.PathId, t)), typeof n.parentPathId == "number" && (n.parentPathId = N(n.parentPathId, t)), Array.isArray(n.childPathIds) && (n.childPathIds = n.childPathIds.map((e) => typeof e == "number" ? N(e, t) : e)), n;
-	}), n.monoBehaviours = F(e.monoBehaviours).map((e) => {
+		return typeof n.pathId == "number" && (n.pathId = M(n.pathId, t)), typeof n.PathId == "number" && (n.PathId = M(n.PathId, t)), typeof n.parentPathId == "number" && (n.parentPathId = M(n.parentPathId, t)), Array.isArray(n.childPathIds) && (n.childPathIds = n.childPathIds.map((e) => typeof e == "number" ? M(e, t) : e)), n;
+	}), n.monoBehaviours = P(e.monoBehaviours).map((e) => {
 		let n = {
 			...e,
 			runtimePartIndex: t
 		};
-		return typeof n.pathId == "number" && (n.pathId = N(n.pathId, t)), n;
+		return typeof n.pathId == "number" && (n.pathId = M(n.pathId, t)), n;
 	}), n;
 }
-function Ne(e, t, n) {
+function Pe(e, t, n) {
 	let r = /* @__PURE__ */ new Map();
 	for (let n of e) {
-		let e = n.nodePath, i = t.filter((t) => Pe(t.nodePath, e)).map((e) => e.pathId).filter((e) => typeof e == "number");
+		let e = n.nodePath, i = t.filter((t) => Fe(t.nodePath, e)).map((e) => e.pathId).filter((e) => typeof e == "number");
 		i.length && (n.bonePathIds = i, typeof n.pathId == "number" && r.set(n.pathId, i));
 	}
 	for (let e of n) {
@@ -677,33 +677,33 @@ function Ne(e, t, n) {
 		t?.length && (e.springBonePathIds = t);
 	}
 }
-function Pe(e, t) {
+function Fe(e, t) {
 	return !e || !t ? !1 : e === t || e.startsWith(`${t}/`);
 }
-function Fe(e, t, n) {
+function Ie(e, t, n) {
 	return Array.isArray(e) ? e.map((e) => {
-		if (!P(e)) return e;
+		if (!N(e)) return e;
 		let r = { ...e };
-		return r.runtimePartIndex = t, r.runtimePartType = n, typeof r.pathId == "number" && (r.pathId = N(r.pathId, t)), typeof r.index == "number" && (r.index = N(r.index, t)), typeof r.managerPathId == "number" && (r.managerPathId = N(r.managerPathId, t)), typeof r.pivotSourcePathId == "number" && (r.pivotSourcePathId = N(r.pivotSourcePathId, t)), typeof r.sourceSpringBonePathId == "number" && (r.sourceSpringBonePathId = N(r.sourceSpringBonePathId, t)), Array.isArray(r.bonePathIds) && (r.bonePathIds = r.bonePathIds.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.forceProviders) && (r.forceProviders = Ie(r.forceProviders, t)), Array.isArray(r.directColliderPathIds) && (r.directColliderPathIds = r.directColliderPathIds.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.sourceColliderPathIds) && (r.sourceColliderPathIds = r.sourceColliderPathIds.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.colliders) && (r.colliders = r.colliders.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.selectedColliderIndexes) && (r.selectedColliderIndexes = r.selectedColliderIndexes.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.sphereColliderIndexes) && (r.sphereColliderIndexes = r.sphereColliderIndexes.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.capsuleColliderIndexes) && (r.capsuleColliderIndexes = r.capsuleColliderIndexes.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.panelColliderIndexes) && (r.panelColliderIndexes = r.panelColliderIndexes.map((e) => typeof e == "number" ? N(e, t) : e)), Array.isArray(r.springBonePathIds) && (r.springBonePathIds = r.springBonePathIds.map((e) => typeof e == "number" ? N(e, t) : e)), P(r.collidersByRoot) && (r.collidersByRoot = Le(r.collidersByRoot, t)), P(r.candidateRoots) && (r.candidateRoots = Le(r.candidateRoots, t)), r;
+		return r.runtimePartIndex = t, r.runtimePartType = n, typeof r.pathId == "number" && (r.pathId = M(r.pathId, t)), typeof r.index == "number" && (r.index = M(r.index, t)), typeof r.managerPathId == "number" && (r.managerPathId = M(r.managerPathId, t)), typeof r.pivotSourcePathId == "number" && (r.pivotSourcePathId = M(r.pivotSourcePathId, t)), typeof r.sourceSpringBonePathId == "number" && (r.sourceSpringBonePathId = M(r.sourceSpringBonePathId, t)), Array.isArray(r.bonePathIds) && (r.bonePathIds = r.bonePathIds.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.forceProviders) && (r.forceProviders = Le(r.forceProviders, t)), Array.isArray(r.directColliderPathIds) && (r.directColliderPathIds = r.directColliderPathIds.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.sourceColliderPathIds) && (r.sourceColliderPathIds = r.sourceColliderPathIds.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.colliders) && (r.colliders = r.colliders.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.selectedColliderIndexes) && (r.selectedColliderIndexes = r.selectedColliderIndexes.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.sphereColliderIndexes) && (r.sphereColliderIndexes = r.sphereColliderIndexes.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.capsuleColliderIndexes) && (r.capsuleColliderIndexes = r.capsuleColliderIndexes.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.panelColliderIndexes) && (r.panelColliderIndexes = r.panelColliderIndexes.map((e) => typeof e == "number" ? M(e, t) : e)), Array.isArray(r.springBonePathIds) && (r.springBonePathIds = r.springBonePathIds.map((e) => typeof e == "number" ? M(e, t) : e)), N(r.collidersByRoot) && (r.collidersByRoot = Re(r.collidersByRoot, t)), N(r.candidateRoots) && (r.candidateRoots = Re(r.candidateRoots, t)), r;
 	}) : [];
 }
-function Ie(e, t) {
+function Le(e, t) {
 	return e.map((e) => {
-		if (!P(e)) return e;
+		if (!N(e)) return e;
 		let n = {
 			...e,
 			runtimePartIndex: t
 		};
-		return typeof n.sourcePathId == "number" && (n.sourcePathId = N(n.sourcePathId, t)), typeof n.springManagerPathId == "number" && (n.springManagerPathId = N(n.springManagerPathId, t)), n;
+		return typeof n.sourcePathId == "number" && (n.sourcePathId = M(n.sourcePathId, t)), typeof n.springManagerPathId == "number" && (n.springManagerPathId = M(n.springManagerPathId, t)), n;
 	});
 }
-function N(e, t) {
+function M(e, t) {
 	return (t + 1) * 1e9 + e;
 }
-function Le(e, t) {
-	return Object.fromEntries(Object.entries(e).map(([e, n]) => [e, Array.isArray(n) ? n.map((e) => typeof e == "number" ? N(e, t) : e).filter((e) => typeof e == "number") : []]));
+function Re(e, t) {
+	return Object.fromEntries(Object.entries(e).map(([e, n]) => [e, Array.isArray(n) ? n.map((e) => typeof e == "number" ? M(e, t) : e).filter((e) => typeof e == "number") : []]));
 }
-var Re = [
+var ze = [
 	[1, "CL_Hip"],
 	[2, "CL_Chest"],
 	[4, "CL_Left_Arm"],
@@ -711,16 +711,16 @@ var Re = [
 	[16, "CL_Left_Elbow"],
 	[32, "CL_Right_Elbow"]
 ];
-function ze(e) {
-	return Re.filter(([t]) => (e & t) !== 0).map(([, e]) => e);
-}
 function Be(e) {
+	return ze.filter(([t]) => (e & t) !== 0).map(([, e]) => e);
+}
+function Ve(e) {
 	return e.flatMap((e) => e.partType === "body" ? [] : e.bones.filter((t) => (t.colliderFlag ?? 0) === 0 || typeof t.pathId != "number" ? !1 : !e.colliderBindings.some((e) => e.sourceSpringBonePathId === t.pathId && (e.sourceKind === "deferred_body_colliderFlag" || e.sourceKind === "colliderFlag"))).map((t) => ({
 		sourceKind: "deferred_body_colliderFlag",
 		partKind: t.partKind ?? e.partType,
 		sourceSpringBonePathId: t.pathId,
 		colliderFlag: t.colliderFlag,
-		matchedPrefixes: ze(t.colliderFlag ?? 0),
+		matchedPrefixes: Be(t.colliderFlag ?? 0),
 		collidersByRoot: {},
 		defaultRoot: "body",
 		sourceColliderPathIds: [],
@@ -728,12 +728,12 @@ function Be(e) {
 		rebindReason: "viewer_synthesized_missing_colliderFlag_binding"
 	})));
 }
-function Ve(e) {
-	let t = e.filter((e) => e.partType === "body").flatMap((e) => e.colliders), n = Ye(t);
-	return Be(e).map((e) => He(e, t)).concat(e.flatMap((e) => e.colliderBindings.map((r) => {
-		if (r.sourceKind === "deferred_body_colliderFlag" && e.partType !== "body") return He(r, t);
-		if (r.sourceKind !== "colliderFlag" || e.partType === "body" || !Xe(n)) return r;
-		let i = Ze(n);
+function He(e) {
+	let t = e.filter((e) => e.partType === "body").flatMap((e) => e.colliders), n = Xe(t);
+	return Ve(e).map((e) => Ue(e, t)).concat(e.flatMap((e) => e.colliderBindings.map((r) => {
+		if (r.sourceKind === "deferred_body_colliderFlag" && e.partType !== "body") return Ue(r, t);
+		if (r.sourceKind !== "colliderFlag" || e.partType === "body" || !Ze(n)) return r;
+		let i = Qe(n);
 		return {
 			...r,
 			collidersByRoot: n,
@@ -744,8 +744,8 @@ function Ve(e) {
 		};
 	})));
 }
-function He(e, t) {
-	let n = Ue(e, t);
+function Ue(e, t) {
+	let n = We(e, t);
 	return {
 		...e,
 		sourceKind: "colliderFlag",
@@ -757,23 +757,23 @@ function He(e, t) {
 		rebindReason: "viewer_composed_deferred_body_colliderFlag"
 	};
 }
-function Ue(e, t) {
-	let n = dt(e.matchedPrefixes), r = Ye(t.filter((e) => typeof e.index == "number" && We(e, n))), i = Xe(r) ? Ze(r).root : $e(e.defaultRoot ?? "body");
+function We(e, t) {
+	let n = ft(e.matchedPrefixes), r = Xe(t.filter((e) => typeof e.index == "number" && Ge(e, n))), i = Ze(r) ? Qe(r).root : et(e.defaultRoot ?? "body");
 	return {
 		byRoot: r,
 		defaultRoot: i,
 		indexes: r[i] ?? []
 	};
 }
-function We(e, t) {
+function Ge(e, t) {
 	if (!t.length) return !1;
-	let n = M(e.nodeName);
+	let n = j(e.nodeName);
 	return t.some((e) => n.startsWith(e));
 }
-function Ge(e, t) {
+function Ke(e, t) {
 	let n = new Map(e.filter((e) => typeof e.pathId == "number").map((e) => [e.pathId, e]));
 	return t.filter((e) => typeof e.sourceSpringBonePathId == "number").map((e) => {
-		let t = n.get(e.sourceSpringBonePathId), r = Xe(e.collidersByRoot) ? e.collidersByRoot : { [e.defaultRoot ?? t?.poseRoot ?? "unknown"]: e.colliders ?? [] };
+		let t = n.get(e.sourceSpringBonePathId), r = Ze(e.collidersByRoot) ? e.collidersByRoot : { [e.defaultRoot ?? t?.poseRoot ?? "unknown"]: e.colliders ?? [] };
 		return {
 			sourceKind: e.sourceKind ?? "direct",
 			partKind: e.partKind ?? t?.partKind ?? "Unknown",
@@ -789,70 +789,70 @@ function Ge(e, t) {
 		};
 	});
 }
-function Ke(e, t) {
+function qe(e, t) {
 	let n = new Map(e.flatMap((e) => e.colliders).filter((e) => typeof e.index == "number").map((e) => [e.index, e]));
-	return e.flatMap((e) => e.managerColliderCaches.map((r) => e.partType === "head" || e.partType === "hair" ? qe(r, t, n) : Je(r, n)));
+	return e.flatMap((e) => e.managerColliderCaches.map((r) => e.partType === "head" || e.partType === "hair" ? Je(r, t, n) : Ye(r, n)));
 }
-function qe(e, t, n) {
-	let r = new Set(ft(e.springBonePathIds)), i = mt(t.filter((e) => typeof e.sourceSpringBonePathId == "number" && r.has(e.sourceSpringBonePathId) && e.sourceKind === "colliderFlag").flatMap((e) => ft(e.colliders)).filter((e) => n.has(e)));
+function Je(e, t, n) {
+	let r = new Set(pt(e.springBonePathIds)), i = ht(t.filter((e) => typeof e.sourceSpringBonePathId == "number" && r.has(e.sourceSpringBonePathId) && e.sourceKind === "colliderFlag").flatMap((e) => pt(e.colliders)).filter((e) => n.has(e)));
 	return i.length ? {
 		...e,
-		sphereColliderIndexes: i.filter((e) => M(n.get(e)?.scriptName).includes("Sphere")),
-		capsuleColliderIndexes: i.filter((e) => M(n.get(e)?.scriptName).includes("Capsule")),
-		panelColliderIndexes: i.filter((e) => M(n.get(e)?.scriptName).includes("Panel")),
+		sphereColliderIndexes: i.filter((e) => j(n.get(e)?.scriptName).includes("Sphere")),
+		capsuleColliderIndexes: i.filter((e) => j(n.get(e)?.scriptName).includes("Capsule")),
+		panelColliderIndexes: i.filter((e) => j(n.get(e)?.scriptName).includes("Panel")),
 		reason: "viewer_composed_head_body_collider_cache"
-	} : Je(e, n);
+	} : Ye(e, n);
 }
-function Je(e, t) {
+function Ye(e, t) {
 	return {
 		...e,
-		sphereColliderIndexes: ft(e.sphereColliderIndexes).filter((e) => t.has(e)),
-		capsuleColliderIndexes: ft(e.capsuleColliderIndexes).filter((e) => t.has(e)),
-		panelColliderIndexes: ft(e.panelColliderIndexes).filter((e) => t.has(e)),
+		sphereColliderIndexes: pt(e.sphereColliderIndexes).filter((e) => t.has(e)),
+		capsuleColliderIndexes: pt(e.capsuleColliderIndexes).filter((e) => t.has(e)),
+		panelColliderIndexes: pt(e.panelColliderIndexes).filter((e) => t.has(e)),
 		reason: "viewer_composed_active_parts_manager_cache"
 	};
 }
-function Ye(e) {
+function Xe(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e) {
 		if (typeof n.index != "number") continue;
-		let e = $e(et(n.nodePath) ?? n.poseRoot ?? "body"), r = t.get(e) ?? [];
+		let e = et(tt(n.nodePath) ?? n.poseRoot ?? "body"), r = t.get(e) ?? [];
 		r.push(n.index), t.set(e, r);
 	}
 	return Object.fromEntries([...t.entries()].map(([e, t]) => [e, [...new Set(t)].sort((e, t) => e - t)]));
 }
-function Xe(e) {
+function Ze(e) {
 	return !!(e && Object.values(e).some((e) => e.length > 0));
 }
-function Ze(e) {
-	let [t, n] = Object.entries(e).sort(([e], [t]) => Qe(e) - Qe(t) || e.localeCompare(t))[0];
+function Qe(e) {
+	let [t, n] = Object.entries(e).sort(([e], [t]) => $e(e) - $e(t) || e.localeCompare(t))[0];
 	return {
 		root: t,
 		indexes: n
 	};
 }
-function Qe(e) {
+function $e(e) {
 	return e === "body" ? 0 : e === "sit_body" ? 1 : e === "guitar_body" ? 2 : 10;
 }
-function $e(e) {
+function et(e) {
 	return (e ?? "").trim() || "body";
 }
-function et(e) {
+function tt(e) {
 	return e?.split("/").find(Boolean) ?? null;
 }
-function tt(e, t) {
+function nt(e, t) {
 	let n = [...t.warnings ?? []], r = [];
 	for (let [i, a] of e.entries()) {
 		let e = d(a.part);
-		for (let o of F(a.nativeMeshes?.meshes)) {
-			let a = nt(o, i);
+		for (let o of P(a.nativeMeshes?.meshes)) {
+			let a = rt(o, i);
 			if (e !== "head_optional") {
 				r.push(a);
 				continue;
 			}
-			let s = M(a.rendererTransformPath), c = F(t.prefabGraphs).find((e) => ct(e.runtimePartIndex, -1) === i && !!M(e.headOptionalAttachPath)), l = M(c?.headOptionalPrefabRootPath);
+			let s = j(a.rendererTransformPath), c = P(t.prefabGraphs).find((e) => lt(e.runtimePartIndex, -1) === i && !!j(e.headOptionalAttachPath)), l = j(c?.headOptionalPrefabRootPath);
 			if (!c || !l) {
-				n.push(`Head optional mesh '${M(o.meshPath) || M(o.meshName) || "<unnamed>"}' was skipped because the official prefab could not be mounted.`);
+				n.push(`Head optional mesh '${j(o.meshPath) || j(o.meshName) || "<unnamed>"}' was skipped because the official prefab could not be mounted.`);
 				continue;
 			}
 			s !== l && !s.startsWith(`${l}/`) || r.push({
@@ -868,82 +868,82 @@ function tt(e, t) {
 		warnings: n
 	};
 }
-function nt(e, t) {
+function rt(e, t) {
 	let n = { ...e };
 	for (let e of [
 		"rendererPathId",
 		"rendererTransformPathId",
 		"rootBonePathId"
-	]) typeof n[e] == "number" && (n[e] = N(n[e], t));
-	return Array.isArray(n.bonePathIds) && (n.bonePathIds = n.bonePathIds.map((e) => typeof e == "number" ? N(e, t) : e)), n;
+	]) typeof n[e] == "number" && (n[e] = M(n[e], t));
+	return Array.isArray(n.bonePathIds) && (n.bonePathIds = n.bonePathIds.map((e) => typeof e == "number" ? M(e, t) : e)), n;
 }
-function rt(e) {
+function it(e) {
 	let t = [
 		...e.filter((e) => d(e.part) === "head"),
 		...e.filter((e) => d(e.part) === "hair"),
 		...e.filter((e) => d(e.part) !== "head_optional")
 	];
 	for (let e of t) {
-		let t = it(M(e.source?.bundlePath));
+		let t = at(j(e.source?.bundlePath));
 		if (t) return t;
-		let n = it(M(e.part.modelAssetbundleName));
+		let n = at(j(e.part.modelAssetbundleName));
 		if (n) return n;
 	}
 	return null;
 }
-function it(e) {
+function at(e) {
 	let t = e.replace(/\\/g, "/").replace(/\.bundle$/i, "").match(/(?:^|\/)face\/([^/]+)\/([^/]+)$/i);
 	return t ? `${t[1]}/${t[2]}` : null;
 }
-function at(e, t) {
+function ot(e, t) {
 	if (!t) return null;
-	let n = ot(e)[t];
-	return P(n) ? n : null;
+	let n = st(e)[t];
+	return N(n) ? n : null;
 }
-function ot(e) {
-	return ut(e.mount?.accessoryTransformAdjustments);
+function st(e) {
+	return dt(e.mount?.accessoryTransformAdjustments);
 }
-function st(e, t, n, r) {
-	let i = ut(e);
+function ct(e, t, n, r) {
+	let i = dt(e);
 	return {
-		x: ct(i.x ?? i.X, t),
-		y: ct(i.y ?? i.Y, n),
-		z: ct(i.z ?? i.Z, r)
+		x: lt(i.x ?? i.X, t),
+		y: lt(i.y ?? i.Y, n),
+		z: lt(i.z ?? i.Z, r)
 	};
 }
-function ct(e, t) {
+function lt(e, t) {
 	return typeof e == "number" && Number.isFinite(e) ? e : t;
 }
-function lt(e) {
+function ut(e) {
 	return (e?.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? "") || null;
 }
-function P(e) {
+function N(e) {
 	return !!(e && typeof e == "object" && !Array.isArray(e));
 }
-function ut(e) {
-	return P(e) ? e : {};
-}
 function dt(e) {
-	return Array.isArray(e) ? e.filter((e) => typeof e == "string") : [];
-}
-function F(e) {
-	return Array.isArray(e) ? e.filter((e) => P(e)) : [];
+	return N(e) ? e : {};
 }
 function ft(e) {
-	return Array.isArray(e) ? e.filter((e) => typeof e == "number") : [];
+	return Array.isArray(e) ? e.filter((e) => typeof e == "string") : [];
+}
+function P(e) {
+	return Array.isArray(e) ? e.filter((e) => N(e)) : [];
 }
 function pt(e) {
-	return [...new Set(e)];
+	return Array.isArray(e) ? e.filter((e) => typeof e == "number") : [];
 }
 function mt(e) {
-	return [...new Set(e)].sort((e, t) => e - t);
+	return [...new Set(e)];
 }
 function ht(e) {
+	return [...new Set(e)].sort((e, t) => e - t);
+}
+function gt(e) {
 	let { runtime: t, role: n } = e;
 	if (d(t.part) !== "head_optional") throw Error(`Part ${t.packagePath} is not a head_optional part.`);
-	let r = "optional", i = Me(t.springBone?.prefabGraph, 0), a = i?.transforms?.find((e) => e.parentPathId == null && M(e.transformPath) === r);
+	let r = "optional", i = Ne(t.springBone?.prefabGraph, 0), a = i?.transforms?.find((e) => e.parentPathId == null && j(e.transformPath) === r);
 	if (!i || !a) throw Error(`Head optional part ${t.packagePath} has no official prefab root '${r}'.`);
-	pe(i, r), a.localPosition = {
+	me(i, r), a.localPosition = {
 		X: 0,
 		Y: 0,
 		Z: 0
@@ -953,7 +953,7 @@ function ht(e) {
 		z: 0,
 		w: 1
 	}, i.headOptionalPrefabRootPath = r;
-	let o = F(t.nativeMeshes?.meshes).map((e) => nt(e, 0)).filter((e) => me(M(e.rendererTransformPath), r));
+	let o = P(t.nativeMeshes?.meshes).map((e) => rt(e, 0)).filter((e) => he(j(e.rendererTransformPath), r));
 	if (o.length === 0) throw Error(`Head optional part ${t.packagePath} has no renderer under '${r}'.`);
 	let s = [...t.warnings ?? []], c = {
 		version: "0414",
@@ -996,11 +996,11 @@ function ht(e) {
 }
 //#endregion
 //#region src/parts/customWardrobeController.ts
-function gt(e, t) {
+function _t(e, t) {
 	let n = new Set(t);
 	for (let t of [...e.packages.keys()]) n.has(t) || e.packages.delete(t);
 }
-var _t = class {
+var vt = class {
 	options;
 	partSet = null;
 	selection = null;
@@ -1033,10 +1033,10 @@ var _t = class {
 		let n = this.resolveHeadSource(e);
 		this.assertSameActiveCharacter(n);
 		let r = await this.ensureSelectionPackages(n);
-		if (!t()) throw vt();
+		if (!t()) throw yt();
 		this.activeRoleId ??= h(n.characterId, n.unit);
 		let i = this.compose(n);
-		return this.selection = { ...n }, this.combined = i, r && gt(this.partSet, r), i;
+		return this.selection = { ...n }, this.combined = i, r && _t(this.partSet, r), i;
 	}
 	resolveHeadSource(e) {
 		if (!this.partSet) throw Error("No custom part package set is loaded.");
@@ -1077,13 +1077,273 @@ var _t = class {
 		});
 	}
 };
-function vt() {
+function yt() {
 	let e = /* @__PURE__ */ Error("Custom part selection was superseded by a newer request.");
 	return e.name = "AbortError", e;
 }
 //#endregion
+//#region src/original/etc.ts
+var bt = [
+	[2, 8],
+	[5, 17],
+	[9, 29],
+	[13, 42],
+	[18, 60],
+	[24, 80],
+	[33, 106],
+	[47, 183]
+], xt = [
+	3,
+	6,
+	11,
+	16,
+	23,
+	32,
+	41,
+	64
+], St = [
+	[
+		-3,
+		-6,
+		-9,
+		-15,
+		2,
+		5,
+		8,
+		14
+	],
+	[
+		-3,
+		-7,
+		-10,
+		-13,
+		2,
+		6,
+		9,
+		12
+	],
+	[
+		-2,
+		-5,
+		-8,
+		-13,
+		1,
+		4,
+		7,
+		12
+	],
+	[
+		-2,
+		-4,
+		-6,
+		-13,
+		1,
+		3,
+		5,
+		12
+	],
+	[
+		-3,
+		-6,
+		-8,
+		-12,
+		2,
+		5,
+		7,
+		11
+	],
+	[
+		-3,
+		-7,
+		-9,
+		-11,
+		2,
+		6,
+		8,
+		10
+	],
+	[
+		-4,
+		-7,
+		-8,
+		-11,
+		3,
+		6,
+		7,
+		10
+	],
+	[
+		-3,
+		-5,
+		-8,
+		-11,
+		2,
+		4,
+		7,
+		10
+	],
+	[
+		-2,
+		-6,
+		-8,
+		-10,
+		1,
+		5,
+		7,
+		9
+	],
+	[
+		-2,
+		-5,
+		-8,
+		-10,
+		1,
+		4,
+		7,
+		9
+	],
+	[
+		-2,
+		-4,
+		-8,
+		-10,
+		1,
+		3,
+		7,
+		9
+	],
+	[
+		-2,
+		-5,
+		-7,
+		-10,
+		1,
+		4,
+		6,
+		9
+	],
+	[
+		-3,
+		-4,
+		-7,
+		-10,
+		2,
+		3,
+		6,
+		9
+	],
+	[
+		-1,
+		-2,
+		-3,
+		-10,
+		0,
+		1,
+		2,
+		9
+	],
+	[
+		-4,
+		-6,
+		-8,
+		-9,
+		3,
+		5,
+		7,
+		8
+	],
+	[
+		-3,
+		-5,
+		-7,
+		-9,
+		2,
+		4,
+		6,
+		8
+	]
+], Ct = (e) => e < 0 ? 0 : e > 255 ? 255 : e, wt = (e, t) => [
+	Ct(e[0] + t),
+	Ct(e[1] + t),
+	Ct(e[2] + t)
+], Tt = (e, t, n) => [
+	e * 17,
+	t * 17,
+	n * 17
+], Et = (e, t, n) => [
+	e << 3 | e >> 2,
+	t << 3 | t >> 2,
+	n << 3 | n >> 2
+], Dt = (e, t, n) => [
+	e << 2 | e >> 4,
+	t << 1 | t >> 6,
+	n << 2 | n >> 4
+], Ot = (e) => e & 4 ? (e & 7) - 8 : e & 7;
+function kt(e, t) {
+	let n = (e & 1) != 0, r = (t, r) => {
+		let i = [[t, e >> 5 & 7], [r, e >> 2 & 7]].map(([e, t]) => {
+			let [n, r] = bt[t];
+			return [
+				n,
+				r,
+				-n,
+				-r
+			].map((t) => wt(e, t));
+		});
+		return (e, t, r) => i[(n ? t : e) >> 1][r];
+	};
+	if (!(e & 2)) return r(Tt(e >> 28 & 15, e >> 20 & 15, e >> 12 & 15), Tt(e >> 24 & 15, e >> 16 & 15, e >> 8 & 15));
+	let i = e >> 27 & 31, a = e >> 19 & 31, o = e >> 11 & 31, s = i + Ot(e >> 24), c = a + Ot(e >> 16), l = o + Ot(e >> 8);
+	if (s < 0 || s > 31) {
+		let t = Tt((e >> 27 & 3) << 2 | e >> 24 & 3, e >> 20 & 15, e >> 16 & 15), n = Tt(e >> 12 & 15, e >> 8 & 15, e >> 4 & 15), r = xt[(e >> 2 & 3) << 1 | e & 1], i = [
+			t,
+			wt(n, r),
+			n,
+			wt(n, -r)
+		];
+		return (e, t, n) => i[n];
+	}
+	if (c < 0 || c > 31) {
+		let t = Tt(e >> 27 & 15, (e >> 24 & 7) << 1 | e >> 20 & 1, (e >> 19 & 1) << 3 | e >> 15 & 7), n = Tt(e >> 11 & 15, e >> 7 & 15, e >> 3 & 15), r = (e) => e[0] << 16 | e[1] << 8 | e[2], i = xt[(e >> 2 & 1) << 2 | (e & 1) << 1 | r(t) >= r(n)], a = [
+			wt(t, i),
+			wt(t, -i),
+			wt(n, i),
+			wt(n, -i)
+		];
+		return (e, t, n) => a[n];
+	}
+	if (l < 0 || l > 31) {
+		let n = Dt(e >> 25 & 63, (e >> 24 & 1) << 6 | e >> 17 & 63, (e >> 16 & 1) << 5 | (e >> 11 & 3) << 3 | e >> 7 & 7), r = Dt((e >> 2 & 31) << 1 | e & 1, t >> 25 & 127, t >> 19 & 63), i = Dt(t >> 13 & 63, t >> 6 & 127, t & 63), a = (e, t, a) => Ct(e * (r[a] - n[a]) + t * (i[a] - n[a]) + 4 * n[a] + 2 >> 2);
+		return (e, t) => [
+			a(e, t, 0),
+			a(e, t, 1),
+			a(e, t, 2)
+		];
+	}
+	return r(Et(i, a, o), Et(s, c, l));
+}
+function At(e, t, n, r) {
+	let i = new Uint8Array(t * n * 4).fill(255), a = new DataView(e.buffer, e.byteOffset, e.byteLength), o = 0;
+	for (let s = 0; s < n; s += 4) for (let c = 0; c < t; c += 4) {
+		let l = o;
+		r && (o += 8);
+		let u = a.getUint32(o + 4), d = kt(a.getUint32(o), u);
+		o += 8;
+		for (let a = 0; a < 16; a++) {
+			let o = a >> 2, f = a & 3;
+			if (c + o >= t || s + f >= n) continue;
+			let p = ((s + f) * t + c + o) * 4;
+			if (i.set(d(o, f, (u >> 16 + a & 1) << 1 | u >> a & 1), p), r) {
+				let t = l + (a < 8 ? 2 : 5), n = e[t] << 16 | e[t + 1] << 8 | e[t + 2], r = e[l + 1];
+				i[p + 3] = Ct(e[l] + St[r & 15][n >> 21 - (a & 7) * 3 & 7] * (r >> 4));
+			}
+		}
+	}
+	return i;
+}
+//#endregion
 //#region src/original/recentCache.ts
-var yt = class {
+var jt = class {
 	limit;
 	sizeOf;
 	entries = /* @__PURE__ */ new Map();
@@ -1117,7 +1377,7 @@ var yt = class {
 		}
 	}
 };
-function bt(e) {
+function Mt(e) {
 	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set(), r = (e) => {
 		if (!(!e || typeof e != "object" || n.has(e))) if (n.add(e), ArrayBuffer.isView(e)) t.add(e.buffer);
 		else if (e instanceof ArrayBuffer) t.add(e);
@@ -1130,11 +1390,11 @@ function bt(e) {
 }
 //#endregion
 //#region src/original/unityFile.ts
-var xt = new TextDecoder("utf-8", { fatal: !0 });
-function I(e, t) {
+var Nt = new TextDecoder("utf-8", { fatal: !0 });
+function F(e, t) {
 	if (!e) throw Error(t);
 }
-var St = class {
+var Pt = class {
 	bytes;
 	little;
 	view;
@@ -1143,7 +1403,7 @@ var St = class {
 		this.bytes = e, this.little = t, this.view = new DataView(e.buffer, e.byteOffset, e.byteLength);
 	}
 	ensure(e) {
-		I(e >= 0 && this.offset + e <= this.bytes.length, "truncated Unity data");
+		F(e >= 0 && this.offset + e <= this.bytes.length, "truncated Unity data");
 	}
 	take(e) {
 		this.ensure(e);
@@ -1202,19 +1462,19 @@ var St = class {
 	}
 	cstring() {
 		let e = this.bytes.indexOf(0, this.offset);
-		I(e >= 0, "unterminated Unity string");
-		let t = xt.decode(this.bytes.subarray(this.offset, e));
+		F(e >= 0, "unterminated Unity string");
+		let t = Nt.decode(this.bytes.subarray(this.offset, e));
 		return this.offset = e + 1, t;
 	}
 	count(e = 2147483647) {
 		let t = this.i32();
-		return I(t >= 0 && t <= e, `invalid Unity array length ${t}`), t;
+		return F(t >= 0 && t <= e, `invalid Unity array length ${t}`), t;
 	}
 };
-function Ct(e, t) {
-	return I(e >= 0n && e <= BigInt(2 ** 53 - 1), `${t} out of range`), Number(e);
+function Ft(e, t) {
+	return F(e >= 0n && e <= BigInt(2 ** 53 - 1), `${t} out of range`), Number(e);
 }
-function wt(e, t) {
+function It(e, t) {
 	let n = new Uint8Array(t), r = 0, i = 0, a = e.length;
 	for (; r < a;) {
 		let o = e[r++], s = o >>> 4;
@@ -1224,9 +1484,9 @@ function wt(e, t) {
 				t = e[r++], s += t;
 			while (t === 255);
 		}
-		if (I(r + s <= a && i + s <= t, "LZ4 literal run out of range"), n.set(e.subarray(r, r + s), i), r += s, i += s, r >= a) break;
+		if (F(r + s <= a && i + s <= t, "LZ4 literal run out of range"), n.set(e.subarray(r, r + s), i), r += s, i += s, r >= a) break;
 		let c = e[r] | e[r + 1] << 8;
-		r += 2, I(c > 0 && c <= i, "invalid LZ4 match distance");
+		r += 2, F(c > 0 && c <= i, "invalid LZ4 match distance");
 		let l = o & 15;
 		if (l === 15) {
 			let t;
@@ -1234,48 +1494,48 @@ function wt(e, t) {
 				t = e[r++], l += t;
 			while (t === 255);
 		}
-		l += 4, I(i + l <= t, "LZ4 match out of range");
+		l += 4, F(i + l <= t, "LZ4 match out of range");
 		let u = i - c;
 		if (c >= l) n.copyWithin(i, u, u + l), i += l;
 		else for (let e = 0; e < l; e++) n[i++] = n[u++];
 	}
-	return I(i === t, "LZ4 output size mismatch"), n;
+	return F(i === t, "LZ4 output size mismatch"), n;
 }
-function Tt(e, t, n) {
+function Lt(e, t, n) {
 	let r = n & 63;
-	return r === 0 ? (I(e.length === t, "uncompressed UnityFS block size mismatch"), e) : (I(r === 2 || r === 3, `unsupported UnityFS block compression ${r}`), wt(e, t));
+	return r === 0 ? (F(e.length === t, "uncompressed UnityFS block size mismatch"), e) : (F(r === 2 || r === 3, `unsupported UnityFS block compression ${r}`), It(e, t));
 }
-function Et(e) {
-	let t = new St(e);
-	I(t.cstring() === "UnityFS", "not a UnityFS bundle");
+function Rt(e) {
+	let t = new Pt(e);
+	F(t.cstring() === "UnityFS", "not a UnityFS bundle");
 	let n = t.u32();
-	I(n === 8, `unsupported UnityFS version ${n}`);
+	F(n === 8, `unsupported UnityFS version ${n}`);
 	let r = t.cstring(), i = t.cstring();
-	I(Ct(t.i64(), "UnityFS size") === e.length, "UnityFS size mismatch");
+	F(Ft(t.i64(), "UnityFS size") === e.length, "UnityFS size mismatch");
 	let a = t.u32(), o = t.u32(), s = t.u32();
 	t.align(16);
-	let c = t.offset, l = (s & 128) != 0, u = l ? e.length - a : c, d = new St(Tt(e.subarray(u, u + a), o, s));
+	let c = t.offset, l = (s & 128) != 0, u = l ? e.length - a : c, d = new Pt(Lt(e.subarray(u, u + a), o, s));
 	d.take(16);
 	let f = Array.from({ length: d.count(1 << 20) }, () => ({
 		size: d.u32(),
 		compressed: d.u32(),
 		flags: d.u16()
 	})), p = Array.from({ length: d.count(65536) }, () => ({
-		offset: Ct(d.i64(), "node offset"),
-		size: Ct(d.i64(), "node size"),
+		offset: Ft(d.i64(), "node offset"),
+		size: Ft(d.i64(), "node size"),
 		flags: d.u32(),
 		path: d.cstring()
 	})), m = l ? c : u + a;
 	s & 512 && (m = Math.ceil(m / 16) * 16);
 	let h = f.reduce((e, t) => e + t.size, 0), g;
-	if (f.every((e) => (e.flags & 63) == 0)) g = e.subarray(m, m + h), I(g.length === h, "truncated UnityFS data");
+	if (f.every((e) => (e.flags & 63) == 0)) g = e.subarray(m, m + h), F(g.length === h, "truncated UnityFS data");
 	else {
 		g = new Uint8Array(h);
 		let t = 0;
-		for (let n of f) g.set(Tt(e.subarray(m, m + n.compressed), n.size, n.flags), t), m += n.compressed, t += n.size;
+		for (let n of f) g.set(Lt(e.subarray(m, m + n.compressed), n.size, n.flags), t), m += n.compressed, t += n.size;
 	}
 	let _ = /* @__PURE__ */ new Map();
-	for (let e of p) I(e.offset + e.size <= g.length && !_.has(e.path), `invalid UnityFS node ${e.path}`), _.set(e.path, {
+	for (let e of p) F(e.offset + e.size <= g.length && !_.has(e.path), `invalid UnityFS node ${e.path}`), _.set(e.path, {
 		path: e.path,
 		flags: e.flags,
 		bytes: g.subarray(e.offset, e.offset + e.size)
@@ -1286,8 +1546,8 @@ function Et(e) {
 		nodes: _
 	};
 }
-var Dt = new TextEncoder().encode((/* @__PURE__ */ "AABB.AnimationClip.AnimationCurve.AnimationState.Array.Base.BitField.bitset.bool.char.ColorRGBA.Component.data.deque.double.dynamic_array.FastPropertyName.first.float.Font.GameObject.Generic Mono.GradientNEW.GUID.GUIStyle.int.list.long long.map.Matrix4x4f.MdFour.MonoBehaviour.MonoScript.m_ByteSize.m_Curve.m_EditorClassIdentifier.m_EditorHideFlags.m_Enabled.m_ExtensionPtr.m_GameObject.m_Index.m_IsArray.m_IsStatic.m_MetaFlag.m_Name.m_ObjectHideFlags.m_PrefabInternal.m_PrefabParentObject.m_Script.m_StaticEditorFlags.m_Type.m_Version.Object.pair.PPtr<Component>.PPtr<GameObject>.PPtr<Material>.PPtr<MonoBehaviour>.PPtr<MonoScript>.PPtr<Object>.PPtr<Prefab>.PPtr<Sprite>.PPtr<TextAsset>.PPtr<Texture>.PPtr<Texture2D>.PPtr<Transform>.Prefab.Quaternionf.Rectf.RectInt.RectOffset.second.set.short.size.SInt16.SInt32.SInt64.SInt8.staticvector.string.TextAsset.TextMesh.Texture.Texture2D.Transform.TypelessData.UInt16.UInt32.UInt64.UInt8.unsigned int.unsigned long long.unsigned short.vector.Vector2f.Vector3f.Vector4f.m_ScriptingClassIdentifier.Gradient.Type*.int2_storage.int3_storage.BoundsInt.m_CorrespondingSourceObject.m_PrefabInstance.m_PrefabAsset.FileSize.Hash128.RenderingLayerMask.fixed_array.EntityId.".split(".")).join("\0")), Ot = 16384;
-function kt(e, t) {
+var zt = new TextEncoder().encode((/* @__PURE__ */ "AABB.AnimationClip.AnimationCurve.AnimationState.Array.Base.BitField.bitset.bool.char.ColorRGBA.Component.data.deque.double.dynamic_array.FastPropertyName.first.float.Font.GameObject.Generic Mono.GradientNEW.GUID.GUIStyle.int.list.long long.map.Matrix4x4f.MdFour.MonoBehaviour.MonoScript.m_ByteSize.m_Curve.m_EditorClassIdentifier.m_EditorHideFlags.m_Enabled.m_ExtensionPtr.m_GameObject.m_Index.m_IsArray.m_IsStatic.m_MetaFlag.m_Name.m_ObjectHideFlags.m_PrefabInternal.m_PrefabParentObject.m_Script.m_StaticEditorFlags.m_Type.m_Version.Object.pair.PPtr<Component>.PPtr<GameObject>.PPtr<Material>.PPtr<MonoBehaviour>.PPtr<MonoScript>.PPtr<Object>.PPtr<Prefab>.PPtr<Sprite>.PPtr<TextAsset>.PPtr<Texture>.PPtr<Texture2D>.PPtr<Transform>.Prefab.Quaternionf.Rectf.RectInt.RectOffset.second.set.short.size.SInt16.SInt32.SInt64.SInt8.staticvector.string.TextAsset.TextMesh.Texture.Texture2D.Transform.TypelessData.UInt16.UInt32.UInt64.UInt8.unsigned int.unsigned long long.unsigned short.vector.Vector2f.Vector3f.Vector4f.m_ScriptingClassIdentifier.Gradient.Type*.int2_storage.int3_storage.BoundsInt.m_CorrespondingSourceObject.m_PrefabInstance.m_PrefabAsset.FileSize.Hash128.RenderingLayerMask.fixed_array.EntityId.".split(".")).join("\0")), Bt = 16384;
+function Vt(e, t) {
 	return (n, r, i) => {
 		let a = e.BYTES_PER_ELEMENT;
 		if (i) {
@@ -1298,7 +1558,7 @@ function kt(e, t) {
 		return Array.from({ length: r }, (e, n) => t(o, n * a, !1));
 	};
 }
-var At = (() => {
+var Ht = (() => {
 	let e = {
 		size: 1,
 		read: (e) => e.u8(),
@@ -1314,27 +1574,27 @@ var At = (() => {
 	}, r = {
 		size: 2,
 		read: (e) => e.u16(),
-		array: kt(Uint16Array, (e, t, n) => e.getUint16(t, n))
+		array: Vt(Uint16Array, (e, t, n) => e.getUint16(t, n))
 	}, i = {
 		size: 2,
 		read: (e) => e.i16(),
-		array: kt(Int16Array, (e, t, n) => e.getInt16(t, n))
+		array: Vt(Int16Array, (e, t, n) => e.getInt16(t, n))
 	}, a = {
 		size: 4,
 		read: (e) => e.u32(),
-		array: kt(Uint32Array, (e, t, n) => e.getUint32(t, n))
+		array: Vt(Uint32Array, (e, t, n) => e.getUint32(t, n))
 	}, o = {
 		size: 4,
 		read: (e) => e.i32(),
-		array: kt(Int32Array, (e, t, n) => e.getInt32(t, n))
+		array: Vt(Int32Array, (e, t, n) => e.getInt32(t, n))
 	}, s = {
 		size: 4,
 		read: (e) => e.f32(),
-		array: kt(Float32Array, (e, t, n) => e.getFloat32(t, n))
+		array: Vt(Float32Array, (e, t, n) => e.getFloat32(t, n))
 	}, c = {
 		size: 8,
 		read: (e) => e.f64(),
-		array: kt(Float64Array, (e, t, n) => e.getFloat64(t, n))
+		array: Vt(Float64Array, (e, t, n) => e.getFloat64(t, n))
 	}, l = (e) => ({
 		size: 8,
 		read: (t) => e ? t.i64() : t.u64(),
@@ -1366,26 +1626,26 @@ var At = (() => {
 		"long long": l(!0)
 	};
 })();
-function jt(e) {
-	let t = (e.metaFlags & Ot) !== 0, n = (e, t) => t ? (t) => {
+function Ut(e) {
+	let t = (e.metaFlags & Bt) !== 0, n = (e, t) => t ? (t) => {
 		let n = e(t);
 		return t.align(), n;
-	} : e, r = At[e.type];
+	} : e, r = Ht[e.type];
 	if (r && e.children.length === 0) return n(r.read, t);
 	if (e.type === "string") return (e) => {
-		let t = e.count(), n = xt.decode(e.take(t));
+		let t = e.count(), n = Nt.decode(e.take(t));
 		return e.align(), n;
 	};
 	if (e.type === "TypelessData") return n((e) => e.take(e.count()), t);
 	let i = e.children[0];
 	if (i && i.type === "Array") {
-		I(i.children.length === 2, `invalid TypeTree array ${e.name}`);
-		let r = i.children[1], a = t || (i.metaFlags & Ot) !== 0, o = At[r.type];
-		if (o && r.children.length === 0 && (r.metaFlags & Ot) === 0) return n((e) => {
+		F(i.children.length === 2, `invalid TypeTree array ${e.name}`);
+		let r = i.children[1], a = t || (i.metaFlags & Bt) !== 0, o = Ht[r.type];
+		if (o && r.children.length === 0 && (r.metaFlags & Bt) === 0) return n((e) => {
 			let t = e.count(), n = e.take(t * o.size);
 			return o.array(n, t, e.little);
 		}, a);
-		let s = jt(r);
+		let s = Ut(r);
 		return n((e) => {
 			let t = e.count();
 			r.byteSize > 0 && e.ensure(t * r.byteSize);
@@ -1394,17 +1654,17 @@ function jt(e) {
 			return n;
 		}, a);
 	}
-	I(e.children.length > 0, `unsupported TypeTree leaf ${e.type} ${e.name}`);
-	let a = e.children.map((e) => [e.name, jt(e)]);
+	F(e.children.length > 0, `unsupported TypeTree leaf ${e.type} ${e.name}`);
+	let a = e.children.map((e) => [e.name, Ut(e)]);
 	return n((e) => {
 		let t = {};
 		for (let [n, r] of a) t[n] = r(e);
 		return t;
 	}, t);
 }
-function Mt(e) {
+function Wt(e) {
 	let t = e.count(1 << 20), n = e.count(1 << 26);
-	I(t > 0, "missing embedded TypeTree");
+	F(t > 0, "missing embedded TypeTree");
 	let r = Array(t);
 	for (let n = 0; n < t; n++) {
 		e.u16();
@@ -1413,7 +1673,7 @@ function Mt(e) {
 		let i = e.u32(), a = e.u32(), o = e.i32();
 		e.i32();
 		let s = e.i32();
-		I(e.u64() === 0n, "managed-reference TypeTrees are not supported"), r[n] = {
+		F(e.u64() === 0n, "managed-reference TypeTrees are not supported"), r[n] = {
 			level: t,
 			typeOffset: i,
 			nameOffset: a,
@@ -1422,8 +1682,8 @@ function Mt(e) {
 		};
 	}
 	let i = e.take(n), a = (e) => {
-		let t = (e & 2147483648) == 0, n = t ? i : Dt, r = t ? e : e & 2147483647, a = n.indexOf(0, r);
-		return xt.decode(n.subarray(r, a < 0 ? n.length : a));
+		let t = (e & 2147483648) == 0, n = t ? i : zt, r = t ? e : e & 2147483647, a = n.indexOf(0, r);
+		return Nt.decode(n.subarray(r, a < 0 ? n.length : a));
 	}, o = [], s = null;
 	for (let e of r) {
 		let t = {
@@ -1433,40 +1693,40 @@ function Mt(e) {
 			metaFlags: e.metaFlags,
 			children: []
 		};
-		I(e.level <= o.length, "invalid TypeTree nesting"), o.length = e.level, e.level === 0 ? s = t : o[e.level - 1].children.push(t), o.push(t);
+		F(e.level <= o.length, "invalid TypeTree nesting"), o.length = e.level, e.level === 0 ? s = t : o[e.level - 1].children.push(t), o.push(t);
 	}
 	return s;
 }
-function Nt(e) {
-	let t = new St(e);
+function Gt(e) {
+	let t = new Pt(e);
 	t.u32(), t.u32();
 	let n = t.u32();
-	t.u32(), I(n === 22, `unsupported SerializedFile version ${n}`);
+	t.u32(), F(n === 22, `unsupported SerializedFile version ${n}`);
 	let r = t.u8();
 	t.take(3);
-	let i = t.u32(), a = Ct(t.i64(), "file size"), o = Ct(t.i64(), "data offset");
-	t.i64(), I(a === e.length, "SerializedFile size mismatch"), t.little = r === 0;
+	let i = t.u32(), a = Ft(t.i64(), "file size"), o = Ft(t.i64(), "data offset");
+	t.i64(), F(a === e.length, "SerializedFile size mismatch"), t.little = r === 0;
 	let s = t.cstring(), c = t.i32();
-	I(t.u8() === 1, "SerializedFile without TypeTrees");
+	F(t.u8() === 1, "SerializedFile without TypeTrees");
 	let l = [];
 	for (let e = t.count(65536); e > 0; e--) {
 		let e = t.i32();
 		t.u8();
 		let n = t.i16();
 		e === 114 && t.take(16), t.take(16);
-		let r = Mt(t);
+		let r = Wt(t);
 		t.take(t.count(1 << 20) * 4), l.push({
 			classId: e,
 			typeName: r.type,
 			scriptTypeIndex: n,
-			read: jt(r)
+			read: Ut(r)
 		});
 	}
 	let u = /* @__PURE__ */ new Map(), d = t.little;
 	for (let n = t.count(1 << 24); n > 0; n--) {
 		t.align();
-		let n = t.i64(), r = Ct(t.i64(), "object offset") + o, i = t.u32(), s = l[t.i32()];
-		I(s && r + i <= a && !u.has(n), `invalid object entry ${n}`);
+		let n = t.i64(), r = Ft(t.i64(), "object offset") + o, i = t.u32(), s = l[t.i32()];
+		F(s && r + i <= a && !u.has(n), `invalid object entry ${n}`);
 		let c;
 		u.set(n, {
 			pathId: n,
@@ -1477,8 +1737,8 @@ function Nt(e) {
 			byteSize: i,
 			read() {
 				if (c === void 0) {
-					let t = new St(e.subarray(r, r + i), d);
-					c = s.read(t), I(t.offset === i, `object ${n} (class ${s.classId}): ${i - t.offset} bytes unread`);
+					let t = new Pt(e.subarray(r, r + i), d);
+					c = s.read(t), F(t.offset === i, `object ${n} (class ${s.classId}): ${i - t.offset} bytes unread`);
 				}
 				return c;
 			}
@@ -1494,7 +1754,7 @@ function Nt(e) {
 			path: t.cstring()
 		});
 	}
-	return I(t.count(65536) === 0, "SerializedFile reference types are not supported"), t.cstring(), I(t.offset === 48 + i, "SerializedFile metadata size mismatch"), {
+	return F(t.count(65536) === 0, "SerializedFile reference types are not supported"), t.cstring(), F(t.offset === 48 + i, "SerializedFile metadata size mismatch"), {
 		unityVersion: s,
 		targetPlatform: c,
 		objects: u,
@@ -1503,13 +1763,13 @@ function Nt(e) {
 }
 //#endregion
 //#region src/original/unityBundle.ts
-var Pt = /* @__PURE__ */ function(e) {
+var Kt = /* @__PURE__ */ function(e) {
 	return e[e.GameObject = 1] = "GameObject", e[e.Transform = 4] = "Transform", e[e.Material = 21] = "Material", e[e.MeshRenderer = 23] = "MeshRenderer", e[e.Texture2D = 28] = "Texture2D", e[e.MeshFilter = 33] = "MeshFilter", e[e.Mesh = 43] = "Mesh", e[e.Shader = 48] = "Shader", e[e.AnimationClip = 74] = "AnimationClip", e[e.Animator = 95] = "Animator", e[e.MonoBehaviour = 114] = "MonoBehaviour", e[e.MonoScript = 115] = "MonoScript", e[e.SkinnedMeshRenderer = 137] = "SkinnedMeshRenderer", e[e.AssetBundle = 142] = "AssetBundle", e;
 }({});
-function Ft(e, t) {
+function qt(e, t) {
 	if (!e) throw Error(t);
 }
-var It = class {
+var Jt = class {
 	name;
 	serialized;
 	streams = /* @__PURE__ */ new Map();
@@ -1519,13 +1779,13 @@ var It = class {
 	size;
 	constructor(e, t) {
 		this.name = e;
-		let n = Et(t);
+		let n = Rt(t);
 		this.size = [...n.nodes.values()].reduce((e, t) => e + t.bytes.length, 0);
 		let r = null, i = "";
-		for (let t of n.nodes.values()) t.flags & 4 ? (Ft(!r, `${e}: more than one SerializedFile`), r = Nt(t.bytes), i = t.path) : this.streams.set(t.path, t.bytes);
-		Ft(r, `${e}: no SerializedFile`), this.serialized = r, this.cabName = i;
+		for (let t of n.nodes.values()) t.flags & 4 ? (qt(!r, `${e}: more than one SerializedFile`), r = Gt(t.bytes), i = t.path) : this.streams.set(t.path, t.bytes);
+		qt(r, `${e}: no SerializedFile`), this.serialized = r, this.cabName = i;
 		let a = [...r.objects.values()].find((e) => e.classId === 142);
-		Ft(a, `${e}: no AssetBundle object`), this.assetBundle = a.read();
+		qt(a, `${e}: no AssetBundle object`), this.assetBundle = a.read();
 	}
 	get objects() {
 		return this.serialized.objects.values();
@@ -1545,7 +1805,7 @@ var It = class {
 	}
 	stream(e, t, n) {
 		let r = e.split("/").pop(), i = this.streams.get(r);
-		return Ft(i, `${this.name}: stream ${e} not in bundle`), Ft(t + n <= i.length, `${this.name}: stream range ${t}+${n} exceeds ${r}`), i.subarray(t, t + n);
+		return qt(i, `${this.name}: stream ${e} not in bundle`), qt(t + n <= i.length, `${this.name}: stream range ${t}+${n} exceeds ${r}`), i.subarray(t, t + n);
 	}
 	resource(e, t) {
 		let n = this.assetBundle.m_Container.filter((n) => {
@@ -1554,7 +1814,7 @@ var It = class {
 			let i = n.first.replace(/\\/g, "/"), a = /\/(fbx|sourceimages)\//i.test(i);
 			return i.toLowerCase().endsWith(t.toLowerCase()) && !a;
 		});
-		Ft(n.length === 1, `${this.name}: resource ${e} matches ${n.length} container entries ending in ${t}`);
+		qt(n.length === 1, `${this.name}: resource ${e} matches ${n.length} container entries ending in ${t}`);
 		let r = n[0], i = this.local(r.second.asset), a = this.assetBundle.m_PreloadTable, o = Math.max(r.second.preloadIndex, 0), s = Math.min(o + Math.max(r.second.preloadSize, 0), a.length), c = [], l = /* @__PURE__ */ new Set();
 		for (let e = o; e < s; e++) {
 			let t = this.local(a[e]);
@@ -1592,67 +1852,88 @@ var It = class {
 };
 //#endregion
 //#region src/original/originalTextures.ts
-function Lt(e, t) {
+function Yt(e, t) {
 	if (!e) throw Error(t);
 }
-var Rt = {
+var Xt = {
 	48: 4,
 	49: 5,
 	50: 6,
 	51: 8,
 	52: 10,
 	53: 12
-}, zt = {
+}, Zt = {
 	4: e.RGBA_ASTC_4x4_Format,
 	5: e.RGBA_ASTC_5x5_Format,
 	6: e.RGBA_ASTC_6x6_Format,
 	8: e.RGBA_ASTC_8x8_Format,
 	10: e.RGBA_ASTC_10x10_Format,
 	12: e.RGBA_ASTC_12x12_Format
-}, Bt = 7, Vt = null;
-async function Ht(e) {
-	return Vt ||= (async () => {
+}, Qt = 7, $t = {
+	34: !1,
+	45: !1,
+	47: !0
+}, en = null;
+async function tn(e) {
+	return en ||= (async () => {
 		let t = e ?? await (await fetch("data:application/wasm;base64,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IBNBCGohEyAIQQhqIQggA0EIaiEDIA9BBGohDyABQQhqIQEgBUEBaiIFIA0oAgQgDSgCAGxIDQALDAELIA0oAgQgDSgCAGwhACANKAIQQQFMBEAgAEEATA0BQQAhDwNAIAEgAmogDSgCPCANKAJMIAIgDWpBvAFqIgAoAgAgDSgCJEECdEHgtghqKAIAEQAArSANKAJAIA0oAlAgACgCACANKAIkQQJ0QeC2CGooAgARAACtQhCGhCANKAJEIA0oAlQgACgCACANKAIkQQJ0QeC2CGooAgARAACtQiCGhCANKAJIIA0oAlggACgCACANKAIkQQJ0QaC3CGooAgARAACtQjCGhDcDACACQQhqIQIgD0EBaiIPIA0oAgQgDSgCAGxIDQALDAELIABBAEwNACANQTxqIQUgDUEkaiECQbwKIRMDQCABIANqIAUgDSATaigCACIAQQV0aiIHKAIAIAcoAhAgAyANakG8AWoiBigCACACIABBAnRqIgAoAgBBAnRB4LYIaigCABEAAK0gBygCBCAHKAIUIAYoAgAgACgCAEECdEHgtghqKAIAEQAArUIQhoQgBygCCCAHKAIYIAYoAgAgACgCAEECdEHgtghqKAIAEQAArUIghoQgBygCDCAHKAIcIAYoAgAgACgCAEECdEGgtwhqKAIAEQAArUIwhoQ3AwAgE0EEaiETIANBCGohAyAIQQFqIgggDSgCBCANKAIAbEgNAAsLIAlBEGokAAwBCyAdQQBMDQBBACEBICdFBEAgBCEAA0AgAEL//4OAcDcDACAAQThqQv//g4BwNwMAIABBMGpC//+DgHA3AwAgAEEoakL//4OAcDcDACAAQSBqQv//g4BwNwMAIABBGGpC//+DgHA3AwAgAEEQakL//4OAcDcDACAAQQhqQv//g4BwNwMAIABBQGshACAmIAFBCGoiAUcNAAsLIB5FDQAgBCABQQN0aiEAIB4hAQNAIABC//+DgHA3AwAgAEEIaiEAIAFBAWsiAQ0ACwsCQCAbQQBMIgANACAADQBBACEGIAQhAyAjIQIDQCAiIQAgAyEBIAIhCCAbIQUgBiAvaiArTg0BA0AgACAqSARAIAggASkDADcDACAAQQFqIQAgAUEIaiEBIAhBCGohCCAFQQFrIgUNAQsLIAMgJWohAyACIC1qIQIgBkEBaiIGIBtHDQALCyAbICJqISIgIyAlaiEjIA5BEGohDiAoQQFqIiggJEcNAAsgICAuaiEgICFBAWoiISAsRw0AC0HgwAgtAABBf3NBAXELIARBgBhqJAALC4o2WQBBhIAICwUBAAAAAgBBlIAICzUBAAAAAgAAAAEAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgBB1IAICyUBAAAAAgAAAAEAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEGEgQgLBQEAAAACAEGUgQgLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEHUgQgLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAABAAAAAAAAAAEAAAACAEGUgggLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEHUgggLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEGUgwgLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEHUgwgLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEGUhAgLNQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAAAACAAAAAAAAAAEAAAACAEHUhAgLJQEAAAACAAAAAQAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAQYSFCAsFAQAAAAIAQZSFCAs1AQAAAAIAAAABAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAQdSFCAs1AQAAAAIAAAABAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgAAAAEAAAAAAAAAAQAAAAIAQZSGCAs1AQAAAAIAAAABAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAQdSGCAs1AQAAAAIAAAABAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAQZSHCAs1AQAAAAIAAAABAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgAAAAIAAAAAAAAAAQAAAAIAQdSHCAspAQAAAAIAAAABAAAAAAAAAAEAAAACAAAAAgAAAAAAAAABAAAAAgAAAAIAQZCICAspAQAAAAEAAAABAAAAAAAAAAIAAAACAAAAAgAAAAAAAAACAAAAAgAAAAIAQcyICAshAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAABAEGQiQgLKQEAAAABAAAAAQAAAAAAAAACAAAAAgAAAAIAAAAAAAAAAgAAAAIAAAACAEHMiQgLLQEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQBBkIoICykBAAAAAQAAAAEAAAAAAAAAAgAAAAIAAAACAAAAAAAAAAIAAAACAAAAAgBBzIoICy0BAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAgAAAAEAAAACAAAAAgAAAAIAQZCLCAspAQAAAAEAAAABAAAAAAAAAAIAAAACAAAAAgAAAAAAAAACAAAAAgAAAAIAQcyLCAstAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAABAAAAAgAAAAIAAAACAEGQjAgLKQEAAAABAAAAAQAAAAAAAAACAAAAAgAAAAIAAAAAAAAAAgAAAAIAAAACAEHMjAgLIQEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAACAAAAAQBB/IwICwEBAEGQjQgLKQEAAAABAAAAAQAAAAAAAAACAAAAAgAAAAIAAAAAAAAAAgAAAAIAAAACAEHMjQgLMQEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAQZCOCAspAQAAAAEAAAABAAAAAAAAAAIAAAACAAAAAgAAAAAAAAACAAAAAgAAAAIAQcyOCAsxAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAABAAAAAgAAAAIAAAACAAAAAQBBkI8ICykBAAAAAQAAAAEAAAAAAAAAAgAAAAIAAAACAAAAAAAAAAIAAAACAAAAAgBBzI8ICzEBAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAgAAAAEAAAACAAAAAgAAAAIAAAABAEGMkAgLAQIAQZyQCAsBAgBBrJAIC0ECAAAAAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgBB/JAICwECAEGMkQgLAQIAQZyRCAsBAgBBrJEIC0ECAAAAAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgBB/JEICwECAEGMkggLAQIAQZySCAsBAgBBrJIIC0ECAAAAAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgBB/JIICwECAEGMkwgLAQIAQZyTCAsBAgBBrJMIC1ECAAAAAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgAAAAIAAAACAAAAAgAAAAIAQYyUCAsBAgBBnJQICwECAEGslAgLUQIAAAACAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgBBjJUICwECAEGclQgLAQIAQayVCAtRAgAAAAIAAAACAAAAAgAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAEGMlggLAQIAQZyWCAsBAgBBrJYIC1ECAAAAAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAIAQYyXCAsBAgBBnJcICwECAEGslwgLUQIAAAACAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAAAgAAAAEAAAABAAAAAQAAAAIAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAgBB8JgIC40CAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAQfCbCAsNAgAAAAIAAAACAAAAAgBB8JwIC40DAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAACAAAAAgBB8KAICw0CAAAAAgAAAAIAAAACAEHwoQgLDQIAAAACAAAAAgAAAAIAQfCiCAupBgIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAIAAAACAAAAAgAAAAIAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAAAAAAEAAAACAAAAAwAAAAQAAAAAAAAABAAAAAQAAAAAAAAAAQAAAAIAAAADAAAABAAAAAEAAAAEAAAABAAAAAAAAAABAAAAAgAAAAMAAAAEAAAAAgAAAAQAAAAEAAAAAAAAAAEAAAACAAAAAwAAAAQAAAADAAAABAAAAAQAAAAAAAAAAQAAAAIAAAADAAAABAAAAAAAAAAEAEGkqQgL7QEBAAAAAgAAAAMAAAAEAAAAAQAAAAQAAAABAAAAAAAAAAEAAAACAAAAAwAAAAQAAAACAAAABAAAAAIAAAAAAAAAAQAAAAIAAAADAAAABAAAAAMAAAAEAAAAAwAAAAAAAAABAAAAAgAAAAMAAAAEAAAAAAAAAAIAAAADAAAAAAAAAAEAAAACAAAAAwAAAAQAAAABAAAAAgAAAAMAAAAAAAAAAQAAAAIAAAADAAAABAAAAAIAAAACAAAAAwAAAAAAAAABAAAAAgAAAAMAAAAEAAAAAwAAAAIAAAADAAAAAAAAAAEAAAACAAAAAwAAAAQAQZyrCAthAQAAAAAAAAABAAAAAgAAAAMAAAAEAAAAAQAAAAAAAAABAAAAAAAAAAEAAAACAAAAAwAAAAQAAAACAAAAAAAAAAEAAAAAAAAAAQAAAAIAAAADAAAABAAAAAMAAAAAAAAAAQBBlKwIC2kEAAAABAAAAAQAAAABAAAAAQAAAAEAAAABAAAAAQAAAAQAAAAEAAAABAAAAAIAAAACAAAAAgAAAAIAAAACAAAABAAAAAQAAAAEAAAAAwAAAAMAAAADAAAAAwAAAAMAAAAEAAAABAAAAAQAQZStCAtpBAAAAAAAAAAEAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAQAAAACAAAAAgAAAAIAAAACAAAAAgAAAAQAAAACAAAABAAAAAMAAAADAAAAAwAAAAMAAAADAAAABAAAAAMAAAAEAEGUrggLAQQAQaCuCAtdAQAAAAEAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAgAAAAQAAAACAAAAAgAAAAMAAAADAAAAAwAAAAMAAAADAAAABAAAAAMAAAADAEGUrwgLAQQAQaCvCAtdAQAAAAEAAAABAAAAAQAAAAEAAAAEAAAAAQAAAAEAAAACAAAAAgAAAAIAAAACAAAAAgAAAAQAAAACAAAAAgAAAAMAAAADAAAAAwAAAAMAAAADAAAABAAAAAMAAAADAEGcsAgLAQQAQbiwCAsFAQAAAAQAQdiwCAsFAgAAAAQAQfiwCAuFAwMAAAAEAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAABAAAAAQAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAEAAAABAAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAQAAAAEAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAABAAAAAQAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAAEAAAABAAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAQAAAAEAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAABAAAAAQAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAAEAAAABAAAAAMAAAADAAAAAwAAAAMAAAADAAAAAwAAAAQAAAAEAAAAAwAAAAMAAAADAAAAAwAAAAMAAAADAAAABAAAAAQAAAADAAAAAwAAAAMAAAADAAAAAwAAAAMAAAAEAAAABAAAAAMAAAADAAAAAwAAAAMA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")).arrayBuffer(), { instance: n } = await WebAssembly.instantiate(t, {}), r = n.exports;
 		return { decode16(e, t, n, i) {
 			let a = r.__heap_base.value, o = Math.ceil(a / 16) * 16, s = Math.ceil((o + e.length) / 16) * 16, c = s + t * n * 8;
-			return c > r.memory.buffer.byteLength && r.memory.grow(Math.ceil((c - r.memory.buffer.byteLength) / 65536)), new Uint8Array(r.memory.buffer).set(e, o), Lt(r.decode_rgba16(o, t, n, i, s) === 1, "ASTC decode failed (invalid or HDR block)"), new Uint16Array(r.memory.buffer, s, t * n * 4).slice();
+			return c > r.memory.buffer.byteLength && r.memory.grow(Math.ceil((c - r.memory.buffer.byteLength) / 65536)), new Uint8Array(r.memory.buffer).set(e, o), Yt(r.decode_rgba16(o, t, n, i, s) === 1, "ASTC decode failed (invalid or HDR block)"), new Uint16Array(r.memory.buffer, s, t * n * 4).slice();
 		} };
-	})(), Vt;
+	})(), en;
 }
-function Ut(e, t) {
+function nn(e, t) {
 	let n = e.object(t);
-	Lt(n && n.classId === Pt.Texture2D, `${e.name}: ${t} is not a Texture2D`);
-	let r = n.read();
-	Lt(r.m_MipCount === 1, `${r.m_Name}: ${r.m_MipCount} mip levels (only single-level textures are expected)`);
-	let i = r.m_StreamData.path ? e.stream(r.m_StreamData.path, Number(r.m_StreamData.offset), r.m_StreamData.size) : r["image data"];
-	return Lt(Rt[r.m_TextureFormat] || r.m_TextureFormat === Bt, `${r.m_Name}: texture format ${r.m_TextureFormat} is not supported`), {
+	Yt(n && n.classId === Kt.Texture2D, `${e.name}: ${t} is not a Texture2D`);
+	let r = n.read(), i = r.m_StreamData.path ? e.stream(r.m_StreamData.path, Number(r.m_StreamData.offset), r.m_StreamData.size) : r["image data"];
+	return Yt(Xt[r.m_TextureFormat] || r.m_TextureFormat in $t || r.m_TextureFormat === Qt, `${r.m_Name}: texture format ${r.m_TextureFormat} is not supported`), {
 		name: r.m_Name,
 		width: r.m_Width,
 		height: r.m_Height,
 		format: r.m_TextureFormat,
-		data: i.slice()
+		data: i.slice(),
+		mipCount: r.m_MipCount
 	};
 }
-function Wt(e) {
+function rn(e, t, n) {
+	let r = 0;
+	return Array.from({ length: e.mipCount ?? 1 }, (i, a) => {
+		let o = Math.max(1, e.width >> a), s = Math.max(1, e.height >> a), c = r;
+		return r += Math.ceil(o / t) * Math.ceil(s / t) * n, Yt(r <= e.data.length, `${e.name}: truncated compressed mip ${a}`), {
+			data: e.data.subarray(c, r),
+			width: o,
+			height: s
+		};
+	});
+}
+function an(e) {
+	let t = $t[e.format];
+	return rn(e, 4, t ? 16 : 8).map(({ data: e, width: n, height: r }) => ({
+		data: At(e, n, r, t),
+		width: n,
+		height: r
+	}));
+}
+function on(e) {
 	if (e === 65535) return 15360;
 	if (e < 4) return e << 8;
 	let t = Math.clz32(e) - 16;
 	return (e * 2 ** (t + 1) & 65535) >> 6 | 14 - t << 10;
 }
-async function Gt(t, n) {
-	let { width: r, height: i, data: a } = t, o = Rt[t.format], s;
-	if (o) if (n.nativeAstc) s = new e.CompressedTexture([{
-		data: a,
-		width: r,
-		height: i
-	}], r, i, zt[o]);
+async function sn(t, n) {
+	let { width: r, height: i, data: a } = t, o = Xt[t.format], s;
+	if (o) if (n.nativeAstc) s = new e.CompressedTexture(rn(t, o, 16), r, i, Zt[o]);
 	else {
-		let t = (await Ht()).decode16(a, r, i, o);
-		for (let e = 0; e < t.length; e++) t[e] = Wt(t[e]);
-		s = new e.DataTexture(t, r, i, e.RGBAFormat, e.HalfFloatType);
+		let n = (await tn()).decode16(rn(t, o, 16)[0].data, r, i, o);
+		for (let e = 0; e < n.length; e++) n[e] = on(n[e]);
+		s = new e.DataTexture(n, r, i, e.RGBAFormat, e.HalfFloatType);
 	}
-	else {
-		Lt(a.length === r * i * 2, `${t.name}: RGB565 size mismatch`);
+	else if (t.format in $t) {
+		let n = an(t);
+		s = new e.DataTexture(n[0].data, r, i), n.length > 1 && (s.mipmaps = n);
+	} else {
+		Yt(a.length >= r * i * 2, `${t.name}: RGB565 size mismatch`);
 		let n = new Uint16Array(a.buffer, a.byteOffset, r * i), o = new Uint16Array(n.length * 4);
 		for (let t = 0; t < n.length; t++) {
 			let r = n[t];
@@ -1662,11 +1943,13 @@ async function Gt(t, n) {
 	}
 	return s.name = t.name, s.flipY = !1, s.generateMipmaps = !1, s.colorSpace = e.NoColorSpace, s.needsUpdate = !0, s;
 }
-async function Kt(e) {
-	let { width: t, height: n, data: r } = e, i = Rt[e.format], a = new Uint8Array(t * n * 4);
+async function cn(e) {
+	let { width: t, height: n, data: r } = e, i = Xt[e.format];
+	if (e.format in $t) return an(e)[0].data;
+	let a = new Uint8Array(t * n * 4);
 	if (i) {
-		let e = (await Ht()).decode16(r, t, n, i);
-		for (let t = 0; t < a.length; t++) a[t] = e[t] >> 8;
+		let r = (await tn()).decode16(rn(e, i, 16)[0].data, t, n, i);
+		for (let e = 0; e < a.length; e++) a[e] = r[e] >> 8;
 		return a;
 	}
 	let o = new Uint16Array(r.buffer, r.byteOffset, t * n);
@@ -1676,13 +1959,13 @@ async function Kt(e) {
 	}
 	return a;
 }
-var qt = 192 * 1024 * 1024, Jt = class {
+var ln = 192 * 1024 * 1024, un = class {
 	caps;
 	payloads = /* @__PURE__ */ new Map();
 	defined = /* @__PURE__ */ new Map();
 	textures = /* @__PURE__ */ new Map();
 	loading = /* @__PURE__ */ new Map();
-	decoded = new yt(qt, (e) => bt(e.image));
+	decoded = new jt(ln, (e) => Mt(e.image));
 	constructor(e) {
 		this.caps = e;
 	}
@@ -1727,34 +2010,34 @@ var qt = 192 * 1024 * 1024, Jt = class {
 		let n = this.loading.get(e);
 		if (!n) {
 			let t = this.payload(e);
-			Lt(t, `original texture ${e} was not delivered with its part`), n = Gt(t, this.caps), this.loading.set(e, n), n.then((t) => this.textures.set(e, new WeakRef(t)), () => {}).finally(() => this.loading.delete(e));
+			Yt(t, `original texture ${e} was not delivered with its part`), n = sn(t, this.caps), this.loading.set(e, n), n.then((t) => this.textures.set(e, new WeakRef(t)), () => {}).finally(() => this.loading.delete(e));
 		}
 		return n;
 	}
-}, Yt = null;
-function L(e) {
-	return Yt ??= new Jt(e ?? { nativeAstc: !1 }), Yt;
+}, dn = null;
+function I(e) {
+	return dn ??= new un(e ?? { nativeAstc: !1 }), dn;
 }
-function Xt(e) {
+function fn(e) {
 	return { nativeAstc: e.extensions.has("WEBGL_compressed_texture_astc") };
 }
 //#endregion
 //#region src/original/hairRecolor.ts
-function Zt(e, t, n, r, i) {
+function pn(e, t, n, r, i) {
 	let a = (e) => {
 		let t = e / 255;
 		return t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
 	}, o = a(e), s = a(t), c = a(n), l = (.4124 * o + .3576 * s + .1805 * c) / .95047, u = .2126 * o + .7152 * s + .0722 * c, d = (.0193 * o + .1192 * s + .9505 * c) / 1.08883, f = (e) => e > .008856 ? Math.cbrt(e) : 7.787 * e + 16 / 116, p = f(l), m = f(u), h = f(d);
 	r[i] = 116 * m - 16, r[i + 1] = 500 * (p - m), r[i + 2] = 200 * (m - h);
 }
-function Qt(e, t, n, r, i) {
+function mn(e, t, n, r, i) {
 	let a = (e + 16) / 116, o = a + t / 500, s = a - n / 200, c = (e) => e ** 3 > .008856 ? e ** 3 : (e - 16 / 116) / 7.787, l = c(o) * .95047, u = c(a), d = c(s) * 1.08883, f = (e) => {
 		let t = e <= .0031308 ? 12.92 * e : 1.055 * Math.max(e, 0) ** (1 / 2.4) - .055;
 		return Math.max(0, Math.min(255, Math.round(t * 255)));
 	};
 	r[i] = f(3.2406 * l - 1.5372 * u - .4986 * d), r[i + 1] = f(-.9689 * l + 1.8758 * u + .0415 * d), r[i + 2] = f(.0557 * l - .204 * u + 1.057 * d);
 }
-function $t(e, t, n, r, i = new Uint8Array(e * t)) {
+function hn(e, t, n, r, i = new Uint8Array(e * t)) {
 	for (let a = 0; a + 2 < r.length; a += 3) {
 		let o = n[r[a] * 2] * e, s = n[r[a] * 2 + 1] * t, c = n[r[a + 1] * 2] * e, l = n[r[a + 1] * 2 + 1] * t, u = n[r[a + 2] * 2] * e, d = n[r[a + 2] * 2 + 1] * t, f = (c - o) * (d - s) - (l - s) * (u - o);
 		if (f === 0) continue;
@@ -1766,14 +2049,14 @@ function $t(e, t, n, r, i = new Uint8Array(e * t)) {
 	}
 	return i;
 }
-function en(e, t) {
+function gn(e, t) {
 	let n = 0;
 	for (let e = 0; e < t.length; e++) t[e] && n++;
 	let r = new Float32Array(n * 3), i = 0;
-	for (let n = 0; n < t.length; n++) t[n] && Zt(e.data[n * 4], e.data[n * 4 + 1], e.data[n * 4 + 2], r, 3 * i++);
+	for (let n = 0; n < t.length; n++) t[n] && pn(e.data[n * 4], e.data[n * 4 + 1], e.data[n * 4 + 2], r, 3 * i++);
 	return r;
 }
-function tn(e) {
+function _n(e) {
 	let t = e.length / 3, n = new Float32Array(t);
 	for (let r = 0; r < t; r++) n[r] = e[r * 3];
 	n.sort();
@@ -1788,7 +2071,7 @@ function tn(e) {
 	}
 	return a;
 }
-function nn(e, t, n) {
+function vn(e, t, n) {
 	let r = [];
 	for (let n = 0; n < e.length; n += 3) t(e[n]) && r.push(e[n]);
 	if (r.length === 0) throw Error("a hair tone covers no texel");
@@ -1805,18 +2088,18 @@ function nn(e, t, n) {
 	}
 	throw Error("unreachable");
 }
-function rn(e) {
-	let t = tn(e);
+function yn(e) {
+	let t = _n(e);
 	return {
-		dark: nn(e, (e) => e < t, 50),
-		main: nn(e, (e) => e >= t, 50),
-		high: nn(e, (e) => e >= t, 99)
+		dark: vn(e, (e) => e < t, 50),
+		main: vn(e, (e) => e >= t, 50),
+		high: vn(e, (e) => e >= t, 99)
 	};
 }
-function an(e, t) {
-	let n = en(e, t);
+function bn(e, t) {
+	let n = gn(e, t);
 	if (n.length === 0) throw Error("the hair covers no texel");
-	let r = tn(n), i = nn(n, (e) => e >= r, 50), a = [];
+	let r = _n(n), i = vn(n, (e) => e >= r, 50), a = [];
 	for (let e = 0; e < n.length; e += 3) {
 		let t = n[e + 1], r = n[e + 2];
 		(Math.hypot(t, r) <= 12 || Math.hypot(t - i.a, r - i.b) <= 35) && a.push(e);
@@ -1825,11 +2108,11 @@ function an(e, t) {
 		let e = new Float32Array(a.length * 3);
 		a.forEach((t, r) => e.set(n.subarray(t, t + 3), r * 3)), n = e;
 	}
-	return rn(n);
+	return yn(n);
 }
-var on = .12, sn = 12;
-function cn(e, t) {
-	let n = en(e, t), r = n.length / 3;
+var xn = .12, Sn = 12;
+function Cn(e, t) {
+	let n = gn(e, t), r = n.length / 3;
 	if (r === 0) throw Error("the hair covers no texel");
 	let i = 0, a = 0;
 	for (let e = 0; e < r; e++) i += n[e * 3 + 1], a += n[e * 3 + 2];
@@ -1866,11 +2149,11 @@ function cn(e, t) {
 	let v = 0;
 	for (let e = 0; e < r; e++) v += _[e];
 	let y = Math.min(v, r - v) / r, b = Math.hypot(g[0][0] - g[1][0], g[0][1] - g[1][1]);
-	return y < on || b < sn ? {
+	return y < xn || b < Sn ? {
 		groups: [{
 			a: i,
 			b: a,
-			tones: rn(n)
+			tones: yn(n)
 		}],
 		sigma: 1
 	} : {
@@ -1880,14 +2163,14 @@ function cn(e, t) {
 			return {
 				a: g[e][0],
 				b: g[e][1],
-				tones: rn(t)
+				tones: yn(t)
 			};
 		}),
 		sigma: .3 * b
 	};
 }
-var ln = (e, t, n) => e + (t - e) * n, un = 1.5;
-function dn(e, t, n, r) {
+var wn = (e, t, n) => e + (t - e) * n, Tn = 1.5;
+function En(e, t, n, r) {
 	let i = [
 		n.dark,
 		n.main,
@@ -1899,9 +2182,9 @@ function dn(e, t, n, r) {
 	];
 	a[0] = Math.min(a[0], a[1] - .5), a[2] = Math.max(a[2], a[1] + .5);
 	let o = [
-		n.main.L - Math.min(Math.max(.5, n.main.L - n.dark.L), (a[1] - a[0]) * un),
+		n.main.L - Math.min(Math.max(.5, n.main.L - n.dark.L), (a[1] - a[0]) * Tn),
 		n.main.L,
-		n.main.L + Math.min(Math.max(.5, n.high.L - n.main.L), (a[2] - a[1]) * un)
+		n.main.L + Math.min(Math.max(.5, n.high.L - n.main.L), (a[2] - a[1]) * Tn)
 	];
 	if (e <= a[0]) {
 		let t = Math.min(1.6, Math.max(.4, (o[1] - o[0]) / (a[1] - a[0])));
@@ -1909,12 +2192,12 @@ function dn(e, t, n, r) {
 	} else if (e >= a[2]) r[0] = o[2] + (e - a[2]), r[1] = i[2].a, r[2] = i[2].b;
 	else {
 		let t = e < a[1] ? 0 : 1, n = (e - a[t]) / (a[t + 1] - a[t]);
-		r[0] = ln(o[t], o[t + 1], n), r[1] = ln(i[t].a, i[t + 1].a, n), r[2] = ln(i[t].b, i[t + 1].b, n);
+		r[0] = wn(o[t], o[t + 1], n), r[1] = wn(i[t].a, i[t + 1].a, n), r[2] = wn(i[t].b, i[t + 1].b, n);
 	}
 }
-var fn = 5, pn = 8, mn = 10;
-function hn(e, t) {
-	let n = en(e, t), r = n.length / 3;
+var Dn = 5, On = 8, kn = 10;
+function An(e, t) {
+	let n = gn(e, t), r = n.length / 3;
 	if (r === 0) return null;
 	let i = (e) => Float32Array.from({ length: r }, (t, r) => n[r * 3 + e]).sort()[r >> 1];
 	return {
@@ -1923,17 +2206,17 @@ function hn(e, t) {
 		b: i(2)
 	};
 }
-function gn(e, t, n, r = null) {
+function jn(e, t, n, r = null) {
 	let i = "groups" in t ? t.groups : [{
 		a: 0,
 		b: 0,
 		tones: t
-	}], a = "groups" in t ? t.sigma : 1, o = e.data.slice(), { width: s, height: c } = e, l = (e, t) => Math.hypot(e.L - t.L, e.a - t.a, e.b - t.b) < mn, u = r && !i.some((e) => [
+	}], a = "groups" in t ? t.sigma : 1, o = e.data.slice(), { width: s, height: c } = e, l = (e, t) => Math.hypot(e.L - t.L, e.a - t.a, e.b - t.b) < kn, u = r && !i.some((e) => [
 		e.tones.dark,
 		e.tones.main,
 		e.tones.high
 	].some((e) => l(e, r.from))) ? r : null, d = new Float32Array(s * c * 3);
-	for (let t = 0; t < s * c; t++) Zt(e.data[t * 4], e.data[t * 4 + 1], e.data[t * 4 + 2], d, t * 3);
+	for (let t = 0; t < s * c; t++) pn(e.data[t * 4], e.data[t * 4 + 1], e.data[t * 4 + 2], d, t * 3);
 	let f = new Float32Array(s * c);
 	for (let e = 0; e < c; e++) for (let t = 0; t < s; t++) {
 		let n = d[(e * s + t) * 3], r = 0, i = 0;
@@ -1954,21 +2237,21 @@ function gn(e, t, n, r = null) {
 		let t = 0, r = 0, s = 0, c = 0;
 		for (let e of i) {
 			let o = Math.hypot(p[1] - e.a, p[2] - e.b), l = i.length === 1 ? 1 : Math.exp(-(o * o) / (2 * a * a)) + 1e-9;
-			dn(p[0], e.tones, n, m), t += l * m[0], r += l * m[1], s += l * m[2], c += l;
+			En(p[0], e.tones, n, m), t += l * m[0], r += l * m[1], s += l * m[2], c += l;
 		}
 		let l = t / c, h = r / c, g = s / c;
 		if (u) {
-			let t = Math.hypot(d[e * 3] - u.from.L, d[e * 3 + 1] - u.from.a, d[e * 3 + 2] - u.from.b), n = Math.min(1, Math.max(0, (pn - t) / (pn - fn)));
+			let t = Math.hypot(d[e * 3] - u.from.L, d[e * 3 + 1] - u.from.a, d[e * 3 + 2] - u.from.b), n = Math.min(1, Math.max(0, (On - t) / (On - Dn)));
 			l += (u.to.L - l) * n, h += (u.to.a - h) * n, g += (u.to.b - g) * n;
 		}
-		Qt(Math.min(100, Math.max(0, l)), h, g, o, e * 4);
+		mn(Math.min(100, Math.max(0, l)), h, g, o, e * 4);
 	}
 	return o;
 }
 //#endregion
 //#region src/original/faceConform.ts
-var _n = .02, vn = [-.045, -.03], yn = 6, bn = 5e-4, xn = .04, Sn = 20;
-function Cn(e) {
+var Mn = .02, Nn = [-.045, -.03], Pn = 6, Fn = 5e-4, In = .04, Ln = 20;
+function Rn(e) {
 	let t = (t) => `${Math.round(e[t * 3] / 2e-5)},${Math.round(e[t * 3 + 1] / 2e-5)},${Math.round(e[t * 3 + 2] / 2e-5)}`, n = /* @__PURE__ */ new Map(), r = new Int32Array(e.length / 3);
 	for (let e = 0; e < r.length; e++) {
 		let i = t(e);
@@ -1976,8 +2259,8 @@ function Cn(e) {
 	}
 	return r;
 }
-function wn(e) {
-	let t = Cn(e.positions), n = /* @__PURE__ */ new Map(), r = e.triangles;
+function zn(e) {
+	let t = Rn(e.positions), n = /* @__PURE__ */ new Map(), r = e.triangles;
 	for (let e = 0; e + 2 < r.length; e += 3) {
 		let i = [
 			t[r[e]],
@@ -2013,9 +2296,9 @@ function wn(e) {
 	}
 	return o;
 }
-function Tn(t) {
+function Bn(t) {
 	let n = [], r = -1;
-	for (let i of wn(t)) {
+	for (let i of zn(t)) {
 		let a = new e.Box3();
 		for (let n of i) a.expandByPoint(new e.Vector3(t.positions[n * 3], t.positions[n * 3 + 1], t.positions[n * 3 + 2]));
 		let o = a.getSize(new e.Vector3()), s = o.x + o.y + o.z;
@@ -2023,9 +2306,9 @@ function Tn(t) {
 	}
 	return n;
 }
-var En = (t, n, r = new e.Vector3()) => r.set(t[n * 3], t[n * 3 + 1], t[n * 3 + 2]);
-function Dn(t, n, r) {
-	let i = n.map((n) => En(t, n, new e.Vector3())), a = (e) => e.clone().sub(r.center).dot(r.up), o = 0;
+var Vn = (t, n, r = new e.Vector3()) => r.set(t[n * 3], t[n * 3 + 1], t[n * 3 + 2]);
+function Hn(t, n, r) {
+	let i = n.map((n) => Vn(t, n, new e.Vector3())), a = (e) => e.clone().sub(r.center).dot(r.up), o = 0;
 	for (let e = 1; e < i.length; e++) a(i[e]) > a(i[o]) && (o = e);
 	let s = [...i.slice(o), ...i.slice(0, o)], c = Math.max(1, Math.floor(s.length / 4)), l = (e) => e.reduce((e, t) => e + t.clone().sub(r.center).dot(r.across), 0) / e.length;
 	l(s.slice(1, c + 1)) < l(s.slice(-c)) && (s = [s[0], ...s.slice(1).reverse()]);
@@ -2039,13 +2322,13 @@ function Dn(t, n, r) {
 		order: [...n.slice(o), ...n.slice(0, o)]
 	};
 }
-function On(t, n) {
+function Un(t, n) {
 	let r = [], i = n.points.length;
 	for (let e = 0; e < i; e++) {
-		let t = n.points[e], a = n.points[(e + 1) % i], o = Math.max(1, Math.ceil(t.distanceTo(a) / bn));
+		let t = n.points[e], a = n.points[(e + 1) % i], o = Math.max(1, Math.ceil(t.distanceTo(a) / Fn));
 		for (let e = 0; e < o; e++) r.push(t.clone().lerp(a, e / o));
 	}
-	let a = r.length, o = Math.max(2, Math.ceil(xn / bn)), s = (t, n) => {
+	let a = r.length, o = Math.max(2, Math.ceil(In / Fn)), s = (t, n) => {
 		let i = r[t % a], o = r[(t + n) % a], s = new e.Vector3().subVectors(o, i), c = new e.Vector3(), l = s.lengthSq() || 1, u = 0;
 		for (let e = 1; e < n; e++) {
 			let n = r[(t + e) % a], o = Math.min(1, Math.max(0, c.subVectors(n, i).dot(s) / l));
@@ -2060,7 +2343,7 @@ function On(t, n) {
 		for (let t = 0; t < a; t++) {
 			let i = l[e - 1][t];
 			if (Number.isFinite(i)) for (let c = 1; c <= o && t + c < a; c++) {
-				let a = i + n.distanceToSquared(r[t + c]) + Sn * s(t, c);
+				let a = i + n.distanceToSquared(r[t + c]) + Ln * s(t, c);
 				a < l[e][t + c] && (l[e][t + c] = a, u[e][t + c] = t);
 			}
 		}
@@ -2069,7 +2352,7 @@ function On(t, n) {
 	for (let e = 0; e < a; e++) {
 		let t = l[c - 1][e];
 		if (!Number.isFinite(t) || a - e > o) continue;
-		let n = t + Sn * s(e, a - e);
+		let n = t + Ln * s(e, a - e);
 		n < f && (f = n, d = e);
 	}
 	if (d < 0) return t.map((e) => e.clone());
@@ -2077,16 +2360,16 @@ function On(t, n) {
 	for (let e = c - 1, t = d; e >= 0; t = u[e][t], e--) p[e] = t;
 	return p.map((e) => r[e].clone());
 }
-function kn(e, t) {
+function Wn(e, t) {
 	let n = e.points.length, r = 0;
 	for (; r + 1 < n && e.share[r + 1] <= t;) r++;
 	let i = (r + 1) % n, a = i === 0 ? 1 : e.share[i], o = a > e.share[r] ? (t - e.share[r]) / (a - e.share[r]) : 0;
 	return e.points[r].clone().lerp(e.points[i], Math.min(1, Math.max(0, o)));
 }
-function An(t, n, r, i, a = {}) {
-	let o = Tn(n), s = Tn(r);
+function Gn(t, n, r, i, a = {}) {
+	let o = Bn(n), s = Bn(r);
 	if (o.length < 3 || s.length < 3) return t;
-	let c = Dn(n.positions, o, i), l = Dn(r.positions, s, i), u = (t) => {
+	let c = Hn(n.positions, o, i), l = Hn(r.positions, s, i), u = (t) => {
 		let n = new e.Vector3(), r = Infinity, i = l.points.length, a = new e.Vector3(), o = new e.Vector3();
 		for (let e = 0; e < i; e++) {
 			let s = l.points[e], c = l.points[(e + 1) % i];
@@ -2097,16 +2380,16 @@ function An(t, n, r, i, a = {}) {
 			d < r && (r = d, n = o.clone());
 		}
 		return n;
-	}, d = a.match ? [] : On(c.points, l), f = c.points.map((e, t) => {
-		let n = e.clone().sub(i.center).dot(i.up), r = Math.min(1, Math.max(0, (n - vn[0]) / (vn[1] - vn[0])));
+	}, d = a.match ? [] : Un(c.points, l), f = c.points.map((e, t) => {
+		let n = e.clone().sub(i.center).dot(i.up), r = Math.min(1, Math.max(0, (n - Nn[0]) / (Nn[1] - Nn[0])));
 		return {
 			p: e,
-			move: (a.match === "nearest" ? u(e) : a.match === "length" ? kn(l, c.share[t]) : d[t].clone()).sub(e).multiplyScalar(r)
+			move: (a.match === "nearest" ? u(e) : a.match === "length" ? Wn(l, c.share[t]) : d[t].clone()).sub(e).multiplyScalar(r)
 		};
-	}), p = new Set(o), m = (e) => e.clone().sub(i.center).dot(i.up), h = [], g = vn[0];
-	for (let e of wn(n)) {
+	}), p = new Set(o), m = (e) => e.clone().sub(i.center).dot(i.up), h = [], g = Nn[0];
+	for (let e of zn(n)) {
 		if (e.some((e) => p.has(e))) continue;
-		let t = e.map((e) => En(n.positions, e)), r = Math.min(...t.map(m));
+		let t = e.map((e) => Vn(n.positions, e)), r = Math.min(...t.map(m));
 		r < g && (g = r, h = t);
 	}
 	for (let t of h) f.push({
@@ -2116,13 +2399,13 @@ function An(t, n, r, i, a = {}) {
 	let _ = t.slice(), v = new e.Vector3();
 	for (let n = 0; n < t.length / 3; n++) {
 		if (a.follow && !a.follow[n]) continue;
-		En(t, n, v);
+		Vn(t, n, v);
 		let r = f.map((e) => ({
 			m: e,
 			d2: e.p.distanceToSquared(v)
-		})).sort((e, t) => e.d2 - t.d2).slice(0, yn), i = Math.sqrt(r[0].d2);
-		if (i >= _n || r[0].d2 < 1e-12 && r[0].m.move.lengthSq() === 0) continue;
-		let o = 1 - i / _n, s = o * o * (3 - 2 * o), c = new e.Vector3(), l = 0;
+		})).sort((e, t) => e.d2 - t.d2).slice(0, Pn), i = Math.sqrt(r[0].d2);
+		if (i >= Mn || r[0].d2 < 1e-12 && r[0].m.move.lengthSq() === 0) continue;
+		let o = 1 - i / Mn, s = o * o * (3 - 2 * o), c = new e.Vector3(), l = 0;
 		for (let { m: e, d2: t } of r) {
 			let n = 1 / (t + 1e-8);
 			c.addScaledVector(e.move, n), l += n;
@@ -2133,27 +2416,27 @@ function An(t, n, r, i, a = {}) {
 }
 //#endregion
 //#region src/original/skinRecolor.ts
-var jn = 5, Mn = 9;
-function Nn(e) {
+var Kn = 5, qn = 9;
+function Jn(e) {
 	let t = Number.parseInt(e.replace(/^#/, "").slice(0, 6), 16), n = /* @__PURE__ */ new Float32Array(3);
-	return Zt(t >> 16 & 255, t >> 8 & 255, t & 255, n, 0), [
+	return pn(t >> 16 & 255, t >> 8 & 255, t & 255, n, 0), [
 		n[0],
 		n[1],
 		n[2]
 	];
 }
-function Pn(e, t, n) {
+function Yn(e, t, n) {
 	let r = [
 		t.default,
 		t.shadow1,
 		t.shadow2
-	].map(Nn), i = [
+	].map(Jn), i = [
 		n.default,
 		n.shadow1,
 		n.shadow2
-	].map(Nn), a = e.data.slice(), o = /* @__PURE__ */ new Float32Array(3), s = /* @__PURE__ */ new Uint8Array(3);
+	].map(Jn), a = e.data.slice(), o = /* @__PURE__ */ new Float32Array(3), s = /* @__PURE__ */ new Uint8Array(3);
 	for (let t = 0; t < e.width * e.height; t++) {
-		Zt(e.data[t * 4], e.data[t * 4 + 1], e.data[t * 4 + 2], o, 0);
+		pn(e.data[t * 4], e.data[t * 4 + 1], e.data[t * 4 + 2], o, 0);
 		let n = Infinity, c = 0, l = 0;
 		for (let e = 0; e < 2; e++) {
 			let t = r[e], i = r[e + 1], a = [
@@ -2163,21 +2446,21 @@ function Pn(e, t, n) {
 			], s = a[0] * a[0] + a[1] * a[1] + a[2] * a[2] || 1, u = Math.min(1, Math.max(0, ((o[0] - t[0]) * a[0] + (o[1] - t[1]) * a[1] + (o[2] - t[2]) * a[2]) / s)), d = Math.hypot(o[0] - (t[0] + u * a[0]), o[1] - (t[1] + u * a[1]), o[2] - (t[2] + u * a[2]));
 			d < n && (n = d, c = e, l = u);
 		}
-		if (n >= Mn) continue;
-		let u = Math.min(1, (Mn - n) / (Mn - jn)), d = r[c], f = r[c + 1], p = i[c], m = i[c + 1], h = [
+		if (n >= qn) continue;
+		let u = Math.min(1, (qn - n) / (qn - Kn)), d = r[c], f = r[c + 1], p = i[c], m = i[c + 1], h = [
 			0,
 			1,
 			2
 		].map((e) => p[e] + l * (m[e] - p[e]) - (d[e] + l * (f[e] - d[e])));
-		Qt(o[0] + h[0], o[1] + h[1], o[2] + h[2], s, 0);
+		mn(o[0] + h[0], o[1] + h[1], o[2] + h[2], s, 0);
 		for (let n = 0; n < 3; n++) a[t * 4 + n] = Math.round(e.data[t * 4 + n] + u * (s[n] - e.data[t * 4 + n]));
 	}
 	return a;
 }
 //#endregion
 //#region src/original/faceHairShadow.ts
-var R = 720, Fn = 5e-4, In = 50 * Math.PI / 180, Ln = 75 * Math.PI / 180, Rn = -.0015, zn = .0015, Bn = 5e-4, Vn = .002, Hn = 3, Un = 2;
-function Wn(e, t) {
+var L = 720, Xn = 5e-4, Zn = 50 * Math.PI / 180, Qn = 75 * Math.PI / 180, $n = -.0015, er = .0015, tr = 5e-4, nr = .002, rr = 3, ir = 2;
+function ar(e, t) {
 	let n = [
 		[],
 		[],
@@ -2187,7 +2470,7 @@ function Wn(e, t) {
 	if (n[0].length === 0) throw Error("no texel to take a colour from");
 	return n.map((e) => e.sort((e, t) => e - t)[e.length >> 1]);
 }
-function Gn(e, t, n, r, i, a, o) {
+function or(e, t, n, r, i, a, o) {
 	for (let s = 0; s + 2 < r.length; s += 3) {
 		let c = r[s], l = r[s + 1], u = r[s + 2], d = n[c * 2] * e, f = n[c * 2 + 1] * t, p = n[l * 2] * e, m = n[l * 2 + 1] * t, h = n[u * 2] * e, g = n[u * 2 + 1] * t, _ = (p - d) * (g - f) - (m - f) * (h - d);
 		if (_ === 0) continue;
@@ -2201,7 +2484,7 @@ function Gn(e, t, n, r, i, a, o) {
 		}
 	}
 }
-function Kn(t, n, r, i, a = new e.Vector3()) {
+function sr(t, n, r, i, a = new e.Vector3()) {
 	a.set(n, r, i).sub(t.center);
 	let o = a.dot(t.up), s = a.dot(t.across), c = a.dot(t.front);
 	return {
@@ -2210,19 +2493,19 @@ function Kn(t, n, r, i, a = new e.Vector3()) {
 		r: Math.hypot(s, c)
 	};
 }
-function qn(t, n, r, i, a) {
-	let o = new Float32Array(R * a), s = new e.Vector3(), c = (e) => {
-		let r = Kn(t, n[e * 3], n[e * 3 + 1], n[e * 3 + 2], s);
+function cr(t, n, r, i, a) {
+	let o = new Float32Array(L * a), s = new e.Vector3(), c = (e) => {
+		let r = sr(t, n[e * 3], n[e * 3 + 1], n[e * 3 + 2], s);
 		return {
-			x: (r.angle + Math.PI) / (2 * Math.PI) * R,
-			y: (r.h - i) / Fn,
+			x: (r.angle + Math.PI) / (2 * Math.PI) * L,
+			y: (r.h - i) / Xn,
 			r: r.r
 		};
 	};
 	for (let e = 0; e + 2 < r.length; e += 3) {
 		let t = c(r[e]), n = c(r[e + 1]), i = c(r[e + 2]);
-		if (Math.max(t.x, n.x, i.x) - Math.min(t.x, n.x, i.x) > R / 2) continue;
-		let s = (n.x - t.x) * (i.y - t.y) - (n.y - t.y) * (i.x - t.x), l = Math.max(0, Math.floor(Math.min(t.x, n.x, i.x))), u = Math.min(R - 1, Math.ceil(Math.max(t.x, n.x, i.x))), d = Math.max(0, Math.floor(Math.min(t.y, n.y, i.y))), f = Math.min(a - 1, Math.ceil(Math.max(t.y, n.y, i.y)));
+		if (Math.max(t.x, n.x, i.x) - Math.min(t.x, n.x, i.x) > L / 2) continue;
+		let s = (n.x - t.x) * (i.y - t.y) - (n.y - t.y) * (i.x - t.x), l = Math.max(0, Math.floor(Math.min(t.x, n.x, i.x))), u = Math.min(L - 1, Math.ceil(Math.max(t.x, n.x, i.x))), d = Math.max(0, Math.floor(Math.min(t.y, n.y, i.y))), f = Math.min(a - 1, Math.ceil(Math.max(t.y, n.y, i.y)));
 		for (let e = d; e <= f; e++) for (let r = l; r <= u; r++) {
 			let a;
 			if (Math.abs(s) < 1e-9) a = Math.max(t.r, n.r, i.r);
@@ -2231,13 +2514,13 @@ function qn(t, n, r, i, a) {
 				if (l < -.5 || u < -.5 || d < -.5) continue;
 				a = Math.max(0, l) * t.r + Math.max(0, u) * n.r + Math.max(0, d) * i.r;
 			}
-			let c = e * R + r;
+			let c = e * L + r;
 			a > o[c] && (o[c] = a);
 		}
 	}
 	return o;
 }
-function Jn(t) {
+function lr(t) {
 	let { color: n, shadow: r, skin: i, frame: a, faceAt: o, region: s, hairMap: c, h0: l, rows: u } = t, d = n.data.slice(), f = new e.Vector3(), p = (e) => {
 		let t = 0, a = 0;
 		for (let o = 0; o < 3; o++) {
@@ -2248,10 +2531,10 @@ function Jn(t) {
 	}, m = [];
 	for (let e = 0; e < s.length; e++) s[e] && m.push({
 		i: e,
-		...Kn(a, o[e * 3], o[e * 3 + 1], o[e * 3 + 2], f)
+		...sr(a, o[e * 3], o[e * 3 + 1], o[e * 3 + 2], f)
 	});
 	if (m.length === 0) return d;
-	let h = m.filter((e) => Math.abs(e.angle) < In), g = h.length ? Math.min(...h.map((e) => e.h)) : 0, _ = h.length ? Math.max(...h.map((e) => e.h)) : 0, v = Math.max(1, Math.ceil((_ - g) / .001) + 1), y = Array.from({ length: v }, () => []);
+	let h = m.filter((e) => Math.abs(e.angle) < Zn), g = h.length ? Math.min(...h.map((e) => e.h)) : 0, _ = h.length ? Math.max(...h.map((e) => e.h)) : 0, v = Math.max(1, Math.ceil((_ - g) / .001) + 1), y = Array.from({ length: v }, () => []);
 	for (let e of h) y[Math.floor((e.h - g) / .001)].push(p(e.i));
 	let b = y.map((e) => e.length ? e.sort((e, t) => e - t)[Math.floor(e.length * .9)] : NaN), x = b.map((e, t) => {
 		let n = [
@@ -2260,98 +2543,98 @@ function Jn(t) {
 			b[t + 1]
 		].filter((e) => e !== void 0 && Number.isFinite(e));
 		return n.length ? n.reduce((e, t) => e + t, 0) / n.length : 0;
-	}), S = (e) => e < g || e > _ || !h.length ? 0 : x[Math.floor((e - g) / .001)], C = (e) => Math.min(R - 1, Math.max(0, Math.floor((e + Math.PI) / (2 * Math.PI) * R))), w = new Float32Array(R * u);
+	}), S = (e) => e < g || e > _ || !h.length ? 0 : x[Math.floor((e - g) / .001)], C = (e) => Math.min(L - 1, Math.max(0, Math.floor((e + Math.PI) / (2 * Math.PI) * L))), w = new Float32Array(L * u);
 	for (let e of m) {
-		let t = Math.floor((e.h - l) / Fn);
+		let t = Math.floor((e.h - l) / Xn);
 		if (t < 0 || t >= u) continue;
-		let n = t * R + C(e.angle);
+		let n = t * L + C(e.angle);
 		e.r > w[n] && (w[n] = e.r);
 	}
-	let T = new Float64Array(R).fill(NaN), E = Math.ceil(Vn / Fn);
-	for (let e = 0; e < R; e++) {
+	let T = new Float64Array(L).fill(NaN), E = Math.ceil(nr / Xn);
+	for (let e = 0; e < L; e++) {
 		let t = Infinity, n = !1;
 		for (let r = 0; r < u; r++) {
-			let i = w[r * R + e];
-			if (!i || (n = !0, c[r * R + e] < i + Bn)) continue;
+			let i = w[r * L + e];
+			if (!i || (n = !0, c[r * L + e] < i + tr)) continue;
 			let a = !0;
 			for (let t = 1; t <= E && r + t < u; t++) {
-				let n = w[(r + t) * R + e];
-				if (n && c[(r + t) * R + e] < n + Bn) {
+				let n = w[(r + t) * L + e];
+				if (n && c[(r + t) * L + e] < n + tr) {
 					a = !1;
 					break;
 				}
 			}
 			if (a) {
-				t = l + r * Fn;
+				t = l + r * Xn;
 				break;
 			}
 		}
 		n && (T[e] = t);
 	}
-	let D = _ + Rn + zn, O = Array.from(T, (e) => Number.isNaN(e) ? NaN : Math.min(e, D)), k = O.map((e, t) => {
+	let ee = _ + $n + er, D = Array.from(T, (e) => Number.isNaN(e) ? NaN : Math.min(e, ee)), O = D.map((e, t) => {
 		if (Number.isNaN(e)) return e;
 		let n = [];
 		for (let e = -4; e <= 4; e++) {
-			let r = O[t + e];
+			let r = D[t + e];
 			r !== void 0 && !Number.isNaN(r) && n.push(r);
 		}
 		return n.sort((e, t) => e - t), n[n.length >> 1];
-	}), A = k.map((e, t) => {
+	}), k = O.map((e, t) => {
 		if (Number.isNaN(e)) return e;
 		let n = 0, r = 0;
-		for (let e = -3 * Hn; e <= 3 * Hn; e++) {
-			let i = k[t + e];
+		for (let e = -3 * rr; e <= 3 * rr; e++) {
+			let i = O[t + e];
 			if (i === void 0 || Number.isNaN(i)) continue;
-			let a = Math.exp(-(e * e) / (2 * Hn * Hn));
+			let a = Math.exp(-(e * e) / (2 * rr * rr));
 			n += a * i, r += a;
 		}
 		return n / r;
-	}), ee = new Float32Array(s.length);
+	}), te = new Float32Array(s.length);
 	for (let e of m) {
-		let t = Math.min(1, Math.max(0, (Math.abs(e.angle) - In) / (Ln - In))), n = A[C(e.angle)];
+		let t = Math.min(1, Math.max(0, (Math.abs(e.angle) - Zn) / (Qn - Zn))), n = k[C(e.angle)];
 		if (Number.isNaN(n) || t >= 1) continue;
-		let r = Math.min(1, Math.max(0, (e.h - (n - Rn)) / zn + .5));
-		ee[e.i] = r * r * (3 - 2 * r) * S(e.h) * (1 - t);
+		let r = Math.min(1, Math.max(0, (e.h - (n - $n)) / er + .5));
+		te[e.i] = r * r * (3 - 2 * r) * S(e.h) * (1 - t);
 	}
-	let { width: j, height: te } = n, ne = (e, t, n) => {
+	let { width: A, height: ne } = n, re = (e, t, n) => {
 		let r = new Float32Array(e.length);
 		for (let i of m) {
-			let a = i.i % j, o = (i.i - a) / j, c = 0, l = 0;
-			for (let r = -2; r <= Un; r++) {
+			let a = i.i % A, o = (i.i - a) / A, c = 0, l = 0;
+			for (let r = -2; r <= ir; r++) {
 				let i = a + r * t, u = o + r * n;
-				if (i < 0 || u < 0 || i >= j || u >= te) continue;
-				let d = u * j + i;
+				if (i < 0 || u < 0 || i >= A || u >= ne) continue;
+				let d = u * A + i;
 				s[d] && (c += e[d], l++);
 			}
 			r[i.i] = l ? c / l : e[i.i];
 		}
 		return r;
-	}, re = ne(ne(ee, 1, 0), 0, 1);
+	}, ie = re(re(te, 1, 0), 0, 1);
 	for (let e of m) {
-		let t = re[e.i];
+		let t = ie[e.i];
 		for (let n = 0; n < 3; n++) d[e.i * 4 + n] = Math.round(i[n] + t * (r.data[e.i * 4 + n] - i[n]));
 	}
 	return d;
 }
-var Yn = (e, t) => Math.max(1, Math.ceil((t - e) / Fn)), Xn = "borrowed-hair:", Zn = "borrowed-body:", Qn = ["_MainTex", "_ShadowTex"], $n = 18, z = 36, er = .0015, tr = [-.004, .012], nr = /* @__PURE__ */ new WeakMap(), rr = (e) => e.startsWith(Xn), ir = (e) => e.startsWith(Zn);
-function B(e, t) {
+var ur = (e, t) => Math.max(1, Math.ceil((t - e) / Xn)), dr = "borrowed-hair:", fr = "borrowed-body:", pr = ["_MainTex", "_ShadowTex"], mr = 18, R = 36, hr = .0015, gr = [-.004, .012], _r = /* @__PURE__ */ new WeakMap(), vr = (e) => e.startsWith(dr), yr = (e) => e.startsWith(fr);
+function z(e, t) {
 	if (!e) throw Error(t);
 }
-var ar = (e) => -e;
-async function or(e, t, n, r, i = null, a = null) {
+var br = (e) => -e;
+async function xr(e, t, n, r, i = null, a = null) {
 	let o = t.role;
-	B(o, "a borrowed part needs the part set's role"), B(r !== o.characterId, "a character cannot borrow its own parts");
+	z(o, "a borrowed part needs the part set's role"), z(r !== o.characterId, "a character cannot borrow its own parts");
 	let s = await e.roleIndex(r, a ?? await e.characterUnit(r)), c = i ?? (n === "hair" ? s.role.hairCostume3dId : n === "body" ? s.role.bodyCostume3dId : null);
-	B(c != null, `character ${r}: a borrowed head needs its costume3dId`);
-	let l = ar(c), u = t.registry.find((e) => e.partType === n && e.costume3dId === l);
+	z(c != null, `character ${r}: a borrowed head needs its costume3dId`);
+	let l = br(c), u = t.registry.find((e) => e.partType === n && e.costume3dId === l);
 	if (u) return u;
 	let d = s.registry.find((e) => e.partType === n && e.costume3dId === c);
-	B(d?.bundlePath, `character ${r} has no ${n} ${c}`), n === "head" && B(d.headCostume3dAssetbundleType?.toLowerCase() === "head_and_hair", `head ${c} of character ${r} is not a complete head (head_and_hair)`);
+	z(d?.bundlePath, `character ${r} has no ${n} ${c}`), n === "head" && z(d.headCostume3dAssetbundleType?.toLowerCase() === "head_and_hair", `head ${c} of character ${r} is not a complete head (head_and_hair)`);
 	let f = t.registry.find((e) => e.partType === "hair" && e.costume3dId === o.hairCostume3dId);
-	B(f?.bundlePath, `role ${o.characterId} has no default hair bundle`);
-	let p = nr.get(t) ?? /* @__PURE__ */ new Map();
-	nr.set(t, p);
-	let m = n === "body" ? Zn : Xn, h = (e) => `${m}${o.characterId}:${r}:${e}`, g = n === "body" && s.role.skinColors && o.skinColors ? {
+	z(f?.bundlePath, `role ${o.characterId} has no default hair bundle`);
+	let p = _r.get(t) ?? /* @__PURE__ */ new Map();
+	_r.set(t, p);
+	let m = n === "body" ? fr : dr, h = (e) => `${m}${o.characterId}:${r}:${e}`, g = n === "body" && s.role.skinColors && o.skinColors ? {
 		from: s.role.skinColors,
 		to: o.skinColors
 	} : null;
@@ -2382,24 +2665,24 @@ async function or(e, t, n, r, i = null, a = null) {
 	};
 	return t.registry = [...t.registry, v], v;
 }
-async function sr(e, t, n) {
-	let r = nr.get(t)?.get(n.packagePath);
-	B(r, `no source for borrowed body ${n.packagePath}`);
+async function Sr(e, t, n) {
+	let r = _r.get(t)?.get(n.packagePath);
+	z(r, `no source for borrowed body ${n.packagePath}`);
 	let i = await e.build(r.source), a = r.skin, o = i.materialSlots ?? [], s = /* @__PURE__ */ new Map(), c = [i.textures], l = a ? o.map((e) => ({
 		...e,
 		rawMaterial: {
 			...e.rawMaterial,
 			textureProperties: e.rawMaterial.textureProperties.map((e) => {
-				if (!e.uri || !Qn.includes(e.name)) return e;
+				if (!e.uri || !pr.includes(e.name)) return e;
 				let t = s.get(e.uri);
 				if (!t) {
 					let n = e.uri;
 					t = `original:skin/${r.roleCharacterId}/${n.slice(9)}`;
-					let i = L().payload(n);
-					B(i, `borrowed body texture ${n} was not delivered`), c.push(L().define(t, i.width * i.height * 4, async () => fr(Pn({
+					let i = I().payload(n);
+					z(i, `borrowed body texture ${n} was not delivered`), c.push(I().define(t, i.width * i.height * 4, async () => Dr(Yn({
 						width: i.width,
 						height: i.height,
-						data: await Kt(i)
+						data: await cn(i)
 					}, a.from, a.to), i.width, i.height, `${i.name} (skin)`))), s.set(n, t);
 				}
 				return {
@@ -2423,9 +2706,9 @@ async function sr(e, t, n) {
 		}
 	};
 }
-function cr(e) {
+function Cr(e) {
 	let t = e.nativeMeshes?.meshes ?? [], n = t.filter((e) => e.meshName === "Hair"), r = n.length ? n : t, i = new Set(r.flatMap((e) => e.submeshes.map((t) => `${e.meshName}|${t.materialKey}`))), a = (e.materialSlots ?? []).filter((e) => i.has(`${e.meshName}|${e.materialKey}`)), o = {};
-	for (let e of Qn) {
+	for (let e of pr) {
 		let t = a.flatMap((e) => e.rawMaterial.textureProperties).find((t) => t.name === e && t.uri)?.uri;
 		t && (o[e] = t);
 	}
@@ -2437,48 +2720,48 @@ function cr(e) {
 		})))
 	};
 }
-function lr(e, t, n) {
+function wr(e, t, n) {
 	let r = new Uint8Array(e * t);
-	for (let { uv: i, indices: a } of n.uvs) $t(e, t, i, a, r);
+	for (let { uv: i, indices: a } of n.uvs) hn(e, t, i, a, r);
 	return r;
 }
-function ur(e, t, n, r) {
+function Tr(e, t, n, r) {
 	if (!e) return null;
 	let i = new Uint8Array(n * r);
-	for (let a of e.submeshes) t.has(a.materialKey) && $t(n, r, e.uv0, a.indices, i);
-	return Cr(i, n, r);
+	for (let a of e.submeshes) t.has(a.materialKey) && hn(n, r, e.uv0, a.indices, i);
+	return Rr(i, n, r);
 }
-async function dr(e, t, n, r, i) {
-	let a = L(), o = a.payload(e), s = a.payload(t);
-	B(o && s, `borrowed hair textures ${e} / ${t} were not delivered`);
-	let [c, l] = await Promise.all([Kt(o), Kt(s)]), { width: u, height: d } = o, f = lr(u, d, n), p = {
+async function Er(e, t, n, r, i) {
+	let a = I(), o = a.payload(e), s = a.payload(t);
+	z(o && s, `borrowed hair textures ${e} / ${t} were not delivered`);
+	let [c, l] = await Promise.all([cn(o), cn(s)]), { width: u, height: d } = o, f = wr(u, d, n), p = {
 		width: u,
 		height: d,
 		data: c
-	}, m = an({
+	}, m = bn({
 		width: s.width,
 		height: s.height,
 		data: l
-	}, lr(s.width, s.height, r)), h = {
+	}, wr(s.width, s.height, r)), h = {
 		width: s.width,
 		height: s.height,
 		data: l
-	}, g = ur(i.donor.face, i.donor.keys, u, d), _ = ur(i.role.face, i.role.keys, s.width, s.height), v = g ? hn(p, g) : null, y = _ ? hn(h, _) : null;
-	return fr(gn(p, cn(p, f), m, v && y ? {
+	}, g = Tr(i.donor.face, i.donor.keys, u, d), _ = Tr(i.role.face, i.role.keys, s.width, s.height), v = g ? An(p, g) : null, y = _ ? An(h, _) : null;
+	return Dr(jn(p, Cn(p, f), m, v && y ? {
 		from: v,
 		to: y
 	} : null), u, d, `${o.name} (recoloured)`);
 }
-function fr(t, n, r, i) {
+function Dr(t, n, r, i) {
 	let a = new e.DataTexture(t, n, r, e.RGBAFormat, e.UnsignedByteType);
 	return a.name = i, a.flipY = !1, a.generateMipmaps = !1, a.colorSpace = e.NoColorSpace, a.needsUpdate = !0, a;
 }
-function pr(t) {
+function Or(t) {
 	let n = (t.bonePaths ?? []).findIndex((e) => e === "Head" || e.endsWith("/Head")), r = t.boneInverseBindMatrices;
 	return n < 0 || !r || r.length < (n + 1) * 16 ? null : new e.Matrix4().fromArray(Array.from({ length: 16 }, (e, t) => r[n * 16 + t]));
 }
-function mr(t) {
-	let n = pr(t), r = t.positions;
+function kr(t) {
+	let n = Or(t), r = t.positions;
 	if (!n || !r || r.length < 3) return null;
 	let i = [
 		[],
@@ -2488,7 +2771,7 @@ function mr(t) {
 	for (let e = 0; e + 2 < r.length; e += 3) a.set(r[e], r[e + 1], r[e + 2]).applyMatrix4(n), i[0].push(a.x), i[1].push(a.y), i[2].push(a.z);
 	return i.map((e) => (e.sort((e, t) => e - t), [e[Math.floor(e.length * .005)], e[Math.floor(e.length * .995)]]));
 }
-function hr(t) {
+function Ar(t) {
 	let n = (e) => Math.abs(t[e][0] + t[e][1]) / (t[e][1] - t[e][0]), r = [
 		0,
 		1,
@@ -2505,65 +2788,65 @@ function hr(t) {
 		front: u(c, l(c))
 	};
 }
-function gr(t, n, r = new e.Vector3()) {
+function jr(t, n, r = new e.Vector3()) {
 	r.subVectors(n, t.center);
 	let i = r.length(), a = Math.acos(Math.min(1, Math.max(-1, r.dot(t.up) / (i || 1)))), o = Math.atan2(r.dot(t.across), r.dot(t.front));
 	return {
-		row: a / Math.PI * $n - .5,
-		column: (o + Math.PI) / (2 * Math.PI) * z - .5,
+		row: a / Math.PI * mr - .5,
+		column: (o + Math.PI) / (2 * Math.PI) * R - .5,
 		r: i
 	};
 }
-function _r(t, n, r) {
-	let i = new Float32Array($n * z).fill(NaN), a = pr(t), o = t.positions;
+function Mr(t, n, r) {
+	let i = new Float32Array(mr * R).fill(NaN), a = Or(t), o = t.positions;
 	if (!a || !o) return i;
 	let s = new e.Vector3();
 	for (let e = 0; e + 2 < o.length; e += 3) {
 		if (r && !r[e / 3]) continue;
 		s.set(o[e], o[e + 1], o[e + 2]).applyMatrix4(a);
-		let { row: t, column: c, r: l } = gr(n, s), u = Math.min($n - 1, Math.max(0, Math.round(t))) * z + (Math.round(c) % z + z) % z;
+		let { row: t, column: c, r: l } = jr(n, s), u = Math.min(mr - 1, Math.max(0, Math.round(t))) * R + (Math.round(c) % R + R) % R;
 		i[u] >= l || (i[u] = l);
 	}
 	return i;
 }
-function vr(e, t) {
+function Nr(e, t) {
 	let n = new Float32Array(e.length), r = new Float32Array(e.length);
-	for (let i = 0; i < n.length; i++) Number.isFinite(e[i]) && Number.isFinite(t[i]) && (n[i] = e[i] - t[i] + er, r[i] = 1);
+	for (let i = 0; i < n.length; i++) Number.isFinite(e[i]) && Number.isFinite(t[i]) && (n[i] = e[i] - t[i] + hr, r[i] = 1);
 	let i = (e) => {
 		let t = new Float32Array(e.length);
-		for (let n = 0; n < $n; n++) for (let r = 0; r < z; r++) {
+		for (let n = 0; n < mr; n++) for (let r = 0; r < R; r++) {
 			let i = 0;
 			for (let t = -1; t <= 1; t++) {
-				let a = Math.min($n - 1, Math.max(0, n + t));
-				for (let t = -1; t <= 1; t++) i += e[a * z + (r + t + z) % z];
+				let a = Math.min(mr - 1, Math.max(0, n + t));
+				for (let t = -1; t <= 1; t++) i += e[a * R + (r + t + R) % R];
 			}
-			t[n * z + r] = i / 9;
+			t[n * R + r] = i / 9;
 		}
 		return t;
 	};
 	for (let e = 0; e < 2; e++) n = i(n), r = i(r);
-	return n.map((e, t) => Math.min(tr[1], Math.max(tr[0], e / (r[t] + .2) * 1.2)));
+	return n.map((e, t) => Math.min(gr[1], Math.max(gr[0], e / (r[t] + .2) * 1.2)));
 }
-function yr(e, t, n) {
-	let r = Math.floor(t), i = Math.floor(n), a = t - r, o = n - i, s = (t, n) => e[Math.min($n - 1, Math.max(0, t)) * z + (n % z + z) % z];
+function Pr(e, t, n) {
+	let r = Math.floor(t), i = Math.floor(n), a = t - r, o = n - i, s = (t, n) => e[Math.min(mr - 1, Math.max(0, t)) * R + (n % R + R) % R];
 	return (s(r, i) * (1 - o) + s(r, i + 1) * o) * (1 - a) + (s(r + 1, i) * (1 - o) + s(r + 1, i + 1) * o) * a;
 }
-function br(t, n, r, i = {}) {
-	let a = pr(t), o = mr(r);
+function Fr(t, n, r, i = {}) {
+	let a = Or(t), o = kr(r);
 	if (!a || !t.positions || !o) return t;
-	let s = hr(o), c = vr(_r(n, s, i.role), _r(r, s, i.donor)), l = a.clone().invert(), u = new Float32Array(t.positions.length), d = new e.Vector3(), f = new e.Vector3();
+	let s = Ar(o), c = Nr(Mr(n, s, i.role), Mr(r, s, i.donor)), l = a.clone().invert(), u = new Float32Array(t.positions.length), d = new e.Vector3(), f = new e.Vector3();
 	for (let e = 0; e + 2 < u.length; e += 3) {
 		d.set(t.positions[e], t.positions[e + 1], t.positions[e + 2]).applyMatrix4(a);
-		let { row: n, column: r, r: i } = gr(s, d, f);
-		i > 0 && d.addScaledVector(f, yr(c, n, r) / i), d.applyMatrix4(l), u[e] = d.x, u[e + 1] = d.y, u[e + 2] = d.z;
+		let { row: n, column: r, r: i } = jr(s, d, f);
+		i > 0 && d.addScaledVector(f, Pr(c, n, r) / i), d.applyMatrix4(l), u[e] = d.x, u[e + 1] = d.y, u[e + 2] = d.z;
 	}
 	return {
 		...t,
 		positions: u
 	};
 }
-var xr = (e) => /^mtl_chr_\d+/.test(e.materialName ?? ""), Sr = (e) => /^mtl_chr_eye_/i.test(e.materialName ?? "");
-function Cr(e, t, n) {
+var Ir = (e) => /^mtl_chr_\d+/.test(e.materialName ?? ""), Lr = (e) => /^mtl_chr_eye_/i.test(e.materialName ?? "");
+function Rr(e, t, n) {
 	let r = new Int32Array(e.length).fill(-1), i = -1, a = 0, o = 0, s = [];
 	for (let c = 0; c < e.length; c++) {
 		if (!e[c] || r[c] !== -1) continue;
@@ -2585,12 +2868,12 @@ function Cr(e, t, n) {
 	for (let t = 0; t < e.length; t++) r[t] === i && (c[t] = 1);
 	return c;
 }
-function wr(e, t) {
+function zr(e, t) {
 	let n = e.submeshes.filter((e) => t.has(e.materialKey));
 	if (n.length === 0) return null;
 	let r = new Uint8Array(256 * 256);
-	for (let t of n) $t(256, 256, e.uv0, t.indices, r);
-	let i = Cr(r, 256, 256), a = 256, o = -1, s = 256, c = -1;
+	for (let t of n) hn(256, 256, e.uv0, t.indices, r);
+	let i = Rr(r, 256, 256), a = 256, o = -1, s = 256, c = -1;
 	for (let e = 0; e < i.length; e++) {
 		if (!i[e]) continue;
 		let t = e % 256, n = (e - t) / 256;
@@ -2604,78 +2887,78 @@ function wr(e, t) {
 	}
 	return l;
 }
-function Tr(t, n, r, i) {
-	let a = pr(t), o = Er(t), s = Er(n), c = mr(n);
+function Br(t, n, r, i) {
+	let a = Or(t), o = Vr(t), s = Vr(n), c = kr(n);
 	if (!a || !o || !s || !c) return t;
 	let l = (e, t) => e.submeshes.filter((e) => t.has(e.materialKey)).flatMap((e) => Array.from(e.indices)), u = l(t, r), d = l(n, i);
 	if (!u.length || !d.length) return t;
-	let f = An(o, {
+	let f = Gn(o, {
 		positions: o,
 		triangles: u
 	}, {
 		positions: s,
 		triangles: d
-	}, hr(c)), p = a.clone().invert(), m = new Float32Array(f.length), h = new e.Vector3();
+	}, Ar(c)), p = a.clone().invert(), m = new Float32Array(f.length), h = new e.Vector3();
 	for (let e = 0; e + 2 < m.length; e += 3) h.set(f[e], f[e + 1], f[e + 2]).applyMatrix4(p), m[e] = h.x, m[e + 1] = h.y, m[e + 2] = h.z;
 	return {
 		...t,
 		positions: m
 	};
 }
-function Er(t) {
-	let n = pr(t), r = t.positions;
+function Vr(t) {
+	let n = Or(t), r = t.positions;
 	if (!n || !r) return null;
 	let i = new Float32Array(r.length), a = new e.Vector3();
 	for (let e = 0; e + 2 < r.length; e += 3) a.set(r[e], r[e + 1], r[e + 2]).applyMatrix4(n), i[e] = a.x, i[e + 1] = a.y, i[e + 2] = a.z;
 	return i;
 }
-async function Dr(t, n, r, i) {
-	let a = L(), o = a.payload(t.color), s = a.payload(t.shadow);
-	B(o && s, "the face's textures were not delivered");
-	let { width: c, height: l, name: u } = o, [d, f] = await Promise.all([Kt(o), Kt(s)]), p = mr(n), m = Er(n);
-	if (!p || !m || s.width !== c || s.height !== l) return fr(d, c, l, u);
-	let h = hr(p), g = (t, n) => new e.Vector3(t[n * 3], t[n * 3 + 1], t[n * 3 + 2]).sub(h.center).dot(h.up), _ = n.submeshes.filter((e) => i.eye.has(e.materialKey)).flatMap((e) => Array.from(e.indices));
-	if (_.length === 0) return fr(d, c, l, u);
+async function Hr(t, n, r, i) {
+	let a = I(), o = a.payload(t.color), s = a.payload(t.shadow);
+	z(o && s, "the face's textures were not delivered");
+	let { width: c, height: l, name: u } = o, [d, f] = await Promise.all([cn(o), cn(s)]), p = kr(n), m = Vr(n);
+	if (!p || !m || s.width !== c || s.height !== l) return Dr(d, c, l, u);
+	let h = Ar(p), g = (t, n) => new e.Vector3(t[n * 3], t[n * 3 + 1], t[n * 3 + 2]).sub(h.center).dot(h.up), _ = n.submeshes.filter((e) => i.eye.has(e.materialKey)).flatMap((e) => Array.from(e.indices));
+	if (_.length === 0) return Dr(d, c, l, u);
 	let v = Math.max(..._.map((e) => g(m, e))), y = new Float32Array(c * l * 3), b = new Uint8Array(c * l);
-	for (let e of n.submeshes) i.skin.has(e.materialKey) && Gn(c, l, n.uv0, e.indices, m, y, b);
-	let x = new Uint8Array(c * l), S = new Uint8Array(c * l), C = Cr(b, c, l), w = v, T = v, E = new e.Vector3();
+	for (let e of n.submeshes) i.skin.has(e.materialKey) && or(c, l, n.uv0, e.indices, m, y, b);
+	let x = new Uint8Array(c * l), S = new Uint8Array(c * l), C = Rr(b, c, l), w = v, T = v, E = new e.Vector3();
 	for (let e = 0; e < b.length; e++) {
 		if (!C[e]) continue;
 		E.set(y[e * 3], y[e * 3 + 1], y[e * 3 + 2]).sub(h.center);
 		let t = E.dot(h.up), n = Math.abs(Math.atan2(E.dot(h.across), E.dot(h.front)));
-		t >= v || n >= In ? (x[e] = 1, w = Math.max(w, t), T = Math.min(T, t)) : t < v - .01 && n < In - .2 && (S[e] = 1);
+		t >= v || n >= Zn ? (x[e] = 1, w = Math.max(w, t), T = Math.min(T, t)) : t < v - .01 && n < Zn - .2 && (S[e] = 1);
 	}
-	let D = T - .01, O = Yn(D, w + .03), k = new Float32Array(O * 720);
+	let ee = T - .01, D = ur(ee, w + .03), O = new Float32Array(D * 720);
 	for (let e of r) {
-		let t = Er(e);
+		let t = Vr(e);
 		if (!t) continue;
-		let n = qn(h, t, e.submeshes.flatMap((e) => Array.from(e.indices)), D, O);
-		for (let e = 0; e < n.length; e++) n[e] > k[e] && (k[e] = n[e]);
+		let n = cr(h, t, e.submeshes.flatMap((e) => Array.from(e.indices)), ee, D);
+		for (let e = 0; e < n.length; e++) n[e] > O[e] && (O[e] = n[e]);
 	}
-	let A = (e) => ({
+	let k = (e) => ({
 		width: c,
 		height: l,
 		data: e
 	});
-	return fr(Jn({
-		color: A(d),
-		shadow: A(f),
-		skin: Wn(A(d), S),
+	return Dr(lr({
+		color: k(d),
+		shadow: k(f),
+		skin: ar(k(d), S),
 		frame: h,
 		faceAt: y,
 		region: x,
-		hairMap: k,
-		h0: D,
-		rows: O
+		hairMap: O,
+		h0: ee,
+		rows: D
 	}), c, l, `${u} (hair shadow)`);
 }
-async function Or(e, t, n) {
-	let r = nr.get(t)?.get(n.packagePath);
-	B(r, `no source for borrowed hair ${n.packagePath}`);
-	let [i, a] = await Promise.all([e.build(r.source), e.build(r.palette)]), o = cr(i), s = cr(a), c = /* @__PURE__ */ new Map(), l = [i.textures, a.textures], u = (e) => {
-		let t = L().payload(e);
+async function Ur(e, t, n) {
+	let r = _r.get(t)?.get(n.packagePath);
+	z(r, `no source for borrowed hair ${n.packagePath}`);
+	let [i, a] = await Promise.all([e.build(r.source), e.build(r.palette)]), o = Cr(i), s = Cr(a), c = /* @__PURE__ */ new Map(), l = [i.textures, a.textures], u = (e) => {
+		let t = I().payload(e);
 		return t ? t.width * t.height * 4 : 0;
-	}, d = (e) => (e.nativeMeshes?.meshes ?? []).find((e) => e.meshName === "Face"), f = (e) => new Set((e.materialSlots ?? []).filter((e) => e.meshName === "Face" && xr(e)).map((e) => e.materialKey)), p = {
+	}, d = (e) => (e.nativeMeshes?.meshes ?? []).find((e) => e.meshName === "Face"), f = (e) => new Set((e.materialSlots ?? []).filter((e) => e.meshName === "Face" && Ir(e)).map((e) => e.materialKey)), p = {
 		donor: {
 			face: d(i),
 			keys: f(i)
@@ -2685,11 +2968,11 @@ async function Or(e, t, n) {
 			keys: f(a)
 		}
 	};
-	for (let e of Qn) {
+	for (let e of pr) {
 		let t = o.uris[e], n = s.uris[e];
 		if (!t || !n) continue;
 		let i = `original:recolor/${r.roleCharacterId}/${n.slice(9)}/${t.slice(9)}`;
-		l.push(L().define(i, u(t), () => dr(t, n, o, s, p))), c.set(t, i);
+		l.push(I().define(i, u(t), () => Er(t, n, o, s, p))), c.set(t, i);
 	}
 	let m = (e) => e === "Hair", h = (e) => e === "Face", g = (i.materialSlots ?? []).filter((e) => !h(e.meshName)).map((e) => m(e.meshName) ? {
 		...e,
@@ -2705,10 +2988,10 @@ async function Or(e, t, n) {
 			})
 		}
 	} : e), _ = (a.materialSlots ?? []).filter((e) => h(e.meshName)), v = i.springBone?.prefabGraph?.transforms ?? [], y = new Map(v.filter((e) => e.transformPath).map((e) => [e.transformPath, e.pathId])), b = v.map((e) => e.transformPath).find((e) => e?.endsWith("/Head"));
-	B(b, "the donor's hierarchy has no Head");
+	z(b, "the donor's hierarchy has no Head");
 	let x = (e) => y.has(e) ? e : b, S = i.nativeMeshes?.meshes ?? [], C = (a.nativeMeshes?.meshes ?? []).filter((e) => h(e.meshName)).map((e) => {
 		let t = e.rendererTransformPath ?? null;
-		B(t && y.has(t), `the donor's hierarchy has no ${t ?? "renderer node"} for the role's ${e.meshName}`);
+		z(t && y.has(t), `the donor's hierarchy has no ${t ?? "renderer node"} for the role's ${e.meshName}`);
 		let n = (e.bonePaths ?? []).map((e) => e === "" ? "" : x(e));
 		return {
 			...e,
@@ -2718,47 +3001,47 @@ async function Or(e, t, n) {
 			rootBonePath: e.rootBonePath ? x(e.rootBonePath) : e.rootBonePath ?? null,
 			rootBonePathId: e.rootBonePath ? y.get(x(e.rootBonePath)) : e.rootBonePathId ?? null
 		};
-	}), w = i.nativeMeshes ?? {}, T = S.find((e) => e.meshName === "Face"), E = new Set(_.filter(xr).map((e) => e.materialKey)), D = new Set((i.materialSlots ?? []).filter((e) => e.meshName === "Face" && xr(e)).map((e) => e.materialKey));
+	}), w = i.nativeMeshes ?? {}, T = S.find((e) => e.meshName === "Face"), E = new Set(_.filter(Ir).map((e) => e.materialKey)), ee = new Set((i.materialSlots ?? []).filter((e) => e.meshName === "Face" && Ir(e)).map((e) => e.materialKey));
 	for (let e = 0; e < C.length; e++) {
 		let t = C[e];
 		t.meshName === "Face" && T && (C[e] = {
 			...t,
-			...Tr(t, T, E, D)
+			...Br(t, T, E, ee)
 		});
 	}
-	let O = C.find((e) => e.meshName === "Face"), k = S.filter((e) => !h(e.meshName)).map((e) => O && T ? br(e, O, T, {
-		role: wr(O, E),
-		donor: wr(T, D)
-	}) : e), A = {
+	let D = C.find((e) => e.meshName === "Face"), O = S.filter((e) => !h(e.meshName)).map((e) => D && T ? Fr(e, D, T, {
+		role: zr(D, E),
+		donor: zr(T, ee)
+	}) : e), k = {
 		color: s.uris._MainTex,
 		shadow: s.uris._ShadowTex
-	}, ee = {
-		skin: new Set(_.filter(xr).map((e) => e.materialKey)),
-		eye: new Set(_.filter(Sr).map((e) => e.materialKey))
-	}, j = null;
-	if (A.color && A.shadow && O && ee.skin.size && ee.eye.size) {
-		j = `original:hairshadow/${n.costume3dId}/${A.color.slice(9)}`;
+	}, te = {
+		skin: new Set(_.filter(Ir).map((e) => e.materialKey)),
+		eye: new Set(_.filter(Lr).map((e) => e.materialKey))
+	}, A = null;
+	if (k.color && k.shadow && D && te.skin.size && te.eye.size) {
+		A = `original:hairshadow/${n.costume3dId}/${k.color.slice(9)}`;
 		let [e, t, r] = [
-			A.color,
-			A.shadow,
-			O
+			k.color,
+			k.shadow,
+			D
 		];
-		l.push(L().define(j, u(e), () => Dr({
+		l.push(I().define(A, u(e), () => Hr({
 			color: e,
 			shadow: t
-		}, r, k, ee)));
+		}, r, O, te)));
 	}
-	let te = _.map((e) => j ? {
+	let ne = _.map((e) => A ? {
 		...e,
 		rawMaterial: {
 			...e.rawMaterial,
-			textureProperties: e.rawMaterial.textureProperties.map((e) => e.uri === A.color ? {
+			textureProperties: e.rawMaterial.textureProperties.map((e) => e.uri === k.color ? {
 				...e,
-				uri: j,
+				uri: A,
 				textureKey: `${e.textureKey ?? ""}#hairshadow/${n.costume3dId}`
 			} : e)
 		}
-	} : e), ne = {
+	} : e), re = {
 		...i.characterControllers ?? {},
 		eye: a.characterControllers?.eye
 	};
@@ -2774,16 +3057,16 @@ async function Or(e, t, n) {
 		},
 		nativeMeshes: {
 			...w,
-			meshes: [...C, ...k]
+			meshes: [...C, ...O]
 		},
-		materialSlots: [...te, ...g],
-		characterControllers: ne
+		materialSlots: [...ne, ...g],
+		characterControllers: re
 	};
 }
 //#endregion
 //#region src/runtime/runtimePackageLoader.ts
-async function kr(e, t) {
-	let n = Mr(t.roleId), r = await e.roleIndex(n.characterId, n.unit);
+async function Wr(e, t) {
+	let n = qr(t.roleId), r = await e.roleIndex(n.characterId, n.unit);
 	if (r.registry.length === 0) throw Error(`The master rows have no parts for role ${t.roleId}.`);
 	let i = {
 		registry: r.registry,
@@ -2792,14 +3075,14 @@ async function kr(e, t) {
 		compatibility: r.compatibility,
 		packages: /* @__PURE__ */ new Map(),
 		contentId: e.id
-	}, a = new _t({ loadPartRuntime: (t) => jr(e, i, t) });
+	}, a = new vt({ loadPartRuntime: (t) => Kr(e, i, t) });
 	return a.loadPartPackageSet(i), {
-		combinedCharacter: t.deferDefaultSelection ? null : await a.setCustomSelection(Ar(r.role)),
+		combinedCharacter: t.deferDefaultSelection ? null : await a.setCustomSelection(Gr(r.role)),
 		partSet: i,
 		wardrobe: a
 	};
 }
-function Ar(e) {
+function Gr(e) {
 	return {
 		characterId: e.characterId,
 		unit: e.unit,
@@ -2810,13 +3093,13 @@ function Ar(e) {
 		headOptionalCostume3dId: null
 	};
 }
-async function jr(e, t, n) {
+async function Kr(e, t, n) {
 	let r = t.packages.get(n.packagePath);
 	if (r) return r;
-	let i = `${n.characterId}:${n.unit ?? ""}|${n.packagePath}`, a = rr(n.packagePath) ? await e.derive(i, () => Or(e, t, n)) : ir(n.packagePath) ? await e.derive(i, () => sr(e, t, n)) : await e.build(n);
+	let i = `${n.characterId}:${n.unit ?? ""}|${n.packagePath}`, a = vr(n.packagePath) ? await e.derive(i, () => Ur(e, t, n)) : yr(n.packagePath) ? await e.derive(i, () => Sr(e, t, n)) : await e.build(n);
 	return t.packages.set(n.packagePath, a), a;
 }
-function Mr(e) {
+function qr(e) {
 	if (!e) throw Error("Runtime role id is required.");
 	let [t, ...n] = e.split(":"), r = Number(t);
 	if (!Number.isInteger(r) || r <= 0) throw Error(`Invalid runtime role id: ${e}`);
@@ -2827,7 +3110,7 @@ function Mr(e) {
 }
 //#endregion
 //#region src/engine/unityCoordinateConversion.ts
-var Nr = {
+var Jr = {
 	right: new e.Vector3(1, 0, 0),
 	left: new e.Vector3(-1, 0, 0),
 	up: new e.Vector3(0, 1, 0),
@@ -2835,33 +3118,33 @@ var Nr = {
 	forward: new e.Vector3(0, 0, 1),
 	back: new e.Vector3(0, 0, -1)
 };
-function Pr(t, n) {
+function Yr(t, n) {
 	if (!t) return n.clone();
-	let r = Jr(t.x ?? t.X), i = Jr(t.y ?? t.Y), a = Jr(t.z ?? t.Z);
+	let r = li(t.x ?? t.X), i = li(t.y ?? t.Y), a = li(t.z ?? t.Z);
 	return r === null || i === null || a === null ? n.clone() : new e.Vector3(r, i, a);
 }
-function Fr(t) {
+function Xr(t) {
 	if (!t) return new e.Quaternion();
-	let n = Jr(t.x ?? t.X), r = Jr(t.y ?? t.Y), i = Jr(t.z ?? t.Z), a = Jr(t.w ?? t.W);
-	return n === null || r === null || i === null || a === null ? new e.Quaternion() : Ir(new e.Quaternion(n, r, i, a));
+	let n = li(t.x ?? t.X), r = li(t.y ?? t.Y), i = li(t.z ?? t.Z), a = li(t.w ?? t.W);
+	return n === null || r === null || i === null || a === null ? new e.Quaternion() : Zr(new e.Quaternion(n, r, i, a));
 }
-function Ir(e) {
+function Zr(e) {
 	let t = Math.fround, n = t(e.x), r = t(e.y), i = t(e.z), a = t(e.w), o = t(n * n), s = t(r * r), c = t(i * i), l = t(a * a), u = t(t(o + s) + t(c + l)), d = t(t(s + c) + t(l + o)), f = t(Math.sqrt(u)), p = t(Math.sqrt(d));
 	return e.set(u > t(1e-30) ? t(n / f) : 0, d > t(1e-30) ? t(r / p) : 0, u > t(1e-30) ? t(i / f) : 0, d > t(1e-30) ? t(a / p) : 1);
 }
-function Lr(t) {
+function Qr(t) {
 	return new e.Vector3(-t.x, t.y, t.z);
 }
-function Rr(e) {
-	return Lr(e);
+function $r(e) {
+	return Qr(e);
 }
-function zr(t) {
+function ei(t) {
 	return new e.Quaternion(t.x, -t.y, -t.z, t.w);
 }
-function Br(e) {
-	return Rr(Nr[e]);
+function ti(e) {
+	return $r(Jr[e]);
 }
-function V(e, t) {
+function B(e, t) {
 	let n = Math.fround;
 	t.identity();
 	for (let r = e; r; r = r.parent) {
@@ -2870,57 +3153,57 @@ function V(e, t) {
 	}
 	return t;
 }
-var Vr = new e.Quaternion();
-function H(e, t) {
+var ni = new e.Quaternion();
+function V(e, t) {
 	let n = Math.fround;
 	t.set(n(e.position.x), n(e.position.y), n(e.position.z));
-	for (let r = e.parent; r; r = r.parent) t.set(n(t.x * n(r.scale.x)), n(t.y * n(r.scale.y)), n(t.z * n(r.scale.z))), Wr(t, r.quaternion), t.set(n(t.x + n(r.position.x)), n(t.y + n(r.position.y)), n(t.z + n(r.position.z)));
+	for (let r = e.parent; r; r = r.parent) t.set(n(t.x * n(r.scale.x)), n(t.y * n(r.scale.y)), n(t.z * n(r.scale.z))), ai(t, r.quaternion), t.set(n(t.x + n(r.position.x)), n(t.y + n(r.position.y)), n(t.z + n(r.position.z)));
 	return t;
 }
-function Hr(e, t) {
+function ri(e, t) {
 	let n = [];
 	for (let t = e; t; t = t.parent) n.push(t);
 	let r = Math.fround;
 	t.set(r(t.x), r(t.y), r(t.z));
 	for (let e = n.length - 1; e >= 0; e--) {
 		let i = n[e];
-		t.set(r(t.x - r(i.position.x)), r(t.y - r(i.position.y)), r(t.z - r(i.position.z))), Wr(t, i.quaternion, !0), t.set(r(t.x * Ur(i.scale.x)), r(t.y * Ur(i.scale.y)), r(t.z * Ur(i.scale.z)));
+		t.set(r(t.x - r(i.position.x)), r(t.y - r(i.position.y)), r(t.z - r(i.position.z))), ai(t, i.quaternion, !0), t.set(r(t.x * ii(i.scale.x)), r(t.y * ii(i.scale.y)), r(t.z * ii(i.scale.z)));
 	}
 	return t;
 }
-function Ur(e) {
+function ii(e) {
 	let t = Math.fround, n = t(e), r = Math.abs(n);
 	if (r < t(1e-9)) return 0;
 	if (!Number.isFinite(n)) return 1 / n;
 	let i = 2 ** Math.floor(Math.log2(r)), a = Math.floor((r / i - 1) * 2048), o = t(Math.sign(n) * Math.round(8192 / (1 + (a + .5) / 2048)) / 8192 / i), s = t(o * t(2.000000476837158 - t(o * n)));
 	return s = t(s * t(2 - t(s * n))), Number.isNaN(s) ? o : s;
 }
-function Wr(e, t, n = !1) {
+function ai(e, t, n = !1) {
 	let r = Math.fround, i = e.x, a = e.y, o = e.z, s = n ? -1 : 1, c = s * r(t.x), l = s * r(t.y), u = s * r(t.z), d = r(t.w), f = r(r(-2 * l * l) - r(2 * u * u)), p = r(r(-2 * u * d) - r(-2 * c * l)), m = r(r(2 * c * u) - r(-2 * l * d)), h = r(r(2 * l * c) - r(-2 * u * d)), g = r(r(-2 * u * u) - r(2 * c * c)), _ = r(r(-2 * c * d) - r(-2 * l * u)), v = r(r(-2 * l * d) - r(-2 * u * c)), y = r(r(2 * u * l) - r(-2 * c * d)), b = r(r(-2 * c * c) - r(2 * l * l));
 	e.set(r(r(r(f * i) + i) + r(r(p * a) + r(m * o))), r(r(r(h * i) + a) + r(r(g * a) + r(_ * o))), r(r(r(v * i) + o) + r(r(y * a) + r(b * o))));
 }
-function Gr(e, t) {
-	return t.copy(Kr(t, V(e, Vr)));
+function oi(e, t) {
+	return t.copy(si(t, B(e, ni)));
 }
-function Kr(t, n) {
+function si(t, n) {
 	let r = Math.fround, i = r(n.x * 2), a = r(n.y * 2), o = r(n.z * 2), s = r(n.x * i), c = r(n.y * a), l = r(n.z * o), u = r(n.x * a), d = r(n.x * o), f = r(n.y * o), p = r(n.w * i), m = r(n.w * a), h = r(n.w * o);
 	return new e.Vector3(r((1 - (c + l)) * t.x + (u - h) * t.y + (d + m) * t.z), r((u + h) * t.x + (1 - (s + l)) * t.y + (f - p) * t.z), r((d - m) * t.x + (f + p) * t.y + (1 - (s + c)) * t.z));
 }
-function qr(t, n, r) {
+function ci(t, n, r) {
 	let i = Math.fround, a = i(e.MathUtils.clamp(r, 0, 1)), o = i(t.x), s = i(t.y), c = i(t.z), l = i(t.w), u = i(n.x), d = i(n.y), f = i(n.z), p = i(n.w);
 	i(i(i(i(o * u) + i(s * d)) + i(c * f)) + i(l * p)) < 0 && (u = -u, d = -d, f = -f, p = -p);
 	let m = i(o + i(i(u - o) * a)), h = i(s + i(i(d - s) * a)), g = i(c + i(i(f - c) * a)), _ = i(l + i(i(p - l) * a)), v = i(Math.sqrt(i(i(i(i(m * m) + i(h * h)) + i(g * g)) + i(_ * _))));
 	return v > 0 ? new e.Quaternion(i(m / v), i(h / v), i(g / v), i(_ / v)) : new e.Quaternion();
 }
-function Jr(e) {
+function li(e) {
 	return typeof e == "number" && Number.isFinite(e) ? e : null;
 }
 //#endregion
 //#region src/engine/utjSpringBoneRuntime.ts
-var Yr = /* @__PURE__ */ function(e) {
+var ui = /* @__PURE__ */ function(e) {
 	return e[e.NoCollision = 0] = "NoCollision", e[e.HeadIsEmbedded = 1] = "HeadIsEmbedded", e[e.TailCollision = 2] = "TailCollision", e;
-}({}), U = 1e-5, Xr = .001, Zr = new e.Vector3(1, 0, 0);
-function Qr(t, n) {
+}({}), H = 1e-5, di = .001, fi = new e.Vector3(1, 0, 0);
+function pi(t, n) {
 	return {
 		currTipPos: n.clone(),
 		prevTipPos: n.clone(),
@@ -2929,58 +3212,58 @@ function Qr(t, n) {
 		cachedMovement: new e.Vector3(0, 0, 0)
 	};
 }
-function $r(e) {
-	let t = xi(e.parentRotation.clone().multiply(e.initialLocalRotation)), n = Kr(e.boneAxis, t);
-	return W(n.multiplyScalar(Math.fround(e.springLength))), W(e.headPosition.clone().add(n));
+function mi(e) {
+	let t = Ii(e.parentRotation.clone().multiply(e.initialLocalRotation)), n = si(e.boneAxis, t);
+	return U(n.multiplyScalar(Math.fround(e.springLength))), U(e.headPosition.clone().add(n));
 }
-function ei(e, t) {
+function hi(e, t) {
 	let n = Math.fround;
-	W(e.currTipPos), W(e.prevTipPos);
-	let r = e.currTipPos.clone(), i = W(W($r(t).sub(e.currTipPos)).multiplyScalar(n(t.stiffnessForce))), a = W(W(W(t.springForce.clone().add(t.externalForce)).add(i)).multiplyScalar(n(.5 * n(t.deltaTime) * n(t.deltaTime)))), o = W(W(e.currTipPos.clone().sub(e.prevTipPos)).multiplyScalar(n(1 - n(t.dragForce))));
-	W(e.currTipPos.add(W(a.add(o)))), e.prevTipPos.copy(r);
-	let s = W(t.headPosition.clone()), c = W(e.currTipPos.clone().sub(s));
-	Math.fround(c.length()) <= Xr && c.copy(t.lengthFallbackDirection ?? t.boneAxis), Si(c), W(c.multiplyScalar(n(t.springLength))), e.currTipPos.copy(W(c.add(s)));
+	U(e.currTipPos), U(e.prevTipPos);
+	let r = e.currTipPos.clone(), i = U(U(mi(t).sub(e.currTipPos)).multiplyScalar(n(t.stiffnessForce))), a = U(U(U(t.springForce.clone().add(t.externalForce)).add(i)).multiplyScalar(n(.5 * n(t.deltaTime) * n(t.deltaTime)))), o = U(U(e.currTipPos.clone().sub(e.prevTipPos)).multiplyScalar(n(1 - n(t.dragForce))));
+	U(e.currTipPos.add(U(a.add(o)))), e.prevTipPos.copy(r);
+	let s = U(t.headPosition.clone()), c = U(e.currTipPos.clone().sub(s));
+	Math.fround(c.length()) <= di && c.copy(t.lengthFallbackDirection ?? t.boneAxis), Li(c), U(c.multiplyScalar(n(t.springLength))), e.currTipPos.copy(U(c.add(s)));
 }
-function ti(e, t) {
-	let n = W(t.clone());
-	W(e.cachedMovement.copy(n).sub(e.cachedPosition)), e.cachedPosition.copy(n);
+function gi(e, t) {
+	let n = U(t.clone());
+	U(e.cachedMovement.copy(n).sub(e.cachedPosition)), e.cachedPosition.copy(n);
 }
-function ni(t, n, r, i, a, o = Zr) {
+function _i(t, n, r, i, a, o = fi) {
 	let s = r.clone().sub(n), c = s.length();
-	if (c <= Xr) {
+	if (c <= di) {
 		s.copy(o).normalize(), t.copy(n).addScaledVector(s, i);
 		return;
 	}
 	let l = e.MathUtils.clamp(c, i, a);
 	t.copy(n).addScaledVector(s, l / c);
 }
-function ri(t) {
+function vi(t) {
 	if (t.targets.length === 0) return;
 	let n = t.springConstant * t.deltaTime * t.deltaTime, r = new e.Vector3();
 	for (let e of t.targets) {
 		let i = t.currTipPos.clone().sub(e.position), a = i.length();
-		if (a <= U) continue;
+		if (a <= H) continue;
 		let o = a - e.initialLength;
 		r.addScaledVector(i, -(n * o) / a);
 	}
 	t.currTipPos.add(r);
 }
-function ii(e, t) {
+function yi(e, t) {
 	let n = 0, r = null, i = e.currTipPos.clone();
-	for (let i of Di(t.colliders)) {
+	for (let i of Hi(t.colliders)) {
 		if (i.enabled === !1) continue;
-		let a = si(i, t.headPosition, e.currTipPos, t.tailRadius, t.springLength);
+		let a = Si(i, t.headPosition, e.currTipPos, t.tailRadius, t.springLength);
 		t.onColliderCheck?.(i, {
 			status: a.status,
 			beforeTailPosition: e.currTipPos.clone(),
 			afterTailPosition: a.tailPosition.clone(),
 			hitNormal: a.hitNormal.clone(),
-			details: ai(i, t.headPosition, e.currTipPos, a.tailPosition, t.tailRadius)
+			details: bi(i, t.headPosition, e.currTipPos, a.tailPosition, t.tailRadius)
 		}), a.status !== 0 && (e.currTipPos.copy(a.tailPosition), e.hitNormal.copy(a.hitNormal), r = a.hitNormal, n = a.status, t.onCollision?.(i, a));
 	}
-	return r && vi(e, r, t.bounce, t.friction, i), n;
+	return r && Ni(e, r, t.bounce, t.friction, i), n;
 }
-function ai(e, t, n, r, i) {
+function bi(e, t, n, r, i) {
 	return e.kind === "sphere" ? {
 		kind: e.kind,
 		localHeadPosition: t.clone().applyMatrix4(e.worldToLocalMatrix),
@@ -3017,126 +3300,126 @@ function ai(e, t, n, r, i) {
 		capsuleRadius: e.radius
 	};
 }
-function oi(e, t) {
+function xi(e, t) {
 	let n = t.headPosition.clone();
 	n.y -= t.groundHeight;
 	let r = e.currTipPos.clone();
-	return r.y -= t.groundHeight, li(n, e.currTipPos.distanceTo(t.headPosition), r, t.tailRadius, 1) === 0 ? !1 : (r.y += t.groundHeight, ni(e.currTipPos, t.headPosition, r, t.springLength * .5, t.springLength, t.lengthFallbackDirection), e.prevTipPos.copy(e.currTipPos), e.hitNormal.set(0, 1, 0), !0);
+	return r.y -= t.groundHeight, wi(n, e.currTipPos.distanceTo(t.headPosition), r, t.tailRadius, 1) === 0 ? !1 : (r.y += t.groundHeight, _i(e.currTipPos, t.headPosition, r, t.springLength * .5, t.springLength, t.lengthFallbackDirection), e.prevTipPos.copy(e.currTipPos), e.hitNormal.set(0, 1, 0), !0);
 }
-function si(e, t, n, r, i) {
-	return e.kind === "sphere" ? di(t, n, r, e) : e.kind === "capsule" ? fi(t, n, r, e.start, e.end, e.radius) : e.kind === "panel" ? ci(t, n, r, i, e) : pi(t, n, r, e);
+function Si(e, t, n, r, i) {
+	return e.kind === "sphere" ? Ei(t, n, r, e) : e.kind === "capsule" ? Di(t, n, r, e.start, e.end, e.radius) : e.kind === "panel" ? Ci(t, n, r, i, e) : Oi(t, n, r, e);
 }
-function ci(t, n, r, i, a) {
+function Ci(t, n, r, i, a) {
 	let o = n.clone().applyMatrix4(a.worldToLocalMatrix), s = r;
-	if (o.z >= s) return G(n);
+	if (o.z >= s) return W(n);
 	let c = a.width * .5, l = a.height * .5;
-	if (Math.abs(o.x) >= c + s || Math.abs(o.y) >= l + s) return G(n);
+	if (Math.abs(o.x) >= c + s || Math.abs(o.y) >= l + s) return W(n);
 	let u = t.clone().applyMatrix4(a.worldToLocalMatrix), d = i, f = 0, p = o.clone();
 	if (o.z > 0 || u.z > 0) if (Math.abs(o.y) <= l && Math.abs(o.x) <= c) {
-		if (f = li(u, d, p, s, 2), f === 0) return G(n);
+		if (f = wi(u, d, p, s, 2), f === 0) return W(n);
 	} else if (Math.abs(o.y) > l) {
 		let t = o.y >= 0 ? l : -l, n = new e.Vector3(0, o.y - t, o.z);
-		n.lengthSq() <= U * U ? n.set(0, 0, 0) : n.normalize(), p.set(o.x + n.x * s, t + n.y * s, n.z * s), f = 2;
+		n.lengthSq() <= H * H ? n.set(0, 0, 0) : n.normalize(), p.set(o.x + n.x * s, t + n.y * s, n.z * s), f = 2;
 	} else {
 		let t = o.x >= 0 ? c : -c, n = new e.Vector3(o.x - t, 0, o.z);
-		n.lengthSq() <= U * U ? n.set(0, 0, 0) : n.normalize(), p.set(t + n.x * s, o.y + n.y * s, n.z * s), f = 2;
+		n.lengthSq() <= H * H ? n.set(0, 0, 0) : n.normalize(), p.set(t + n.x * s, o.y + n.y * s, n.z * s), f = 2;
 	}
 	else Math.abs(u.y) <= l ? Math.abs(u.x) <= c ? (f = 1, p.set(u.x, u.y, s)) : (f = 2, p.set(o.x < 0 ? -c : c, o.y, o.z)) : (f = 2, p.set(o.x, o.y >= 0 ? l : -l, o.z));
 	return {
 		status: f,
 		tailPosition: p.applyMatrix4(a.localToWorldMatrix),
-		hitNormal: Ai(new e.Vector3(0, 0, 1), a.localToWorldMatrix)
+		hitNormal: Gi(new e.Vector3(0, 0, 1), a.localToWorldMatrix)
 	};
 }
-function li(e, t, n, r, i) {
-	if (K(n, i) >= r) return 0;
-	let a = K(e, i);
-	if (a + t <= r) return n.copy(e), ji(n, i, a + t), 1;
-	let o = (i + 1) % 3, s = (i + 2) % 3, c = K(n, o) - K(e, o), l = K(n, s) - K(e, s), u = Math.sqrt(c * c + l * l);
+function wi(e, t, n, r, i) {
+	if (G(n, i) >= r) return 0;
+	let a = G(e, i);
+	if (a + t <= r) return n.copy(e), Ki(n, i, a + t), 1;
+	let o = (i + 1) % 3, s = (i + 2) % 3, c = G(n, o) - G(e, o), l = G(n, s) - G(e, s), u = Math.sqrt(c * c + l * l);
 	if (u > .001) {
 		let d = a - r, f = Math.sqrt(t * t - d * d) / u;
-		ji(n, o, K(e, o) + c * f), ji(n, s, K(e, s) + l * f), ji(n, i, r);
+		Ki(n, o, G(e, o) + c * f), Ki(n, s, G(e, s) + l * f), Ki(n, i, r);
 	} else n.copy(e);
 	return 2;
 }
-function ui(t, n, r, i, a, o = a, s = {}) {
+function Ti(t, n, r, i, a, o = a, s = {}) {
 	let c = r + a, l = n.clone().sub(i);
-	if (l.lengthSq() >= c * c) return G(n);
+	if (l.lengthSq() >= c * c) return W(n);
 	if (t.distanceToSquared(i) <= o * o) {
-		let n = s.headEmbeddedFallback === !1 ? l.clone().multiplyScalar(1 / Math.sqrt(l.lengthSq())) : ki(l, s.headEmbeddedFallback instanceof e.Vector3 ? s.headEmbeddedFallback : t.clone().sub(i).lengthSq() <= U * U ? new e.Vector3(0, 1, 0) : t.clone().sub(i));
+		let n = s.headEmbeddedFallback === !1 ? l.clone().multiplyScalar(1 / Math.sqrt(l.lengthSq())) : Wi(l, s.headEmbeddedFallback instanceof e.Vector3 ? s.headEmbeddedFallback : t.clone().sub(i).lengthSq() <= H * H ? new e.Vector3(0, 1, 0) : t.clone().sub(i));
 		return {
 			status: 1,
 			tailPosition: i.clone().addScaledVector(n, c),
 			hitNormal: n
 		};
 	}
-	let u = gi(t, n.distanceTo(t), i, c);
+	let u = ji(t, n.distanceTo(t), i, c);
 	if (!u) return s.noIntersectionStatus === 2 ? {
 		status: 2,
 		tailPosition: n.clone(),
-		hitNormal: ki(n.clone().sub(i), l)
-	} : G(n);
-	let d = _i(u, n);
+		hitNormal: Wi(n.clone().sub(i), l)
+	} : W(n);
+	let d = Mi(u, n);
 	return {
 		status: 2,
 		tailPosition: d,
-		hitNormal: ki(d.clone().sub(i), l)
+		hitNormal: Wi(d.clone().sub(i), l)
 	};
 }
-function di(e, t, n, r) {
-	let i = e.clone().applyMatrix4(r.worldToLocalMatrix), a = t.clone().applyMatrix4(r.worldToLocalMatrix), o = n, s = Math.abs(r.lossyScaleX) * r.radius, c = ui(i, a, o, r.localOffset, s, s, {
+function Ei(e, t, n, r) {
+	let i = e.clone().applyMatrix4(r.worldToLocalMatrix), a = t.clone().applyMatrix4(r.worldToLocalMatrix), o = n, s = Math.abs(r.lossyScaleX) * r.radius, c = Ti(i, a, o, r.localOffset, s, s, {
 		headEmbeddedFallback: !1,
 		noIntersectionStatus: 2
 	});
-	return c.status === 0 ? G(t) : {
+	return c.status === 0 ? W(t) : {
 		status: c.status,
 		tailPosition: c.tailPosition.clone().applyMatrix4(r.localToWorldMatrix),
-		hitNormal: Ai(c.hitNormal.clone(), r.localToWorldNormalMatrix)
+		hitNormal: Gi(c.hitNormal.clone(), r.localToWorldNormalMatrix)
 	};
 }
-function fi(t, n, r, i, a, o) {
+function Di(t, n, r, i, a, o) {
 	let s = a.clone().sub(i), c = s.lengthSq();
-	if (c <= U * U) return ui(t, n, r, i, o);
+	if (c <= H * H) return Ti(t, n, r, i, o);
 	let l = e.MathUtils.clamp(n.clone().sub(i).dot(s) / c, 0, 1), u = i.clone().addScaledVector(s, l), d = r + o, f = n.clone().sub(u);
-	if (f.lengthSq() >= d * d) return G(n);
-	if (l <= U) return ui(t, n, r, i, o);
-	if (l >= 1 - U) return ui(t, n, r, a, o);
-	let p = ki(f, t.clone().sub(u)), m = e.MathUtils.clamp(t.clone().sub(i).dot(s) / c, 0, 1), h = i.clone().addScaledVector(s, m);
+	if (f.lengthSq() >= d * d) return W(n);
+	if (l <= H) return Ti(t, n, r, i, o);
+	if (l >= 1 - H) return Ti(t, n, r, a, o);
+	let p = Wi(f, t.clone().sub(u)), m = e.MathUtils.clamp(t.clone().sub(i).dot(s) / c, 0, 1), h = i.clone().addScaledVector(s, m);
 	return {
 		status: t.distanceToSquared(h) <= o * o ? 1 : 2,
 		tailPosition: u.addScaledVector(p, d),
 		hitNormal: p
 	};
 }
-function pi(e, t, n, r) {
-	let i = mi(e.clone().applyMatrix4(r.worldToLocalMatrix), t.clone().applyMatrix4(r.worldToLocalMatrix), n, r.localStart, r.localEnd, r.radius, r.lossyScaleX);
-	if (i.status === 0) return G(t);
-	let a = i.tailPosition.clone().applyMatrix4(r.localToWorldMatrix), o = Ai(i.hitNormal, r.localToWorldNormalMatrix);
+function Oi(e, t, n, r) {
+	let i = ki(e.clone().applyMatrix4(r.worldToLocalMatrix), t.clone().applyMatrix4(r.worldToLocalMatrix), n, r.localStart, r.localEnd, r.radius, r.lossyScaleX);
+	if (i.status === 0) return W(t);
+	let a = i.tailPosition.clone().applyMatrix4(r.localToWorldMatrix), o = Gi(i.hitNormal, r.localToWorldNormalMatrix);
 	return {
 		status: i.status,
 		tailPosition: a,
 		hitNormal: o
 	};
 }
-function mi(t, n, r, i, a, o, s = 1) {
-	if (o <= 1e-4) return G(n);
+function ki(t, n, r, i, a, o, s = 1) {
+	if (o <= 1e-4) return W(n);
 	let c = i.y <= a.y ? i : a, l = i.y <= a.y ? a : i, u = c.y, d = l.y;
-	return n.y <= u || n.y >= d ? ui(t, n, r, n.y < d ? c : l, o, Math.abs(s) * o, {
+	return n.y <= u || n.y >= d ? Ti(t, n, r, n.y < d ? c : l, o, Math.abs(s) * o, {
 		headEmbeddedFallback: new e.Vector3(0, 0, 0),
 		noIntersectionStatus: 2
-	}) : hi(t, n, r, o, s);
+	}) : Ai(t, n, r, o, s);
 }
-function hi(t, n, r, i, a = 1) {
+function Ai(t, n, r, i, a = 1) {
 	let o = i + r, s = n.x * n.x + n.z * n.z;
-	if (s > o * o) return G(n);
-	let c = Math.sqrt(s), l = c > U ? n.x / c : 0, u = c > U ? n.z / c : 0, d = new e.Vector3(o * l, n.y, o * u), f = new e.Vector3(l, 0, u), p = t.x * t.x + t.z * t.z, m = Math.abs(a) * i;
+	if (s > o * o) return W(n);
+	let c = Math.sqrt(s), l = c > H ? n.x / c : 0, u = c > H ? n.z / c : 0, d = new e.Vector3(o * l, n.y, o * u), f = new e.Vector3(l, 0, u), p = t.x * t.x + t.z * t.z, m = Math.abs(a) * i;
 	return {
 		status: p <= m * m ? 1 : 2,
 		tailPosition: d,
 		hitNormal: f
 	};
 }
-function gi(e, t, n, r) {
+function ji(e, t, n, r) {
 	let i = n.clone().sub(e), a = i.lengthSq(), o = Math.sqrt(a);
 	if (o <= 0) return null;
 	let s = i.multiplyScalar(1 / o), c = t * t, l = c + a - r * r, u = .5 / o, d = a * 4 * c - l * l;
@@ -3148,12 +3431,12 @@ function gi(e, t, n, r) {
 		radius: u * Math.sqrt(d)
 	};
 }
-function _i(e, t) {
+function Mi(e, t) {
 	let n = t.clone().sub(e.origin), r = e.origin.clone().addScaledVector(e.upVector, n.dot(e.upVector)), i = t.clone().sub(r), a = i.length();
-	return a <= U || e.radius <= U ? e.origin.clone() : e.origin.clone().addScaledVector(i, e.radius / a);
+	return a <= H || e.radius <= H ? e.origin.clone() : e.origin.clone().addScaledVector(i, e.radius / a);
 }
-function vi(e, t, n, r, i = e.currTipPos) {
-	let a = ki(t, Zr), o = e.prevTipPos.clone(), s = i.clone().sub(o), c = a.clone().multiplyScalar(s.dot(a)), l = s.sub(c).multiplyScalar(1 - r).sub(c.multiplyScalar(n));
+function Ni(e, t, n, r, i = e.currTipPos) {
+	let a = Wi(t, fi), o = e.prevTipPos.clone(), s = i.clone().sub(o), c = a.clone().multiplyScalar(s.dot(a)), l = s.sub(c).multiplyScalar(1 - r).sub(c.multiplyScalar(n));
 	if (l.lengthSq() <= 1e-4) {
 		e.prevTipPos.copy(e.currTipPos);
 		return;
@@ -3162,51 +3445,51 @@ function vi(e, t, n, r, i = e.currTipPos) {
 	let u = e.currTipPos.distanceTo(o), d = l.length(), f = Math.max(d - u, 0);
 	f > 0 && e.currTipPos.addScaledVector(l, f / d);
 }
-function yi(e) {
+function Pi(e) {
 	if (!e.limit.active) return !1;
-	let t = Math.fround, n = e.vector, r = W(e.basisUp.clone()), i = W(e.basisSide.clone()), a = W(e.basisForward.clone());
-	W(n);
-	let o = t(r.dot(n)), s = W(r.multiplyScalar(o)), c = W(n.clone().sub(s)), l = t(c.length()), u = l <= U ? c.set(0, 0, 0) : c.set(t(c.x / l), t(c.y / l), t(c.z / l)), d = t(i.dot(u)), f = t(Math.asin(d < -1 ? -1 : Number.isNaN(d) ? 1 : Math.min(d, 1))) * t(180 / Math.PI), p = t(f - f * t(e.springStrength) * t(e.deltaTime) * t(e.deltaTime)), m = p <= e.limit.max ? p : e.limit.max, h = p < e.limit.min ? e.limit.min : m, g = h >= 0 ? e.limit.max : e.limit.min, _ = 0;
+	let t = Math.fround, n = e.vector, r = U(e.basisUp.clone()), i = U(e.basisSide.clone()), a = U(e.basisForward.clone());
+	U(n);
+	let o = t(r.dot(n)), s = U(r.multiplyScalar(o)), c = U(n.clone().sub(s)), l = t(c.length()), u = l <= H ? c.set(0, 0, 0) : c.set(t(c.x / l), t(c.y / l), t(c.z / l)), d = t(i.dot(u)), f = t(Math.asin(d < -1 ? -1 : Number.isNaN(d) ? 1 : Math.min(d, 1))) * t(180 / Math.PI), p = t(f - f * t(e.springStrength) * t(e.deltaTime) * t(e.deltaTime)), m = p <= e.limit.max ? p : e.limit.max, h = p < e.limit.min ? e.limit.min : m, g = h >= 0 ? e.limit.max : e.limit.min, _ = 0;
 	if (g < -1e-4 || g > 1e-4) {
 		let e = t(h / g);
 		e >= 0 && (_ = Math.min(e, 1));
 	}
-	let v = t(g * _), y = t(g * _ * t(Math.PI / 180)), b = W(i.multiplyScalar(t(Math.sin(y))));
-	return W(b.add(W(a.multiplyScalar(t(Math.cos(y)))))), W(b.multiplyScalar(l)), W(n.copy(s).add(b)), v !== p;
+	let v = t(g * _), y = t(g * _ * t(Math.PI / 180)), b = U(i.multiplyScalar(t(Math.sin(y))));
+	return U(b.add(U(a.multiplyScalar(t(Math.cos(y)))))), U(b.multiplyScalar(l)), U(n.copy(s).add(b)), v !== p;
 }
-function bi(t, n, r, i, a) {
+function Fi(t, n, r, i, a) {
 	let o = Math.fround, s = r.clone().multiply(i);
-	xi(s);
-	let c = Kr(new e.Vector3(o(o(n.x) - o(t.x)), o(o(n.y) - o(t.y)), o(o(n.z) - o(t.z))), s.invert());
-	if (c.lengthSq() <= U * U) return i.clone();
-	Si(c);
-	let l = Ci(a, c);
+	Ii(s);
+	let c = si(new e.Vector3(o(o(n.x) - o(t.x)), o(o(n.y) - o(t.y)), o(o(n.z) - o(t.z))), s.invert());
+	if (c.lengthSq() <= H * H) return i.clone();
+	Li(c);
+	let l = Ri(a, c);
 	return i.clone().multiply(l);
 }
-function W(e) {
+function U(e) {
 	return e.set(Math.fround(e.x), Math.fround(e.y), Math.fround(e.z));
 }
-function xi(e) {
+function Ii(e) {
 	return e.set(Math.fround(e.x), Math.fround(e.y), Math.fround(e.z), Math.fround(e.w));
 }
-function Si(e) {
-	W(e);
+function Li(e) {
+	U(e);
 	let t = Math.fround(e.length());
 	return t > 1e-5 ? e.set(Math.fround(e.x / t), Math.fround(e.y / t), Math.fround(e.z / t)) : e.set(0, 0, 0);
 }
-function Ci(t, n) {
-	let r = Math.fround, i = Ei(t.clone()), a = Ei(n.clone()), o = Ti(i, a);
+function Ri(t, n) {
+	let r = Math.fround, i = Vi(t.clone()), a = Vi(n.clone()), o = Bi(i, a);
 	if (i.lengthSq() === 0 || a.lengthSq() === 0 || o > .999999) return new e.Quaternion();
 	let s = Array(9);
 	if (o < -.999999) {
 		let t = new e.Vector3(0, i.z, -i.y);
-		Ti(t, t) < 1e-6 && t.set(-i.z, 0, i.x);
-		let n = r(1 / r(Math.sqrt(Ti(t, t))));
-		W(t.multiplyScalar(n));
-		let a = wi(t, i), o = i.toArray(), c = t.toArray(), l = a.toArray();
+		Bi(t, t) < 1e-6 && t.set(-i.z, 0, i.x);
+		let n = r(1 / r(Math.sqrt(Bi(t, t))));
+		U(t.multiplyScalar(n));
+		let a = zi(t, i), o = i.toArray(), c = t.toArray(), l = a.toArray();
 		for (let e = 0; e < 3; e++) for (let t = 0; t < 3; t++) s[e * 3 + t] = r(r(r(l[t] * l[e]) - r(o[t] * o[e])) - r(c[t] * c[e]));
 	} else {
-		let e = wi(i, a), t = r(r(1 - o) / Ti(e, e)), n = r(e.x * t), c = r(e.y * t), l = r(e.z * t), u = r(e.y * n), d = r(e.z * n), f = r(e.y * l);
+		let e = zi(i, a), t = r(r(1 - o) / Bi(e, e)), n = r(e.x * t), c = r(e.y * t), l = r(e.z * t), u = r(e.y * n), d = r(e.z * n), f = r(e.y * l);
 		s[0] = r(o + r(e.x * n)), s[1] = r(e.z + u), s[2] = r(d - e.y), s[3] = r(u - e.z), s[4] = r(o + r(c * e.y)), s[5] = r(e.x + f), s[6] = r(e.y + d), s[7] = r(f - e.x), s[8] = r(o + r(e.z * l));
 	}
 	let c = [
@@ -3227,49 +3510,49 @@ function Ci(t, n) {
 	let u = r(Math.sqrt(r(r(r(r(c[0] * c[0]) + r(c[1] * c[1])) + r(c[2] * c[2])) + r(c[3] * c[3]))));
 	return new e.Quaternion(r(c[0] / u), r(c[1] / u), r(c[2] / u), r(c[3] / u));
 }
-function wi(t, n) {
+function zi(t, n) {
 	let r = Math.fround;
 	return new e.Vector3(r(r(t.y * n.z) - r(t.z * n.y)), r(r(t.z * n.x) - r(t.x * n.z)), r(r(t.x * n.y) - r(t.y * n.x)));
 }
-function Ti(e, t) {
+function Bi(e, t) {
 	let n = Math.fround;
 	return n(n(n(e.x * t.x) + n(e.y * t.y)) + n(e.z * t.z));
 }
-function Ei(e) {
+function Vi(e) {
 	let t = Math.fround;
 	e.set(t(e.x), t(e.y), t(e.z));
-	let n = t(Math.sqrt(Ti(e, e)));
+	let n = t(Math.sqrt(Bi(e, e)));
 	return n >= Math.fround(1e-5) ? e.set(t(e.x / n), t(e.y / n), t(e.z / n)) : e.set(0, 0, 0);
 }
-function G(t) {
+function W(t) {
 	return {
 		status: 0,
 		tailPosition: t.clone(),
 		hitNormal: new e.Vector3(0, 0, 0)
 	};
 }
-function Di(e) {
-	return [...e].sort((e, t) => Oi(e) - Oi(t));
+function Hi(e) {
+	return [...e].sort((e, t) => Ui(e) - Ui(t));
 }
-function Oi(e) {
+function Ui(e) {
 	return e.kind === "capsule" || e.kind === "capsuleLocal" ? 0 : e.kind === "sphere" ? 1 : 2;
 }
-function ki(e, t) {
-	return e.lengthSq() <= U * U && e.copy(t), e.lengthSq() <= U * U && e.copy(Zr), e.normalize();
+function Wi(e, t) {
+	return e.lengthSq() <= H * H && e.copy(t), e.lengthSq() <= H * H && e.copy(fi), e.normalize();
 }
-function Ai(e, t) {
+function Gi(e, t) {
 	let n = t.elements, r = e.x, i = e.y, a = e.z;
-	return e.set(n[0] * r + n[4] * i + n[8] * a, n[1] * r + n[5] * i + n[9] * a, n[2] * r + n[6] * i + n[10] * a), ki(e, Zr);
+	return e.set(n[0] * r + n[4] * i + n[8] * a, n[1] * r + n[5] * i + n[9] * a, n[2] * r + n[6] * i + n[10] * a), Wi(e, fi);
 }
-function K(e, t) {
+function G(e, t) {
 	return t === 0 ? e.x : t === 1 ? e.y : e.z;
 }
-function ji(e, t, n) {
+function Ki(e, t, n) {
 	t === 0 ? e.x = n : t === 1 ? e.y = n : e.z = n;
 }
 //#endregion
 //#region src/engine/unityPrefabSpringRuntimeAdapter.ts
-var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"), Ii = Br("down"), Li = class t {
+var qi = 1401298464324817e-60, Ji = ti("right"), Yi = ti("left"), Xi = ti("back"), Zi = ti("down"), Qi = class t {
 	bones;
 	managerBatches;
 	missingNodes;
@@ -3302,24 +3585,24 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		this.bones = e, this.managerBatches = t, this.missingNodes = n, this.skinnedBones = r, this.setupDiagnostics = i;
 	}
 	static fromPjskRuntimeExtension(e, n) {
-		let r = Aa(e);
+		let r = Ga(e);
 		if (!r) return null;
 		n.updateMatrixWorld(!0);
-		let i = ta(n), a = ea(r), o = sa(n), s = [], c = pa(r), l = Wi(r, i, s, c), u = la(r), d = ua(r), f = da(r, l), p = ca(r), m = Ki(r), h = Gi(r, c, m), g = /* @__PURE__ */ new Map(), _ = /* @__PURE__ */ new Map(), v = /* @__PURE__ */ new Map(), y = /* @__PURE__ */ new Map();
+		let i = ga(n), a = ha(r), o = Sa(n), s = [], c = Oa(r), l = aa(r, i, s, c), u = wa(r), d = Ta(r), f = Ea(r, l), p = Ca(r), m = sa(r), h = oa(r, c, m), g = /* @__PURE__ */ new Map(), _ = /* @__PURE__ */ new Map(), v = /* @__PURE__ */ new Map(), y = /* @__PURE__ */ new Map();
 		n.traverse((e) => y.set(e, y.size));
 		let b = /* @__PURE__ */ new Map();
-		for (let e of p.values()) b.set(e, ra(i, e.nodePath, e.runtimePartIndex));
-		let x = (r.managers ?? []).filter((e) => ma(e.nodePath ?? e.poseRoot, c)).map((e) => ({
+		for (let e of p.values()) b.set(e, va(i, e.nodePath, e.runtimePartIndex));
+		let x = (r.managers ?? []).filter((e) => ka(e.nodePath ?? e.poseRoot, c)).map((e) => ({
 			source: e,
-			node: ra(i, e.nodePath, e.runtimePartIndex),
+			node: va(i, e.nodePath, e.runtimePartIndex),
 			nodes: []
 		})).sort((e, t) => (y.get(e.node) ?? 0) - (y.get(t.node) ?? 0));
 		for (let e of x) {
-			let t = e.source, n = Bi(i, t, v), o = e.node ? [...b].filter(([n, r]) => r ? to(r, e.node) : n.pathId !== void 0 && t.bonePathIds?.includes(n.pathId)).sort((e, t) => (y.get(e[1]) ?? Infinity) - (y.get(t[1]) ?? Infinity)).map(([e]) => e) : (t.bonePathIds ?? []).map((e) => p.get(e));
+			let t = e.source, n = ta(i, t, v), o = e.node ? [...b].filter(([n, r]) => r ? _o(r, e.node) : n.pathId !== void 0 && t.bonePathIds?.includes(n.pathId)).sort((e, t) => (y.get(e[1]) ?? Infinity) - (y.get(t[1]) ?? Infinity)).map(([e]) => e) : (t.bonePathIds ?? []).map((e) => p.get(e));
 			for (let p of o) {
-				if (!p || !ma(p.nodePath, c)) continue;
+				if (!p || !ka(p.nodePath, c)) continue;
 				let o = p.pathId;
-				if (!Ji(p, m)) {
+				if (!la(p, m)) {
 					h.rejectedUnverifiedBoneSourceCount += 1;
 					continue;
 				}
@@ -3329,21 +3612,21 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 					continue;
 				}
 				e.nodes.push(v), _.set(v, p);
-				let y = Xi(p, v, a, i), x = ra(i, p.pivotNodePath, p.runtimePartIndex), S = Yi(r, t, p, o === void 0 ? void 0 : u.get(o), o === void 0 ? void 0 : d.get(o), t.pathId === void 0 ? void 0 : f.get(t.pathId), l), C = zi(t, p, v, y, x, ha(i, p), n, S);
+				let y = da(p, v, a, i), x = va(i, p.pivotNodePath, p.runtimePartIndex), S = ua(r, t, p, o === void 0 ? void 0 : u.get(o), o === void 0 ? void 0 : d.get(o), t.pathId === void 0 ? void 0 : f.get(t.pathId), l), C = ea(t, p, v, y, x, Aa(i, p), n, S);
 				C && g.set(v, C);
 			}
 		}
 		let S = [...g.values()];
-		S.sort((e, t) => eo(e.node) - eo(t.node));
+		S.sort((e, t) => go(e.node) - go(t.node));
 		let C = x.map((e) => {
-			let t = [...new Set(e.nodes)].map((e) => g.get(e)).sort((e, t) => eo(e.node) - eo(t.node));
+			let t = [...new Set(e.nodes)].map((e) => g.get(e)).sort((e, t) => go(e.node) - go(t.node));
 			return {
 				source: e.source,
 				bones: t,
-				animatedBones: new Set(t.filter((t) => Da(_.get(t.node), t.node, e.source))),
-				gravity: za(e.source.rawGravity),
-				forceProviders: Bi(i, e.source, v),
-				slowMotionScale: Z(e.source.slowMotionScale) ?? 1,
+				animatedBones: new Set(t.filter((t) => Ha(_.get(t.node), t.node, e.source))),
+				gravity: eo(e.source.rawGravity),
+				forceProviders: ta(i, e.source, v),
+				slowMotionScale: X(e.source.slowMotionScale) ?? 1,
 				isPaused: e.source.isPaused === !0
 			};
 		});
@@ -3366,8 +3649,8 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		};
 	}
 	setTimelineControl(e) {
-		for (let t of this.managerBatches) t.slowMotionScale = qa(e.slowMotionScale, 1), t.isPaused = e.paused ?? !1;
-		for (let t of this.bones) t.stiffnessForce = qa(e.stiffnessForce, t.originalStiffnessForce), t.dragForce = qa(e.dragForce, t.originalDragForce), t.windInfluence = qa(e.windInfluence, t.originalWindInfluence), t.slowMotionScale = qa(e.slowMotionScale, 1), t.isPaused = e.paused ?? !1;
+		for (let t of this.managerBatches) t.slowMotionScale = co(e.slowMotionScale, 1), t.isPaused = e.paused ?? !1;
+		for (let t of this.bones) t.stiffnessForce = co(e.stiffnessForce, t.originalStiffnessForce), t.dragForce = co(e.dragForce, t.originalDragForce), t.windInfluence = co(e.windInfluence, t.originalWindInfluence), t.slowMotionScale = co(e.slowMotionScale, 1), t.isPaused = e.paused ?? !1;
 	}
 	clearTimelineControl() {
 		this.setTimelineControl({});
@@ -3377,17 +3660,17 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		for (let n of this.managerBatches) {
 			let a = n.source;
 			if (a.enabled === !1 || a.automaticUpdates === !1) continue;
-			this.updateManagerPathId = Z(a.pathId), n.isPaused || this.preUpdateColliders(n.bones);
+			this.updateManagerPathId = X(a.pathId), n.isPaused || this.preUpdateColliders(n.bones);
 			let o = this.updateManagerPathId !== null && i.has(this.updateManagerPathId) ? !0 : a.isSumOfForcesOnBone !== !1;
 			for (let i of n.bones) {
 				if (!i.enabled) continue;
-				V(i.node.parent, this.parentRotation), H(i.node, this.headPosition);
-				let s = n.animatedBones.has(i) ? e.MathUtils.clamp(Z(a.dynamicRatio) ?? .5, 0, 1) : 1;
+				B(i.node.parent, this.parentRotation), V(i.node, this.headPosition);
+				let s = n.animatedBones.has(i) ? e.MathUtils.clamp(X(a.dynamicRatio) ?? .5, 0, 1) : 1;
 				if (n.isPaused) {
 					i.skinAnimationLocalRotation.copy(i.node.quaternion), this.applyBoneRotation(i, s);
 					continue;
 				}
-				!o || this.updateManagerPathId !== null && r.has(this.updateManagerPathId) || (this.computeExternalForce(i, t, n), this.updateBoneSpringAndRotation(i, ka(t, Z(a.simulationFrameRate) ?? 60, n.slowMotionScale), this.externalForce, s));
+				!o || this.updateManagerPathId !== null && r.has(this.updateManagerPathId) || (this.computeExternalForce(i, t, n), this.updateBoneSpringAndRotation(i, Wa(t, X(a.simulationFrameRate) ?? 60, n.slowMotionScale), this.externalForce, s));
 			}
 		}
 		for (let e of n) e.isActive && this.updateWindVolumeOneSelfLateUpdate(e, t);
@@ -3411,26 +3694,26 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		return this.externalForce;
 	}
 	computeForceProvider(e, t, n) {
-		return e.kind === "ForceVolume" ? (e.node.updateMatrixWorld(!0), V(e.node, this.providerRotation), this.providerForce.set(0, 0, 1).applyQuaternion(this.providerRotation).multiplyScalar(e.strength)) : e.kind === "WindVolume" ? this.computeWindVolume(e, t) : this.computeWindVolumeOneSelfForce(e, t, n);
+		return e.kind === "ForceVolume" ? (e.node.updateMatrixWorld(!0), B(e.node, this.providerRotation), this.providerForce.set(0, 0, 1).applyQuaternion(this.providerRotation).multiplyScalar(e.strength)) : e.kind === "WindVolume" ? this.computeWindVolume(e, t) : this.computeWindVolumeOneSelfForce(e, t, n);
 	}
 	computeWindVolume(e, t) {
 		let n = e.weight * e.strength;
-		if (n <= Mi || e.period <= .001) return this.providerForce.set(0, 0, 0);
-		e.node.updateMatrixWorld(!0), V(e.node, this.providerRotation), t.node.getWorldPosition(this.localBonePosition).applyMatrix4(this.providerWorldToLocal.copy(e.node.matrixWorld).invert());
+		if (n <= qi || e.period <= .001) return this.providerForce.set(0, 0, 0);
+		e.node.updateMatrixWorld(!0), B(e.node, this.providerRotation), t.node.getWorldPosition(this.localBonePosition).applyMatrix4(this.providerWorldToLocal.copy(e.node.matrixWorld).invert());
 		let r = -this.localBonePosition.x, i = Math.sin(e.timeFactor + Math.sin(r * e.positionalMultiplier) + Math.cos(this.localBonePosition.z * e.positionalMultiplier));
 		return this.providerForce.set(0, 0, 1).applyQuaternion(this.providerRotation).addScaledVector(e.offsetVector, i).normalize().multiplyScalar(n * t.windInfluence);
 	}
 	computeWindVolumeOneSelfForce(t, n, r) {
 		let i = t.weight * t.strength;
-		if (i <= Mi || t.period <= Mi) return this.providerForce.set(0, 0, 0);
-		t.currentTime = Ka(t.currentTime, r, t.period);
+		if (i <= qi || t.period <= qi) return this.providerForce.set(0, 0, 0);
+		t.currentTime = so(t.currentTime, r, t.period);
 		let a = t.currentTime * Math.PI * 2 / t.period;
-		if (t.node.updateMatrixWorld(!0), V(t.node, this.providerRotation), this.waveAxis.set(0, 1, 0).applyQuaternion(this.providerRotation), Math.abs(t.spinPeriod) > .001) {
-			t.spinTime = Ka(t.spinTime, r, t.spinPeriod);
+		if (t.node.updateMatrixWorld(!0), B(t.node, this.providerRotation), this.waveAxis.set(0, 1, 0).applyQuaternion(this.providerRotation), Math.abs(t.spinPeriod) > .001) {
+			t.spinTime = so(t.spinTime, r, t.spinPeriod);
 			let e = t.spinTime * Math.PI * 2 / t.spinPeriod;
-			this.providerRight.copy(Ni).applyQuaternion(this.providerRotation), this.providerUp.set(0, 1, 0).applyQuaternion(this.providerRotation), this.waveAxis.copy(this.providerRight).multiplyScalar(Math.cos(e)).addScaledVector(this.providerUp, Math.sin(e));
+			this.providerRight.copy(Ji).applyQuaternion(this.providerRotation), this.providerUp.set(0, 1, 0).applyQuaternion(this.providerRotation), this.waveAxis.copy(this.providerRight).multiplyScalar(Math.cos(e)).addScaledVector(this.providerUp, Math.sin(e));
 		}
-		let o = Math.max(t.peakDistance, Mi);
+		let o = Math.max(t.peakDistance, qi);
 		n.node.getWorldPosition(this.localBonePosition).applyMatrix4(this.providerWorldToLocal.copy(t.node.matrixWorld).invert());
 		let s = Math.PI * 2 / o, c = -this.localBonePosition.x, l = Math.sin(a + Math.sin(s * c) + Math.cos(s * this.localBonePosition.z));
 		return this.mainWindDirection.set(0, 0, 1).applyQuaternion(this.providerRotation).addScaledVector(this.waveAxis, t.amplitude * l).normalize(), this.additionalDirection.set(-Math.cos(e.MathUtils.degToRad(t.additionalWindAngle)), 0, -Math.sin(e.MathUtils.degToRad(t.additionalWindAngle))).normalize(), this.providerForce.copy(this.mainWindDirection).multiplyScalar(i).addScaledVector(this.additionalDirection, t.additionalWindStrength).multiplyScalar(n.windInfluence);
@@ -3443,7 +3726,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		for (let e of this.bones) e.node.quaternion.copy(e.initialLocalRotation), e.skinAnimationLocalRotation.copy(e.initialLocalRotation), e.node.scale.copy(e.initialLocalScale), e.node.updateMatrix(), e.node.updateMatrixWorld(!0);
 	}
 	resetStateToCurrentPose() {
-		for (let e of this.bones) V(e.node.parent, this.parentRotation), H(e.node, this.headPosition), e.skinAnimationLocalRotation.copy(e.node.quaternion), this.debugAnimatedTip.copy($r({
+		for (let e of this.bones) B(e.node.parent, this.parentRotation), V(e.node, this.headPosition), e.skinAnimationLocalRotation.copy(e.node.quaternion), this.debugAnimatedTip.copy(mi({
 			headPosition: this.headPosition,
 			parentRotation: this.parentRotation,
 			initialLocalRotation: e.initialLocalRotation,
@@ -3455,7 +3738,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		let r = /* @__PURE__ */ new Set(), i = [], a = [], o = 0, s = 0, c = 0, l = 0;
 		for (let t of this.bones) {
 			for (let e of t.colliders) r.add(e);
-			V(t.node.parent, this.parentRotation), H(t.node, this.headPosition), this.debugAnimatedTip.copy($r({
+			B(t.node.parent, this.parentRotation), V(t.node, this.headPosition), this.debugAnimatedTip.copy(mi({
 				headPosition: this.headPosition,
 				parentRotation: this.parentRotation,
 				initialLocalRotation: t.initialLocalRotation,
@@ -3465,7 +3748,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 			let n = this.debugAnimatedTip.distanceTo(t.state.currTipPos), u = t.node.name.toLowerCase(), d = t.state.currTipPos.clone().sub(this.debugAnimatedTip), f = t.state.currTipPos.clone().sub(t.state.prevTipPos), p = this.skinnedBones.has(t.node);
 			u.includes("sleeve") && (o = Math.max(o, n)), u.includes("skirt") && (s = Math.max(s, n)), p ? c += 1 : l += 1, i.push({
 				name: t.node.name,
-				path: Q(t.node),
+				path: Z(t.node),
 				springName: t.springName,
 				sourceBoneName: t.sourceBoneName,
 				sourceBonePath: t.sourceBonePath,
@@ -3474,7 +3757,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				pivotSourceName: t.pivotSourceName,
 				pivotSourcePath: t.pivotSourcePath,
 				pivotResolvedPath: t.pivotResolvedPath,
-				tailBinding: La(t.tailBinding),
+				tailBinding: Qa(t.tailBinding),
 				offset: n,
 				colliderCount: t.colliders.length,
 				lastCollisionStatus: t.lastCollisionStatus,
@@ -3487,7 +3770,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				forceProviderCount: t.forceProviders.length,
 				stiffnessForce: t.stiffnessForce,
 				managerDynamicRatio: t.dynamicRatio,
-				dynamicRatio: Ea(t),
+				dynamicRatio: Va(t),
 				isAnimated: t.isAnimated,
 				automaticUpdates: t.automaticUpdates,
 				boneEnabled: t.enabled,
@@ -3495,14 +3778,14 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				isSumOfForcesOnBone: t.isSumOfForcesOnBone,
 				simulationFrameRate: t.simulationFrameRate,
 				slowMotionScale: t.slowMotionScale,
-				updateSkipReason: Ma(t),
-				animatedTipDelta: q(d),
-				velocity: q(f),
-				springForce: q(t.springForce),
-				colliderBindings: t.colliderBindingDiagnostics.map(xa)
+				updateSkipReason: qa(t),
+				animatedTipDelta: K(d),
+				velocity: K(f),
+				springForce: K(t.springForce),
+				colliderBindings: t.colliderBindingDiagnostics.map(Ia)
 			}), u.includes("skirt") && a.push({
 				name: t.node.name,
-				path: Q(t.node),
+				path: Z(t.node),
 				springName: t.springName,
 				sourceBoneName: t.sourceBoneName,
 				sourceBonePath: t.sourceBonePath,
@@ -3511,7 +3794,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				pivotSourceName: t.pivotSourceName,
 				pivotSourcePath: t.pivotSourcePath,
 				pivotResolvedPath: t.pivotResolvedPath,
-				tailBinding: La(t.tailBinding),
+				tailBinding: Qa(t.tailBinding),
 				offset: n,
 				appliedRotationDegrees: e.MathUtils.radToDeg(t.skinAnimationLocalRotation.clone().normalize().angleTo(t.node.quaternion.clone().normalize())),
 				colliderCount: t.colliders.length,
@@ -3520,14 +3803,14 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				lastCollisionColliderPath: t.lastCollisionInfo?.path ?? null,
 				lastCollisionColliderKind: t.lastCollisionInfo?.kind ?? null,
 				lastCollisionColliderSourcePathId: t.lastCollisionInfo?.sourcePathId ?? null,
-				lastCollisionHitNormal: t.lastCollisionInfo ? q(t.lastCollisionInfo.hitNormal) : null,
+				lastCollisionHitNormal: t.lastCollisionInfo ? K(t.lastCollisionInfo.hitNormal) : null,
 				lastAngleLimitApplied: t.lastAngleLimitApplied,
 				hasSpringForce: t.springForce.lengthSq() > 1e-8,
 				forceProviderCount: t.forceProviders.length,
 				stiffnessForce: t.stiffnessForce,
 				dragForce: t.dragForce,
 				managerDynamicRatio: t.dynamicRatio,
-				dynamicRatio: Ea(t),
+				dynamicRatio: Va(t),
 				isAnimated: t.isAnimated,
 				automaticUpdates: t.automaticUpdates,
 				boneEnabled: t.enabled,
@@ -3535,17 +3818,17 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				isSumOfForcesOnBone: t.isSumOfForcesOnBone,
 				simulationFrameRate: t.simulationFrameRate,
 				slowMotionScale: t.slowMotionScale,
-				updateSkipReason: Ma(t),
-				animatedTipDelta: q(d),
-				velocity: q(f),
-				headMovement: q(t.state.cachedMovement),
-				gravity: q(t.gravity),
-				springForce: q(t.springForce),
-				colliderBindings: t.colliderBindingDiagnostics.map(xa)
+				updateSkipReason: qa(t),
+				animatedTipDelta: K(d),
+				velocity: K(f),
+				headMovement: K(t.state.cachedMovement),
+				gravity: K(t.gravity),
+				springForce: K(t.springForce),
+				colliderBindings: t.colliderBindingDiagnostics.map(Ia)
 			});
 		}
 		i.sort((e, t) => t.offset - e.offset), a.sort((e, t) => t.offset - e.offset);
-		let u = ja(i, n), d = Ri(this.bones, this.skinnedBones);
+		let u = Ka(i, n), d = $i(this.bones, this.skinnedBones);
 		return {
 			runtimeMode: "unity-prefab",
 			enabled: t,
@@ -3565,41 +3848,41 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 			controlledPartCounts: d.counts,
 			controlledHairSamples: d.hairSamples,
 			skirtOffsets: a,
-			bindingDiagnostics: this.bones.flatMap((e) => e.colliderBindingDiagnostics).map(xa),
+			bindingDiagnostics: this.bones.flatMap((e) => e.colliderBindingDiagnostics).map(Ia),
 			skinnedBoneMatches: c,
 			skinnedBoneMisses: l
 		};
 	}
 	updateBoneSpringAndRotation(t, n, r, i) {
-		V(t.node.parent, this.parentRotation), H(t.node, this.headPosition);
+		B(t.node.parent, this.parentRotation), V(t.node, this.headPosition);
 		let a = this.shouldTraceBone(t) ? this.createTraceEvent(t, n, r, i) : null;
-		t.skinAnimationLocalRotation.copy(t.node.quaternion), a && (a.skinAnimationLocalRotation = Pa(t.skinAnimationLocalRotation)), ti(t.state, this.headPosition), a && (a.stateAfterCache = J(t.state)), ei(t.state, {
+		t.skinAnimationLocalRotation.copy(t.node.quaternion), a && (a.skinAnimationLocalRotation = Ya(t.skinAnimationLocalRotation)), gi(t.state, this.headPosition), a && (a.stateAfterCache = q(t.state)), hi(t.state, {
 			headPosition: this.headPosition,
 			parentRotation: this.parentRotation,
 			initialLocalRotation: t.initialLocalRotation,
 			boneAxis: t.boneAxis,
-			lengthFallbackDirection: t.boneAxis.clone().applyQuaternion(V(t.node, new e.Quaternion())),
+			lengthFallbackDirection: t.boneAxis.clone().applyQuaternion(B(t.node, new e.Quaternion())),
 			springLength: t.springLength,
 			stiffnessForce: t.stiffnessForce,
 			dragForce: t.dragForce,
 			springForce: t.springForce,
 			externalForce: r,
 			deltaTime: n
-		}), a && (a.stateAfterUpdateSpring = J(t.state)), this.applyLengthLimits(t, n), a && (a.stateAfterLengthLimits = J(t.state));
+		}), a && (a.stateAfterUpdateSpring = q(t.state)), this.applyLengthLimits(t, n), a && (a.stateAfterLengthLimits = q(t.state));
 		let o = Math.abs(t.radius);
 		a && (a.tailRadius = o);
-		let s = t.collideWithGround ? oi(t.state, {
+		let s = t.collideWithGround ? xi(t.state, {
 			headPosition: this.headPosition,
 			springLength: t.springLength,
 			tailRadius: o,
 			groundHeight: t.groundHeight,
-			lengthFallbackDirection: t.boneAxis.clone().applyQuaternion(V(t.node, new e.Quaternion())),
+			lengthFallbackDirection: t.boneAxis.clone().applyQuaternion(B(t.node, new e.Quaternion())),
 			bounce: t.bounce,
 			friction: t.friction
 		}) : !1;
-		a && (a.groundHit = s, a.stateAfterGround = J(t.state)), t.lastCollisionInfo = null;
+		a && (a.groundHit = s, a.stateAfterGround = q(t.state)), t.lastCollisionInfo = null;
 		let c = [], l = t.enableCollision ? this.buildWorldColliders(t.colliders) : [];
-		t.lastCollisionStatus = !s && t.enableCollision ? ii(t.state, {
+		t.lastCollisionStatus = !s && t.enableCollision ? yi(t.state, {
 			headPosition: this.headPosition,
 			springLength: t.springLength,
 			tailRadius: o,
@@ -3607,7 +3890,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 			bounce: t.bounce,
 			friction: t.friction,
 			onColliderCheck: a ? (e, t) => {
-				c.push(Ia(e, t));
+				c.push(Za(e, t));
 			} : void 0,
 			onCollision: (e, n) => {
 				t.lastCollisionInfo = {
@@ -3618,17 +3901,17 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 					hitNormal: n.hitNormal.clone()
 				};
 			}
-		}) : 0, a && (a.collisionChecks = c, a.collisionStatus = t.lastCollisionStatus, a.stateAfterCollisions = J(t.state));
-		let u = a ? Fa(t) : void 0;
-		t.lastAngleLimitApplied = t.enableAngleLimits ? this.applyAngleLimits(t, n, u) : !1, a && u && (a.angleLimit = u, a.stateAfterAngleLimits = J(t.state)), this.resetInvalidTipPosition(t), this.applyBoneRotation(t, i), a && (a.finalLocalRotation = Pa(t.node.quaternion), this.pushTraceEvent(a));
+		}) : 0, a && (a.collisionChecks = c, a.collisionStatus = t.lastCollisionStatus, a.stateAfterCollisions = q(t.state));
+		let u = a ? Xa(t) : void 0;
+		t.lastAngleLimitApplied = t.enableAngleLimits ? this.applyAngleLimits(t, n, u) : !1, a && u && (a.angleLimit = u, a.stateAfterAngleLimits = q(t.state)), this.resetInvalidTipPosition(t), this.applyBoneRotation(t, i), a && (a.finalLocalRotation = Ya(t.node.quaternion), this.pushTraceEvent(a));
 	}
 	applyLengthLimits(t, n) {
 		if (!t.enableLengthLimits || t.lengthLimitTargets.length === 0) return;
 		let r = t.lengthLimitTargets.map((t) => ({
-			position: H(t.node, new e.Vector3()),
+			position: V(t.node, new e.Vector3()),
 			initialLength: t.initialLength
 		}));
-		ri({
+		vi({
 			currTipPos: t.state.currTipPos,
 			springConstant: t.springConstant,
 			deltaTime: n,
@@ -3639,11 +3922,11 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		if (!e.yAngleLimit && !e.zAngleLimit) return !1;
 		let r = e.pivotNode ?? e.node.parent ?? e.node;
 		r.updateMatrixWorld(!0), this.angleVector.copy(e.state.currTipPos).sub(e.state.cachedPosition), this.angleVector.set(Math.fround(this.angleVector.x), Math.fround(this.angleVector.y), Math.fround(this.angleVector.z));
-		let i = Gr(r, Pi.clone()), a = Gr(r, Fi.clone()), o = Gr(r, Ii.clone());
-		n && (n.enabled = !0, n.hasPivot = !0, n.pivotName = r.name || null, n.pivotPath = Q(r) || null, n.vectorBefore = q(this.angleVector), n.forward = q(i), n.back = q(a), n.down = q(o));
+		let i = oi(r, Yi.clone()), a = oi(r, Xi.clone()), o = oi(r, Zi.clone());
+		n && (n.enabled = !0, n.hasPivot = !0, n.pivotName = r.name || null, n.pivotPath = Z(r) || null, n.vectorBefore = K(this.angleVector), n.forward = K(i), n.back = K(a), n.down = K(o));
 		let s = !1;
 		if (e.yAngleLimit) {
-			let r = yi({
+			let r = Pi({
 				basisSide: o,
 				basisUp: a,
 				basisForward: i,
@@ -3652,10 +3935,10 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				limit: e.yAngleLimit,
 				vector: this.angleVector
 			});
-			n && (n.yApplied = r, n.afterY = q(this.angleVector)), s = r || s;
+			n && (n.yApplied = r, n.afterY = K(this.angleVector)), s = r || s;
 		}
 		if (e.zAngleLimit) {
-			let r = yi({
+			let r = Pi({
 				basisSide: a,
 				basisUp: o,
 				basisForward: i,
@@ -3664,15 +3947,15 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 				limit: e.zAngleLimit,
 				vector: this.angleVector
 			});
-			n && (n.zApplied = r, n.afterZ = q(this.angleVector)), s = r || s;
+			n && (n.zApplied = r, n.afterZ = K(this.angleVector)), s = r || s;
 		}
-		return e.state.currTipPos.copy(e.state.cachedPosition).add(this.angleVector), e.state.currTipPos.set(Math.fround(e.state.currTipPos.x), Math.fround(e.state.currTipPos.y), Math.fround(e.state.currTipPos.z)), n && (n.vectorAfter = q(this.angleVector)), s;
+		return e.state.currTipPos.copy(e.state.cachedPosition).add(this.angleVector), e.state.currTipPos.set(Math.fround(e.state.currTipPos.x), Math.fround(e.state.currTipPos.y), Math.fround(e.state.currTipPos.z)), n && (n.vectorAfter = K(this.angleVector)), s;
 	}
 	applyBoneRotation(e, t = e.dynamicRatio) {
-		this.resetInvalidTipPosition(e), this.localRotation.copy(bi(this.headPosition, e.state.currTipPos, this.parentRotation, e.initialLocalRotation, e.boneAxis)), e.node.quaternion.copy(Ir(qr(e.skinAnimationLocalRotation, this.localRotation, t))), e.node.updateMatrix(), e.node.updateMatrixWorld(!0);
+		this.resetInvalidTipPosition(e), this.localRotation.copy(Fi(this.headPosition, e.state.currTipPos, this.parentRotation, e.initialLocalRotation, e.boneAxis)), e.node.quaternion.copy(Zr(ci(e.skinAnimationLocalRotation, this.localRotation, t))), e.node.updateMatrix(), e.node.updateMatrixWorld(!0);
 	}
 	resetInvalidTipPosition(e) {
-		Number.isFinite(e.state.currTipPos.x) && Number.isFinite(e.state.currTipPos.y) && Number.isFinite(e.state.currTipPos.z) || (this.debugAnimatedTip.copy($r({
+		Number.isFinite(e.state.currTipPos.x) && Number.isFinite(e.state.currTipPos.y) && Number.isFinite(e.state.currTipPos.z) || (this.debugAnimatedTip.copy(mi({
 			headPosition: this.headPosition,
 			parentRotation: this.parentRotation,
 			initialLocalRotation: e.initialLocalRotation,
@@ -3682,7 +3965,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 	}
 	shouldTraceBone(e) {
 		if (this.traceFilters.length === 0) return !1;
-		let t = e.node.name.toLowerCase(), n = Q(e.node).toLowerCase(), r = e.springName.toLowerCase();
+		let t = e.node.name.toLowerCase(), n = Z(e.node).toLowerCase(), r = e.springName.toLowerCase();
 		return this.traceFilters.some((e) => t.includes(e) || n.includes(e) || r.includes(e));
 	}
 	createTraceEvent(e, t, n, r) {
@@ -3690,14 +3973,14 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 			sequence: this.traceSequence,
 			springName: e.springName,
 			boneName: e.node.name,
-			bonePath: Q(e.node),
+			bonePath: Z(e.node),
 			sourceBoneName: e.sourceBoneName,
 			sourceBonePath: e.sourceBonePath,
 			sourceBonePathId: e.sourceBonePathId,
 			pivotSourceName: e.pivotSourceName,
 			pivotSourcePath: e.pivotSourcePath,
 			pivotResolvedPath: e.pivotResolvedPath,
-			tailBinding: La(e.tailBinding),
+			tailBinding: Qa(e.tailBinding),
 			managerPathId: e.managerPathId,
 			updateManagerPathId: this.updateManagerPathId,
 			deltaTime: t,
@@ -3709,39 +3992,39 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 			enableLengthLimits: e.enableLengthLimits,
 			colliderCount: e.colliders.length,
 			forceProviderCount: e.forceProviders.length,
-			headPosition: q(this.headPosition),
-			parentRotation: Pa(this.parentRotation),
-			initialLocalRotation: Pa(e.initialLocalRotation),
-			skinAnimationLocalRotation: Pa(e.skinAnimationLocalRotation),
-			boneAxis: q(e.boneAxis),
+			headPosition: K(this.headPosition),
+			parentRotation: Ya(this.parentRotation),
+			initialLocalRotation: Ya(e.initialLocalRotation),
+			skinAnimationLocalRotation: Ya(e.skinAnimationLocalRotation),
+			boneAxis: K(e.boneAxis),
 			boneAxisSource: e.boneAxisSource,
 			springLength: e.springLength,
 			radius: e.radius,
 			tailRadius: 0,
 			stiffnessForce: e.stiffnessForce,
 			dragForce: e.dragForce,
-			springForce: q(e.springForce),
-			gravity: q(e.gravity),
-			externalForce: q(n),
-			stateBefore: J(e.state),
-			stateAfterCache: J(e.state),
-			animatedTip: q($r({
+			springForce: K(e.springForce),
+			gravity: K(e.gravity),
+			externalForce: K(n),
+			stateBefore: q(e.state),
+			stateAfterCache: q(e.state),
+			animatedTip: K(mi({
 				headPosition: this.headPosition,
 				parentRotation: this.parentRotation,
 				initialLocalRotation: e.initialLocalRotation,
 				boneAxis: e.boneAxis,
 				springLength: e.springLength
 			})),
-			stateAfterUpdateSpring: J(e.state),
-			stateAfterLengthLimits: J(e.state),
+			stateAfterUpdateSpring: q(e.state),
+			stateAfterLengthLimits: q(e.state),
 			groundHit: !1,
-			stateAfterGround: J(e.state),
+			stateAfterGround: q(e.state),
 			collisionStatus: 0,
 			collisionChecks: [],
-			stateAfterCollisions: J(e.state),
-			angleLimit: Fa(e),
-			stateAfterAngleLimits: J(e.state),
-			finalLocalRotation: Pa(e.node.quaternion)
+			stateAfterCollisions: q(e.state),
+			angleLimit: Xa(e),
+			stateAfterAngleLimits: q(e.state),
+			finalLocalRotation: Ya(e.node.quaternion)
 		};
 	}
 	pushTraceEvent(e) {
@@ -3759,7 +4042,7 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 		this.frameColliderCache.clear();
 		let t = /* @__PURE__ */ new Set();
 		for (let n of e) for (let e of n.colliders) t.add(e);
-		let n = [...t].sort((e, t) => Za(e.source) - Za(t.source));
+		let n = [...t].sort((e, t) => po(e.source) - po(t.source));
 		for (let e of n) {
 			let t = this.createWorldCollider(e);
 			t && this.frameColliderCache.set(e, t);
@@ -3771,49 +4054,49 @@ var Mi = 1401298464324817e-60, Ni = Br("right"), Pi = Br("left"), Fi = Br("back"
 			kind: "sphere",
 			enabled: r,
 			debugName: t.source.nodeName ?? t.source.scriptName ?? t.node.name,
-			debugPath: t.source.nodePath ?? Q(t.node),
+			debugPath: t.source.nodePath ?? Z(t.node),
 			debugSourcePathId: t.source.pathId,
-			localOffset: za(n.sphere.offset),
+			localOffset: eo(n.sphere.offset),
 			radius: Math.max(0, n.sphere.radius ?? .01),
 			localToWorldMatrix: this.colliderLocalToWorld.clone(),
 			worldToLocalMatrix: this.colliderWorldToLocal.clone(),
-			worldToLocalRadiusScale: $a(this.colliderWorldToLocal),
-			localToWorldNormalMatrix: new e.Matrix4().makeRotationFromQuaternion(V(t.node, new e.Quaternion())),
-			lossyScaleX: Qa(t.node)
+			worldToLocalRadiusScale: ho(this.colliderWorldToLocal),
+			localToWorldNormalMatrix: new e.Matrix4().makeRotationFromQuaternion(B(t.node, new e.Quaternion())),
+			lossyScaleX: mo(t.node)
 		}) : n?.capsule ? (t.node.updateMatrixWorld(!0), this.colliderLocalToWorld.copy(t.node.matrixWorld), this.colliderWorldToLocal.copy(t.node.matrixWorld).invert(), {
 			kind: "capsuleLocal",
 			enabled: i,
 			debugName: t.source.nodeName ?? t.source.scriptName ?? t.node.name,
-			debugPath: t.source.nodePath ?? Q(t.node),
+			debugPath: t.source.nodePath ?? Z(t.node),
 			debugSourcePathId: t.source.pathId,
-			localStart: za(n.capsule.offset),
-			localEnd: za(n.capsule.tail),
+			localStart: eo(n.capsule.offset),
+			localEnd: eo(n.capsule.tail),
 			radius: Math.max(0, n.capsule.radius ?? .01),
 			localToWorldMatrix: this.colliderLocalToWorld.clone(),
 			worldToLocalMatrix: this.colliderWorldToLocal.clone(),
-			worldToLocalRadiusScale: $a(this.colliderWorldToLocal),
-			localToWorldNormalMatrix: new e.Matrix4().makeRotationFromQuaternion(V(t.node, new e.Quaternion())),
-			lossyScaleX: Qa(t.node)
+			worldToLocalRadiusScale: ho(this.colliderWorldToLocal),
+			localToWorldNormalMatrix: new e.Matrix4().makeRotationFromQuaternion(B(t.node, new e.Quaternion())),
+			lossyScaleX: mo(t.node)
 		}) : n?.panel ? (t.node.updateMatrixWorld(!0), this.colliderLocalToWorld.copy(t.node.matrixWorld), this.colliderWorldToLocal.copy(t.node.matrixWorld).invert(), {
 			kind: "panel",
 			enabled: i,
 			debugName: t.source.nodeName ?? t.source.scriptName ?? t.node.name,
-			debugPath: t.source.nodePath ?? Q(t.node),
+			debugPath: t.source.nodePath ?? Z(t.node),
 			debugSourcePathId: t.source.pathId,
 			width: Math.max(0, n.panel.width ?? 0),
 			height: Math.max(0, n.panel.height ?? 0),
 			localToWorldMatrix: this.colliderLocalToWorld.clone(),
 			worldToLocalMatrix: this.colliderWorldToLocal.clone(),
-			worldToLocalRadiusScale: $a(this.colliderWorldToLocal),
-			worldToLocalLengthScale: $a(this.colliderWorldToLocal),
-			localToWorldNormalMatrix: new e.Matrix4().makeRotationFromQuaternion(V(t.node, new e.Quaternion()))
+			worldToLocalRadiusScale: ho(this.colliderWorldToLocal),
+			worldToLocalLengthScale: ho(this.colliderWorldToLocal),
+			localToWorldNormalMatrix: new e.Matrix4().makeRotationFromQuaternion(B(t.node, new e.Quaternion()))
 		}) : null;
 	}
 };
-function Ri(e, t) {
+function $i(e, t) {
 	let n = /* @__PURE__ */ new Map(), r = [];
 	for (let i of e) {
-		let e = Ra(i.sourceBonePath), a = `${i.runtimePartIndex ?? "null"}|${i.runtimePartType ?? "null"}|${e ?? "null"}`, o = n.get(a);
+		let e = $a(i.sourceBonePath), a = `${i.runtimePartIndex ?? "null"}|${i.runtimePartType ?? "null"}|${e ?? "null"}`, o = n.get(a);
 		o || (o = {
 			runtimePartIndex: i.runtimePartIndex,
 			runtimePartType: i.runtimePartType,
@@ -3821,9 +4104,9 @@ function Ri(e, t) {
 			count: 0,
 			sampleNames: [],
 			samplePaths: []
-		}, n.set(a, o)), o.count += 1, o.sampleNames.length < 6 && (o.sampleNames.push(i.node.name), o.samplePaths.push(Q(i.node))), r.length < 12 && (i.runtimePartType === "hair" || i.node.name.toLowerCase().includes("hair") || (i.sourceBonePath ?? "").toLowerCase().includes("hair")) && r.push({
+		}, n.set(a, o)), o.count += 1, o.sampleNames.length < 6 && (o.sampleNames.push(i.node.name), o.samplePaths.push(Z(i.node))), r.length < 12 && (i.runtimePartType === "hair" || i.node.name.toLowerCase().includes("hair") || (i.sourceBonePath ?? "").toLowerCase().includes("hair")) && r.push({
 			name: i.node.name,
-			path: Q(i.node),
+			path: Z(i.node),
 			sourceBonePath: i.sourceBonePath,
 			runtimePartIndex: i.runtimePartIndex,
 			runtimePartType: i.runtimePartType,
@@ -3835,24 +4118,24 @@ function Ri(e, t) {
 		hairSamples: r
 	};
 }
-function zi(t, n, r, i, a, o, s, c) {
-	let l = i.tailPosition, u = H(r, new e.Vector3()), d = l.clone().sub(u);
+function ea(t, n, r, i, a, o, s, c) {
+	let l = i.tailPosition, u = V(r, new e.Vector3()), d = l.clone().sub(u);
 	d.set(Math.fround(d.x), Math.fround(d.y), Math.fround(d.z));
-	let f = Math.fround(d.length()), p = r.quaternion.clone(), m = Ba(r, l), h = e.MathUtils.clamp(Z(t.dynamicRatio) ?? .5, 0, 1), g = o.map((t) => ({
+	let f = Math.fround(d.length()), p = r.quaternion.clone(), m = to(r, l), h = e.MathUtils.clamp(X(t.dynamicRatio) ?? .5, 0, 1), g = o.map((t) => ({
 		node: t.node,
-		initialLength: H(t.node, new e.Vector3()).distanceTo(l)
-	})), _ = n.rawStiffnessForce ?? 300, v = n.rawDragForce ?? n.dragForce ?? .4, y = Math.max(0, n.rawWindInfluence ?? 1), b = Z(t.slowMotionScale) ?? 1, x = t.isPaused === !0;
+		initialLength: V(t.node, new e.Vector3()).distanceTo(l)
+	})), _ = n.rawStiffnessForce ?? 300, v = n.rawDragForce ?? n.dragForce ?? .4, y = Math.max(0, n.rawWindInfluence ?? 1), b = X(t.slowMotionScale) ?? 1, x = t.isPaused === !0;
 	return {
-		managerPathId: Z(t.pathId),
-		runtimePartIndex: Z(n.runtimePartIndex) ?? Z(t.runtimePartIndex),
+		managerPathId: X(t.pathId),
+		runtimePartIndex: X(n.runtimePartIndex) ?? X(t.runtimePartIndex),
 		runtimePartType: n.runtimePartType ?? t.runtimePartType ?? n.partKind ?? t.partKind ?? null,
 		springName: `${t.partKind ?? n.partKind ?? "Part"}:${t.nodeName ?? t.pathId ?? "manager"}`,
 		sourceBoneName: n.nodeName ?? null,
 		sourceBonePath: n.nodePath ?? null,
-		sourceBonePathId: Z(n.pathId),
+		sourceBonePathId: X(n.pathId),
 		pivotSourceName: n.pivotNodeName ?? null,
 		pivotSourcePath: n.pivotNodePath ?? null,
-		pivotResolvedPath: a ? Q(a) : null,
+		pivotResolvedPath: a ? Z(a) : null,
 		tailBinding: i,
 		automaticUpdates: t.automaticUpdates !== !1,
 		enabled: n.enabled !== !1,
@@ -3863,10 +4146,10 @@ function zi(t, n, r, i, a, o, s, c) {
 		groundHeight: t.groundHeight ?? 0,
 		isSumOfForcesOnBone: t.isSumOfForcesOnBone !== !1,
 		isPaused: x,
-		gravity: za(t.rawGravity),
+		gravity: eo(t.rawGravity),
 		forceProviders: s,
 		node: r,
-		state: Qr(u, l),
+		state: pi(u, l),
 		initialLocalRotation: p,
 		initialLocalScale: r.scale.clone(),
 		skinAnimationLocalRotation: p.clone(),
@@ -3874,11 +4157,11 @@ function zi(t, n, r, i, a, o, s, c) {
 		boneAxisSource: m.source,
 		springLength: f,
 		dynamicRatio: h,
-		isAnimated: Da(n, r, t),
-		simulationFrameRate: Z(t.simulationFrameRate) ?? 60,
+		isAnimated: Ha(n, r, t),
+		simulationFrameRate: X(t.simulationFrameRate) ?? 60,
 		slowMotionScale: b,
-		bounce: Z(t.bounce) ?? 0,
-		friction: Z(t.friction) ?? 1,
+		bounce: X(t.bounce) ?? 0,
+		friction: X(t.friction) ?? 1,
 		radius: Math.max(0, n.hitRadius ?? .05),
 		stiffnessForce: _,
 		dragForce: v,
@@ -3886,13 +4169,13 @@ function zi(t, n, r, i, a, o, s, c) {
 		originalStiffnessForce: _,
 		originalDragForce: v,
 		originalWindInfluence: y,
-		springForce: za(n.rawSpringForce),
+		springForce: eo(n.rawSpringForce),
 		springConstant: n.rawSpringConstant ?? .5,
 		lengthLimitTargets: g,
 		angularStiffness: Math.max(0, n.rawAngularStiffness ?? 100),
 		pivotNode: a,
-		yAngleLimit: Ta(n.rawAngleLimits?.y),
-		zAngleLimit: Ta(n.rawAngleLimits?.z),
+		yAngleLimit: Ba(n.rawAngleLimits?.y),
+		zAngleLimit: Ba(n.rawAngleLimits?.z),
 		colliders: c.colliders,
 		colliderBindingDiagnostics: c.diagnostics,
 		lastCollisionStatus: 0,
@@ -3900,69 +4183,69 @@ function zi(t, n, r, i, a, o, s, c) {
 		lastAngleLimitApplied: !1
 	};
 }
-function Bi(e, t, n) {
+function ta(e, t, n) {
 	return (t.forceProviders ?? []).map((t) => {
-		let r = Vi(t), i = r ? n.get(r) : void 0;
+		let r = na(t), i = r ? n.get(r) : void 0;
 		if (i) return i;
-		let a = Hi(e, t);
+		let a = ra(e, t);
 		return a && r && n.set(r, a), a;
 	}).filter((e) => !!e);
 }
-function Vi(e) {
+function na(e) {
 	let t = typeof e.runtimePartIndex == "number" ? `${e.runtimePartIndex}:` : "";
 	return typeof e.sourcePathId == "number" ? `${t}path:${e.sourcePathId}` : e.nodePath ? `${t}nodePath:${e.nodePath}` : null;
 }
-function Hi(t, n) {
+function ra(t, n) {
 	let r = n.scriptName ?? "", i = r.endsWith("WindVolumeOneSelf"), a = r.endsWith("WindVolume") && !i, o = r.endsWith("ForceVolume") && !a;
 	if (!o && !a && !i) return null;
-	let s = ra(t, n.nodePath, n.runtimePartIndex) ?? Ui(t, n.nodeName), c = n.raw ?? {};
-	if (!s || !Ua(c, "m_Enabled", !0) || n.activeSelf === !1 || n.activeInHierarchy === !1) return null;
+	let s = va(t, n.nodePath, n.runtimePartIndex) ?? ia(t, n.nodeName), c = n.raw ?? {};
+	if (!s || !io(c, "m_Enabled", !0) || n.activeSelf === !1 || n.activeInHierarchy === !1) return null;
 	let l = {
-		sourcePathId: Z(n.sourcePathId),
+		sourcePathId: X(n.sourcePathId),
 		node: s,
-		springManagerPathId: Z(n.springManagerPathId) ?? Wa(c, "<SpringManager>k__BackingField") ?? Wa(c, "_SpringManager_k__BackingField") ?? Wa(c, "springManager")
+		springManagerPathId: X(n.springManagerPathId) ?? ao(c, "<SpringManager>k__BackingField") ?? ao(c, "_SpringManager_k__BackingField") ?? ao(c, "springManager")
 	};
 	return o ? {
 		kind: "ForceVolume",
 		...l,
-		strength: X(c, "strength", 0)
+		strength: Y(c, "strength", 0)
 	} : a ? {
 		kind: "WindVolume",
 		...l,
-		weight: X(c, "weight", 0),
-		strength: X(c, "strength", 0),
-		period: X(c, "period", 0),
-		positionalMultiplier: X(c, "positionalMultiplier", 0),
-		timeFactor: X(c, "timeFactor", 0),
-		offsetVector: Ha(c, "offsetVector")
+		weight: Y(c, "weight", 0),
+		strength: Y(c, "strength", 0),
+		period: Y(c, "period", 0),
+		positionalMultiplier: Y(c, "positionalMultiplier", 0),
+		timeFactor: Y(c, "timeFactor", 0),
+		offsetVector: ro(c, "offsetVector")
 	} : {
 		kind: "WindVolumeOneSelf",
 		...l,
-		isActive: Ua(c, "isActive", !1),
-		dynamicRatio: e.MathUtils.clamp(X(c, "dynamicRatio", .5), 0, 1),
-		simulationFrameRate: Math.max(0, X(c, "simulationFrameRate", 60)),
-		weight: X(c, "weight", 0),
-		strength: X(c, "strength", 0),
-		period: X(c, "period", 0),
-		currentTime: X(c, "currentTime", 0),
-		spinPeriod: X(c, "spinPeriod", 0),
-		spinTime: X(c, "spinTime", 0),
-		amplitude: X(c, "amplitude", 0),
-		peakDistance: X(c, "peakDistance", 0),
-		additionalWindAngle: X(c, "additionalWindAngle", 0),
-		additionalWindStrength: X(c, "additionalWindStrength", 0)
+		isActive: io(c, "isActive", !1),
+		dynamicRatio: e.MathUtils.clamp(Y(c, "dynamicRatio", .5), 0, 1),
+		simulationFrameRate: Math.max(0, Y(c, "simulationFrameRate", 60)),
+		weight: Y(c, "weight", 0),
+		strength: Y(c, "strength", 0),
+		period: Y(c, "period", 0),
+		currentTime: Y(c, "currentTime", 0),
+		spinPeriod: Y(c, "spinPeriod", 0),
+		spinTime: Y(c, "spinTime", 0),
+		amplitude: Y(c, "amplitude", 0),
+		peakDistance: Y(c, "peakDistance", 0),
+		additionalWindAngle: Y(c, "additionalWindAngle", 0),
+		additionalWindStrength: Y(c, "additionalWindStrength", 0)
 	};
 }
-function Ui(e, t) {
+function ia(e, t) {
 	if (!t) return null;
 	let n = [...new Set(e.nodeByPath.values())].filter((e) => e.name === t);
 	return n.length === 1 ? n[0] : null;
 }
-function Wi(e, t, n, r) {
+function aa(e, t, n, r) {
 	let i = /* @__PURE__ */ new Map();
 	for (let a of e.colliders ?? []) {
-		if (typeof a.index != "number" || !ma(a.nodePath, r)) continue;
-		let e = ra(t, a.nodePath, a.runtimePartIndex);
+		if (typeof a.index != "number" || !ka(a.nodePath, r)) continue;
+		let e = va(t, a.nodePath, a.runtimePartIndex);
 		if (!e) {
 			n.push(a.nodePath ?? a.nodeName ?? `collider:${a.index}`);
 			continue;
@@ -3974,7 +4257,7 @@ function Wi(e, t, n, r) {
 	}
 	return i;
 }
-function Gi(e, t, n) {
+function oa(e, t, n) {
 	return {
 		managerCount: e.managers?.length ?? 0,
 		boneSourceCount: e.bones?.length ?? 0,
@@ -3987,11 +4270,11 @@ function Gi(e, t, n) {
 		activeRoots: [...t].sort()
 	};
 }
-function Ki(e) {
+function sa(e) {
 	let t = /* @__PURE__ */ new Set(), n = /* @__PURE__ */ new Set(), r = !1;
 	for (let i of e.prefabGraphs ?? []) {
 		Array.isArray(i.monoBehaviours) && (r = !0);
-		for (let e of i.monoBehaviours ?? []) qi(e.scriptName) && (typeof e.pathId == "number" && t.add(e.pathId), e.transformPath && n.add(aa(e.runtimePartIndex ?? -1, e.transformPath)));
+		for (let e of i.monoBehaviours ?? []) ca(e.scriptName) && (typeof e.pathId == "number" && t.add(e.pathId), e.transformPath && n.add(ba(e.runtimePartIndex ?? -1, e.transformPath)));
 	}
 	return {
 		hasComponentMetadata: r,
@@ -3999,35 +4282,35 @@ function Ki(e) {
 		partPaths: n
 	};
 }
-function qi(e) {
+function ca(e) {
 	let t = e?.trim().toLowerCase();
 	return t === "springbone" || t === "sekaispringbone";
 }
-function Ji(e, t) {
-	return !t.hasComponentMetadata || typeof e.pathId == "number" && t.pathIds.has(e.pathId) ? !0 : !!(e.nodePath && t.partPaths.has(aa(e.runtimePartIndex ?? -1, e.nodePath)));
+function la(e, t) {
+	return !t.hasComponentMetadata || typeof e.pathId == "number" && t.pathIds.has(e.pathId) ? !0 : !!(e.nodePath && t.partPaths.has(ba(e.runtimePartIndex ?? -1, e.nodePath)));
 }
-function Yi(e, t, n, r, i, a, o) {
+function ua(e, t, n, r, i, a, o) {
 	if (!r && !i) return {
 		colliders: [],
-		diagnostics: a ? [ba(t, n, r, i, null, null, null, `no per-bone collider binding; manager cache not used as fallback; ${wa(a)}`, [])] : []
+		diagnostics: a ? [Fa(t, n, r, i, null, null, null, `no per-bone collider binding; manager cache not used as fallback; ${za(a)}`, [])] : []
 	};
-	let s = i?.sourceKind ?? r?.sourceKind ?? "direct", c = ga(i?.candidateRoots ?? r?.collidersByRoot, o);
+	let s = i?.sourceKind ?? r?.sourceKind ?? "direct", c = ja(i?.candidateRoots ?? r?.collidersByRoot, o);
 	if (s === "colliderFlag" && c.size > 0) {
-		let o = va(c, a), s = ya(e, t, n, i, r, o), l = s.root ? o.get(s.root) ?? [] : [];
+		let o = Na(c, a), s = Pa(e, t, n, i, r, o), l = s.root ? o.get(s.root) ?? [] : [];
 		return {
 			colliders: l,
-			diagnostics: [ba(t, n, r, i, c, i?.defaultRoot ?? r?.defaultRoot, s.root, `${s.reason}; manager cache constrained; ${wa(a)}`, l)]
+			diagnostics: [Fa(t, n, r, i, c, i?.defaultRoot ?? r?.defaultRoot, s.root, `${s.reason}; manager cache constrained; ${za(a)}`, l)]
 		};
 	}
-	let l = Sa((i?.selectedColliderIndexes ?? r?.colliders ?? []).map((e) => o.get(e)).filter((e) => !!e), t, n);
+	let l = La((i?.selectedColliderIndexes ?? r?.colliders ?? []).map((e) => o.get(e)).filter((e) => !!e), t, n);
 	return {
 		colliders: l,
-		diagnostics: [ba(t, n, r, i, null, i?.defaultRoot ?? r?.defaultRoot, null, `${i?.selectedColliderIndexes ? "bindingDecision.selectedColliderIndexes" : r?.colliders ? "colliderBinding.colliders" : "no direct collider indexes"} / direct serialized collider references / pose root preference; ${wa(a)}`, l)]
+		diagnostics: [Fa(t, n, r, i, null, i?.defaultRoot ?? r?.defaultRoot, null, `${i?.selectedColliderIndexes ? "bindingDecision.selectedColliderIndexes" : r?.colliders ? "colliderBinding.colliders" : "no direct collider indexes"} / direct serialized collider references / pose root preference; ${za(a)}`, l)]
 	};
 }
-function Xi(t, n, r, i) {
+function da(t, n, r, i) {
 	n.updateMatrixWorld(!0);
-	let a = H(n, new e.Vector3()), o = Gr(n, Br("right")), s = Math.fround, c = new e.Vector3(s(a.x - s(o.x * s(.1))), s(a.y - s(o.y * s(.1))), s(a.z - s(o.z * s(.1)))), l = t.nodePath ? ia(r, t.nodePath, t.runtimePartIndex) : void 0, u = l ? Qi(l, r, i, t.runtimePartIndex) : [], d = u.map((e) => e.source.name ?? e.node.name), f = u.map((e) => e.source.transformPath ?? Q(e.node));
+	let a = V(n, new e.Vector3()), o = oi(n, ti("right")), s = Math.fround, c = new e.Vector3(s(a.x - s(o.x * s(.1))), s(a.y - s(o.y * s(.1))), s(a.z - s(o.z * s(.1)))), l = t.nodePath ? ya(r, t.nodePath, t.runtimePartIndex) : void 0, u = l ? pa(l, r, i, t.runtimePartIndex) : [], d = u.map((e) => e.source.name ?? e.node.name), f = u.map((e) => e.source.transformPath ?? Z(e.node));
 	if (u.length === 0) return {
 		mode: "fallback",
 		childCount: 0,
@@ -4042,17 +4325,17 @@ function Xi(t, n, r, i) {
 		childNames: d,
 		childPaths: f,
 		childSources: u.map((e) => e.source),
-		tailPosition: H(u[0].node, new e.Vector3())
+		tailPosition: V(u[0].node, new e.Vector3())
 	};
 	let p = new e.Vector3(), m = 0;
 	for (let t of u) {
-		let n = H(t.node, new e.Vector3());
+		let n = V(t.node, new e.Vector3());
 		p.add(n), p.set(s(p.x), s(p.y), s(p.z));
 		let r = n.clone().sub(a);
 		r.set(s(r.x), s(r.y), s(r.z)), m = s(m + s(r.length()));
 	}
 	p.set(s(p.x / u.length), s(p.y / u.length), s(p.z / u.length)), m = s(m / u.length);
-	let h = Zi(a, p, m);
+	let h = fa(a, p, m);
 	return {
 		mode: "averageChildren",
 		childCount: u.length,
@@ -4062,21 +4345,21 @@ function Xi(t, n, r, i) {
 		tailPosition: h
 	};
 }
-function Zi(t, n, r) {
+function fa(t, n, r) {
 	let i = Math.fround, a = n.clone().sub(t);
-	if (a.set(i(a.x), i(a.y), i(a.z)), a.lengthSq() <= 1e-5 * 1e-5) a.copy(Ni);
+	if (a.set(i(a.x), i(a.y), i(a.z)), a.lengthSq() <= 1e-5 * 1e-5) a.copy(Ji);
 	else {
 		let e = i(a.length());
 		a.set(i(a.x / e), i(a.y / e), i(a.z / e));
 	}
 	return new e.Vector3(i(t.x + i(a.x * i(r))), i(t.y + i(a.y * i(r))), i(t.z + i(a.z * i(r))));
 }
-function Qi(e, t, n, r) {
+function pa(e, t, n, r) {
 	let i = [];
 	for (let a of e.childPathIds ?? []) {
 		let e = t.transformByPathId.get(a);
-		if (!e || !$i(e, t)) continue;
-		let o = ra(n, e.transformPath, r ?? e.runtimePartIndex);
+		if (!e || !ma(e, t)) continue;
+		let o = va(n, e.transformPath, r ?? e.runtimePartIndex);
 		o && i.push({
 			source: e,
 			node: o
@@ -4084,12 +4367,12 @@ function Qi(e, t, n, r) {
 	}
 	return i;
 }
-function $i(e, t) {
+function ma(e, t) {
 	return typeof e.pathId == "number" && t.pivotTransformPathIds.has(e.pathId) ? !1 : !e.transformPath || !t.pivotTransformPaths.has(e.transformPath);
 }
-function ea(e) {
+function ha(e) {
 	let t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Set(), a = /* @__PURE__ */ new Set();
-	for (let i of e.prefabGraphs ?? []) for (let e of i.transforms ?? []) typeof e.pathId == "number" && t.set(e.pathId, e), e.transformPath && (n.set(e.transformPath, e), typeof e.runtimePartIndex == "number" && r.set(aa(e.runtimePartIndex, e.transformPath), e));
+	for (let i of e.prefabGraphs ?? []) for (let e of i.transforms ?? []) typeof e.pathId == "number" && t.set(e.pathId, e), e.transformPath && (n.set(e.transformPath, e), typeof e.runtimePartIndex == "number" && r.set(ba(e.runtimePartIndex, e.transformPath), e));
 	for (let t of e.prefabGraphs ?? []) for (let e of t.monoBehaviours ?? []) if (e.scriptName?.toLowerCase() === "springbonepivot" && e.transformPath) {
 		a.add(e.transformPath);
 		let t = n.get(e.transformPath);
@@ -4103,66 +4386,66 @@ function ea(e) {
 		pivotTransformPaths: a
 	};
 }
-function ta(e) {
+function ga(e) {
 	let t = /* @__PURE__ */ new Map(), n = /* @__PURE__ */ new Map(), r = /* @__PURE__ */ new Map();
 	return e.traverse((i) => {
-		let a = Q(i, e);
+		let a = Z(i, e);
 		if (!a) return;
 		t.set(a, i);
-		let o = Ya(i, e);
+		let o = uo(i, e);
 		o && o !== a && r.set(o, i);
-		let s = oa(i), c = i.userData.pjskTransformPath;
-		for (let e of typeof c == "string" && c.length > 0 ? [c] : []) typeof s == "number" && n.set(aa(s, e), i), t.has(e) || t.set(e, i);
+		let s = xa(i), c = i.userData.pjskTransformPath;
+		for (let e of typeof c == "string" && c.length > 0 ? [c] : []) typeof s == "number" && n.set(ba(s, e), i), t.has(e) || t.set(e, i);
 	}), {
 		nodeByPath: t,
 		nodeByPartPath: n,
 		canonicalNodeByPath: r
 	};
 }
-function na(e, t) {
+function _a(e, t) {
 	return t ? e.nodeByPath.get(t) ?? e.canonicalNodeByPath.get(t) ?? null : null;
 }
-function ra(e, t, n) {
+function va(e, t, n) {
 	if (!t) return null;
 	if (typeof n == "number") {
-		let r = e.nodeByPartPath.get(aa(n, t));
+		let r = e.nodeByPartPath.get(ba(n, t));
 		if (r) return r;
 	}
-	return na(e, t);
+	return _a(e, t);
 }
-function ia(e, t, n) {
-	return typeof n == "number" ? e.transformByPartPath.get(aa(n, t)) ?? e.transformByPath.get(t) : e.transformByPath.get(t);
+function ya(e, t, n) {
+	return typeof n == "number" ? e.transformByPartPath.get(ba(n, t)) ?? e.transformByPath.get(t) : e.transformByPath.get(t);
 }
-function aa(e, t) {
+function ba(e, t) {
 	return `${e}:${t}`;
 }
-function oa(e) {
+function xa(e) {
 	let t = e.userData.pjskRuntimePartIndex;
 	return typeof t == "number" ? t : void 0;
 }
-function sa(e) {
+function Sa(e) {
 	let t = /* @__PURE__ */ new Set();
 	return e.traverse((e) => {
 		let n = e;
 		if (n.isSkinnedMesh) for (let e of n.skeleton.bones) t.add(e);
 	}), t;
 }
-function ca(e) {
+function Ca(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.bones ?? []) typeof n.pathId == "number" && t.set(n.pathId, n);
 	return t;
 }
-function la(e) {
+function wa(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.colliderBindings ?? []) typeof n.sourceSpringBonePathId == "number" && t.set(n.sourceSpringBonePathId, n);
 	return t;
 }
-function ua(e) {
+function Ta(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let n of e.bindingDecisions ?? []) typeof n.sourceSpringBonePathId == "number" && t.set(n.sourceSpringBonePathId, n);
 	return t;
 }
-function da(e, t) {
+function Ea(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of e.managerColliderCaches ?? []) {
 		if (typeof r.managerPathId != "number") continue;
@@ -4173,7 +4456,7 @@ function da(e, t) {
 			...r.panelColliderIndexes ?? []
 		]) {
 			let i = typeof n == "number" ? t.get(n) : void 0;
-			typeof n == "number" && i && fa(r, i) && e.add(n);
+			typeof n == "number" && i && Da(r, i) && e.add(n);
 		}
 		n.set(r.managerPathId, {
 			source: r,
@@ -4182,22 +4465,22 @@ function da(e, t) {
 	}
 	return n;
 }
-function fa(e, t) {
+function Da(e, t) {
 	let n = e.managerNodePath ?? "", r = t.source.nodePath ?? "", i = t.source.shape;
 	return n.endsWith("/Position/PositionOffset/Hip") ? i?.sphere ? /\/(?:Left_Thigh|Right_Thigh)\/CL_/.test(r) || /\/Hip\/CL_HipSphereCollider$/.test(r) : !1 : !0;
 }
-function pa(e) {
-	return new Set((e.activeRootProfile?.activeRoots ?? []).map((e) => Y(e)).filter((e) => !!e));
+function Oa(e) {
+	return new Set((e.activeRootProfile?.activeRoots ?? []).map((e) => J(e)).filter((e) => !!e));
 }
-function ma(e, t) {
+function ka(e, t) {
 	if (t.size === 0) return !0;
-	let n = Y(Ra(e));
+	let n = J($a(e));
 	return n !== null && t.has(n);
 }
-function ha(e, t) {
+function Aa(e, t) {
 	let n = [];
 	for (let r of t.lengthLimitTargets ?? []) {
-		let i = ra(e, r.nodePath ?? r.path, r.runtimePartIndex ?? t.runtimePartIndex);
+		let i = va(e, r.nodePath ?? r.path, r.runtimePartIndex ?? t.runtimePartIndex);
 		i && n.push({
 			node: i,
 			initialLength: 0
@@ -4205,7 +4488,7 @@ function ha(e, t) {
 	}
 	return n;
 }
-function ga(e, t) {
+function ja(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let [r, i] of Object.entries(e ?? {})) {
 		let e = i.map((e) => t.get(e)).filter((e) => !!e);
@@ -4213,29 +4496,29 @@ function ga(e, t) {
 	}
 	return n;
 }
-function _a(e, t) {
+function Ma(e, t) {
 	return !t || t.colliderIndexes.size === 0 ? e : e.filter((e) => typeof e.source.index == "number" && t.colliderIndexes.has(e.source.index));
 }
-function va(e, t) {
+function Na(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let [r, i] of e.entries()) {
-		let e = _a(i, t);
+		let e = Ma(i, t);
 		e.length > 0 && n.set(r, e);
 	}
 	return n;
 }
-function ya(e, t, n, r, i, a) {
+function Pa(e, t, n, r, i, a) {
 	if (a.size === 1) return {
 		root: a.keys().next().value,
 		reason: "single manager-cache root"
 	};
-	let o = Y(Ra(n.nodePath));
+	let o = J($a(n.nodePath));
 	if (o && a.has(o)) return {
 		root: o,
 		reason: "joint root matched candidate root"
 	};
 	if (t.partKind === "Head" || o === "face") {
-		let t = Y(e.rootSelectionProfile?.defaultBodyRoot ?? e.activeRootProfile?.defaultBodyRoot);
+		let t = J(e.rootSelectionProfile?.defaultBodyRoot ?? e.activeRootProfile?.defaultBodyRoot);
 		if (t && a.has(t)) return {
 			root: t,
 			reason: "head/face uses runtime defaultBodyRoot"
@@ -4245,19 +4528,19 @@ function ya(e, t, n, r, i, a) {
 			reason: "head/face body fallback"
 		};
 	}
-	let s = Y(r?.defaultRoot);
+	let s = J(r?.defaultRoot);
 	if (s && a.has(s)) return {
 		root: s,
 		reason: "bindingDecision.defaultRoot"
 	};
 	for (let t of e.activeRootProfile?.activeRoots ?? []) {
-		let e = Y(t);
+		let e = J(t);
 		if (e && a.has(e)) return {
 			root: e,
 			reason: "activeRootProfile active root"
 		};
 	}
-	let c = Y(i?.defaultRoot);
+	let c = J(i?.defaultRoot);
 	return c && a.has(c) ? {
 		root: c,
 		reason: "binding.defaultRoot"
@@ -4266,7 +4549,7 @@ function ya(e, t, n, r, i, a) {
 		reason: c ? `binding.defaultRoot ${c} not available after manager cache` : "no matching root"
 	};
 }
-function ba(e, t, n, r, i, a, o, s, c) {
+function Fa(e, t, n, r, i, a, o, s, c) {
 	return {
 		sourceKind: r?.sourceKind ?? n?.sourceKind ?? "direct",
 		colliderFlag: r?.colliderFlag ?? n?.colliderFlag ?? null,
@@ -4274,20 +4557,20 @@ function ba(e, t, n, r, i, a, o, s, c) {
 		springName: `${e.partKind ?? t.partKind ?? "Part"}:${e.nodeName ?? e.pathId ?? "manager"}`,
 		boneName: t.nodeName ?? null,
 		bonePath: t.nodePath ?? null,
-		sourceSpringBonePathId: Z(t.pathId),
+		sourceSpringBonePathId: X(t.pathId),
 		candidateRoots: i ? [...i.entries()].map(([e, t]) => ({
 			root: e,
 			colliderCount: t.length,
 			colliderSourcePathIds: t.map((e) => e.source.pathId).filter((e) => typeof e == "number")
 		})) : [],
-		defaultRoot: Y(a),
+		defaultRoot: J(a),
 		selectedRoot: o,
 		selectedColliderCount: c.length,
 		selectedColliderSourcePathIds: c.map((e) => e.source.pathId).filter((e) => typeof e == "number"),
 		selectionReason: s
 	};
 }
-function xa(e) {
+function Ia(e) {
 	return {
 		...e,
 		candidateRoots: e.candidateRoots.map((e) => ({
@@ -4297,8 +4580,8 @@ function xa(e) {
 		selectedColliderSourcePathIds: [...e.selectedColliderSourcePathIds]
 	};
 }
-function Sa(e, t, n) {
-	let r = Ca(t, n);
+function La(e, t, n) {
+	let r = Ra(t, n);
 	if (!r) return e;
 	let i = /* @__PURE__ */ new Map();
 	for (let t of e) {
@@ -4310,38 +4593,38 @@ function Sa(e, t, n) {
 		return !n || n.length <= 1 || !n.some((e) => e.source.nodePath?.startsWith(r)) || e.source.nodePath?.startsWith(r);
 	});
 }
-function Ca(e, t) {
+function Ra(e, t) {
 	return t.nodePath?.startsWith("sit_body/") ? "sit_body/" : t.nodePath?.startsWith("body/") || e.partKind === "Head" || t.nodePath?.startsWith("face/") ? "body/" : null;
 }
-function wa(e) {
+function za(e) {
 	return e ? `${e.source.managerNodeName ?? "manager"} manager cache (${e.source.sphereColliderIndexes?.length ?? 0} sphere, ${e.source.capsuleColliderIndexes?.length ?? 0} capsule, ${e.source.panelColliderIndexes?.length ?? 0} panel)` : "no manager cache available";
 }
-function Ta(e) {
+function Ba(e) {
 	return e?.active ? {
 		active: !0,
 		min: e.min ?? 0,
 		max: e.max ?? 0
 	} : null;
 }
-function Ea(e) {
+function Va(e) {
 	return e.isAnimated ? e.dynamicRatio : 1;
 }
-function Da(e, t, n) {
-	let r = Oa(n.animatedBoneNames);
+function Ha(e, t, n) {
+	let r = Ua(n.animatedBoneNames);
 	return r.size === 0 ? !1 : r.has(t.name) || typeof e.nodeName == "string" && r.has(e.nodeName);
 }
-function Oa(e) {
+function Ua(e) {
 	return Array.isArray(e) ? new Set(e.filter((e) => typeof e == "string")) : /* @__PURE__ */ new Set();
 }
-function ka(e, t, n) {
+function Wa(e, t, n) {
 	let r = t > 0 ? 1 / t : e;
 	return n === 1 ? r : r * n;
 }
-function Aa(e) {
-	let t = Ja(Ja(Ja(e)?.pjskSpringBone)?.runtimeUnitySetup), n = t?.version;
+function Ga(e) {
+	let t = lo(lo(lo(e)?.pjskSpringBone)?.runtimeUnitySetup), n = t?.version;
 	return n === "0414" || n === 414 ? t : null;
 }
-function q(e) {
+function K(e) {
 	return {
 		x: e.x,
 		y: e.y,
@@ -4349,7 +4632,7 @@ function q(e) {
 		length: e.length()
 	};
 }
-function ja(e, t) {
+function Ka(e, t) {
 	if (t.springDebugAllOffsets) return e;
 	let n = (t.springDebugBones ?? []).map((e) => e.trim().toLowerCase()).filter(Boolean);
 	return n.length === 0 ? [] : e.filter((e) => {
@@ -4366,13 +4649,13 @@ function ja(e, t) {
 		return n.some((e) => t.includes(e));
 	});
 }
-function Ma(e) {
+function qa(e) {
 	return e.automaticUpdates ? e.enabled ? e.isPaused ? "isPaused=true" : e.isSumOfForcesOnBone ? null : "isSumOfForcesOnBone=false" : "enabled=false" : "automaticUpdates=false";
 }
-function Na(e) {
-	return e ? q(e) : null;
+function Ja(e) {
+	return e ? K(e) : null;
 }
-function Pa(e) {
+function Ya(e) {
 	return {
 		x: e.x,
 		y: e.y,
@@ -4380,21 +4663,21 @@ function Pa(e) {
 		w: e.w
 	};
 }
-function J(e) {
+function q(e) {
 	return {
-		currTipPos: q(e.currTipPos),
-		prevTipPos: q(e.prevTipPos),
-		hitNormal: q(e.hitNormal),
-		cachedPosition: q(e.cachedPosition),
-		cachedMovement: q(e.cachedMovement)
+		currTipPos: K(e.currTipPos),
+		prevTipPos: K(e.prevTipPos),
+		hitNormal: K(e.hitNormal),
+		cachedPosition: K(e.cachedPosition),
+		cachedMovement: K(e.cachedMovement)
 	};
 }
-function Fa(e) {
+function Xa(e) {
 	return {
 		enabled: e.enableAngleLimits,
 		hasPivot: !!e.pivotNode,
 		pivotName: e.pivotNode?.name || null,
-		pivotPath: e.pivotNode && Q(e.pivotNode) || null,
+		pivotPath: e.pivotNode && Z(e.pivotNode) || null,
 		vectorBefore: null,
 		forward: null,
 		back: null,
@@ -4406,7 +4689,7 @@ function Fa(e) {
 		vectorAfter: null
 	};
 }
-function Ia(e, t) {
+function Za(e, t) {
 	return {
 		kind: e.kind,
 		name: e.debugName ?? null,
@@ -4414,122 +4697,122 @@ function Ia(e, t) {
 		sourcePathId: e.debugSourcePathId ?? null,
 		enabled: e.enabled !== !1,
 		status: t.status,
-		beforeTailPosition: q(t.beforeTailPosition),
-		afterTailPosition: q(t.afterTailPosition),
-		hitNormal: q(t.hitNormal),
-		localHeadPosition: Na(t.details.localHeadPosition),
-		localTailPositionBefore: Na(t.details.localTailPositionBefore),
-		localTailPositionAfter: Na(t.details.localTailPositionAfter),
+		beforeTailPosition: K(t.beforeTailPosition),
+		afterTailPosition: K(t.afterTailPosition),
+		hitNormal: K(t.hitNormal),
+		localHeadPosition: Ja(t.details.localHeadPosition),
+		localTailPositionBefore: Ja(t.details.localTailPositionBefore),
+		localTailPositionAfter: Ja(t.details.localTailPositionAfter),
 		localTailRadius: t.details.localTailRadius ?? null,
-		localSphereOrigin: Na(t.details.localSphereOrigin),
+		localSphereOrigin: Ja(t.details.localSphereOrigin),
 		localSphereRadius: t.details.localSphereRadius ?? null,
-		localCapsuleStart: Na(t.details.localCapsuleStart),
-		localCapsuleEnd: Na(t.details.localCapsuleEnd),
+		localCapsuleStart: Ja(t.details.localCapsuleStart),
+		localCapsuleEnd: Ja(t.details.localCapsuleEnd),
 		capsuleRadius: t.details.capsuleRadius ?? null,
 		panelWidth: t.details.panelWidth ?? null,
 		panelHeight: t.details.panelHeight ?? null
 	};
 }
-function La(e) {
+function Qa(e) {
 	return {
 		mode: e.mode,
 		childCount: e.childCount,
 		childNames: [...e.childNames],
 		childPaths: [...e.childPaths],
-		tailPosition: q(e.tailPosition)
+		tailPosition: K(e.tailPosition)
 	};
 }
-function Ra(e) {
+function $a(e) {
 	if (!e) return null;
 	let t = e.indexOf("/");
 	return t < 0 ? e : e.slice(0, t);
 }
-function Y(e) {
+function J(e) {
 	return e ? e.endsWith("/") ? e.slice(0, -1) : e : null;
 }
-function za(t) {
-	return Rr(Array.isArray(t) ? new e.Vector3(t[0] ?? 0, t[1] ?? 0, t[2] ?? 0) : Pr(t, new e.Vector3()));
+function eo(t) {
+	return $r(Array.isArray(t) ? new e.Vector3(t[0] ?? 0, t[1] ?? 0, t[2] ?? 0) : Yr(t, new e.Vector3()));
 }
-function Ba(e, t) {
+function to(e, t) {
 	e.updateMatrixWorld(!0);
-	let n = Va(Hr(e, t.clone()));
+	let n = no(ri(e, t.clone()));
 	return n ? {
 		axis: n,
 		source: "computed-local-tip"
 	} : {
-		axis: Ni.clone(),
+		axis: Ji.clone(),
 		source: "fallback-local-tip"
 	};
 }
-function Va(t) {
+function no(t) {
 	let n = Math.fround(t.length());
 	return n <= 1e-5 ? null : new e.Vector3(Math.fround(t.x / n), Math.fround(t.y / n), Math.fround(t.z / n));
 }
-function X(e, t, n) {
-	return Z(e[t] ?? e[Ga(t)]) ?? n;
+function Y(e, t, n) {
+	return X(e[t] ?? e[oo(t)]) ?? n;
 }
-function Ha(t, n) {
-	let r = t[n] ?? t[Ga(n)];
-	return Array.isArray(r) || typeof r == "object" && r ? za(r) : new e.Vector3();
+function ro(t, n) {
+	let r = t[n] ?? t[oo(n)];
+	return Array.isArray(r) || typeof r == "object" && r ? eo(r) : new e.Vector3();
 }
-function Ua(e, t, n) {
-	let r = e[t] ?? e[Ga(t)];
+function io(e, t, n) {
+	let r = e[t] ?? e[oo(t)];
 	return typeof r == "boolean" ? r : typeof r == "number" ? r !== 0 : n;
 }
-function Wa(e, t) {
-	let n = Ja(e[t] ?? e[Ga(t)]);
-	return Z(n?.m_PathID ?? n?.m_pathID ?? n?.pathId);
+function ao(e, t) {
+	let n = lo(e[t] ?? e[oo(t)]);
+	return X(n?.m_PathID ?? n?.m_pathID ?? n?.pathId);
 }
-function Ga(e) {
+function oo(e) {
 	return e.length > 0 ? e[0].toUpperCase() + e.slice(1) : e;
 }
-function Ka(t, n, r) {
+function so(t, n, r) {
 	return r > 0 ? e.MathUtils.euclideanModulo(t + n, r) : t + n;
 }
-function qa(e, t) {
+function co(e, t) {
 	return typeof e == "number" && Number.isFinite(e) ? e : t;
 }
-function Z(e) {
+function X(e) {
 	return typeof e == "number" && Number.isFinite(e) ? e : null;
 }
-function Ja(e) {
+function lo(e) {
 	return e && typeof e == "object" ? e : null;
 }
-function Q(e, t) {
+function Z(e, t) {
 	let n = [], r = e;
 	for (; r && r !== t;) r.name && !r.name.startsWith("Loaded:") && n.unshift(r.name), r = r.parent;
 	return n.join("/");
 }
-function Ya(e, t) {
+function uo(e, t) {
 	let n = [], r = e;
-	for (; r && r !== t;) r.name && !r.name.startsWith("Loaded:") && n.unshift(Xa(r.name)), r = r.parent;
+	for (; r && r !== t;) r.name && !r.name.startsWith("Loaded:") && n.unshift(fo(r.name)), r = r.parent;
 	return n.join("/");
 }
-function Xa(e) {
+function fo(e) {
 	return e.replace(/_([1-9]\d*)$/, "");
 }
-function Za(e) {
+function po(e) {
 	return e.shape?.sphere ? 0 : e.shape?.capsule ? 1 : 2;
 }
-function Qa(t) {
+function mo(t) {
 	return t.getWorldScale(new e.Vector3()).x;
 }
-function $a(e) {
+function ho(e) {
 	let t = e.elements;
 	return Math.sqrt(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
 }
-function eo(e) {
+function go(e) {
 	let t = 0, n = e;
 	for (; n;) t += 1, n = n.parent;
 	return t;
 }
-function to(e, t) {
+function _o(e, t) {
 	for (let n = e; n; n = n.parent) if (n === t) return !0;
 	return !1;
 }
 //#endregion
 //#region src/engine/prefabNodeLookup.ts
-function no(e) {
+function vo(e) {
 	let t = /* @__PURE__ */ new Map();
 	return e.traverse((n) => {
 		if (n === e || !n.name) return;
@@ -4546,29 +4829,29 @@ function no(e) {
 }
 //#endregion
 //#region src/engine/unityConstraintRuntime.ts
-var ro = 7, io = class {
+var yo = 7, bo = class {
 	graph;
 	setup;
 	constraints;
 	constructor(e, t, n) {
 		this.graph = e, this.setup = t, e.root.updateMatrixWorld(!0);
 		let r = Array.isArray(t.constraints) ? t.constraints : [];
-		this.constraints = r.map((t) => so(e, t, n));
+		this.constraints = r.map((t) => Co(e, t, n));
 	}
 	update() {
 		this.graph.root.updateMatrixWorld(!0);
-		let e = this.constraints.map(co);
-		return this.graph.root.updateMatrixWorld(!0), oo(this.setup, e);
+		let e = this.constraints.map(wo);
+		return this.graph.root.updateMatrixWorld(!0), So(this.setup, e);
 	}
 };
-function ao(e, t, n) {
+function xo(e, t, n) {
 	if (!t) return null;
 	let r = Array.isArray(t.constraints) ? t.constraints : [];
 	e.root.updateMatrixWorld(!0);
-	let i = r.map((t) => so(e, t, n)).map(co);
-	return e.root.updateMatrixWorld(!0), oo(t, i);
+	let i = r.map((t) => Co(e, t, n)).map(wo);
+	return e.root.updateMatrixWorld(!0), So(t, i);
 }
-function oo(e, t) {
+function So(e, t) {
 	let n = t.filter((e) => e.resolvedOwner && e.sources.length > 0 && e.sources.every((e) => e.resolvedSource)).length;
 	return {
 		version: e.version ?? null,
@@ -4581,8 +4864,8 @@ function oo(e, t) {
 		constraints: t
 	};
 }
-function so(e, t, n) {
-	let r = Io(t.type) ?? "unknown", i = Io(t.ownerPath), a = Io(t.ownerName), o = mo(e, i, a), s = mo(e, Io(t.worldUpObjectPath), Io(t.worldUpObjectName)).node, c = (Array.isArray(t.sources) ? t.sources : []).map((t) => uo(e, t, n, r !== "position"));
+function Co(e, t, n) {
+	let r = Zo(t.type) ?? "unknown", i = Zo(t.ownerPath), a = Zo(t.ownerName), o = ko(e, i, a), s = ko(e, Zo(t.worldUpObjectPath), Zo(t.worldUpObjectName)).node, c = (Array.isArray(t.sources) ? t.sources : []).map((t) => Eo(e, t, n, r !== "position"));
 	return {
 		source: t,
 		type: r,
@@ -4594,7 +4877,7 @@ function so(e, t, n) {
 		sourceDebug: c.map((e) => e.debug)
 	};
 }
-function co(e) {
+function wo(e) {
 	let { source: t, type: n, ownerPath: r, ownerName: i, owner: a, worldUpObject: o, sources: s, sourceDebug: c } = e, l = (e, t) => ({
 		type: n,
 		status: e,
@@ -4610,10 +4893,10 @@ function co(e) {
 	if (s.length === 0) return l("unresolved", "constraint has no source transforms");
 	let u = s.find((e) => !e.node);
 	if (u) return l("unresolved", u.debug.sourceName ? `source transform ${u.debug.sourceName} was not uniquely resolved` : "constraint source transform was not resolved");
-	let d = s.filter(po);
-	return n === "parent" ? Do(a.node, d, t) ? lo(n, r, i, c, "parent constraint applied with height-scaled translation offsets") : l("skipped", "parent constraint has no positive source weight") : n === "rotation" ? ko(a.node, d, t) ? lo(n, r, i, c, "rotation constraint applied with weighted source rotations") : l("skipped", "rotation constraint has no positive source weight") : n === "position" ? Oo(a.node, d, t) ? lo(n, r, i, c, "position constraint applied in the parent space") : l("skipped", "position constraint has no positive source weight") : n === "aim" ? Ao(a.node, d, t, o) ? lo(n, r, i, c, "aim constraint applied with exported aim/up vectors") : l("skipped", "aim constraint target direction or source weight was invalid") : l("skipped", `unsupported constraint type ${n}`);
+	let d = s.filter(Oo);
+	return n === "parent" ? Ho(a.node, d, t) ? To(n, r, i, c, "parent constraint applied with height-scaled translation offsets") : l("skipped", "parent constraint has no positive source weight") : n === "rotation" ? Wo(a.node, d, t) ? To(n, r, i, c, "rotation constraint applied with weighted source rotations") : l("skipped", "rotation constraint has no positive source weight") : n === "position" ? Uo(a.node, d, t) ? To(n, r, i, c, "position constraint applied in the parent space") : l("skipped", "position constraint has no positive source weight") : n === "aim" ? Go(a.node, d, t, o) ? To(n, r, i, c, "aim constraint applied with exported aim/up vectors") : l("skipped", "aim constraint target direction or source weight was invalid") : l("skipped", `unsupported constraint type ${n}`);
 }
-function lo(e, t, n, r, i) {
+function To(e, t, n, r, i) {
 	return {
 		type: e,
 		status: "applied",
@@ -4625,8 +4908,8 @@ function lo(e, t, n, r, i) {
 		sources: r
 	};
 }
-function uo(e, t, n, r) {
-	let i = Io(t.sourcePath), a = Io(t.sourceName), o = r ? fo(e, i, a) : mo(e, i, null), s = Lo(t.weight) ?? 1, c = Po(t.translationOffset, n), l = Fo(t.rotationOffset);
+function Eo(e, t, n, r) {
+	let i = Zo(t.sourcePath), a = Zo(t.sourceName), o = r ? Do(e, i, a) : ko(e, i, null), s = Qo(t.weight) ?? 1, c = Yo(t.translationOffset, n), l = Xo(t.rotationOffset);
 	return {
 		node: o.node,
 		weight: s,
@@ -4650,7 +4933,7 @@ function uo(e, t, n, r) {
 		}
 	};
 }
-function fo(e, t, n) {
+function Do(e, t, n) {
 	if (n) {
 		let t = null;
 		if (e.root.traverse((e) => {
@@ -4660,12 +4943,12 @@ function fo(e, t, n) {
 			reason: "rebound by transform name in the combined model"
 		};
 	}
-	return mo(e, t, n);
+	return ko(e, t, n);
 }
-function po(e) {
+function Oo(e) {
 	return !!e.node;
 }
-function mo(e, t, n) {
+function ko(e, t, n) {
 	if (t) {
 		let n = e.nodeByPath.get(t);
 		if (n) return {
@@ -4690,100 +4973,100 @@ function mo(e, t, n) {
 		reason: `transform name ${n} was not found`
 	};
 }
-var ho = (t) => new e.Vector3(-t.x, t.y, t.z), go = (t) => new e.Quaternion(t.x, -t.y, -t.z, t.w), _o = ho, vo = go;
-function yo(t) {
-	return t.updateMatrixWorld(!0), ho(t.getWorldPosition(new e.Vector3()));
+var Ao = (t) => new e.Vector3(-t.x, t.y, t.z), jo = (t) => new e.Quaternion(t.x, -t.y, -t.z, t.w), Mo = Ao, No = jo;
+function Po(t) {
+	return t.updateMatrixWorld(!0), Ao(t.getWorldPosition(new e.Vector3()));
 }
-function bo(t) {
-	return go(V(t, new e.Quaternion()));
+function Fo(t) {
+	return jo(B(t, new e.Quaternion()));
 }
-function xo(t) {
+function Io(t) {
 	return new e.Quaternion().setFromEuler(new e.Euler(e.MathUtils.degToRad(t.x), e.MathUtils.degToRad(t.y), e.MathUtils.degToRad(t.z), "YXZ"));
 }
-function So(t) {
+function Lo(t) {
 	let n = new e.Euler().setFromQuaternion(t, "YXZ");
 	return new e.Vector3(e.MathUtils.radToDeg(n.x), e.MathUtils.radToDeg(n.y), e.MathUtils.radToDeg(n.z));
 }
-function Co(t, n) {
+function Ro(t, n) {
 	let r = t.clone().normalize(), i = new e.Vector3().crossVectors(n, r);
 	if (i.lengthSq() < 1e-12) return new e.Quaternion().setFromUnitVectors(new e.Vector3(0, 0, 1), r);
 	i = i.normalize();
 	let a = new e.Vector3().crossVectors(r, i);
 	return new e.Quaternion().setFromRotationMatrix(new e.Matrix4().makeBasis(i, a, r));
 }
-function wo(t, n) {
+function zo(t, n) {
 	let r = t.reduce((e, t) => e + Math.max(0, t.weight), 0);
 	if (r <= 0) return null;
 	let i = new e.Vector3();
 	for (let e of t) {
 		let t = Math.max(0, e.weight);
 		if (t <= 0) continue;
-		let a = yo(e.node);
-		n && a.add(n(e, bo(e.node))), i.addScaledVector(a, t / r);
+		let a = Po(e.node);
+		n && a.add(n(e, Fo(e.node))), i.addScaledVector(a, t / r);
 	}
 	return i;
 }
-function To(e, t) {
+function Bo(e, t) {
 	let n = null, r = 0;
 	for (let i of e) {
 		let e = Math.max(0, i.weight);
-		e <= 0 || (n = No(n, t(i), r, e), r += e);
+		e <= 0 || (n = Jo(n, t(i), r, e), r += e);
 	}
 	return n;
 }
-function Eo(t, n, r, i, a = null) {
-	let o = e.MathUtils.clamp(Lo(n.weight) ?? 1, 0, 1), s = bo(t.parent);
+function Vo(t, n, r, i, a = null) {
+	let o = e.MathUtils.clamp(Qo(n.weight) ?? 1, 0, 1), s = Fo(t.parent);
 	if (i) {
-		let r = s.clone().invert().multiply(i).normalize(), a = Lo(n.rotationAxis) ?? ro, c = n.rotationAtRest ? Mo(n.rotationAtRest) : So(go(t.quaternion)), l = So(r), u = xo(new e.Vector3(jo(a, 1) ? l.x : c.x, jo(a, 2) ? l.y : c.y, jo(a, 4) ? l.z : c.z)), d = xo(c).slerp(u, o).normalize();
-		t.quaternion.copy(vo(d));
+		let r = s.clone().invert().multiply(i).normalize(), a = Qo(n.rotationAxis) ?? yo, c = n.rotationAtRest ? qo(n.rotationAtRest) : Lo(jo(t.quaternion)), l = Lo(r), u = Io(new e.Vector3(Ko(a, 1) ? l.x : c.x, Ko(a, 2) ? l.y : c.y, Ko(a, 4) ? l.z : c.z)), d = Io(c).slerp(u, o).normalize();
+		t.quaternion.copy(No(d));
 	}
 	if (r && t.parent) {
 		t.parent.updateMatrixWorld(!0);
-		let i = ho(t.parent.worldToLocal(_o(r)));
+		let i = Ao(t.parent.worldToLocal(Mo(r)));
 		a && i.add(a);
-		let s = Lo(n.translationAxis) ?? ro, c = n.translationAtRest ? Mo(n.translationAtRest) : ho(t.position), l = new e.Vector3(jo(s, 1) ? i.x : c.x, jo(s, 2) ? i.y : c.y, jo(s, 4) ? i.z : c.z);
-		t.position.copy(_o(c.clone().lerp(l, o)));
+		let s = Qo(n.translationAxis) ?? yo, c = n.translationAtRest ? qo(n.translationAtRest) : Ao(t.position), l = new e.Vector3(Ko(s, 1) ? i.x : c.x, Ko(s, 2) ? i.y : c.y, Ko(s, 4) ? i.z : c.z);
+		t.position.copy(Mo(c.clone().lerp(l, o)));
 	}
 	t.updateMatrix(), t.updateMatrixWorld(!0);
 }
-function Do(t, n, r) {
-	let i = wo(n, (t, n) => t.translationOffset ? ho(t.translationOffset).applyQuaternion(n) : new e.Vector3()), a = To(n, (t) => bo(t.node).multiply(t.rotationOffset ? xo(t.rotationOffset) : new e.Quaternion()));
-	return !i || !a ? !1 : (Eo(t, r, i, a), !0);
+function Ho(t, n, r) {
+	let i = zo(n, (t, n) => t.translationOffset ? Ao(t.translationOffset).applyQuaternion(n) : new e.Vector3()), a = Bo(n, (t) => Fo(t.node).multiply(t.rotationOffset ? Io(t.rotationOffset) : new e.Quaternion()));
+	return !i || !a ? !1 : (Vo(t, r, i, a), !0);
 }
-function Oo(t, n, r) {
-	let i = wo(n);
-	return i ? (Eo(t, r, i, null, r.translationOffset ? Mo(r.translationOffset) : new e.Vector3()), !0) : !1;
+function Uo(t, n, r) {
+	let i = zo(n);
+	return i ? (Vo(t, r, i, null, r.translationOffset ? qo(r.translationOffset) : new e.Vector3()), !0) : !1;
 }
-function ko(e, t, n) {
-	let r = To(t, (e) => bo(e.node));
+function Wo(e, t, n) {
+	let r = Bo(t, (e) => Fo(e.node));
 	if (!r) return !1;
-	let i = Fo(n.rotationOffset);
-	return i && r.multiply(xo(i)), Eo(e, n, null, r), !0;
+	let i = Xo(n.rotationOffset);
+	return i && r.multiply(Io(i)), Vo(e, n, null, r), !0;
 }
-function Ao(t, n, r, i) {
-	let a = wo(n);
+function Go(t, n, r, i) {
+	let a = zo(n);
 	if (!a) return !1;
-	let o = yo(t), s = a.clone().sub(o);
+	let o = Po(t), s = a.clone().sub(o);
 	if (s.lengthSq() < 1e-12) return !1;
-	let c = Mo(r.aimVector ?? {
+	let c = qo(r.aimVector ?? {
 		x: 0,
 		y: 0,
 		z: 1
-	}), l = Mo(r.upVector ?? {
+	}), l = qo(r.upVector ?? {
 		x: 0,
 		y: 1,
 		z: 0
-	}), u = Mo(r.worldUpVector ?? {
+	}), u = qo(r.worldUpVector ?? {
 		x: 0,
 		y: 1,
 		z: 0
 	}), d;
-	switch (Lo(r.worldUpType) ?? 0) {
+	switch (Qo(r.worldUpType) ?? 0) {
 		case 1:
-			d = i ? yo(i).sub(o) : new e.Vector3(0, 1, 0);
+			d = i ? Po(i).sub(o) : new e.Vector3(0, 1, 0);
 			break;
 		case 2:
-			d = i ? u.clone().applyQuaternion(bo(i)) : u.clone();
+			d = i ? u.clone().applyQuaternion(Fo(i)) : u.clone();
 			break;
 		case 3:
 			d = u.clone();
@@ -4793,48 +5076,48 @@ function Ao(t, n, r, i) {
 			break;
 		default: d = new e.Vector3(0, 1, 0);
 	}
-	let f = d ? Co(s, d).multiply(Co(c, l).invert()) : new e.Quaternion().setFromUnitVectors(c.clone().normalize(), s.clone().normalize()), p = Fo(r.rotationOffset);
-	return p && f.multiply(xo(p)), Eo(t, r, null, f.normalize()), !0;
+	let f = d ? Ro(s, d).multiply(Ro(c, l).invert()) : new e.Quaternion().setFromUnitVectors(c.clone().normalize(), s.clone().normalize()), p = Xo(r.rotationOffset);
+	return p && f.multiply(Io(p)), Vo(t, r, null, f.normalize()), !0;
 }
-function jo(e, t) {
+function Ko(e, t) {
 	return (e & t) !== 0;
 }
-function Mo(t) {
-	return Pr(t, new e.Vector3());
+function qo(t) {
+	return Yr(t, new e.Vector3());
 }
-function No(e, t, n, r) {
+function Jo(e, t, n, r) {
 	if (!e) return t.clone();
 	let i = t.clone();
 	return e.dot(i) < 0 && i.set(-i.x, -i.y, -i.z, -i.w), e.slerp(i, r / (n + r)).normalize();
 }
-function Po(t, n) {
-	return !t || typeof t != "object" ? null : Lr(Pr(t, new e.Vector3())).multiplyScalar(n);
+function Yo(t, n) {
+	return !t || typeof t != "object" ? null : Qr(Yr(t, new e.Vector3())).multiplyScalar(n);
 }
-function Fo(t) {
-	return !t || typeof t != "object" ? null : Pr(t, new e.Vector3());
+function Xo(t) {
+	return !t || typeof t != "object" ? null : Yr(t, new e.Vector3());
 }
-function Io(e) {
+function Zo(e) {
 	return typeof e == "string" ? e : null;
 }
-function Lo(e) {
+function Qo(e) {
 	return typeof e == "number" && Number.isFinite(e) ? e : null;
 }
 //#endregion
 //#region src/engine/unityPrefabRuntime.ts
-function Ro(e, t) {
+function $o(e, t) {
 	let n = t, r = e.nodeByPath.get("body/Position");
 	if (!r) throw Error("Official CharacterModel PositionNote 'body/Position' was not found.");
 	return r.scale.setScalar(n), r.updateMatrix(), e.root.updateMatrixWorld(!0), r;
 }
-function zo(e) {
+function es(e) {
 	return e && typeof e == "object" ? e : {};
 }
-function Bo(e) {
-	let t = zo(zo(zo(e).pjskSpringBone).runtimeUnitySetup);
+function Q(e) {
+	let t = es(es(es(e).pjskSpringBone).runtimeUnitySetup);
 	return t.version === "0414" ? t : null;
 }
-function Vo(e) {
-	let t = zo(zo(e).nativeMeshes);
+function ts(e) {
+	let t = es(es(e).nativeMeshes);
 	return t.version === "0414" ? t : null;
 }
 function $(e, t) {
@@ -4848,24 +5131,24 @@ function $(e, t) {
 	}
 	return null;
 }
-function Ho(e) {
+function ns(e) {
 	return e?.parentingMode === "model_combine_setup";
 }
-function Uo(e, t) {
+function rs(e, t) {
 	e.parent && e.parent.remove(e), t.add(e), e.updateMatrix();
 }
-function Wo(e, t) {
-	for (; e.children.length > 0;) Uo(e.children[0], t);
+function is(e, t) {
+	for (; e.children.length > 0;) rs(e.children[0], t);
 }
-function Go(e, t, n) {
+function as(e, t, n) {
 	let r = [], i = /* @__PURE__ */ new Set();
 	for (let a of t) {
 		let t = e.get(a);
-		t && !i.has(t) && (Uo(t, n), i.add(t), r.push(a));
+		t && !i.has(t) && (rs(t, n), i.add(t), r.push(a));
 	}
 	return r;
 }
-function Ko(e, t, n) {
+function os(e, t, n) {
 	e.parent && e.parent.remove(e);
 	let r = /* @__PURE__ */ new Set();
 	e.traverse((e) => {
@@ -4874,42 +5157,42 @@ function Ko(e, t, n) {
 	for (let [e, n] of t.entries()) r.has(n) && t.delete(e);
 	for (let [e, t] of n.entries()) r.has(t) && n.delete(e);
 }
-function qo(e, t, n) {
+function ss(e, t, n) {
 	for (let [r, i] of e.entries()) i === t && e.set(r, n);
 }
-function Jo(e, t, n, r, i) {
+function cs(e, t, n, r, i) {
 	let a = r.childMoveSuffix ?? "_target", o = r.parentRootPath, s = r.childRootPath, c = $(t, [r.parentCombineNodeAPath ?? r.parentAttachPath]), l = $(t, [r.parentCombineNodeBPath]), u = $(t, [r.childCombineNodeAPath ?? r.childOriginPath]), d = $(t, [r.childCombineNodeBPath]), f = $(t, [s]);
 	if (!o || !s || !c || !l || !u || !d || !f) throw Error("Official model_combine_setup paths were not fully resolved.");
-	Wo(l.node, d.node);
+	is(l.node, d.node);
 	let p = c.node.parent, m = u.node.parent;
 	if (p && m) {
-		for (let e of [...p.children]) e.name.endsWith(a) && Uo(e, m);
-		let e = Go(t, i, t.get(o) ?? p), n = i.filter((t) => !e.includes(t));
+		for (let e of [...p.children]) e.name.endsWith(a) && rs(e, m);
+		let e = as(t, i, t.get(o) ?? p), n = i.filter((t) => !e.includes(t));
 		if (n.length > 0) throw Error(`Official model_combine_setup head renderers were not moved: ${n.join(", ")}.`);
 		let c = `${s}/${r.faceRendererName ?? "Face"}`;
 		if (!e.includes(c)) throw Error(`Official model_combine_setup face renderer '${c}' was not moved.`);
-		Uo(u.node, p);
+		rs(u.node, p);
 	}
-	return u.node.position.copy(c.node.position), u.node.quaternion.copy(c.node.quaternion), u.node.scale.copy(c.node.scale), u.node.updateMatrix(), d.node.position.copy(l.node.position), d.node.quaternion.copy(l.node.quaternion), d.node.scale.copy(l.node.scale), d.node.updateMatrix(), qo(n, c.node, u.node), qo(n, l.node, d.node), Ko(l.node, t, n), Ko(c.node, t, n), Ko(f.node, t, n), t.set(c.path, u.node), t.set(l.path, d.node), r.parentAttachPath && t.set(r.parentAttachPath, u.node), r.parentCombineNodeBPath && t.set(r.parentCombineNodeBPath, d.node), e.updateMatrixWorld(!0), {
+	return u.node.position.copy(c.node.position), u.node.quaternion.copy(c.node.quaternion), u.node.scale.copy(c.node.scale), u.node.updateMatrix(), d.node.position.copy(l.node.position), d.node.quaternion.copy(l.node.quaternion), d.node.scale.copy(l.node.scale), d.node.updateMatrix(), ss(n, c.node, u.node), ss(n, l.node, d.node), os(l.node, t, n), os(c.node, t, n), os(f.node, t, n), t.set(c.path, u.node), t.set(l.path, d.node), r.parentAttachPath && t.set(r.parentAttachPath, u.node), r.parentCombineNodeBPath && t.set(r.parentCombineNodeBPath, d.node), e.updateMatrixWorld(!0), {
 		bodyNodeA: c,
 		bodyNodeB: l,
 		faceNodeA: u,
 		faceNodeB: d
 	};
 }
-function Yo(e, t) {
-	return [...new Set((Bo(e)?.prefabGraphs ?? []).flatMap((e) => e.renderers ?? []).filter((e) => e.typeName === "SkinnedMeshRenderer").map((e) => e.transformPath).filter((e) => !!(e && e.startsWith(`${t}/`))))];
+function ls(e, t) {
+	return [...new Set((Q(e)?.prefabGraphs ?? []).flatMap((e) => e.renderers ?? []).filter((e) => e.typeName === "SkinnedMeshRenderer").map((e) => e.transformPath).filter((e) => !!(e && e.startsWith(`${t}/`))))];
 }
-function Xo(e, t) {
-	let n = Bo(e), r = n?.bodyHeadAssembly?.childRootPath, i = t.rendererTransformPath;
+function us(e, t) {
+	let n = Q(e), r = n?.bodyHeadAssembly?.childRootPath, i = t.rendererTransformPath;
 	if (!r || !i?.startsWith(`${r}/`)) return !1;
 	let a = (n.prefabGraphs ?? []).flatMap((e) => e.renderers ?? []).filter((e) => e.transformPath === i);
 	return a.length > 0 && a.every((e) => e.typeName !== "SkinnedMeshRenderer");
 }
-function Zo(e, t) {
-	return (Vo(e)?.meshes ?? []).find((e) => e.rendererTransformPath?.startsWith(`${t}/`) && typeof e.rootBonePath == "string")?.rootBonePath ?? null;
+function ds(e, t) {
+	return (ts(e)?.meshes ?? []).find((e) => e.rendererTransformPath?.startsWith(`${t}/`) && typeof e.rootBonePath == "string")?.rootBonePath ?? null;
 }
-function Qo(e, t) {
+function fs(e, t) {
 	let n = e, r = /* @__PURE__ */ new Set();
 	for (; typeof n.parentPathId == "number";) {
 		if (typeof n.pathId == "number" && !r.add(n.pathId)) throw Error(`Runtime prefab graph contains a parent cycle at PathID ${n.pathId}.`);
@@ -4919,17 +5202,17 @@ function Qo(e, t) {
 	}
 	return n;
 }
-function $o(e) {
+function ps(e) {
 	let t = e.transformPath?.split("/")[0];
 	return t ? `${e.runtimePartIndex ?? -1}:${t}` : null;
 }
-function es(e, t) {
+function ms(e, t) {
 	let n = /* @__PURE__ */ new Map();
-	for (let r of Vo(e)?.meshes ?? []) {
+	for (let r of ts(e)?.meshes ?? []) {
 		if (typeof r.rendererTransformPathId != "number") continue;
 		let e = t.get(r.rendererTransformPathId);
 		if (!e) continue;
-		let i = Qo(e, t), a = $o(e);
+		let i = fs(e, t), a = ps(e);
 		if (!a || typeof i.pathId != "number") continue;
 		let o = n.get(a);
 		if (o !== void 0 && o !== i.pathId) throw Error(`Runtime native meshes reference multiple Unity prefab instances for '${a}' (${o}, ${i.pathId}).`);
@@ -4937,17 +5220,17 @@ function es(e, t) {
 	}
 	return n;
 }
-function ts(t, n) {
+function hs(t, n) {
 	let r = n.prefabGraphs ?? [], i = new e.Group();
 	i.name = "UnityPrefabSourceRoot", i.userData.pjskUnityPrefabSourceGraph = !0;
 	let a = /* @__PURE__ */ new Map(), o = /* @__PURE__ */ new Map(), s = /* @__PURE__ */ new Map(), c = /* @__PURE__ */ new Map();
 	for (let e of r) for (let t of e.transforms ?? []) typeof t.pathId != "number" || !t.transformPath || (o.set(t.pathId, t), c.set(t.transformPath, (c.get(t.transformPath) ?? 0) + 1));
-	let l = new Set([...c.entries()].filter(([, e]) => e > 1).map(([e]) => e)), u = es(t, o);
+	let l = new Set([...c.entries()].filter(([, e]) => e > 1).map(([e]) => e)), u = ms(t, o);
 	for (let t of r) for (let n of t.transforms ?? []) {
 		if (typeof n.pathId != "number" || !n.transformPath) continue;
 		let t = new e.Object3D();
-		t.name = n.name ?? n.transformPath.split("/").pop() ?? `path_${n.pathId}`, t.userData.pjskTransformPath = n.transformPath, t.userData.pjskRuntimePartIndex = n.runtimePartIndex, t.userData.pjskPoseRoot = n.poseRoot ?? null, t.position.copy(Lr(Pr(n.localPosition, new e.Vector3()))), t.quaternion.copy(zr(Fr(n.localRotation))), t.scale.copy(Pr(n.localScale, new e.Vector3(1, 1, 1))), t.updateMatrix(), a.set(n.pathId, t);
-		let r = Qo(n, o), i = u.get($o(n) ?? "");
+		t.name = n.name ?? n.transformPath.split("/").pop() ?? `path_${n.pathId}`, t.userData.pjskTransformPath = n.transformPath, t.userData.pjskRuntimePartIndex = n.runtimePartIndex, t.userData.pjskPoseRoot = n.poseRoot ?? null, t.position.copy(Qr(Yr(n.localPosition, new e.Vector3()))), t.quaternion.copy(ei(Xr(n.localRotation))), t.scale.copy(Yr(n.localScale, new e.Vector3(1, 1, 1))), t.updateMatrix(), a.set(n.pathId, t);
+		let r = fs(n, o), i = u.get(ps(n) ?? "");
 		(i === void 0 || i === r.pathId || !s.has(n.transformPath)) && s.set(n.transformPath, t);
 	}
 	for (let [e, t] of a.entries()) {
@@ -4961,18 +5244,18 @@ function ts(t, n) {
 		ambiguousPaths: l
 	};
 }
-function ns(e, t) {
-	let n = Bo(e);
+function gs(e, t) {
+	let n = Q(e);
 	if (!n?.prefabGraphs?.length) return null;
-	let { root: r, nodeByPath: i, nodeByPathId: a, ambiguousPaths: o } = ts(e, n);
+	let { root: r, nodeByPath: i, nodeByPathId: a, ambiguousPaths: o } = hs(e, n);
 	r.updateMatrixWorld(!0);
-	let s = is(r), c = n.bodyHeadAssembly;
-	if (!Ho(c)) throw Error("Runtime package must provide the official model_combine_setup body/head assembly.");
+	let s = vs(r), c = n.bodyHeadAssembly;
+	if (!ns(c)) throw Error("Runtime package must provide the official model_combine_setup body/head assembly.");
 	let l = $(i, [c.parentAttachPath]), u = $(i, [c.childRootPath]), d = $(i, [c.childOriginPath]);
 	if (!l || !u || !d) throw Error("Official model_combine_setup body/head roots were not fully resolved.");
-	let f = Yo(e, u.path), p = Jo(r, i, a, c, f), m = Zo(e, l.path.split("/")[0]), h = m ? i.get(m) ?? null : null, g = is(r), _ = s - g, v = [];
+	let f = ls(e, u.path), p = cs(r, i, a, c, f), m = ds(e, l.path.split("/")[0]), h = m ? i.get(m) ?? null : null, g = vs(r), _ = s - g, v = [];
 	if (t) {
-		let e = no(t);
+		let e = vo(t);
 		for (let [t, n] of i.entries()) {
 			let r = e.get(t);
 			r && v.push({
@@ -5000,8 +5283,8 @@ function ns(e, t) {
 		targetPaths: v.slice(0, 24).map((e) => String(e.source.userData.pjskTransformPath ?? e.source.name)),
 		keyNodes: {
 			runtimeMount: null,
-			modelCombineBodyNeck: bs(p.bodyNodeA.node, r),
-			modelCombineFaceNeck: bs(p.faceNodeA.node, r)
+			modelCombineBodyNeck: Ps(p.bodyNodeA.node, r),
+			modelCombineFaceNeck: Ps(p.faceNodeA.node, r)
 		}
 	};
 	return {
@@ -5022,10 +5305,10 @@ function ns(e, t) {
 		debug: y
 	};
 }
-function rs(e) {
-	let t = Bo(e);
+function _s(e) {
+	let t = Q(e);
 	if (!t?.prefabGraphs?.length) return null;
-	let { root: n, nodeByPath: r, nodeByPathId: i, ambiguousPaths: a } = ts(e, t), o = is(n);
+	let { root: n, nodeByPath: r, nodeByPathId: i, ambiguousPaths: a } = hs(e, t), o = vs(n);
 	return {
 		root: n,
 		nodeByPath: r,
@@ -5066,14 +5349,14 @@ function rs(e) {
 		}
 	};
 }
-function is(e) {
+function vs(e) {
 	let t = 0;
 	return e.traverse((n) => {
 		n !== e && (t += 1);
 	}), t;
 }
-function as(t, n) {
-	let r = Vo(n), i = r?.meshes ?? [];
+function ys(t, n) {
+	let r = ts(n), i = r?.meshes ?? [];
 	if (!r || i.length === 0) return {
 		meshCount: 0,
 		boneCount: t.nodeByPath.size,
@@ -5085,7 +5368,7 @@ function as(t, n) {
 	let a = 0, o = 0, s = [], c = [...r.warnings ?? []], l = [];
 	t.root.updateMatrixWorld(!0);
 	for (let r of i) {
-		if (Xo(n, r)) continue;
+		if (us(n, r)) continue;
 		let i = r.rendererTransformPath, u = r.bonePaths ?? [], d = r.bonePathIds ?? [], f = [
 			...typeof r.rendererTransformPathId == "number" ? [] : [i],
 			...d.length === 0 ? u : [],
@@ -5107,7 +5390,7 @@ function as(t, n) {
 			c.push(e), l.push(e);
 			continue;
 		}
-		let m = ls(r);
+		let m = Cs(r);
 		if (!m) {
 			let e = `Native mesh '${r.meshPath ?? r.meshName ?? "<unnamed>"}' skipped: invalid geometry payload.`;
 			c.push(e), l.push(e);
@@ -5140,14 +5423,14 @@ function as(t, n) {
 		} else y = new e.Mesh(m, g);
 		if (y.name = _, y.userData.pjskNativeUnityMesh = !0, y.userData.pjskPartKind = r.partKind ?? null, y.userData.pjskRendererPathId = r.rendererPathId ?? null, y.frustumCulled = !1, p.add(y), b) {
 			t.root.updateMatrixWorld(!0), b.updateMatrixWorld(!0);
-			let n = cs(r, x.length, c), a = b.matrixWorld.clone();
+			let n = Ss(r, x.length, c), a = b.matrixWorld.clone();
 			if (n.length > 0) {
 				let e = a.clone().invert();
 				for (let t of n) t.multiply(e);
 			}
 			let o = new e.Skeleton(x, n.length > 0 ? n : void 0);
 			n.length === 0 && o.calculateInverses(), b.bind(o, a);
-			let l = os(x[0], o.boneInverses[0]), u = ss(x, o.boneInverses), d = i && t.headRendererPaths.includes(i) ? t.bodyRootBone ?? null : typeof r.rootBonePathId == "number" ? t.nodeByPathId.get(r.rootBonePathId) ?? null : r.rootBonePath ? t.nodeByPath.get(r.rootBonePath) ?? null : null;
+			let l = bs(x[0], o.boneInverses[0]), u = xs(x, o.boneInverses), d = i && t.headRendererPaths.includes(i) ? t.bodyRootBone ?? null : typeof r.rootBonePathId == "number" ? t.nodeByPathId.get(r.rootBonePathId) ?? null : r.rootBonePath ? t.nodeByPath.get(r.rootBonePath) ?? null : null;
 			y.userData.pjskUnityRootBone = d, s.push({
 				meshName: _,
 				partKind: r.partKind ?? null,
@@ -5172,14 +5455,14 @@ function as(t, n) {
 		warnings: c
 	};
 }
-function os(t, n) {
+function bs(t, n) {
 	let r = new e.Matrix4().multiplyMatrices(t.matrixWorld, n), i = new e.Vector3(), a = new e.Quaternion(), o = new e.Vector3();
 	return r.decompose(i, a, o), {
-		restTranslation: vs(i),
-		restScale: vs(o)
+		restTranslation: Ms(i),
+		restScale: Ms(o)
 	};
 }
-function ss(t, n) {
+function xs(t, n) {
 	if (t.length < 2 || n.length !== t.length) return {
 		restMatrixSpread: 0,
 		restMatrixSpreadBonePath: null
@@ -5198,7 +5481,7 @@ function ss(t, n) {
 		restMatrixSpreadBonePath: s > 0 ? o : null
 	};
 }
-function cs(t, n, r) {
+function Ss(t, n, r) {
 	let i = t.boneInverseBindMatrices ?? [];
 	if (n === 0 || i.length === 0) {
 		if (n === 0 && i.length === 0) return [];
@@ -5209,11 +5492,11 @@ function cs(t, n, r) {
 	for (let t = 0; t < i.length; t += 16) a.push(new e.Matrix4().fromArray(i, t));
 	return a;
 }
-function ls(t) {
+function Cs(t) {
 	let n = t.positions ?? [];
 	if (n.length === 0 || n.length % 3 != 0) return null;
 	let r = n.length / 3, i = new e.BufferGeometry();
-	if (i.setAttribute("position", new e.Float32BufferAttribute(n, 3)), us(t, "normals", r * 3), us(t, "tangents", r * 4), us(t, "uv0", r * 2), us(t, "uv1", r * 2), us(t, "uv2", r * 2), us(t, "colors", r * 4), us(t, "skinIndices", r * 4), us(t, "skinWeights", r * 4), (t.skinIndices?.length ?? 0) !== (t.skinWeights?.length ?? 0)) throw Error(`Native mesh '${t.meshPath ?? t.meshName ?? "<unnamed>"}' has incomplete skin indices/weights.`);
+	if (i.setAttribute("position", new e.Float32BufferAttribute(n, 3)), ws(t, "normals", r * 3), ws(t, "tangents", r * 4), ws(t, "uv0", r * 2), ws(t, "uv1", r * 2), ws(t, "uv2", r * 2), ws(t, "colors", r * 4), ws(t, "skinIndices", r * 4), ws(t, "skinWeights", r * 4), (t.skinIndices?.length ?? 0) !== (t.skinWeights?.length ?? 0)) throw Error(`Native mesh '${t.meshPath ?? t.meshName ?? "<unnamed>"}' has incomplete skin indices/weights.`);
 	(t.normals?.length ?? 0) > 0 && i.setAttribute("normal", new e.Float32BufferAttribute(t.normals, 3)), (t.tangents?.length ?? 0) > 0 && i.setAttribute("tangent", new e.Float32BufferAttribute(t.tangents, 4)), (t.uv0?.length ?? 0) > 0 && i.setAttribute("uv", new e.Float32BufferAttribute(t.uv0, 2)), (t.uv1?.length ?? 0) > 0 && i.setAttribute("uv1", new e.Float32BufferAttribute(t.uv1, 2)), (t.uv2?.length ?? 0) > 0 && i.setAttribute("uv2", new e.Float32BufferAttribute(t.uv2, 2)), (t.colors?.length ?? 0) > 0 && i.setAttribute("color", new e.Float32BufferAttribute(t.colors, 4)), (t.skinIndices?.length ?? 0) > 0 && i.setAttribute("skinIndex", new e.Uint16BufferAttribute(t.skinIndices, 4)), (t.skinWeights?.length ?? 0) > 0 && i.setAttribute("skinWeight", new e.Float32BufferAttribute(t.skinWeights, 4));
 	let a = [];
 	for (let e of t.submeshes ?? []) {
@@ -5261,31 +5544,31 @@ function ls(t) {
 	}
 	return i.computeBoundingSphere(), i;
 }
-function us(e, t, n) {
+function ws(e, t, n) {
 	let r = e[t] ?? [];
 	if (r.length !== 0 && r.length !== n) throw Error(`Native mesh '${e.meshPath ?? e.meshName ?? "<unnamed>"}' attribute '${t}' has ${r.length} values; expected ${n}.`);
 }
-function ds(e, t, n, r) {
+function Ts(e, t, n, r) {
 	e.root.updateMatrixWorld(!0);
-	let i = r ? r.update() : ao(e, Bo(t)?.constraintSetup, n);
+	let i = r ? r.update() : xo(e, Q(t)?.constraintSetup, n);
 	for (let t of e.meshCarrierBindings) t.target.position.copy(t.source.position), t.target.quaternion.copy(t.source.quaternion), t.target.scale.copy(t.source.scale), t.target.updateMatrix();
 	return e.root.updateMatrixWorld(!0), i;
 }
-function fs(e, t, n) {
-	let r = Bo(t)?.constraintSetup;
-	return r ? new io(e, r, n) : null;
+function Es(e, t, n) {
+	let r = Q(t)?.constraintSetup;
+	return r ? new bo(e, r, n) : null;
 }
-function ps(e, t, n) {
+function Ds(e, t, n) {
 	let r = {
 		...e?.debug ?? n,
-		setupVersion: ms(t)
+		setupVersion: Os(t)
 	};
 	if (!e) return r;
 	let i = e.root;
 	i.updateMatrixWorld(!0);
-	let a = Bo(t)?.bodyHeadAssembly, o = no(i), s = (t) => {
-		let n = $(e.nodeByPath, t) ?? hs(o, t);
-		return n ? bs(n.node, i) : null;
+	let a = Q(t)?.bodyHeadAssembly, o = vo(i), s = (t) => {
+		let n = $(e.nodeByPath, t) ?? ks(o, t);
+		return n ? Ps(n.node, i) : null;
 	}, c = s([
 		a?.parentCombineNodeAPath ?? "",
 		e.debug.sourcePath ?? "",
@@ -5307,7 +5590,7 @@ function ps(e, t, n) {
 	]), p = s(["mdl_chr_IDL_A_00/Position", "mdl_chr_IDL_A_00/Position_4"]);
 	return {
 		...r,
-		positionRoots: xs(i),
+		positionRoots: Fs(i),
 		assemblyDistances: {
 			bodyNeckToFaceNeck: null,
 			bodyHeadToFaceHead: null
@@ -5323,10 +5606,10 @@ function ps(e, t, n) {
 		}
 	};
 }
-function ms(e) {
-	return Bo(e) ? "0414" : "";
+function Os(e) {
+	return Q(e) ? "0414" : "";
 }
-function hs(e, t) {
+function ks(e, t) {
 	for (let n of t) {
 		let t = e.get(n);
 		if (t) return {
@@ -5336,22 +5619,22 @@ function hs(e, t) {
 	}
 	return null;
 }
-function gs(e) {
+function As(e) {
 	return e.replace(/_\d+$/, "");
 }
-function _s(e, t, n = !1) {
+function js(e, t, n = !1) {
 	let r = [], i = e;
-	for (; i && i !== t;) i.name && r.push(n ? gs(i.name) : i.name), i = i.parent;
+	for (; i && i !== t;) i.name && r.push(n ? As(i.name) : i.name), i = i.parent;
 	return r.reverse().join("/");
 }
-function vs(e) {
+function Ms(e) {
 	return {
 		x: Number(e.x.toFixed(5)),
 		y: Number(e.y.toFixed(5)),
 		z: Number(e.z.toFixed(5))
 	};
 }
-function ys(e) {
+function Ns(e) {
 	return {
 		x: Number(e.x.toFixed(5)),
 		y: Number(e.y.toFixed(5)),
@@ -5359,28 +5642,28 @@ function ys(e) {
 		w: Number(e.w.toFixed(5))
 	};
 }
-function bs(t, n) {
+function Ps(t, n) {
 	t.updateMatrixWorld(!0);
 	let r = new e.Vector3(), i = new e.Quaternion(), a = new e.Vector3(0, 0, 1);
-	return t.getWorldPosition(r), V(t, i), a.applyQuaternion(i).normalize(), {
-		path: _s(t, n),
-		canonicalPath: _s(t, n, !0),
-		parentPath: t.parent && t.parent !== n ? _s(t.parent, n) : null,
+	return t.getWorldPosition(r), B(t, i), a.applyQuaternion(i).normalize(), {
+		path: js(t, n),
+		canonicalPath: js(t, n, !0),
+		parentPath: t.parent && t.parent !== n ? js(t.parent, n) : null,
 		destroyed: t.userData.pjskModelCombineDestroyed === !0,
-		localPosition: vs(t.position),
-		localQuaternion: ys(t.quaternion),
-		worldPosition: vs(r),
-		worldQuaternion: ys(i),
-		worldForward: vs(a)
+		localPosition: Ms(t.position),
+		localQuaternion: Ns(t.quaternion),
+		worldPosition: Ms(r),
+		worldQuaternion: Ns(i),
+		worldForward: Ms(a)
 	};
 }
-function xs(e) {
+function Fs(e) {
 	let t = [], n = /* @__PURE__ */ new Set();
 	return e.updateMatrixWorld(!0), e.traverse((r) => {
 		if (r === e || !r.name || n.has(r)) return;
-		let i = _s(r, e, !0), a = i === "face/Position", o = i === "body/Position", s = i.endsWith("/Position") && i.split("/").some((e) => e.startsWith("mdl_chr_"));
-		!a && !o && !s || (n.add(r), t.push(bs(r, e)));
+		let i = js(r, e, !0), a = i === "face/Position", o = i === "body/Position", s = i.endsWith("/Position") && i.split("/").some((e) => e.startsWith("mdl_chr_"));
+		!a && !o && !s || (n.add(r), t.push(Ps(r, e)));
 	}), t;
 }
 //#endregion
-export { bt as A, n as B, or as C, Pt as D, L as E, w as F, h as I, s as L, gt as M, ht as N, It as O, ze as P, r as R, Ar as S, Xt as T, zr as _, as as a, jr as b, no as c, Yr as d, ri as f, yi as g, bi as h, fs as i, _t as j, yt as k, Li as l, di as m, rs as n, ps as o, pi as p, ns as r, ds as s, Ro as t, Zi as u, V as v, Ut as w, kr as x, Ir as y, i as z };
+export { Mt as A, n as B, xr as C, Kt as D, I as E, w as F, h as I, s as L, _t as M, gt as N, Jt as O, Be as P, r as R, Gr as S, fn as T, ei as _, ys as a, Kr as b, vo as c, ui as d, vi as f, Pi as g, Fi as h, Es as i, vt as j, jt as k, Qi as l, Ei as m, _s as n, Ds as o, Oi as p, gs as r, Ts as s, $o as t, fa as u, B as v, nn as w, Wr as x, Zr as y, i as z };
