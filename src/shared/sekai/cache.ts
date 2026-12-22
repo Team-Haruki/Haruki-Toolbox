@@ -6,6 +6,7 @@ import type {
 } from "./types"
 import { createIdbConnection, requestToPromise } from "@/lib/idb"
 import { normalizeSekaiMasterFileName } from "./data-sources"
+import { buildMasterExtracts, extractNamePrefix, isExtractName, type MasterExtract } from "./master-extracts"
 import { withUnreadMasterVersion } from "./master-version-lock"
 
 const META_STORE = "metadata"
@@ -143,21 +144,55 @@ export async function readSekaiMasterFiles(
   return result
 }
 
+/**
+ * One extract of a table (see `master-extracts`), empty when the table has no
+ * such rows, null when the table is not stored. A table stored before its
+ * extracts existed gets them now.
+ */
+export async function readSekaiMasterExtract(
+  region: SekaiRegion,
+  extract: MasterExtract,
+  version: string,
+): Promise<unknown> {
+  const stored = await readSekaiMasterFile(region, extract.name, version)
+  if (stored != null) {
+    return stored
+  }
+  const table = await readSekaiMasterFile(region, extract.file, version)
+  if (table == null) {
+    return null
+  }
+  const extracts = buildMasterExtracts(extract.file, table)
+  // Without them the next reader does the same work again, and nothing else.
+  putMasterRecords(region, version, extracts).catch(() => undefined)
+  return extracts[extract.name] ?? []
+}
+
+/** Stores tables with their extracts. */
 export async function writeSekaiMasterFiles(
   region: SekaiRegion,
   version: string,
   files: Record<string, unknown>,
 ): Promise<void> {
+  const records: Record<string, unknown> = {}
+  for (const [name, data] of Object.entries(files)) {
+    const fileName = normalizeSekaiMasterFileName(name)
+    records[fileName] = data
+    Object.assign(records, buildMasterExtracts(fileName, data))
+  }
+  await putMasterRecords(region, version, records)
+}
+
+async function putMasterRecords(region: SekaiRegion, version: string, records: Record<string, unknown>): Promise<void> {
   const updatedAt = Date.now()
   await database.run(MASTER_FILES_STORE, "readwrite", (transaction) => {
     const store = transaction.objectStore(MASTER_FILES_STORE)
-    for (const [name, data] of Object.entries(files)) {
-      const fileName = normalizeSekaiMasterFileName(name)
+    for (const [name, data] of Object.entries(records)) {
       store.put({
-        key: makeSekaiMasterFileKey(region, version, fileName),
+        key: makeSekaiMasterFileKey(region, version, name),
         region,
         version,
-        name: fileName,
+        name,
         data,
         updatedAt,
       } satisfies SekaiMasterFileRecord)
@@ -168,10 +203,12 @@ export async function writeSekaiMasterFiles(
 /** The files stored for a version, whether or not a region's metadata lists them. */
 export async function readStoredMasterFileNames(region: SekaiRegion, version: string): Promise<string[]> {
   const prefix = masterVersionKeyPrefix(region, version)
-  return (await readStoreKeys(MASTER_FILES_STORE, prefix)).map((key) => key.slice(prefix.length))
+  return (await readStoreKeys(MASTER_FILES_STORE, prefix))
+    .map((key) => key.slice(prefix.length))
+    .filter((name) => !isExtractName(name))
 }
 
-/** Copies files of one stored version to another; returns the names it found. */
+/** Copies files of one stored version to another, with their extracts; returns the names it found. */
 export async function copySekaiMasterFiles(
   region: SekaiRegion,
   from: string,
@@ -181,18 +218,28 @@ export async function copySekaiMasterFiles(
   const copied: string[] = []
   // One at a time: the biggest tables are tens of megabytes in memory.
   for (const name of names) {
-    await database.run(MASTER_FILES_STORE, "readwrite", async (transaction) => {
-      const store = transaction.objectStore(MASTER_FILES_STORE)
-      const record = await requestToPromise<SekaiMasterFileRecord | undefined>(
-        store.get(makeSekaiMasterFileKey(region, from, name)),
-      )
-      if (record) {
-        store.put({ ...record, key: makeSekaiMasterFileKey(region, to, name), version: to })
-        copied.push(name)
-      }
-    })
+    if (await copyMasterRecord(region, from, to, name)) {
+      copied.push(name)
+    }
+    const prefix = masterVersionKeyPrefix(region, from)
+    for (const key of await readStoreKeys(MASTER_FILES_STORE, `${prefix}${extractNamePrefix(name)}`)) {
+      await copyMasterRecord(region, from, to, key.slice(prefix.length))
+    }
   }
   return copied
+}
+
+async function copyMasterRecord(region: SekaiRegion, from: string, to: string, name: string): Promise<boolean> {
+  return database.run(MASTER_FILES_STORE, "readwrite", async (transaction) => {
+    const store = transaction.objectStore(MASTER_FILES_STORE)
+    const record = await requestToPromise<SekaiMasterFileRecord | undefined>(
+      store.get(makeSekaiMasterFileKey(region, from, name)),
+    )
+    if (record) {
+      store.put({ ...record, key: makeSekaiMasterFileKey(region, to, name), version: to })
+    }
+    return record !== undefined
+  })
 }
 
 /**

@@ -28,6 +28,7 @@ import {
   type SekaiDataUpdatePhase,
 } from "./worker-protocol"
 import type { SekaiMasterCacheState, SekaiMasterVersionInfo, SekaiMusicMetasCacheState } from "./types"
+import type { SekaiRegion } from "@/types"
 import type { DedicatedWorkerScope } from "@/lib/worker-scope"
 import { loadSekaiMasterDownload } from "./compact-master"
 import { requireMasterRows } from "./master-shape"
@@ -35,7 +36,10 @@ import { DEFAULT_FETCH_RETRY_POLICY, planFetchRetry } from "./fetch-retry"
 
 const workerScope = globalThis as unknown as DedicatedWorkerScope<SekaiDataWorkerRequest, SekaiDataWorkerEvent>
 const OPTIONAL_MASTER_FILE_SET = new Set<string>(SEKAI_DATA_OPTIONAL_MASTER_FILES)
-const MASTER_FILE_FETCH_CONCURRENCY = 3
+/** Downloads at once, whichever request they belong to. */
+const MASTER_FILE_FETCH_CONCURRENCY = 6
+/** Requests of a page, and of the next one, that start this soon after each other share one manifest. */
+const MANIFEST_SHARE_MS = 60_000
 /** Old versions are deleted once the page has read what it asked for. */
 const CLEAN_UP_DELAY_MS = 5000
 
@@ -93,14 +97,31 @@ function scheduleCleanUp() {
   cleanUpTimer = setTimeout(() => void deleteSupersededMasterVersions(), CLEAN_UP_DELAY_MS)
 }
 
+const manifests = new Map<SekaiRegion, { loadedAt: number; versionInfo: Promise<SekaiMasterVersionInfo> }>()
+
+/** The region's manifest; a failed one is not kept, and `fresh` never takes an earlier one. */
+function loadVersionInfo(region: SekaiRegion, fresh: boolean): Promise<SekaiMasterVersionInfo> {
+  const shared = manifests.get(region)
+  if (shared && !fresh && Date.now() - shared.loadedAt < MANIFEST_SHARE_MS) {
+    return shared.versionInfo
+  }
+  const versionInfo = fetchJson(resolveSekaiMasterVersionUrl(region)).then(normalizeSekaiMasterVersionInfo)
+  const entry = { loadedAt: Date.now(), versionInfo }
+  manifests.set(region, entry)
+  versionInfo.catch(() => {
+    if (manifests.get(region) === entry) {
+      manifests.delete(region)
+    }
+  })
+  return versionInfo
+}
+
 type EnsureRegionRequest = Extract<SekaiDataWorkerRequest, { type: "ensure-region" }>
 
 async function ensureRegion(request: EnsureRegionRequest) {
   const region = request.region
   postProgress(request.requestId, region, "checking", 5)
-  const versionInfo = normalizeSekaiMasterVersionInfo(
-    await withStage("version", () => fetchJson(resolveSekaiMasterVersionUrl(region))),
-  )
+  const versionInfo = await withStage("version", () => loadVersionInfo(region, request.force === true))
   const fetchVersion = resolveSekaiMasterFetchVersion(region, versionInfo)
   // Until its metadata is written, another tab could take the new version for a leftover.
   const release = await holdMasterVersion(region, fetchVersion)
@@ -120,11 +141,11 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
   ])
   const includeMusicMetas = request.musicMetas !== false
   const displayVersion = versionInfo.dataVersion
-  const cachedMeta = await withStage("cache", () => readSekaiRegionCacheMeta(region))
   const musicMetasBaseUrl = resolveSekaiMusicMetasUrl(region)
   const musicMetasRemoteState = includeMusicMetas
     ? await withStage("music-metas", () => fetchMusicMetasRemoteState(musicMetasBaseUrl))
     : null
+  const cachedMeta = await withStage("cache", () => readSekaiRegionCacheMeta(region))
   const cachedMaster = cachedMeta?.master?.fetchVersion === fetchVersion ? cachedMeta.master : null
   /** The version this one replaces. */
   const formerMaster = cachedMaster ? null : cachedMeta?.master ?? null
@@ -172,19 +193,16 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
       versionInfo,
     }))))
     const filesToFetch = files.filter((fileName) => !present.has(fileName))
-    const masterFiles = await withStage("master", () => fetchMasterFilesConcurrently({
+    const downloaded = await withStage("master", () => downloadMasterFiles({
       filesToFetch,
       optionalFiles,
       region,
+      fetchVersion,
       requestId: request.requestId,
       versionInfo,
     }))
-    storedFiles = files.filter((fileName) => present.has(fileName) || fileName in masterFiles)
+    storedFiles = files.filter((fileName) => present.has(fileName) || downloaded.has(fileName))
     changed = filesToFetch.length > 0
-
-    if (Object.keys(masterFiles).length > 0) {
-      await withStage("cache", () => withRoom(() => writeSekaiMasterFiles(region, fetchVersion, masterFiles)))
-    }
   }
 
   let musicMetas: unknown = null
@@ -253,13 +271,18 @@ async function ensureRegionVersion(request: EnsureRegionRequest, versionInfo: Se
   }
 }
 
-/** Housekeeping for the next update: the request is answered, so a failure costs a download and nothing else. */
-async function afterDone(task: () => Promise<void>): Promise<void> {
-  try {
-    await task()
-  } catch (error) {
+let housekeeping = Promise.resolve()
+
+/**
+ * Housekeeping for the next update: the request is answered, so a failure
+ * costs a download and nothing else. One task at a time: requests that ran
+ * side by side would each copy the same big tables.
+ */
+function afterDone(task: () => Promise<void>): Promise<void> {
+  housekeeping = housekeeping.then(task).catch((error: unknown) => {
     console.warn("Master data housekeeping failed", error)
-  }
+  })
+  return housekeeping
 }
 
 /**
@@ -268,7 +291,7 @@ async function afterDone(task: () => Promise<void>): Promise<void> {
  * small tables and leave the big ones as they were.
  */
 async function takeOverMasterFiles(input: {
-  region: SekaiDataWorkerRequest["region"]
+  region: SekaiRegion
   files: readonly string[]
   former: SekaiMasterCacheState | null
   fetchVersion: string
@@ -287,7 +310,7 @@ async function takeOverMasterFiles(input: {
 
 /** Lists further stored files in the region's metadata, unless the region has moved on. */
 async function rememberMasterFiles(
-  region: SekaiDataWorkerRequest["region"],
+  region: SekaiRegion,
   fetchVersion: string,
   versionInfo: SekaiMasterVersionInfo,
   files: readonly string[],
@@ -448,41 +471,62 @@ async function fetchMasterFileJson(
   return requireMasterRows(fileName, data)
 }
 
-async function fetchMasterFilesConcurrently(input: {
+let freeDownloadSlots = MASTER_FILE_FETCH_CONCURRENCY
+const waitingDownloads: (() => void)[] = []
+
+async function withDownloadSlot<T>(download: () => Promise<T>): Promise<T> {
+  if (freeDownloadSlots > 0) {
+    freeDownloadSlots -= 1
+  } else {
+    await new Promise<void>((resolve) => waitingDownloads.push(resolve))
+  }
+  try {
+    return await download()
+  } finally {
+    const next = waitingDownloads.shift()
+    if (next) {
+      next()
+    } else {
+      freeDownloadSlots += 1
+    }
+  }
+}
+
+/**
+ * Stores each file as soon as it is there, so that no two of the big tables
+ * have to be in memory together. Returns the names that were stored.
+ */
+async function downloadMasterFiles(input: {
   filesToFetch: string[]
   optionalFiles: ReadonlySet<string>
-  region: SekaiDataWorkerRequest["region"]
+  region: SekaiRegion
+  fetchVersion: string
   requestId: string
-  versionInfo: ReturnType<typeof normalizeSekaiMasterVersionInfo>
-}): Promise<Record<string, unknown>> {
-  const { filesToFetch, optionalFiles, region, requestId, versionInfo } = input
-  const masterFiles: Record<string, unknown> = {}
-  let nextIndex = 0
-  let completed = 0
+  versionInfo: SekaiMasterVersionInfo
+}): Promise<Set<string>> {
+  const { filesToFetch, optionalFiles, region, fetchVersion, requestId, versionInfo } = input
+  const stored = new Set<string>()
   const total = filesToFetch.length
-  const workerCount = Math.min(MASTER_FILE_FETCH_CONCURRENCY, total)
+  let completed = 0
+  let failed = false
 
-  if (total === 0) {
-    return masterFiles
+  function reportFile(fileName: string, current: number) {
+    postProgress(requestId, region, "fetching-master", 10 + Math.round((completed / total) * 55), { fileName, current, total })
   }
 
-  async function fetchNextFile() {
-    while (nextIndex < total) {
-      const index = nextIndex
-      nextIndex += 1
-      const fileName = filesToFetch[index]
-      postProgress(requestId, region, "fetching-master", 10 + Math.round((completed / total) * 55), {
-        fileName,
-        current: completed + 1,
-        total,
-      })
+  async function downloadFile(fileName: string) {
+    const data = await withDownloadSlot(async () => {
+      if (failed) {
+        return SKIP_FILE
+      }
+      reportFile(fileName, completed + 1)
       // An optional file the manifest does not list is a known miss for this
       // version: record it as empty without a round trip (the same outcome a
       // 404 would produce). Required files still go to the fallback URL so a
       // manifest gap surfaces as an error instead of silent empty data.
-      const data = optionalFiles.has(fileName) && manifestListsSekaiMasterFile(versionInfo, fileName) === false
+      return optionalFiles.has(fileName) && manifestListsSekaiMasterFile(versionInfo, fileName) === false
         ? []
-        : await loadSekaiMasterDownload(
+        : loadSekaiMasterDownload(
             region,
             fileName,
             versionInfo,
@@ -492,20 +536,20 @@ async function fetchMasterFilesConcurrently(input: {
               optionalFiles,
             ),
           )
-      if (data !== SKIP_FILE) {
-        masterFiles[fileName] = data
-      }
-      completed += 1
-      postProgress(requestId, region, "fetching-master", 10 + Math.round((completed / total) * 55), {
-        fileName,
-        current: completed,
-        total,
-      })
+    })
+    if (data !== SKIP_FILE) {
+      await withStage("cache", () => withRoom(() => writeSekaiMasterFiles(region, fetchVersion, { [fileName]: data })))
+      stored.add(fileName)
     }
+    completed += 1
+    reportFile(fileName, completed)
   }
 
-  await Promise.all(Array.from({ length: workerCount }, fetchNextFile))
-  return masterFiles
+  await Promise.all(filesToFetch.map((fileName) => downloadFile(fileName).catch((error: unknown) => {
+    failed = true
+    throw error
+  })))
+  return stored
 }
 
 type MusicMetasRemoteState = {
@@ -559,8 +603,7 @@ function resolveMusicMetasProbeUrl(baseUrl: string): string {
 }
 
 function normalizeFileList(files: string[] | undefined): string[] {
-  const rawFiles = files?.length ? files : [...SEKAI_DATA_DEFAULT_MASTER_FILES]
-  return [...new Set(rawFiles.map(normalizeSekaiMasterFileName).filter(Boolean))]
+  return [...new Set((files ?? SEKAI_DATA_DEFAULT_MASTER_FILES).map(normalizeSekaiMasterFileName).filter(Boolean))]
 }
 
 function resolveNextMasterMeta(input: {
@@ -568,7 +611,7 @@ function resolveNextMasterMeta(input: {
   fetchVersion: string
   files: string[]
   changed: boolean
-  region: SekaiDataWorkerRequest["region"]
+  region: SekaiRegion
   versionInfo: SekaiMasterVersionInfo
   now: number
 }): SekaiMasterCacheState {
@@ -611,7 +654,7 @@ function resolveCacheUpdatedAt(
 
 function postProgress(
   requestId: string,
-  region: SekaiDataWorkerRequest["region"],
+  region: SekaiRegion,
   phase: SekaiDataUpdatePhase,
   progress: number,
   details: Partial<Extract<SekaiDataWorkerEvent, { type: "progress" }>> = {},

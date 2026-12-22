@@ -1,5 +1,9 @@
-import { describe, expect, test } from "bun:test"
-import { resolveCatalogResourceWarning } from "./use-catalog-resource"
+import { beforeEach, describe, expect, test } from "bun:test"
+import { createPinia, setActivePinia } from "pinia"
+import { effectScope, nextTick, ref } from "vue"
+import type { SekaiRegion } from "@/types"
+import { useSekaiCatalogStore } from "./catalog-store"
+import { resolveCatalogResourceWarning, useCatalogResource } from "./use-catalog-resource"
 
 describe("resolveCatalogResourceWarning", () => {
   test("prefers the resource's own load warning", () => {
@@ -22,5 +26,40 @@ describe("resolveCatalogResourceWarning", () => {
     expect(resolveCatalogResourceWarning({ hasData: false, loadWarning: null, regionError: "down" })).toBeNull()
     expect(resolveCatalogResourceWarning({ hasData: true, loadWarning: null, regionError: null })).toBeNull()
     expect(resolveCatalogResourceWarning({ hasData: true, loadWarning: "", regionError: "" })).toBeNull()
+  })
+})
+
+describe("a resource that waits its turn", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  test("does not keep another server's data while it waits", async () => {
+    const store = useSekaiCatalogStore()
+    const asked: string[] = []
+    store.getResource = (async (region: SekaiRegion) => {
+      asked.push(region)
+      return { value: `gachas of ${region}`, warning: null }
+    }) as unknown as typeof store.getResource
+    const region = ref<SekaiRegion>("jp")
+    const enabled = ref(true)
+    const scope = effectScope()
+    const resource = scope.run(() => useCatalogResource(region, "test-gachas", ["gachas.json"], () => "", { enabled }))
+    await nextTick()
+    expect(resource?.data.value).toBe("gachas of jp")
+
+    enabled.value = false
+    await nextTick()
+    expect(resource?.data.value).toBe("gachas of jp")
+    region.value = "en"
+    await nextTick()
+    expect(resource?.data.value).toBeNull()
+
+    enabled.value = true
+    await nextTick()
+    await nextTick()
+    expect(resource?.data.value).toBe("gachas of en")
+    expect(asked).toEqual(["jp", "en"])
+    scope.stop()
   })
 })

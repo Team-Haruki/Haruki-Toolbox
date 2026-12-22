@@ -4,7 +4,7 @@ import { useNowTick } from "@/composables/useNowTick"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
-import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
+import { combineSectionState, whenSettled, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import type { CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
@@ -76,9 +76,9 @@ export function useEventDetail(region: Ref<SekaiRegion>, eventId: Ref<number | n
   const eventsIndex = useEventsIndex(region)
   const charactersIndex = useCharactersIndex(region)
   const cardsIndex = useCardsIndex(region)
-  const gachasIndex = useGachasIndex(region)
   const musicsIndex = useMusicsIndex(region)
   const extras = useEventDetailExtras(region)
+  const gachasIndex = useGachasIndex(region, whenSettled(eventsIndex, cardsIndex, musicsIndex, extras))
   const { blurUnreleased } = useUnreleasedContentDisplay()
   const now = useNowTick(30_000)
 

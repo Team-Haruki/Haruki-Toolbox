@@ -44,3 +44,13 @@ export function combineSectionState(
     },
   }
 }
+
+/**
+ * True once every given resource has its data or has failed: the `enabled` of
+ * a big table that would otherwise share the line with them.
+ */
+export function whenSettled(
+  ...resources: readonly (Pick<CatalogSectionResource, "error"> & { data: { value: unknown } })[]
+): ComputedRef<boolean> {
+  return computed(() => resources.every((resource) => resource.data.value != null || resource.error.value != null))
+}

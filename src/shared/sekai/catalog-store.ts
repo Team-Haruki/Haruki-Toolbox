@@ -1,8 +1,9 @@
 import { defineStore } from "pinia"
 import type { SekaiRegion } from "@/types"
 import { getDeviceProfile, type DeviceProfile } from "@/lib/device-profile"
-import { readSekaiMasterFiles } from "@/shared/sekai/cache"
+import { readSekaiMasterExtract, readSekaiMasterFiles } from "@/shared/sekai/cache"
 import { normalizeSekaiMasterFileName } from "@/shared/sekai/data-sources"
+import type { MasterExtract } from "@/shared/sekai/master-extracts"
 import { SEKAI_DATA_OPTIONAL_MASTER_FILES } from "@/shared/sekai/worker-protocol"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 
@@ -26,6 +27,8 @@ export type CatalogResourceOptions = {
    * instead of staying in memory and pushing other files out.
    */
   keepRaw?: boolean
+  /** Extracts to read in place of the whole table; the builder gets each under the table's name. */
+  extracts?: readonly MasterExtract[]
 }
 
 export type CatalogResourceResult<T> = {
@@ -168,12 +171,14 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
     region: SekaiRegion,
     version: string,
     files: readonly string[],
-    keepRaw: boolean,
+    options: CatalogResourceOptions,
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {}
     const toRead: string[] = []
+    const extractOf = (fileName: string) => options.extracts?.find((extract) => extract.file === fileName)
+    const rawKeyOf = (fileName: string) => `${region}:${version}:${extractOf(fileName)?.name ?? fileName}`
     for (const fileName of files) {
-      const rawKey = `${region}:${version}:${fileName}`
+      const rawKey = rawKeyOf(fileName)
       const cached = rawFiles.get(rawKey)
       if (cached) {
         cached.touchedAt = tick()
@@ -185,20 +190,22 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
 
     if (toRead.length > 0) {
       const reads = toRead.map(async (fileName) => {
-        const rawKey = `${region}:${version}:${fileName}`
+        const rawKey = rawKeyOf(fileName)
+        const extract = extractOf(fileName)
         let pending = rawInflight.get(rawKey)
         if (!pending) {
-          pending = readSekaiMasterFiles(region, [fileName], version)
-            .then((map) => map[fileName])
-            .finally(() => {
-              rawInflight.delete(rawKey)
-            })
+          pending = (extract
+            ? readSekaiMasterExtract(region, extract, version)
+            : readSekaiMasterFiles(region, [fileName], version).then((map) => map[fileName])
+          ).finally(() => {
+            rawInflight.delete(rawKey)
+          })
           rawInflight.set(rawKey, pending)
         }
         const data = await pending
         if (data != null) {
           result[fileName] = data
-          if (keepRaw) {
+          if (options.keepRaw !== false) {
             rememberRawFile(rawKey, data)
           }
         }
@@ -299,7 +306,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
     if (!files.every((fileName) => cachedFiles.has(fileName))) {
       return null
     }
-    const fileMap = await readRawFiles(region, version, files, options.keepRaw !== false)
+    const fileMap = await readRawFiles(region, version, files, options)
     if (required.some((fileName) => fileMap[fileName] == null)) {
       // Meta lists the file but the record is gone: the full path repairs it.
       return null
@@ -313,7 +320,6 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
     files: readonly string[],
     options: CatalogResourceOptions,
   ): Promise<{ version: string; files: Record<string, unknown>; warning: string | null }> {
-    const keepRaw = options.keepRaw !== false
     const optional = new Set((options.optional ?? []).map(normalizeSekaiMasterFileName))
     const required = files.filter((fileName) => !isOptional(fileName, optional))
 
@@ -335,7 +341,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
       throw new Error(`Sekai master data unavailable for ${region}`)
     }
 
-    let fileMap = await readRawFiles(region, version, files, keepRaw)
+    let fileMap = await readRawFiles(region, version, files, options)
     let missing = required.filter((fileName) => fileMap[fileName] == null)
     if (missing.length > 0) {
       // Meta says the file exists but the record is gone (storage eviction):
@@ -346,7 +352,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
         musicMetas: false,
       })
       version = currentVersion(region)
-      fileMap = await readRawFiles(region, version, files, keepRaw)
+      fileMap = await readRawFiles(region, version, files, options)
       missing = required.filter((fileName) => fileMap[fileName] == null)
       if (missing.length > 0) {
         throw new Error(`Sekai master files missing for ${region}: ${missing.join(", ")}`)

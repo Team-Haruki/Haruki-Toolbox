@@ -5,7 +5,7 @@ import { useNowTick } from "@/composables/useNowTick"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
-import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
+import { combineSectionState, whenSettled, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import {
   buildCatalogCardThumbnail,
   type CatalogCardThumbnail,
@@ -106,7 +106,6 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
   const cardsIndex = useCardsIndex(region)
   const charactersIndex = useCharactersIndex(region)
   const eventsIndex = useEventsIndex(region)
-  const gachasIndex = useGachasIndex(region)
   const skills = useCardSkills(region)
 
   const card = computed(() => (cardId.value != null
@@ -114,6 +113,7 @@ export function useCardDetail(cardId: Ref<number | null>): UseCardDetailResult {
     : null))
 
   const detailExtras = useCardDetailExtras(region, computed(() => card.value != null))
+  const gachasIndex = useGachasIndex(region, whenSettled(eventsIndex, skills, detailExtras))
 
   const loading = computed(() => cardsIndex.loading.value || charactersIndex.loading.value)
   const refreshing = computed(() => cardsIndex.refreshing.value || charactersIndex.refreshing.value)
