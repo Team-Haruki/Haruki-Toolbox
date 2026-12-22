@@ -42,7 +42,7 @@ import {
   resolvePlannerBrushPointsPerHour,
   type PlannerBrush,
   type PlannerRankedSong,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import {
   createDefaultPlannerDeckConfig,
   readPlannerDeckConfig,

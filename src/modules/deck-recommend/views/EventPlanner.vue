@@ -31,7 +31,7 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import { SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES } from "@/shared/sekai/worker-protocol"
-import { useEventPlannerStore, type EventPlannerPlan } from "../stores/event-planner"
+import { useEventPlannerStore, type EventPlannerPlan } from "@/shared/stores/event-planner"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
@@ -48,7 +48,7 @@ import PlannerCalendar from "../components/PlannerCalendar.vue"
 import {
   parseEventPlannerPointInput,
   resolveEventPlannerDailyPoint,
-} from "../lib/event-planner"
+} from "@/shared/sekai/event-planner/planner-points"
 import {
   buildPlannerCalendar,
   buildPlannerPlanKey,
@@ -61,7 +61,7 @@ import {
   summarizePlannerCells,
   summarizePlannerDays,
   type PlannerBrush,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import { resolveSekaiLiveBoostMultiplier } from "@/shared/sekai/live-boost"
 import { DEFAULT_DECK_RECOMMEND_ALGORITHMS, type DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"

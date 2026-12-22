@@ -5,7 +5,7 @@ import {
   parseEventPlannerPointInput,
   resolveEventPlannerDailyPoint,
   resolveEventPlannerRemainingPoint,
-} from "./event-planner"
+} from "./planner-points"
 
 describe("parseEventPlannerPointInput", () => {
   it("parses plain integers", () => {

@@ -27,7 +27,7 @@ import {
   buildPlannerMusicDurations,
   buildPlannerSongRanking,
   type PlannerRankedSong,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
 import { useMusicOptions } from "../composables/useMusicOptions"
 

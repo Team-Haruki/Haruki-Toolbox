@@ -1,6 +1,6 @@
 import { ref } from "vue"
 import { defineStore } from "pinia"
-import type { PlannerBrush } from "../lib/planner-calendar"
+import type { PlannerBrush } from "@/shared/sekai/event-planner/planner-calendar"
 
 export type EventPlannerPlan = {
   targetPointInput: string

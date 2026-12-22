@@ -11,7 +11,7 @@ import {
   type PlannerCellCoordinate,
   type PlannerCells,
   type PlannerDayStat,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 
 const props = defineProps<{
   days: PlannerCalendarDay[]
