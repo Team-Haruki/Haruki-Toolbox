@@ -1,41 +1,19 @@
-import { onMounted, ref, shallowRef } from "vue"
+import { computed, onMounted } from "vue"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { getFriendLinks } from "@/modules/navigation/api/friend-links"
-import type { FriendLinkItem } from "@/modules/navigation/types"
 
+/** A failed load is rendered inline by the page (no toast: the page itself is the feedback). */
 export function useFriendLinks() {
-  const friendLinks = ref<FriendLinkItem[]>([])
-  const loading = ref(true)
-  /** The last failure, rendered inline by the page (no toast: the page itself is the feedback). */
-  const error = shallowRef<unknown>(null)
-  let latestRequestId = 0
-
-  async function fetchFriendLinks() {
-    const requestId = ++latestRequestId
-    loading.value = true
-    error.value = null
-    try {
-      const links = await getFriendLinks()
-      if (requestId !== latestRequestId) return
-      friendLinks.value = links
-    } catch (loadError: unknown) {
-      if (requestId !== latestRequestId) return
-      friendLinks.value = []
-      error.value = loadError
-    } finally {
-      if (requestId === latestRequestId) {
-        loading.value = false
-      }
-    }
-  }
+  const { data, loading, error, load } = useLatestRequest(getFriendLinks)
 
   onMounted(() => {
-    void fetchFriendLinks()
+    void load()
   })
 
   return {
-    friendLinks,
+    friendLinks: computed(() => data.value ?? []),
     loading,
     error,
-    reload: fetchFriendLinks,
+    reload: load,
   }
 }

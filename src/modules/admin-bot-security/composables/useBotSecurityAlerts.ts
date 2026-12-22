@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { runAsyncAction } from "@/composables/useAsyncAction"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { usePagedList } from "@/composables/usePagedList"
 import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { isNarrowViewport } from "@/composables/useCatalogViewPreference"
@@ -33,7 +34,7 @@ import {
   resolveBotSecurityStatusLabel,
   writeBotSecurityFiltersQuery,
 } from "@/modules/admin-bot-security/lib/alert-meta"
-import type { BotSecurityAlert, BotSecurityAlertListResponse, BotSecuritySummary } from "@/types/admin"
+import type { BotSecurityAlert, BotSecurityAlertListResponse } from "@/types/admin"
 
 /** Alerts no longer open, over every alert. null: that count could not be loaded. */
 export type BotSecurityHandledTotals = {
@@ -89,49 +90,39 @@ export function useBotSecurityAlerts() {
     },
   })
 
-  const summary = ref<BotSecuritySummary | null>(null)
-  const summaryLoading = ref(true)
-  // Shown inline in the summary strip (with a retry) instead of a toast.
-  const summaryError = ref<ErrorDescription | null>(null)
-
-  let summaryRequestId = 0
-
-  async function loadSummary() {
-    const requestId = ++summaryRequestId
-    summaryLoading.value = true
-    summaryError.value = null
-    void loadHandledTotals(requestId)
-    try {
-      const loaded = await getBotSecuritySummary()
-      if (requestId !== summaryRequestId) return
-      summary.value = loaded
-    } catch (error: unknown) {
-      if (requestId !== summaryRequestId) return
-      summary.value = null
-      summaryError.value = describeError(error, t("adminBotSecurity.toast.loadFailedFallback"))
-    } finally {
-      if (requestId === summaryRequestId) summaryLoading.value = false
-    }
-  }
+  // A failure is shown inline in the summary strip (with a retry) instead of a toast.
+  const {
+    data: summary,
+    loading: summaryLoading,
+    error: summaryError,
+    load: loadOpenSummary,
+  } = useLatestRequest(
+    getBotSecuritySummary,
+    (error) => describeError(error, t("adminBotSecurity.toast.loadFailedFallback")),
+  )
 
   // The summary only counts open alerts; the other two statuses come from
   // the list's own total. They are an extra that never holds the summary
   // back, and a failure only leaves a "—" in their place.
-  const handledTotals = ref<BotSecurityHandledTotals>({ resolved: null, ignored: null })
-  const handledTotalsLoading = ref(true)
-
-  async function loadHandledTotals(requestId: number) {
-    handledTotalsLoading.value = true
+  const {
+    data: loadedHandledTotals,
+    loading: handledTotalsLoading,
+    load: loadHandledTotals,
+  } = useLatestRequest<BotSecurityHandledTotals>(async () => {
     const [resolved, ignored] = await Promise.allSettled([
       getBotSecurityAlertTotal("resolved"),
       getBotSecurityAlertTotal("ignored"),
     ])
-    if (requestId !== summaryRequestId) return
-    handledTotals.value = {
+    return {
       resolved: resolved.status === "fulfilled" ? resolved.value : null,
       ignored: ignored.status === "fulfilled" ? ignored.value : null,
     }
-    handledTotalsLoading.value = false
+  })
+  const handledTotals = computed(() => loadedHandledTotals.value ?? { resolved: null, ignored: null })
+
+  async function loadSummary() {
+    void loadHandledTotals()
+    await loadOpenSummary()
   }
 
   // Figures about the rows on screen only; the overview labels them as such.

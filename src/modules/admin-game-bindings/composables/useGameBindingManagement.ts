@@ -1,6 +1,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useI18n } from "vue-i18n"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { usePagedList } from "@/composables/usePagedList"
 import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
@@ -11,7 +12,7 @@ import {
   getGlobalGameBindings,
   type GlobalGameBinding,
 } from "@/modules/admin-game-bindings/api/binding"
-import { type GameBindingStats, summarizePageSharing } from "@/modules/admin-game-bindings/lib/binding-stats"
+import { summarizePageSharing } from "@/modules/admin-game-bindings/lib/binding-stats"
 import {
   parseBindingKey,
   resolveServerLabel,
@@ -92,27 +93,8 @@ export function useGameBindingManagement() {
   // Site-wide counts from the dashboard statistics. They load beside the
   // list and never hold it back; null with `statsFailed` when they could not
   // be read.
-  const stats = ref<GameBindingStats | null>(null)
-  const statsLoading = ref(true)
-  const statsFailed = ref(false)
-  let statsRequestId = 0
-
-  async function loadStats() {
-    const requestId = ++statsRequestId
-    statsLoading.value = true
-    try {
-      const loaded = await getGameBindingStats()
-      if (requestId !== statsRequestId) return
-      stats.value = loaded
-      statsFailed.value = loaded === null
-    } catch {
-      if (requestId !== statsRequestId) return
-      stats.value = null
-      statsFailed.value = true
-    } finally {
-      if (requestId === statsRequestId) statsLoading.value = false
-    }
-  }
+  const { data: stats, loading: statsLoading, load: loadStats } = useLatestRequest(getGameBindingStats)
+  const statsFailed = computed(() => !statsLoading.value && stats.value === null)
 
   // Sharing switches of the rows on screen only; the page labels them as such.
   const pageSharing = computed(() => summarizePageSharing(bindings.value))

@@ -1,6 +1,7 @@
-import { computed, onMounted, ref, shallowRef, watch, type Ref, type ShallowRef } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { describeError, type ErrorDescription } from "@/lib/error-utils"
+import { useLatestRequest } from "@/composables/useLatestRequest"
+import { describeError } from "@/lib/error-utils"
 import { getDashboard, getTimeseries, getUploadAnalytics } from "@/modules/admin-statistics/api/dashboard"
 import { parseUploadAnalytics, type UploadAnalytics } from "@/modules/admin-statistics/lib/dashboard-analytics"
 import { assertDashboardPayload } from "@/modules/admin-statistics/lib/dashboard-payload"
@@ -22,48 +23,11 @@ export interface DashboardTrend {
   bucket: string
 }
 
-interface DashboardResource<T> {
-  data: ShallowRef<T | null>
-  loading: Ref<boolean>
-  /** A failed load, shown inline where the data would be: zeros would read as real data. */
-  error: Ref<ErrorDescription | null>
-  load: () => Promise<void>
-}
-
 export function useDashboardStats() {
   const { t } = useI18n()
 
-  /**
-   * One independently loaded part of the page. Only the latest request of a
-   * resource lands; a failed load drops the previous data so the panel shows
-   * its error state instead of numbers that are no longer confirmed.
-   */
-  function defineResource<T>(fetch: () => Promise<T>): DashboardResource<T> {
-    const data = shallowRef<T | null>(null)
-    const loading = ref(true)
-    const error = ref<ErrorDescription | null>(null)
-    let latestRequest = 0
-
-    async function load() {
-      const requestId = ++latestRequest
-      loading.value = true
-      error.value = null
-      try {
-        const value = await fetch()
-        if (requestId !== latestRequest) return
-        data.value = value
-      } catch (cause: unknown) {
-        if (requestId !== latestRequest) return
-        data.value = null
-        error.value = describeError(cause, t("adminStatistics.dashboard.toast.loadFailedFallback"))
-      } finally {
-        if (requestId === latestRequest) {
-          loading.value = false
-        }
-      }
-    }
-
-    return { data, loading, error, load }
+  function defineResource<T>(fetch: () => Promise<T>) {
+    return useLatestRequest(fetch, (error) => describeError(error, t("adminStatistics.dashboard.toast.loadFailedFallback")))
   }
 
   // A 200 with another shape must not reach the render: it lands in the same

@@ -1,53 +1,26 @@
-import { onMounted, ref } from "vue"
+import { computed, onMounted } from "vue"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { getSponsorPageData } from "@/modules/sponsor/api/sponsors"
-import type { SponsorPageData, SponsorSummary, SponsorSupporter } from "@/modules/sponsor/types"
+import type { SponsorSummary } from "@/modules/sponsor/types"
 
-function createEmptySummary(): SponsorSummary {
-  return {
-    totalAmount: null,
-    supporterCount: 0,
-    generatedAt: "",
-  }
+const EMPTY_SUMMARY: SponsorSummary = {
+  totalAmount: null,
+  supporterCount: 0,
+  generatedAt: "",
 }
 
 export function useSponsors() {
-  const supporters = ref<SponsorSupporter[]>([])
-  const summary = ref<SponsorSummary>(createEmptySummary())
-  const loading = ref(true)
-  const loadFailed = ref(false)
-  let latestRequestId = 0
-
-  async function fetchSponsors() {
-    const requestId = ++latestRequestId
-    loading.value = true
-    loadFailed.value = false
-
-    try {
-      const data: SponsorPageData = await getSponsorPageData()
-      if (requestId !== latestRequestId) return
-      supporters.value = data.supporters
-      summary.value = data.summary
-    } catch {
-      if (requestId !== latestRequestId) return
-      supporters.value = []
-      summary.value = createEmptySummary()
-      loadFailed.value = true
-    } finally {
-      if (requestId === latestRequestId) {
-        loading.value = false
-      }
-    }
-  }
+  const { data, loading, error, load } = useLatestRequest(getSponsorPageData)
 
   onMounted(() => {
-    void fetchSponsors()
+    void load()
   })
 
   return {
-    supporters,
-    summary,
+    supporters: computed(() => data.value?.supporters ?? []),
+    summary: computed(() => data.value?.summary ?? EMPTY_SUMMARY),
     loading,
-    loadFailed,
-    retry: fetchSponsors,
+    loadFailed: computed(() => error.value !== null),
+    retry: load,
   }
 }

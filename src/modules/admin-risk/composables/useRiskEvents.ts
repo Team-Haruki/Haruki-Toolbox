@@ -2,6 +2,7 @@ import { computed, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { runAsyncAction } from "@/composables/useAsyncAction"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { usePagedList } from "@/composables/usePagedList"
 import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { createPageQuery, type QueryParams } from "@/core/http/query"
@@ -103,20 +104,17 @@ export function useRiskEvents() {
 
   // Whole-window figures. They ignore the status and severity selects (which
   // only narrow the list) and never hold the list back.
-  const stats = ref<RiskEventStats>(emptyStats())
-  const statsLoading = ref(true)
-  let statsRequestId = 0
-
-  async function loadStats() {
-    const requestId = ++statsRequestId
-    statsLoading.value = true
+  const {
+    data: loadedStats,
+    loading: statsLoading,
+    load: loadStats,
+  } = useLatestRequest<RiskEventStats>(async () => {
     const timeWindow = windowQuery()
     const [open, resolved, ...bySeverity] = await Promise.allSettled([
       getRiskEventTotal({ ...timeWindow, status: "open" }),
       getRiskEventTotal({ ...timeWindow, status: "resolved" }),
       ...RISK_SEVERITIES.map((severity) => getRiskEventTotal({ ...timeWindow, status: "open", severity })),
     ])
-    if (requestId !== statsRequestId) return
 
     const next = emptyStats()
     next.open = open.status === "fulfilled" ? open.value : null
@@ -125,9 +123,9 @@ export function useRiskEvents() {
       const result = bySeverity[index]
       next.openBySeverity[severity] = result?.status === "fulfilled" ? result.value : null
     })
-    stats.value = next
-    statsLoading.value = false
-  }
+    return next
+  })
+  const stats = computed(() => loadedStats.value ?? emptyStats())
 
   // Sources of the rows on screen only; the page labels them as such.
   const pageSources = computed(() => countRiskEventSources(events.value))

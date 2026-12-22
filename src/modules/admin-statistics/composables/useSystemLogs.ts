@@ -3,6 +3,7 @@ import { useRoute } from "vue-router"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useDebouncedWatch } from "@/composables/useDebouncedWatch"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { usePagedList } from "@/composables/usePagedList"
 import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { createPageQuery } from "@/core/http/query"
@@ -19,7 +20,6 @@ import {
   getSystemLogSummary,
   type SystemLogEntry,
   type SystemLogListResponse,
-  type SystemLogSummaryDetail,
 } from "@/modules/admin-statistics/api/system-log"
 import {
   DEFAULT_SYSTEM_LOG_RANGE,
@@ -49,6 +49,10 @@ export function useSystemLogs() {
   let loadedSearch = search.value.trim()
   let skipSelectWatch = false
   const loadError = ref<ErrorDescription | null>(null)
+
+  function describeLoadFailure(error: unknown) {
+    return describeError(error, t("adminStatistics.systemLogs.toast.loadFailedFallback"))
+  }
 
   function currentFilters(): SystemLogFilters {
     return { search: search.value, result: result.value, actorType: actorType.value, range: range.value }
@@ -94,64 +98,37 @@ export function useSystemLogs() {
       listTo.value = response.to ?? ""
     },
     onError: (error) => {
-      loadError.value = describeError(error, t("adminStatistics.systemLogs.toast.loadFailedFallback"))
+      loadError.value = describeLoadFailure(error)
     },
   })
 
-  const summary = ref<SystemLogSummaryDetail | null>(null)
-  const summaryLoading = ref(true)
-  const summaryError = ref<ErrorDescription | null>(null)
-  let latestSummaryRequestId = 0
+  /** The summary covers every log matching the filters in the range, so it follows the filters, not the page. */
+  const {
+    data: summary,
+    loading: summaryLoading,
+    error: summaryError,
+    load: loadSummary,
+  } = useLatestRequest(
+    () => getSystemLogSummary(buildSystemLogFilterParams(currentFilters(), Date.now())),
+    describeLoadFailure,
+  )
 
   const detailOpen = ref(false)
-  const detailLog = ref<SystemLogEntry | null>(null)
-  const detailLoading = ref(false)
-  const detailError = ref<ErrorDescription | null>(null)
-  const detailId = ref<string>("")
-  let latestDetailRequestId = 0
+  const detailId = ref("")
+  const {
+    data: detailLog,
+    loading: detailLoading,
+    error: detailError,
+    load: loadDetail,
+  } = useLatestRequest(() => getSystemLogDetail(detailId.value), describeLoadFailure)
 
   const detailText = computed(() => formatSystemLogMetadata(detailLog.value))
 
-  /** The summary covers every log matching the filters in the range, so it follows the filters, not the page. */
-  async function loadSummary() {
-    const requestId = ++latestSummaryRequestId
-    summaryLoading.value = true
-    summaryError.value = null
-    try {
-      const data = await getSystemLogSummary(buildSystemLogFilterParams(currentFilters(), Date.now()))
-      if (requestId !== latestSummaryRequestId) return
-      summary.value = data
-    } catch (error: unknown) {
-      if (requestId !== latestSummaryRequestId) return
-      summary.value = null
-      summaryError.value = describeError(error, t("adminStatistics.systemLogs.toast.loadFailedFallback"))
-    } finally {
-      if (requestId === latestSummaryRequestId) {
-        summaryLoading.value = false
-      }
-    }
-  }
-
   async function showDetail(id: number | string) {
-    const requestId = ++latestDetailRequestId
     detailId.value = String(id)
-    detailOpen.value = true
-    detailLoading.value = true
-    detailError.value = null
     detailLog.value = null
-    try {
-      const detail = await getSystemLogDetail(String(id))
-      if (requestId !== latestDetailRequestId) return
-      detailLog.value = detail
-    } catch (error: unknown) {
-      if (requestId !== latestDetailRequestId) return
-      detailLog.value = null
-      detailError.value = describeError(error, t("adminStatistics.systemLogs.toast.loadFailedFallback"))
-    } finally {
-      if (requestId === latestDetailRequestId) {
-        detailLoading.value = false
-      }
-    }
+    detailOpen.value = true
+    await loadDetail()
   }
 
   function retryDetail() {
