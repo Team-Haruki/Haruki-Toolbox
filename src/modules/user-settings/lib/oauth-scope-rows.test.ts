@@ -5,10 +5,10 @@ describe("consent scope rows", () => {
   it("lists every requested scope in the read, write, other order", () => {
     const rows = buildConsentScopeRows(["offline_access", "game-data:write", "openid", "x:y", "user:read"])
 
-    expect(rows.map((row) => row.scope)).toEqual(["openid", "user:read", "game-data:write", "offline_access", "x:y"])
+    expect(rows.map((row) => row.scope)).toEqual(["openid", "user:read", "game-data:write", "x:y", "offline_access"])
   })
 
-  it("marks write scopes and offline access, and nothing else", () => {
+  it("marks write scopes, unknown ones and offline access", () => {
     const rows = buildConsentScopeRows(["openid", "game-data:read", "game-data:write", "station:room:write", "offline_access", "x:y"])
 
     expect(rows.map((row) => [row.scope, row.attention])).toEqual([
@@ -16,17 +16,17 @@ describe("consent scope rows", () => {
       ["game-data:read", null],
       ["game-data:write", "write"],
       ["station:room:write", "write"],
+      ["x:y", "write"],
       ["offline_access", "offline"],
-      ["x:y", null],
     ])
   })
 
-  it("tells known scopes from unknown ones and never marks an unknown scope as write", () => {
+  it("tells known scopes from unknown ones", () => {
     const rows = buildConsentScopeRows(["user:read", "evil:write"])
 
     expect(rows).toEqual([
       { key: "0:user:read", scope: "user:read", known: true, attention: null },
-      { key: "1:evil:write", scope: "evil:write", known: false, attention: null },
+      { key: "1:evil:write", scope: "evil:write", known: false, attention: "write" },
     ])
   })
 

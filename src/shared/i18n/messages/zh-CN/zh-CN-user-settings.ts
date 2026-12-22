@@ -741,6 +741,9 @@ export default {
       "switchAccount": "切换账号",
       "backHome": "返回首页",
       "loading": "正在读取请求…",
+      "leaving": "正在跳转…如果没有反应，请直接回到应用",
+      "loadFailed": "请求加载失败",
+      "retry": "重试",
       "scopesTitle": "这个应用将可以",
       "noScopes": "这个应用没有请求额外权限",
       "writeWarning": "应用将能以你的身份提交数据，只在信任它时同意"
@@ -750,12 +753,13 @@ export default {
       "title": "登录以继续",
       "signInButton": "去登录",
       "continueButton": "继续",
+      "freshLogin": "这个应用要求你重新登录一次",
+      "signInAgain": "重新登录",
       "cancel": "取消授权",
       "rejectDescription": "该授权请求已在登录前被取消",
       "invalidTitle": "无效的登录请求",
       "invalidDescription": "回到发起授权的应用，重新点击「登录」",
       "toast": {
-        "failedTitle": "继续登录失败",
         "missingRedirect": "未收到重定向地址",
         "retry": "无法继续登录流程，请重试"
       }
@@ -763,6 +767,10 @@ export default {
     "consent": {
       "unknownApp": "未知应用",
       "title": "授权请求",
+      "returnTo": "完成后前往",
+      "returnToDevice": "这台设备上的程序",
+      "returnToUnknown": "应用没有说明",
+      "audience": "授权用于",
       "switchAccountRejectDescription": "用户选择切换账号，请重新发起登录",
       "subjectMismatchTitle": "该授权请求属于另一个账号",
       "subjectMismatchDescription": "回到应用重新发起登录，或切换到发起请求的账号",
@@ -779,7 +787,7 @@ export default {
     },
     "logout": {
       "title": "退出登录",
-      "confirmHint": "将同时退出本站和已连接的第三方应用",
+      "confirmHint": "将退出本站的登录；应用已获得的授权仍然有效，可在「已授权应用」中撤销",
       "cancel": "取消",
       "confirm": "退出登录",
       "loggingOut": "正在退出...",
@@ -787,7 +795,6 @@ export default {
       "invalidDescription": "回到发起退出的应用重新操作",
       "localSignedOutDescription": "你当前没有登录",
       "toast": {
-        "failedTitle": "退出登录失败",
         "missingRedirect": "未收到重定向地址",
         "retry": "无法完成退出，请重试"
       }

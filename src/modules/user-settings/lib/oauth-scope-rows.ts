@@ -3,8 +3,8 @@
 // that deserve a second look marked. Labels and descriptions stay with
 // `oauth-scopes.ts`; nothing here decides what is granted.
 
-import type { DeviceLookupScope, DeviceScopeRisk } from "@/modules/user-settings/api/oauth2.device"
-import { groupScopes, isKnownScope } from "@/modules/user-settings/lib/oauth-scopes"
+import type { DeviceLookupScope } from "@/modules/user-settings/api/oauth2.device"
+import { groupScopes, isKnownScope, type OAuthScopeRisk } from "@/modules/user-settings/lib/oauth-scopes"
 
 /**
  * Why a row is marked: the app may change or submit data as the user
@@ -20,7 +20,7 @@ export interface OAuthScopeRow {
   known: boolean
   attention: OAuthScopeAttention | null
   /** The backend's own classification; the device page only. */
-  risk?: DeviceScopeRisk
+  risk?: OAuthScopeRisk
 }
 
 const OFFLINE_SCOPE = "offline_access"

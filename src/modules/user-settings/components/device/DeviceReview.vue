@@ -67,19 +67,18 @@ const scopeRows = computed(() => buildDeviceScopeRows(props.review.scopes))
 
 <template>
   <dl class="divide-y divide-border/60">
-    <OAuthAppRow :name="clientName" data-testid="device-client">
+    <!-- "Official" and "verified" are only ever said of a client that has a secret. -->
+    <OAuthAppRow
+      :name="clientName"
+      :client-id="client.clientId"
+      :public-app="client.clientType === 'public'"
+      :warn-public="client.clientType === 'public'"
+      data-testid="device-client"
+    >
       <template #tag>
         <OAuthTag v-if="client.firstParty" tone="primary">{{ t("oauth.device.review.badge.official") }}</OAuthTag>
-        <OAuthTag v-else-if="client.clientType === 'public'" tone="attention">{{ t("oauth.device.review.badge.public") }}</OAuthTag>
         <OAuthTag v-else-if="client.initiatorVerified" tone="neutral">{{ t("oauth.device.review.badge.verified") }}</OAuthTag>
       </template>
-      <p class="min-w-0">
-        {{ t("oauth.device.review.clientId") }}
-        <code class="font-mono text-foreground [overflow-wrap:anywhere]">{{ client.clientId }}</code>
-      </p>
-      <p v-if="client.clientType === 'public'" class="text-amber-700 dark:text-amber-300">
-        {{ t("oauth.device.review.publicHint") }}
-      </p>
     </OAuthAppRow>
     <div class="min-w-0 px-4 py-3">
       <dt class="text-[11px] text-muted-foreground">

@@ -1,15 +1,18 @@
 import { translate } from "@/shared/i18n"
 
-const scopeLabelKeys: Record<string, string> = {
-    "user:read": "oauth.scope.userRead",
-    "bindings:read": "oauth.scope.bindingsRead",
-    "game-data:read": "oauth.scope.gameDataRead",
-    "game-data:write": "oauth.scope.gameDataWrite",
-    "station:room:write": "oauth.scope.stationRoomWrite",
-    "openid": "oauth.scope.openid",
-    "profile": "oauth.scope.profile",
-    "email": "oauth.scope.email",
-    "offline_access": "oauth.scope.offlineAccess",
+export type OAuthScopeRisk = "identity" | "offline" | "read" | "write"
+
+// `risk` follows the backend's classes (`deviceScopeRisks`).
+const SCOPES: Record<string, { labelKey: string; risk: OAuthScopeRisk }> = {
+    "user:read": { labelKey: "oauth.scope.userRead", risk: "read" },
+    "bindings:read": { labelKey: "oauth.scope.bindingsRead", risk: "read" },
+    "game-data:read": { labelKey: "oauth.scope.gameDataRead", risk: "read" },
+    "game-data:write": { labelKey: "oauth.scope.gameDataWrite", risk: "write" },
+    "station:room:write": { labelKey: "oauth.scope.stationRoomWrite", risk: "write" },
+    "openid": { labelKey: "oauth.scope.openid", risk: "identity" },
+    "profile": { labelKey: "oauth.scope.profile", risk: "identity" },
+    "email": { labelKey: "oauth.scope.email", risk: "identity" },
+    "offline_access": { labelKey: "oauth.scope.offlineAccess", risk: "offline" },
 }
 
 // Scopes whose name does not say everything: one short second line on the
@@ -24,11 +27,11 @@ export type OAuthScopeGroup = "read" | "write" | "other"
 
 /** Scopes the toolbox recognises; anything else renders as "other permission". */
 export function isKnownScope(scope: string): boolean {
-    return Object.hasOwn(scopeLabelKeys, scope)
+    return Object.hasOwn(SCOPES, scope)
 }
 
 export function getScopeLabel(scope: string): string {
-    const key = isKnownScope(scope) ? scopeLabelKeys[scope] : undefined
+    const key = isKnownScope(scope) ? SCOPES[scope]?.labelKey : undefined
     return key ? translate(key) : translate("oauth.scope.unknown", { scope })
 }
 
@@ -37,15 +40,20 @@ export function getScopeDescription(scope: string): string | null {
     return key ? translate(key) : null
 }
 
+/** What a scope lets an app do; an unknown one counts as a write, the most cautious class. */
+export function getScopeRisk(scope: string): OAuthScopeRisk {
+    return (isKnownScope(scope) ? SCOPES[scope]?.risk : undefined) ?? "write"
+}
+
 /**
  * Where a scope sits on the consent page: anything that lets the app change
  * or submit data on the user's behalf is "write"; identity and read-only
- * scopes are "read"; offline access and unknown scopes are "other".
+ * scopes are "read"; offline access is "other".
  */
 export function getScopeGroup(scope: string): OAuthScopeGroup {
-    if (!isKnownScope(scope)) return "other"
-    if (scope === "offline_access") return "other"
-    return scope.endsWith(":write") ? "write" : "read"
+    const risk = getScopeRisk(scope)
+    if (risk === "write") return "write"
+    return risk === "offline" ? "other" : "read"
 }
 
 export const OAUTH_SCOPE_GROUP_ORDER: readonly OAuthScopeGroup[] = ["read", "write", "other"]

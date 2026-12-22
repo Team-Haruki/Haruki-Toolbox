@@ -741,6 +741,9 @@ export default {
       "switchAccount": "Switch account",
       "backHome": "Back to home",
       "loading": "Loading the request…",
+      "leaving": "Moving on… If nothing happens, go back to the app",
+      "loadFailed": "Could not load the request",
+      "retry": "Retry",
       "scopesTitle": "This app will be able to",
       "noScopes": "This app requested no extra permissions",
       "writeWarning": "The app will be able to submit data as you; only agree if you trust it"
@@ -750,12 +753,13 @@ export default {
       "title": "Sign in to continue",
       "signInButton": "Sign in",
       "continueButton": "Continue",
+      "freshLogin": "This app asks you to sign in once more",
+      "signInAgain": "Sign in again",
       "cancel": "Cancel",
       "rejectDescription": "The authorization request was cancelled before login",
       "invalidTitle": "Invalid sign-in request",
       "invalidDescription": "Go back to the app that started it and sign in again",
       "toast": {
-        "failedTitle": "Unable to continue sign-in",
         "missingRedirect": "Redirect URL was not returned",
         "retry": "Unable to continue sign-in. Please try again."
       }
@@ -763,6 +767,10 @@ export default {
     "consent": {
       "unknownApp": "Unknown app",
       "title": "Authorization request",
+      "returnTo": "Then goes to",
+      "returnToDevice": "A program on this device",
+      "returnToUnknown": "Not stated by the app",
+      "audience": "Access is meant for",
       "switchAccountRejectDescription": "The user chose to switch account; start the sign-in again",
       "subjectMismatchTitle": "This authorization request belongs to another account",
       "subjectMismatchDescription": "Start the sign-in again from the app, or switch to the account that started it",
@@ -779,7 +787,7 @@ export default {
     },
     "logout": {
       "title": "Sign out",
-      "confirmHint": "This signs you out of this site and of connected third-party apps",
+      "confirmHint": "This signs you out of this site; access you gave to apps stays valid until you revoke it in Authorized apps",
       "cancel": "Cancel",
       "confirm": "Sign out",
       "loggingOut": "Signing out...",
@@ -787,7 +795,6 @@ export default {
       "invalidDescription": "Go back to the app that started it and try again",
       "localSignedOutDescription": "You are not signed in right now",
       "toast": {
-        "failedTitle": "Sign-out failed",
         "missingRedirect": "Redirect URL was not returned",
         "retry": "Unable to complete sign-out. Please try again."
       }

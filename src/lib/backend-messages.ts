@@ -48,6 +48,8 @@ const EXACT_MESSAGES: Record<string, string> = {
   "cannot grant access to yourself": "grantToSelf",
   "expiresat must be a future time": "expiresAtNotFuture",
   "expiresat must be within one year": "expiresAtTooFar",
+  "cannot check the sign-in time right now, please try again later": "signInTimeUnavailable",
+  "oauth2 client is disabled": "oauthClientDisabled",
   "grantee user is banned": "granteeBanned",
   "qq binding already exists": "qqBindingExists",
   "confirmuserid must match the user being permanently deleted": "accountDeletionConfirmationRequired",

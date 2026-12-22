@@ -64,6 +64,8 @@ export default {
     "grantToSelf": "You cannot grant access to yourself. Enter another user's Toolbox user ID.",
     "expiresAtNotFuture": "The expiry time must be in the future. Pick another time.",
     "expiresAtTooFar": "The expiry time can be at most one year from now. Pick an earlier time.",
+    "signInTimeUnavailable": "Your sign-in time cannot be checked right now, try again later",
+    "oauthClientDisabled": "This app has been disabled and cannot be authorized",
     "bindingSettingsChanged": "The sharing settings of this account were changed elsewhere, so nothing was saved. Check the latest settings and try again.",
     "granteeBanned": "The user you are trying to grant access to is banned, so access cannot be granted",
     "accountDeletionConfirmationRequired": "Refresh the page and enter the target user ID to confirm permanent deletion",

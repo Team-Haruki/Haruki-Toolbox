@@ -10,6 +10,8 @@ interface KratosBrowserFlowRedirectOptions {
    * instead of a first sign-in. Kratos refuses it without a session.
    */
   aal?: "aal2"
+  /** Login flows only: a signed-in person signs in once more, which renews `authenticated_at`. */
+  refresh?: boolean
 }
 
 export interface KratosUiMessage {
@@ -111,6 +113,9 @@ export function buildKratosBrowserFlowPath(
   const query = new URLSearchParams()
   if (flowType === "login" && options.aal) {
     query.set("aal", options.aal)
+  }
+  if (flowType === "login" && options.refresh) {
+    query.set("refresh", "true")
   }
   if (options.returnTo?.trim()) {
     query.set("return_to", options.returnTo.trim())
