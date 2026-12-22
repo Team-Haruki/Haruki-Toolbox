@@ -6,6 +6,7 @@
  * A song appears at most once in a queue (per server), which gives each row
  * a stable key and makes "play next" a move rather than a duplicate.
  */
+import { isSekaiRegion } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types"
 
 export type QueueItem = {
@@ -29,8 +30,6 @@ export type RepeatMode = (typeof REPEAT_MODES)[number]
 export const PLAY_QUEUE_LIMIT = 2000
 
 export const EMPTY_PLAY_QUEUE: PlayQueue = { items: [], index: -1 }
-
-const REGIONS: readonly string[] = ["jp", "en", "tw", "kr", "cn"]
 
 export function queueItemKey(item: Pick<QueueItem, "region" | "musicId">): string {
   return `${item.region}:${item.musicId}`
@@ -280,7 +279,7 @@ export function parseStoredPlayQueue(raw: string | null | undefined): StoredPlay
       return
     }
     const [region, musicId, vocalId] = entry as unknown[]
-    if (typeof region !== "string" || !REGIONS.includes(region) || !isPositiveInteger(musicId)) {
+    if (!isSekaiRegion(region) || !isPositiveInteger(musicId)) {
       return
     }
     const item: QueueItem = {

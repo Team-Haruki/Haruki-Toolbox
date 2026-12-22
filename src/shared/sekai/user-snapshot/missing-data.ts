@@ -1,4 +1,5 @@
 import { isAxiosError } from "axios"
+import { isSekaiRegion } from "@/lib/sekai-region"
 
 export type MissingUploadDataType = "suite" | "mysekai" | "profile"
 
@@ -16,8 +17,8 @@ export function getMissingUploadDataType(error: unknown): MissingUploadDataType 
     return null
   }
   const path = (error.config?.url ?? "").split(/[?#]/, 1)[0] ?? ""
-  const match = /\/game-account\/(?:jp|en|tw|kr|cn)\/[^/]+\/(suite|mysekai|profile)\/?$/.exec(path)
-  return match ? match[1] as MissingUploadDataType : null
+  const match = /\/game-account\/([^/]+)\/[^/]+\/(suite|mysekai|profile)\/?$/.exec(path)
+  return match && isSekaiRegion(match[1]) ? match[2] as MissingUploadDataType : null
 }
 
 /**
