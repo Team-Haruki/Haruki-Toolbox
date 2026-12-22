@@ -1126,6 +1126,7 @@ export default {
       "invalidQQNumber": "Please enter a valid QQ number (5–12 digits)",
       "rateLimitedTitle": "Rate limited",
       "rateLimitedDescription": "Too many requests. Try again in {wait}.",
+      "numberLimited": "Too many codes were sent to this QQ number. Check the number or try again later.",
       "alreadyRegisteredTitle": "Already registered",
       "alreadyRegisteredDescription": "This QQ number already has a registered Bot",
       "registrationDisabledTitle": "Registration disabled",

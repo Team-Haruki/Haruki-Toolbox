@@ -1,7 +1,9 @@
 import { describe, expect, it } from "bun:test"
+import { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import {
   checkQQNumber,
   checkVerificationCode,
+  isQQNumberLimit,
   resolveStepState,
   toRegisteredBot,
 } from "./registration"
@@ -19,6 +21,17 @@ describe("bot neo registration helpers", () => {
     expect(checkQQNumber("0123456")).toEqual({ ok: false, issue: "invalid" })
     expect(checkQQNumber("1234567890123")).toEqual({ ok: false, issue: "invalid" })
     expect(checkQQNumber("12345a")).toEqual({ ok: false, issue: "invalid" })
+  })
+
+  it("tells the limit of one number from those of the person and the address", () => {
+    const limited = (message: string) => {
+      const config = {} as InternalAxiosRequestConfig
+      return new AxiosError("refused", "ERR", config, {}, { data: { status: 429, message }, status: 429, statusText: "", headers: {}, config })
+    }
+    expect(isQQNumberLimit(limited("too many verification emails sent to this QQ (retry after 3480s)"))).toBe(true)
+    expect(isQQNumberLimit(limited("too many verification emails sent by this user (retry after 48s)"))).toBe(false)
+    expect(isQQNumberLimit(limited("too many requests from this IP (retry after 48s)"))).toBe(false)
+    expect(isQQNumberLimit(new Error("sent to this QQ"))).toBe(false)
   })
 
   it("accepts only a six-digit verification code", () => {

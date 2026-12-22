@@ -215,6 +215,35 @@ test("a refused resend leaves the code that arrived usable", async ({ page }) =>
   await expect(page.getByTestId("bot-neo-result")).toBeVisible()
 })
 
+test("a number that got too many codes does not hold back another one", async ({ page }) => {
+  const mistyped = "1111111111"
+  const backend: Backend = {
+    sendMail: fail(429, "too many verification emails sent to this QQ (retry after 3480s)", { "retry-after": "3480" }),
+  }
+  const calls = await openRegistration(page, backend)
+  const sentTo = () => calls.filter((call) => call.path.endsWith("/send-mail")).map((call) => call.body)
+  const qq = page.locator("#bot-neo-qq")
+  await qq.fill(mistyped)
+  await qq.press("Enter")
+
+  // The refusal is about this number: said next to the field, and only this one waits.
+  await expect(page.locator("#bot-neo-qq-error")).toContainText(/这个 QQ 号|this QQ number/)
+  const send = page.getByTestId("bot-neo-input-form").getByRole("button")
+  await expect(send).toBeDisabled()
+  await expect(send).toContainText(/58 (分钟|min)/)
+
+  backend.sendMail = undefined
+  await qq.fill(QQ)
+  await expect(page.locator("#bot-neo-qq-error")).toHaveCount(0)
+  await expect(send).toBeEnabled()
+  await qq.fill(mistyped)
+  await expect(send).toBeDisabled()
+  await qq.fill(QQ)
+  await qq.press("Enter")
+  await expect(panel(page)).toHaveAttribute("data-step", "verify")
+  expect(sentTo()).toEqual([{ qq_number: Number(mistyped) }, { qq_number: Number(QQ) }])
+})
+
 test("shows a closed registration, and opens the form once it is open again", async ({ page }) => {
   let enabled = false
   await openRegistration(page, { status: () => ok({ enabled }) })

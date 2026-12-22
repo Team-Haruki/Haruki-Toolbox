@@ -1,4 +1,4 @@
-import { nextTick, ref } from "vue"
+import { computed, nextTick, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
 import { runAsyncAction } from "@/composables/useAsyncAction"
@@ -15,6 +15,7 @@ import {
 import {
   checkQQNumber,
   checkVerificationCode,
+  isQQNumberLimit,
   type BotNeoStep,
 } from "@/modules/haruki-bot-neo/lib/registration"
 
@@ -41,9 +42,15 @@ export function useBotNeoRegistration() {
   /** A failed request that no single field explains, shown above the step's buttons. */
   const formError = ref("")
 
-  // Two limits: a refused resend leaves the code that already arrived usable.
+  // A refused resend leaves the code that already arrived usable, and a number
+  // that got too many codes leaves every other number free.
   const sendWait = useRetryWait()
+  const numberWait = useRetryWait()
+  const limitedNumber = ref("")
   const registerWait = useRetryWait()
+  const sendWaitSeconds = computed(() =>
+    Math.max(sendWait.seconds.value, qqNumber.value.trim() === limitedNumber.value ? numberWait.seconds.value : 0)
+  )
 
   /** Starts the wait a refusal asks for; false when it does not name one. */
   function waitAfterRefusal(error: unknown, wait: typeof sendWait): boolean {
@@ -118,6 +125,14 @@ export function useBotNeoRegistration() {
       {
         errorTitle: t("botNeo.toast.sendFailedTitle"),
         onError(error) {
+          if (isQQNumberLimit(error)) {
+            limitedNumber.value = String(qq)
+            numberWait.start(readRetryAfter(error) ?? 0)
+            qqError.value = t("botNeo.toast.numberLimited")
+            toast.error(t("botNeo.toast.rateLimitedTitle"), { description: t("botNeo.toast.numberLimited") })
+            return
+          }
+
           if (waitAfterRefusal(error, sendWait)) return
 
           if (readApiErrorStatus(error) === 409) {
@@ -258,7 +273,7 @@ export function useBotNeoRegistration() {
     sending,
     registering,
     result,
-    sendWaitSeconds: sendWait.seconds,
+    sendWaitSeconds,
     registerWaitSeconds: registerWait.seconds,
     checkStatus,
     clearQQError,

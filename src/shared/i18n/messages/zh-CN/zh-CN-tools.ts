@@ -1126,6 +1126,7 @@ export default {
       "invalidQQNumber": "请输入有效的 QQ 号（5–12 位数字）",
       "rateLimitedTitle": "请求过于频繁",
       "rateLimitedDescription": "请求次数过多，请在 {wait}后重试",
+      "numberLimited": "发到这个 QQ 号的验证码太多，请核对号码或稍后再试",
       "alreadyRegisteredTitle": "已注册",
       "alreadyRegisteredDescription": "该 QQ 号已有注册的 Bot",
       "registrationDisabledTitle": "注册已关闭",

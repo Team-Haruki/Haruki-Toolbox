@@ -1,3 +1,5 @@
+import { isAxiosError } from "axios"
+import { getApiErrorMessage } from "@/lib/error-utils"
 import type { RegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
 import type { BotNeoRegistrationResult } from "@/modules/haruki-bot-neo/api/registration"
 
@@ -32,6 +34,11 @@ export function checkVerificationCode(input: string): BotNeoFieldCheck<string> {
   if (!code) return { ok: false, issue: "missing" }
   if (!VERIFICATION_CODE_PATTERN.test(code)) return { ok: false, issue: "invalid" }
   return { ok: true, value: code }
+}
+
+/** True when one QQ number got too many codes; the backend still sends to any other. */
+export function isQQNumberLimit(error: unknown): boolean {
+  return isAxiosError(error) && /sent to this QQ\b/i.test(getApiErrorMessage(error.response?.data) ?? "")
 }
 
 /** Where a step sits relative to the current one, for the step strip. */
