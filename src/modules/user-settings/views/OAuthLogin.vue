@@ -23,6 +23,7 @@ const {
   isLeaving,
   loadError,
   canRetryLoad,
+  retryWaitSeconds,
   load,
   actionError,
   pending,
@@ -118,6 +119,7 @@ const loginRoute = computed(() => ({
       :title="t('oauth.login.invalidTitle')"
       :description="loadError || t('oauth.login.invalidDescription')"
       :retryable="canRetryLoad"
+      :wait-seconds="retryWaitSeconds"
       @retry="load"
     />
   </OAuthFlowShell>

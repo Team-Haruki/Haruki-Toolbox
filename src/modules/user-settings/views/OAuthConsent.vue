@@ -25,6 +25,7 @@ const {
   isLeaving,
   loadError,
   canRetryLoad,
+  retryWaitSeconds,
   load,
   actionError,
   pending,
@@ -165,6 +166,7 @@ const returnText = computed(() => {
       :title="t('oauth.consent.invalidTitle')"
       :description="loadError || t('oauth.consent.invalidDescription')"
       :retryable="canRetryLoad"
+      :wait-seconds="retryWaitSeconds"
       @retry="load"
     />
   </OAuthFlowShell>

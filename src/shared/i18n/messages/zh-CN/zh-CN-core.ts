@@ -88,6 +88,8 @@ export default {
     "adminSecondFactorRequired": "管理后台需要先完成两步验证",
     "consentChallengeExpired": "授权请求已过期或无效。请回到发起授权的应用重新开始。",
     "loginChallengeRequired": "缺少授权参数。请回到发起授权的应用重新开始。",
+    "oauthChallengeTooLong": "这个请求的地址太长，无法处理。请回到发起请求的应用重新开始。",
+    "rateLimited": "操作太频繁，请稍等片刻后再试",
     "oauthGrantStoreMissing": "服务器没有配置授权存储，本次没有更改。请联系服务器管理员。",
     "webhookBearerRequired": "回调地址的协议、域名或端口变了，请重新输入 Bearer Token",
     "inheritFailed": "引继失败。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",

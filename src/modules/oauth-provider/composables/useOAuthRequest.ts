@@ -4,6 +4,8 @@ import { useI18n } from "vue-i18n"
 import { useEventListener } from "@vueuse/core"
 import { extractErrorMessage, readApiErrorStatus } from "@/lib/error-utils"
 import { isFramedWindow } from "@/lib/framed-window"
+import { readRetryAfter } from "@/lib/retry-after"
+import { useRetryWait } from "@/composables/useRetryWait"
 import { getOAuthRequest, type OAuthRequestKind, type OAuthRequests } from "@/modules/oauth-provider/api/challenges"
 
 /**
@@ -32,10 +34,11 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
   /** The browser is on its way to another address. */
   const isLeaving = ref(false)
   const isSubmitting = computed(() => pending.value !== null)
-  /** The service did not answer: the request itself may be fine. */
+  /** The service did not answer, or not now: the request itself may be fine. */
   const canRetryLoad = computed(() =>
-    loadError.value !== "" && (loadErrorStatus.value === null || loadErrorStatus.value >= 500)
+    loadError.value !== "" && (loadErrorStatus.value === null || loadErrorStatus.value === 429 || loadErrorStatus.value >= 500)
   )
+  const { seconds: retryWaitSeconds, start: startRetryWait } = useRetryWait()
 
   async function load() {
     const current = challenge.value
@@ -62,6 +65,7 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
       if (challenge.value !== current) return
       loadErrorStatus.value = readApiErrorStatus(error)
       loadError.value = extractErrorMessage(error, t(`oauth.${kind}.invalidDescription`))
+      startRetryWait(readRetryAfter(error) ?? 0)
     }
     isLoading.value = false
   }
@@ -107,6 +111,7 @@ export function useOAuthRequest<K extends OAuthRequestKind>(kind: K) {
     loadError,
     loadErrorStatus,
     canRetryLoad,
+    retryWaitSeconds,
     actionError,
     pending,
     isSubmitting,

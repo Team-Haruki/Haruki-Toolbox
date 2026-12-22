@@ -88,6 +88,8 @@ export default {
     "adminSecondFactorRequired": "The admin area needs two-step verification first",
     "consentChallengeExpired": "The authorization request has expired or is invalid. Go back to the app that started it and try again.",
     "loginChallengeRequired": "The authorization parameters are missing. Go back to the app that started it and try again.",
+    "oauthChallengeTooLong": "The address of this request is too long. Go back to the app that sent you here and start again.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
     "oauthGrantStoreMissing": "The server has no OAuth grant store configured, so nothing was changed. Contact the server administrator.",
     "webhookBearerRequired": "The callback URL has a new protocol, host or port. Enter the bearer token again.",
     "inheritFailed": "Transfer failed. Check that the transfer ID and password are correct, regenerate the transfer ID in the game and try again.",

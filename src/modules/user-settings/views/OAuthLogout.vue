@@ -26,6 +26,7 @@ const {
   isLeaving,
   loadError,
   canRetryLoad,
+  retryWaitSeconds,
   load,
   actionError,
   pending,
@@ -159,6 +160,7 @@ async function confirmPlainLogout() {
       :title="t('oauth.logout.invalidTitle')"
       :description="loadError || t('oauth.logout.invalidDescription')"
       :retryable="canRetryLoad"
+      :wait-seconds="retryWaitSeconds"
       @retry="load"
     />
   </OAuthFlowShell>
