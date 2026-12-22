@@ -1,3 +1,4 @@
+import { leavePausedSong, player } from "./song"
 import { expect, test } from "./test"
 
 const files: Record<string, unknown> = {
@@ -123,4 +124,15 @@ test("the play queue waits on a song whose data did not load instead of skipping
   unavailable.clear()
   await toast.getByRole("button", { name: "重试" }).click()
   await expect(page.getByTestId("global-music-player-title")).toContainText("Plain")
+})
+
+test("a queue panel that does not load leaves the player bar alone", async ({ page, pageErrors }) => {
+  await leavePausedSong(page)
+  await page.route(/MusicPlayerPanel\.vue/, (route) => route.abort())
+  await page.goto("/about")
+  await page.getByTestId("global-music-player-queue").click()
+
+  await expect(page.getByRole("alert")).toContainText("部分页面内容加载失败")
+  await expect(player(page).getByRole("button", { name: "播放", exact: true })).toBeVisible()
+  expect(pageErrors.splice(0)).toEqual([expect.stringContaining("play queue could not be shown")])
 })

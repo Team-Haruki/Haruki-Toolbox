@@ -24,3 +24,25 @@ test("settings dialog lays every tab out as titled groups of rows", async ({ pag
     await expect(dialog.getByTestId(`settings-region-${region}`)).toBeVisible()
   }
 })
+
+test("a tab whose messages do not load says so in its place and offers a retry", async ({ page, pageErrors }) => {
+  const messages = /zh-CN-user-settings/
+  await page.route(messages, (route) => route.abort())
+  await page.goto("/about")
+  await page.getByRole("button", { name: "设置", exact: true }).click()
+
+  const dialog = page.getByRole("dialog", { name: "Haruki工具箱设置" })
+  const tabs = dialog.locator("nav:visible")
+  await tabs.getByRole("button", { name: "游戏数据库" }).click()
+  await expect(dialog.getByRole("alert")).toContainText("部分页面内容加载失败")
+  expect(pageErrors.splice(0)).toEqual([expect.stringContaining("game database settings could not be shown")])
+
+  // The rest of the dialog goes on working.
+  await tabs.getByRole("button", { name: "偏好" }).click()
+  await expect(dialog.getByText("资产线路", { exact: true })).toBeVisible()
+
+  await tabs.getByRole("button", { name: "游戏数据库" }).click()
+  await page.unroute(messages)
+  await dialog.getByRole("alert").getByRole("button").click()
+  await expect(dialog.getByTestId("settings-region-jp")).toBeVisible()
+})

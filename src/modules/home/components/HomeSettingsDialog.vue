@@ -30,6 +30,7 @@ import {
 } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
+import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import {
   Dialog,
   DialogContent,
@@ -568,7 +569,9 @@ const updateStatus = computed<{ icon: Component; tone: SettingsRowTone; label: s
             </div>
 
             <div v-if="hasVisitedSettingsTab('sekai-data')" v-show="settingsTab === 'sekai-data'">
-              <SekaiDataSettings />
+              <ErrorBoundary name="game database settings" fallback="bar">
+                <SekaiDataSettings />
+              </ErrorBoundary>
             </div>
 
             <div v-if="hasVisitedSettingsTab('user-data')" v-show="settingsTab === 'user-data'">
