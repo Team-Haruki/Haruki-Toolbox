@@ -1,3 +1,4 @@
+import { currentSessionEpoch } from "@/core/session/local-session"
 import {
   fetchUserSuiteSubset,
   isSuiteSubsetComplete,
@@ -77,6 +78,7 @@ export async function fetchCachedUserSuite(
   strategy: UserSuiteFetchStrategy,
   dependencies: UserSuiteFetchDependencies = defaultDependencies,
 ): Promise<UserSuiteFetchResult> {
+  const sessionEpoch = currentSessionEpoch()
   const cachedRecord = await safeReadCache(params, dependencies.readCache)
   const cachedRecordComplete = cachedRecord
     ? isSuiteSubsetComplete(cachedRecord.data, params.keys)
@@ -112,7 +114,8 @@ export async function fetchCachedUserSuite(
   const data = readResult.data
   const remoteUploadTime = readResult.uploadTime
   const cacheable = remoteUploadTime != null && isSuiteSubsetComplete(data, params.keys)
-  const writtenRecord = cacheable
+  // Once the session is over its data was deleted; an answer still on its way must not put it back.
+  const writtenRecord = cacheable && sessionEpoch === currentSessionEpoch()
     ? await safeWriteCache(params, data, remoteUploadTime, dependencies.writeCache)
     : null
 

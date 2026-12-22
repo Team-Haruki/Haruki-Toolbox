@@ -1,40 +1,56 @@
-import { afterAll, beforeEach, expect, mock, test } from "bun:test"
+import "@/core/session/session-test-storage"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, spyOn } from "bun:test"
+import { makeUserSuiteSubsetCacheKey, writeUserSuiteSubsetCache } from "./cache"
+import { clearGameAccountCaches, gameAccountCaches } from "./clear-caches"
+import { makeGameProfileCacheKey, writeGameProfileCache } from "./game-profile-cache"
+import { memoryIndexedDb } from "./memory-indexed-db"
 
-const storage = {
-  length: 0, clear: () => undefined, getItem: () => null, key: () => null,
-  removeItem: () => undefined, setItem: () => undefined,
+// The real caches, on a database in memory.
+beforeAll(memoryIndexedDb.install)
+afterAll(memoryIndexedDb.remove)
+
+const account = { server: "jp", gameUserId: "7", keys: ["userCards"] } as const
+/** The key of one user's record in every cache there is. */
+const keysOf = (toolboxUserId: string) => [
+  makeUserSuiteSubsetCacheKey({ toolboxUserId, ...account }),
+  makeGameProfileCacheKey({ toolboxUserId, ...account }),
+].sort()
+
+async function store(toolboxUserId: string) {
+  await writeUserSuiteSubsetCache({ toolboxUserId, ...account }, { userCards: [] }, 1)
+  await writeGameProfileCache({ toolboxUserId, ...account }, {})
 }
-Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
-Object.defineProperty(globalThis, "sessionStorage", { value: storage, configurable: true })
 
-// mock.module patches the real modules in place, so keep them to restore.
-const suiteCache = { ...await import("./cache") }
-const profileCache = { ...await import("./game-profile-cache") }
-const clearSuites = mock<typeof suiteCache.clearUserSuiteSubsetCache>(async () => undefined)
-const clearProfiles = mock<typeof profileCache.clearGameProfileCache>(async () => undefined)
-mock.module("./cache", () => ({ ...suiteCache, clearUserSuiteSubsetCache: clearSuites }))
-mock.module("./game-profile-cache", () => ({ ...profileCache, clearGameProfileCache: clearProfiles }))
-afterAll(() => {
-  mock.module("./cache", () => suiteCache)
-  mock.module("./game-profile-cache", () => profileCache)
+beforeEach(async () => {
+  await clearGameAccountCaches()
+  await store("u-1")
+  await store("u-2")
 })
 
-const { clearGameAccountCaches } = await import("./clear-caches")
+describe("the caches of a user's game data", () => {
+  it("are all cleared for one user, or for everybody", async () => {
+    expect(memoryIndexedDb.keys()).toEqual([...keysOf("u-1"), ...keysOf("u-2")].sort())
+    await clearGameAccountCaches("u-1")
+    expect(memoryIndexedDb.keys()).toEqual(keysOf("u-2"))
+    await clearGameAccountCaches()
+    expect(memoryIndexedDb.keys()).toEqual([])
+  })
 
-beforeEach(() => {
-  clearSuites.mockClear()
-  clearProfiles.mockClear()
-})
+  it("are all swept of other users and of what is out of date", async () => {
+    await Promise.all(gameAccountCaches.map((cache) => cache.keepOnly("u-1", 0)))
+    expect(memoryIndexedDb.keys()).toEqual(keysOf("u-1"))
+    await Promise.all(gameAccountCaches.map((cache) => cache.keepOnly("u-1", Date.now() + 1)))
+    expect(memoryIndexedDb.keys()).toEqual([])
+  })
 
-test("clears the suite and the profile cache of the user it was given", async () => {
-  await clearGameAccountCaches("u-1")
-  expect(clearSuites).toHaveBeenCalledWith("u-1")
-  expect(clearProfiles).toHaveBeenCalledWith("u-1")
-})
-
-test("a cache that cannot be cleared does not keep the other, and is reported", async () => {
-  const failure = new Error("IndexedDB is unavailable")
-  clearProfiles.mockImplementationOnce(async () => { throw failure })
-  await expect(clearGameAccountCaches("u-1")).rejects.toBe(failure)
-  expect(clearSuites).toHaveBeenCalledTimes(1)
+  it("do not keep each other when one cannot be cleared, and the failure is reported", async () => {
+    const failure = new Error("IndexedDB is unavailable")
+    for (const broken of gameAccountCaches) {
+      await store("u-1")
+      const clear = spyOn(broken, "clear").mockRejectedValueOnce(failure)
+      await expect(clearGameAccountCaches("u-1")).rejects.toBe(failure)
+      expect(memoryIndexedDb.keys().filter((key) => keysOf("u-1").includes(key))).toHaveLength(1)
+      clear.mockRestore()
+    }
+  })
 })
