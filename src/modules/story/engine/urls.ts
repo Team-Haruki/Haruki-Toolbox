@@ -4,7 +4,7 @@
 // (asset index, kind, event bundle) as `ctx.data`.
 //
 // Game assets come from the JP tree of the asset host. The player's own
-// converted files (effects, UI sprites, fonts, the Cubism core) sit under
+// converted files (effects, UI sprites, fonts) sit under
 // "jp-assets/story-player/v1/" on the same host. The fallback host (`global`
 // behind the China CDN) holds the same files at the same paths: the player
 // asks the resolver's fallback() for a file's copy there whenever the host
@@ -103,8 +103,6 @@ export const storyUrls = {
   /** converted scenario effects ("<name>/effect.json", "bg/index.json") */
   fx: (path: string) => jp(`${PLAYER_DIR}/fx/${path}`),
   fonts: (file: string) => jp(`${PLAYER_DIR}/fonts/${file}`),
-  /** third-party runtime files (the Live2D Cubism core) */
-  lib: (file: string) => jp(`${PLAYER_DIR}/lib/${file}`),
   /** the same file on the fallback host, or null */
   fallback: (url: string) => fallbackOf(url),
 }

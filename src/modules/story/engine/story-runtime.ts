@@ -17,6 +17,7 @@ import {
 
 import { utils } from "pixi.js";
 import { CostumeWindow, costumeStageOf } from "./costume-window";
+import { CUBISM_CORE_URL } from "./cubism-core";
 import { ScriptLog, type ScriptLogLabels } from "./scriptlog";
 import { StoryBrowser, type BrowserLabels } from "./browser";
 import { createStoryResolver, storyUrls, type StoryEpisodeContext } from "./urls";
@@ -294,8 +295,7 @@ export class StoryRuntime {
       muted: opts.muted,
       resolution: Math.min(devicePixelRatio || 1, LIMITS.resolution),
       fonts: false, // registered above (Source Han Sans JP, Han Sans slices)
-      // the player loads it itself, from the fallback host when this one fails
-      cubismCoreUrl: storyUrls.lib("live2dcubismcore.min.js"),
+      cubismCoreUrl: CUBISM_CORE_URL,
       // every file of an episode is downloaded before it plays (the bar shows
       // it; files no host gives offer a retry or playing without them)
       preload: true,
