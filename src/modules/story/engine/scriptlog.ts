@@ -5,6 +5,7 @@
 // place telop) jumps playback there.
 
 import { Action, SpecialEffectType, type ScenarioSceneData } from "pjsk-scenario-player";
+import { html, setHtml, type HtmlValue } from "@/lib/html";
 import { imageSourceHtml, storyUrls } from "./urls";
 import { resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback";
 
@@ -23,9 +24,6 @@ interface Entry {
   body: string;
   talk: boolean;
 }
-
-const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 export class ScriptLog {
   private root: HTMLElement;
@@ -52,12 +50,12 @@ export class ScriptLog {
     const iconDir = storyUrls.ui("chr_ts/");
     this.root = document.createElement("aside");
     this.root.className = "script-log";
-    this.root.innerHTML = `<div class="sl-head">
-        <input class="sl-search" type="search" placeholder="${esc(labels.searchPlaceholder)}" aria-label="${esc(labels.searchPlaceholder)}" spellcheck="false" />
+    setHtml(this.root, html`<div class="sl-head">
+        <input class="sl-search" type="search" placeholder="${labels.searchPlaceholder}" aria-label="${labels.searchPlaceholder}" spellcheck="false" />
         <span class="sl-count"></span>
       </div>
       <div class="sl-bar"><i></i></div>
-      <div class="sl-list"></div>`;
+      <div class="sl-list"></div>`);
     parent.appendChild(this.root);
     // talk-log icons: the fallback host's copy once, when this host is failing
     this.root.addEventListener(
@@ -88,8 +86,8 @@ export class ScriptLog {
         const el = document.createElement("button");
         el.type = "button";
         el.className = "sl-cell";
-        el.innerHTML = `<img class="sl-icon" ${imageSourceHtml(`${iconDir}${icon}`)} alt="" loading="lazy" />
-          <div class="sl-name">${esc(t.WindowDisplayName)}</div><div class="sl-body"></div>`;
+        setHtml(el, html`<img class="sl-icon" ${imageSourceHtml(`${iconDir}${icon}`)} alt="" loading="lazy" />
+          <div class="sl-name">${t.WindowDisplayName}</div><div class="sl-body"></div>`);
         const bodyEl = el.querySelector<HTMLElement>(".sl-body")!;
         bodyEl.textContent = t.Body;
         this.entries.push({ seq, el, bodyEl, name: t.WindowDisplayName, body: t.Body, talk: true });
@@ -178,13 +176,13 @@ export class ScriptLog {
       else if (hit) {
         // highlight every occurrence in the body (names match without marks)
         const lower = e.body.toLowerCase();
-        let out = "";
+        const marked: HtmlValue[] = [];
         let i = 0;
         for (let j = lower.indexOf(needle); j >= 0; j = lower.indexOf(needle, i)) {
-          out += esc(e.body.slice(i, j)) + `<mark>${esc(e.body.slice(j, j + needle.length))}</mark>`;
+          marked.push(e.body.slice(i, j), html`<mark>${e.body.slice(j, j + needle.length)}</mark>`);
           i = j + needle.length;
         }
-        target.innerHTML = out + esc(e.body.slice(i));
+        setHtml(target, html`${marked}${e.body.slice(i)}`);
       }
     }
     if (needle) this.countEl.textContent = this.labels.matches(hits);

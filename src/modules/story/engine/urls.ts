@@ -20,6 +20,7 @@ import type {
   VoiceInfo,
   sharedVoicePaths,
 } from "pjsk-scenario-player"
+import { html, type Html } from "@/lib/html"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
 
@@ -54,9 +55,9 @@ export interface StoryEpisodeContext {
 }
 
 /** The address of an `<img>` written as HTML, with the `crossorigin` its host needs in front of it. */
-export function imageSourceHtml(url: string): string {
+export function imageSourceHtml(url: string): Html {
   const crossOrigin = imageCrossOrigin(url)
-  return `${crossOrigin ? `crossorigin="${crossOrigin}" ` : ""}src="${url}"`
+  return html`${crossOrigin && html`crossorigin="${crossOrigin}" `}src="${url}"`
 }
 
 const PLAYER_DIR = "story-player/v1"

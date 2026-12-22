@@ -15,6 +15,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDate } from "@/lib/date-time"
+import { html } from "@/lib/html"
 import { formatNumberCN } from "@/lib/number-format"
 import { selectTrendMonthTicks } from "../lib/trend-ticks"
 import {
@@ -197,12 +198,6 @@ function rankTickFormat(value: number) {
   return Number.isInteger(rank) ? formatNumberCN(rank) : ""
 }
 
-function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (char) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char] ?? char,
-  )
-}
-
 function formatPointDate(value: number) {
   return formatLocalizedDate(value, "date", t("events.common.dateFallback"))
 }
@@ -210,14 +205,14 @@ function formatPointDate(value: number) {
 function crosshairTemplate(point: EventPointTrendPoint) {
   // Content only — the unovis tooltip wrapper (themed via --vis-tooltip-* CSS
   // vars) provides the box, so we must not draw a second box here.
-  return `<div style="font-size:12px;line-height:1.55">
-    <div style="font-weight:600;margin-bottom:2px">${escapeHtml(point.name)}</div>
+  return html`<div style="font-size:12px;line-height:1.55">
+    <div style="font-weight:600;margin-bottom:2px">${point.name}</div>
     <div style="opacity:0.7"><b>#${point.eventId}</b> ${formatPointDate(point.startAt)}</div>
     <div>${t("eventRecords.trend.point")}: ${formatNumberCN(point.eventPoint)}</div>
     <div>${t("eventRecords.trend.rank")}: ${point.rank != null
       ? formatNumberCN(point.rank)
       : point.derivedRank != null ? `T${point.derivedRank}` : "—"}</div>
-  </div>`
+  </div>`.toString()
 }
 </script>
 

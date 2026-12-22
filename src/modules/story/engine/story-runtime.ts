@@ -34,6 +34,7 @@ import {
   type LayoutMode,
 } from "./layout";
 import type { StoryCatalog } from "../lib/story-catalog";
+import { html, setHtml, type Html } from "@/lib/html";
 import { AssetHttpError, loadWithAssetFallback } from "@/shared/sekai/asset-fallback";
 
 export type MenuLabels = Record<"fullscreen" | "auto" | "mute" | "fast" | "hide" | "log", string>;
@@ -84,16 +85,16 @@ export interface RuntimeOptions {
   onRetryCatalog?: () => void;
 }
 
-const ICON_EXPAND = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
-const ICON_SHRINK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>`;
+const ICON_EXPAND = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
+const ICON_SHRINK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>`;
 // control row icons (lucide outlines)
-const ICONS: Record<ControlKey, string> = {
+const ICONS: Record<ControlKey, Html> = {
   fullscreen: ICON_EXPAND,
-  auto: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>`,
-  mute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>`,
-  fast: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 19l9-7-9-7zM2 19l9-7-9-7z"/></svg>`,
-  hide: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a10.8 10.8 0 0 0 5.4-1.4M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`,
-  log: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  auto: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>`,
+  mute: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>`,
+  fast: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 19l9-7-9-7zM2 19l9-7-9-7z"/></svg>`,
+  hide: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a10.8 10.8 0 0 0 5.4-1.4M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`,
+  log: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
 };
 type ControlKey = "fullscreen" | "auto" | "mute" | "fast" | "hide" | "log";
 const CONTROLS: ControlKey[] = ["fullscreen", "auto", "mute", "fast", "hide", "log"];
@@ -239,7 +240,7 @@ export class StoryRuntime {
     this.root.dataset.layout = "wide";
     this.root.dataset.menu = "stage";
     this.root.dataset.log = "off";
-    this.root.innerHTML = `<div class="sp-row">
+    setHtml(this.root, html`<div class="sp-row">
         <div class="sp-main">
           <div class="sp-stage-box"></div>
           <button type="button" class="sp-line hint"><b></b><span></span></button>
@@ -249,7 +250,7 @@ export class StoryRuntime {
           <button type="button" role="tab" data-panel="browser"></button>
           <button type="button" role="tab" data-panel="log"></button>
         </div>
-      </div>`;
+      </div>`);
     host.appendChild(this.root);
     const $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!;
     this.row = $(".sp-row");
@@ -326,7 +327,7 @@ export class StoryRuntime {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.k = key;
-      b.innerHTML = `${ICONS[key]}<span></span>`;
+      setHtml(b, html`${ICONS[key]}<span></span>`);
       b.addEventListener("click", () => this.control(key));
       controlsEl.appendChild(b);
       this.controls.set(key, b);
@@ -596,7 +597,7 @@ export class StoryRuntime {
   private syncFullscreenButton() {
     const on = this.player.fullscreen;
     this.root.classList.toggle("fs", on);
-    this.fsBtn.innerHTML = on ? ICON_SHRINK : ICON_EXPAND;
+    setHtml(this.fsBtn, on ? ICON_SHRINK : ICON_EXPAND);
     const label = on ? this.labels.exitFullscreen : this.labels.fullscreen;
     this.fsBtn.title = label;
     this.fsBtn.setAttribute("aria-label", label);
