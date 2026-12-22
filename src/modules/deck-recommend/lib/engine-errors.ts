@@ -28,7 +28,7 @@ const ENGINE_ERROR_RULES: readonly EngineErrorRule[] = [
   { pattern: /toolbox user is required|game account is required/i, resolve: () => ({ key: "accountRequired" }) },
   { pattern: /master data is (not ready|missing)|music metas are not ready/i, resolve: () => ({ key: "masterNotReady" }) },
   { pattern: /timed out/i, resolve: () => ({ key: "timeout" }) },
-  { pattern: /wasm engine failed|worker (failed|is not ready)|Exception/i, resolve: () => ({ key: "engineFailed" }) },
+  { pattern: /wasm engine failed|worker failed|Exception/i, resolve: () => ({ key: "engineFailed" }) },
 ]
 
 /**

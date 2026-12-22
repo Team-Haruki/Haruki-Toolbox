@@ -7,6 +7,7 @@ import {
   getDeckRecommendWorkerPoolSize,
   preloadDeckRecommendWorkerData,
   recommendOnDeckRecommendWorker,
+  type DeckRecommendEngine,
 } from "./recommend-worker-client"
 import type { DeckRecommendWorkerDataSource, DeckRecommendWorkerEvent, DeckRecommendWorkerRequest } from "./worker-protocol"
 
@@ -67,19 +68,19 @@ afterEach(async () => {
   jest.useRealTimers()
 })
 
-function search(timeoutMs = 15_000) {
-  const running = recommendOnDeckRecommendWorker(0, { data: source, options: { timeout_ms: timeoutMs } as RecommendOptions })
+function search(engine: DeckRecommendEngine, timeoutMs = 15_000) {
+  const running = recommendOnDeckRecommendWorker(engine, { data: source, options: { timeout_ms: timeoutMs } as RecommendOptions })
   const settled = running.then(() => "done", (error: Error) => error.message)
   return { running, settled }
 }
 
 async function openPool() {
-  await preloadDeckRecommendWorkerData(source, 1)
+  const [engine] = await preloadDeckRecommendWorkerData(source, 1)
   const [worker] = FakeWorker.all
   if (!worker) {
     throw new Error("no worker was started")
   }
-  return worker
+  return { engine, worker }
 }
 
 describe("a broken engine", () => {
@@ -91,9 +92,9 @@ describe("a broken engine", () => {
   ]
 
   it.each(breakages)("that %s leaves the pool and fails every request it held", async (_name, breakEngine) => {
-    const worker = await openPool()
-    const first = search()
-    const second = search()
+    const { engine, worker } = await openPool()
+    const first = search(engine)
+    const second = search(engine)
     breakEngine(worker)
 
     expect(await first.settled).toMatch(/worker failed/i)
@@ -107,10 +108,32 @@ describe("a broken engine", () => {
     expect(FakeWorker.all[1]?.requests.map((request) => request.type)).toEqual(["preload", "load-data"])
   })
 
+  it.each(breakages.slice(1))("that %s while nobody uses it leaves the pool as well", async (_name, breakEngine) => {
+    const { engine, worker } = await openPool()
+    breakEngine(worker)
+    expect(worker.terminated).toBe(true)
+    expect(getDeckRecommendWorkerPoolSize()).toBe(0)
+    // A run that already holds it hears why, instead of waiting for an answer.
+    expect(await search(engine).settled).toMatch(/worker failed/i)
+
+    const [next] = await preloadDeckRecommendWorkerData(source, 1)
+    void search(next)
+    expect(FakeWorker.all.map((item) => item.requests.map((request) => request.type)))
+      .toEqual([["preload", "load-data"], ["preload", "load-data", "recommend"]])
+  })
+
+  it("does not hand its search to the engine that took its place in the pool", async () => {
+    const engines = await preloadDeckRecommendWorkerData(source, 2)
+    FakeWorker.all[0].dispatchEvent(new Event("messageerror"))
+    expect(await search(engines[0]).settled).toMatch(/worker failed/i)
+    void search(engines[1])
+    expect(FakeWorker.all.map((worker) => worker.requests.at(-1)?.type)).toEqual(["load-data", "recommend"])
+  })
+
   it("that never answers is given up on, long after the search should have ended", async () => {
-    const worker = await openPool()
+    const { engine, worker } = await openPool()
     jest.useFakeTimers()
-    const { settled } = search(60_000)
+    const { settled } = search(engine, 60_000)
     jest.advanceTimersByTime(5 * 60_000)
     expect(worker.terminated).toBe(false)
     jest.advanceTimersByTime(5 * 60_000)
@@ -121,8 +144,8 @@ describe("a broken engine", () => {
 })
 
 it("keeps an engine that only refused a search", async () => {
-  const worker = await openPool()
-  const { settled } = search()
+  const { engine, worker } = await openPool()
+  const { settled } = search(engine)
   worker.emit({ type: "error", requestId: worker.searchId, message: "Cannot recommend any deck in 3 cards", fatal: false })
 
   expect(await settled).toBe("Cannot recommend any deck in 3 cards")
@@ -132,17 +155,28 @@ it("keeps an engine that only refused a search", async () => {
 })
 
 it("ends a search whose page was left, and says so", async () => {
-  await openPool()
-  const { running } = search()
+  const { engine } = await openPool()
+  const { running } = search(engine)
   const outcome = running.catch((error: unknown) => error)
   await disposeDeckRecommendWorkerPool()
   expect(await outcome).toBeInstanceOf(DeckRecommendEngineReleasedError)
 })
 
+it("says the same when the page was left before the search", async () => {
+  const { engine } = await openPool()
+  await disposeDeckRecommendWorkerPool()
+  // Another page may have opened its own engine by now.
+  await preloadDeckRecommendWorkerData(source, 1)
+  const outcome = search(engine).running.catch((error: unknown) => error)
+  expect(await outcome).toBeInstanceOf(DeckRecommendEngineReleasedError)
+  expect(FakeWorker.all.at(-1)?.requests.map((request) => request.type)).toEqual(["preload", "load-data"])
+})
+
 it("resizes to the asked number of engines but spares one that is searching", async () => {
   await ensureDeckRecommendWorkerPool(3)
   expect(getDeckRecommendWorkerPoolSize()).toBe(3)
-  const busy = recommendOnDeckRecommendWorker(2, { data: source, options: {} as RecommendOptions }).catch(() => undefined)
+  const engines = await preloadDeckRecommendWorkerData(source, 3)
+  const busy = recommendOnDeckRecommendWorker(engines[2], { data: source, options: {} as RecommendOptions }).catch(() => undefined)
   await ensureDeckRecommendWorkerPool(1)
   expect(FakeWorker.all.map((worker) => worker.terminated)).toEqual([false, true, false])
   await disposeDeckRecommendWorkerPool()

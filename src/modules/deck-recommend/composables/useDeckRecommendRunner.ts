@@ -44,6 +44,7 @@ import {
   recommendMusicOnDeckRecommendWorker,
   recommendOnDeckRecommendWorker,
   scheduleDeckRecommendWorkerPoolDisposal,
+  type DeckRecommendEngine,
 } from "../lib/recommend-worker-client"
 import type {
   DeckRecommendWorkerDataSource,
@@ -250,7 +251,7 @@ export function useDeckRecommendRunner() {
       if (!engineDataDone) {
         phase.value = "initializing"
       }
-      await enginePreload
+      const engines = await enginePreload
       engineDataElapsedMs.value = createElapsedMs(engineDataStartedAt)
 
       phase.value = "recommending"
@@ -300,7 +301,8 @@ export function useDeckRecommendRunner() {
         }
       }
       const workerResults = await runAlgorithmGroups(
-        partitionDeckRecommendAlgorithms(algorithms, workerCount),
+        partitionDeckRecommendAlgorithms(algorithms, engines.length),
+        engines,
         source,
         buildOptions,
         handleWorkerEvent,
@@ -458,8 +460,8 @@ export function useDeckRecommendRunner() {
    * that many engines; without it, one engine is guaranteed and any larger
    * pool is left alone.
    */
-  function preloadEngine(count?: number): Promise<void> {
-    return count == null ? growDeckRecommendWorkerPool(1) : ensureDeckRecommendWorkerPool(count)
+  async function preloadEngine(count?: number): Promise<void> {
+    await (count == null ? growDeckRecommendWorkerPool(1) : ensureDeckRecommendWorkerPool(count))
   }
 
   /**
@@ -606,6 +608,7 @@ type AlgorithmWorkerResult = {
  */
 async function runAlgorithmGroups(
   groups: readonly (readonly DeckRecommendAlgorithm[])[],
+  engines: readonly DeckRecommendEngine[],
   source: DeckRecommendWorkerDataSource,
   buildOptions: (algorithm: DeckRecommendAlgorithm) => ReturnType<typeof buildDeckRecommendOptions>,
   onEvent: (event: DeckRecommendWorkerEvent) => void,
@@ -613,14 +616,14 @@ async function runAlgorithmGroups(
   const groupResults = await Promise.all(groups.map(async (group, index) => {
     if (group.length === 1) {
       const algorithm = group[0]
-      const { result, elapsedMs } = await recommendOnDeckRecommendWorker(index, {
+      const { result, elapsedMs } = await recommendOnDeckRecommendWorker(engines[index], {
         data: source,
         options: buildOptions(algorithm),
       }, onEvent)
       return [{ algorithm, result, elapsedMs }]
     }
 
-    const { results } = await recommendBatchOnDeckRecommendWorker(index, {
+    const { results } = await recommendBatchOnDeckRecommendWorker(engines[index], {
       data: source,
       optionsList: group.map(buildOptions),
     }, onEvent)

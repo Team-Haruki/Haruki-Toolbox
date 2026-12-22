@@ -30,7 +30,12 @@ type PoolEntry = {
   dataLoads: Map<string, Promise<void>>
   /** One "fail it" callback per request in flight. */
   pending: Set<(error: Error) => void>
+  /** Why it left the pool; every later request fails with this. */
+  failure: Error | null
 }
+
+/** An engine as a run holds it: the pool can drop it or change around it in the meantime. */
+export type DeckRecommendEngine = PoolEntry
 
 /** The page that asked was left and its engines released (phones do that at once): nothing to report. */
 export class DeckRecommendEngineReleasedError extends Error {
@@ -87,13 +92,15 @@ export async function ensureDeckRecommendWorkerPool(size: number): Promise<void>
 /**
  * Makes sure at least `size` engines exist without releasing any extra ones
  * another page may be using (a song ranking needs one engine, the deck page
- * next to it may hold four).
+ * next to it may hold four). Resolves with the first `size` of them.
  */
-export async function growDeckRecommendWorkerPool(size: number): Promise<void> {
+export async function growDeckRecommendWorkerPool(size: number): Promise<DeckRecommendEngine[]> {
   cancelDeckRecommendWorkerPoolDisposal()
   const targetCount = Math.max(1, Math.floor(size))
   growPool(targetCount)
-  await Promise.all(pool.slice(0, targetCount).map((entry) => entry.ready))
+  const engines = pool.slice(0, targetCount)
+  await Promise.all(engines.map((entry) => entry.ready))
+  return engines
 }
 
 function growPool(targetCount: number) {
@@ -103,8 +110,9 @@ function growPool(targetCount: number) {
 }
 
 /**
- * Makes the first `size` engines hold `source`. Each worker reads the tables
- * from IndexedDB itself; the page only ships the descriptor.
+ * Makes the first `size` engines hold `source` and resolves with them. Each
+ * worker reads the tables from IndexedDB itself; the page only ships the
+ * descriptor.
  */
 export async function preloadDeckRecommendWorkerData(
   source: DeckRecommendWorkerDataSource,
@@ -113,24 +121,21 @@ export async function preloadDeckRecommendWorkerData(
     isCurrent?: () => boolean
     onProgress?: (phase: DeckRecommendWorkerProgressPhase) => void
   } = {},
-): Promise<void> {
-  await growDeckRecommendWorkerPool(size)
+): Promise<DeckRecommendEngine[]> {
+  const engines = await growDeckRecommendWorkerPool(size)
   const isCurrent = options.isCurrent ?? (() => true)
-  if (!isCurrent()) {
-    return
+  if (isCurrent()) {
+    await Promise.all(engines.map((entry) => loadDataIntoEntry(entry, source, isCurrent, options.onProgress)))
   }
-
-  const targetCount = Math.max(1, Math.min(Math.floor(size), pool.length))
-  await Promise.all(pool.slice(0, targetCount).map((entry) => loadDataIntoEntry(entry, source, isCurrent, options.onProgress)))
+  return engines
 }
 
 export function recommendOnDeckRecommendWorker(
-  index: number,
+  engine: DeckRecommendEngine,
   input: Omit<DeckRecommendWorkerRecommendRequest, "type" | "requestId">,
   onEvent?: (event: DeckRecommendWorkerEvent) => void,
 ): Promise<{ result: RecommendResult; elapsedMs: number }> {
-  const entry = requirePoolEntry(index)
-  return runWorkerRequest(entry, { type: "recommend", ...input }, {
+  return runWorkerRequest(engine, { type: "recommend", ...input }, {
     successType: "done",
     timeoutMs: RECOMMEND_ALLOWANCE_MS + (input.options.timeout_ms ?? 0),
     onEvent,
@@ -138,12 +143,11 @@ export function recommendOnDeckRecommendWorker(
 }
 
 export function recommendBatchOnDeckRecommendWorker(
-  index: number,
+  engine: DeckRecommendEngine,
   input: Omit<DeckRecommendWorkerRecommendBatchRequest, "type" | "requestId">,
   onEvent?: (event: DeckRecommendWorkerEvent) => void,
 ): Promise<{ results: RecommendResult[]; elapsedMs: number }> {
-  const entry = requirePoolEntry(index)
-  return runWorkerRequest(entry, { type: "recommend-batch", ...input }, {
+  return runWorkerRequest(engine, { type: "recommend-batch", ...input }, {
     successType: "batch-done",
     timeoutMs: RECOMMEND_ALLOWANCE_MS + input.optionsList.reduce((sum, options) => sum + (options.timeout_ms ?? 0), 0),
     onEvent,
@@ -153,9 +157,8 @@ export function recommendBatchOnDeckRecommendWorker(
 export async function recommendMusicOnDeckRecommendWorker(
   input: Omit<DeckRecommendWorkerMusicRequest, "type" | "requestId">,
 ): Promise<RecommendMusic[]> {
-  await growDeckRecommendWorkerPool(1)
-  const entry = requirePoolEntry(0)
-  const event = await runWorkerRequest(entry, { type: "recommend-music", ...input }, {
+  const [engine] = await growDeckRecommendWorkerPool(1)
+  const event = await runWorkerRequest(engine, { type: "recommend-music", ...input }, {
     successType: "music-done",
     timeoutMs: RECOMMEND_ALLOWANCE_MS,
   })
@@ -206,7 +209,24 @@ function createPoolEntry(): PoolEntry {
     loadedDataKey: null,
     dataLoads: new Map(),
     pending: new Set(),
+    failure: null,
   }
+  // An engine can break between requests too, so it is watched as long as it lives.
+  worker.addEventListener("error", (event) => {
+    retirePoolEntry(entry, new Error(`Deck recommend worker failed: ${event.message || "no details"}`))
+  })
+  // Fires when an event from the worker cannot be deserialized (for example
+  // under memory pressure); without this the request would hang silently.
+  worker.addEventListener("messageerror", () => {
+    retirePoolEntry(entry, new Error("Deck recommend worker failed: its message could not be deserialized"))
+  })
+  // Worker-level failures (deserialization, uncaught errors) are not tied to a
+  // request but doom every request waiting on this worker.
+  worker.addEventListener("message", ({ data: event }: MessageEvent<DeckRecommendWorkerEvent>) => {
+    if (event.requestId === "worker" && event.type === "error") {
+      retirePoolEntry(entry, new Error(event.message))
+    }
+  })
   entry.ready = runWorkerRequest(entry, { type: "preload" }, {
     successType: "ready",
     timeoutMs: PRELOAD_TIMEOUT_MS,
@@ -220,13 +240,15 @@ function createPoolEntry(): PoolEntry {
 /**
  * Takes a broken worker out of the pool, so that the next attempt starts a
  * fresh engine instead of failing on this one again. A terminated worker
- * fires no more events, so everything still waiting for it fails here.
+ * fires no more events, so everything still waiting for it fails here, and
+ * so does what a run that holds it asks later.
  */
 function retirePoolEntry(entry: PoolEntry, error: Error) {
   const index = pool.indexOf(entry)
   if (index !== -1) {
     pool.splice(index, 1)
   }
+  entry.failure ??= error
   entry.worker.terminate()
   for (const fail of [...entry.pending]) {
     fail(error)
@@ -245,14 +267,6 @@ async function disposePoolEntry(entry: PoolEntry): Promise<void> {
   } finally {
     retirePoolEntry(entry, new DeckRecommendEngineReleasedError())
   }
-}
-
-function requirePoolEntry(index: number): PoolEntry {
-  const entry = pool[index]
-  if (!entry) {
-    throw new Error("deck recommend worker is not ready")
-  }
-  return entry
 }
 
 async function loadDataIntoEntry(
@@ -303,6 +317,9 @@ function runWorkerRequest<TType extends Exclude<DeckRecommendWorkerEvent["type"]
     onEvent?: (event: DeckRecommendWorkerEvent) => void
   },
 ): Promise<SuccessEvent<TType>> {
+  if (entry.failure) {
+    return Promise.reject(entry.failure)
+  }
   return new Promise<SuccessEvent<TType>>((resolve, reject) => {
     const requestId = createRequestId()
     const worker = entry.worker
@@ -311,8 +328,6 @@ function runWorkerRequest<TType extends Exclude<DeckRecommendWorkerEvent["type"]
 
     const cleanup = () => {
       worker.removeEventListener("message", handleMessage)
-      worker.removeEventListener("error", handleError)
-      worker.removeEventListener("messageerror", handleMessageError)
       stopTimeout?.()
     }
     const finish = (error?: Error, event?: SuccessEvent<TType>) => {
@@ -331,11 +346,6 @@ function runWorkerRequest<TType extends Exclude<DeckRecommendWorkerEvent["type"]
     const handleMessage = (messageEvent: MessageEvent<DeckRecommendWorkerEvent>) => {
       const event = messageEvent.data
       if (event.requestId !== requestId) {
-        // Worker-level failures (deserialization, uncaught errors) are not
-        // tied to a request but doom every request waiting on this worker.
-        if (event.requestId === "worker" && event.type === "error") {
-          retirePoolEntry(entry, new Error(event.message))
-        }
         return
       }
 
@@ -352,19 +362,9 @@ function runWorkerRequest<TType extends Exclude<DeckRecommendWorkerEvent["type"]
         finish(new Error(event.message))
       }
     }
-    const handleError = (event: ErrorEvent) => {
-      retirePoolEntry(entry, new Error(`Deck recommend worker failed: ${event.message || "no details"}`))
-    }
-    // Fires when an event from the worker cannot be deserialized (for example
-    // under memory pressure); without this the request would hang silently.
-    const handleMessageError = () => {
-      retirePoolEntry(entry, new Error("Deck recommend worker failed: its message could not be deserialized"))
-    }
 
     entry.pending.add(finish)
     worker.addEventListener("message", handleMessage)
-    worker.addEventListener("error", handleError)
-    worker.addEventListener("messageerror", handleMessageError)
     if (options.timeoutMs != null) {
       stopTimeout = startTimeout(options.timeoutMs, () => {
         if (options.resolveOnTimeout) {
