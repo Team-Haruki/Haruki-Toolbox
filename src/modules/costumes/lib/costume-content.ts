@@ -3,7 +3,7 @@ import { resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
 import { BundleLoadTracker, trackBundleLoads } from "./costume-load-progress"
-import { fetchMirrorFile, mirrorRoutes, onMirrorRoutes, readMirrorFile } from "./costume-mirror-files"
+import { fetchMirrorFile, mirrorRoutes, onMirrorRoutes, readMirrorFile, type FetchMirrorFile } from "./costume-mirror-files"
 
 /** A different root of the raw-bundle mirror (a staging or local copy); unset, the asset CDN's `/raw-bundles`. */
 const CONTENT_ROOT_OVERRIDE: string | undefined = import.meta.env?.VITE_HARUKI_COSTUME3D_CONTENT_ROOT
@@ -38,15 +38,23 @@ const CONTENT_CACHE = { bundleBytes: 96 * 1024 * 1024, partBytes: 64 * 1024 * 10
 /** How long a content nobody uses stays, for a quick return to the page. */
 export const IDLE_CONTENT_MS = 60_000
 
+/** Past the browser's copy of a file, unless the server says it is still the current one. */
+const revalidated: FetchMirrorFile = (url, init) => fetch(url, { ...init, cache: "no-cache" })
+
 /**
  * Opens the mirror on the first route whose `current.json` can be read, and stays there: the catalog, the bundles and
  * the master rows are asked for on that route. A file the China mirror fails to give comes from `global`, one by one.
  */
-async function openMirror(engine: CostumeEngine, baseUrl: string, tracker: BundleLoadTracker): Promise<HarukiCostumeShopContent> {
+async function openMirror(
+  engine: CostumeEngine,
+  baseUrl: string,
+  tracker: BundleLoadTracker,
+  readCurrent?: FetchMirrorFile,
+): Promise<HarukiCostumeShopContent> {
   const mirror = await onMirrorRoutes(baseUrl, (base) =>
     engine.createMirrorContent(base, {
       masterLayout: "characters",
-      fetch: async (url) => new Response(await (url === `${base}current.json` ? readMirrorFile(url) : fetchMirrorFile(url))),
+      fetch: async (url) => new Response(await (url === `${base}current.json` ? readMirrorFile(url, undefined, readCurrent) : fetchMirrorFile(url))),
     }))
   const catalog = mirror.assetBundleInfo
   return {
@@ -60,7 +68,7 @@ export type OpenedContent = { engine: CostumeEngine; content: HarukiCostumeShopC
 
 type ContentEntry = {
   readonly tracker: BundleLoadTracker
-  users: number
+  readonly users: Set<CostumeContentLease>
   opened: Promise<OpenedContent> | null
   renewals: number
   idleTimer: ReturnType<typeof setTimeout> | null
@@ -90,11 +98,18 @@ export type CostumeContentLease = {
   readonly baseUrl: string
   /** The bundle downloads (the viewer's loading bar). */
   readonly tracker: BundleLoadTracker
+  /** Set while this user loads or shows a model: nobody else's `renew` takes the content away meanwhile. */
+  active: boolean
+  /** Whether the content was renewed since this user opened it. */
+  readonly outdated: boolean
   /** The content, opened by the first caller and shared by all; a failed opening is tried again by the next call. */
   open(): Promise<OpenedContent>
   /** Reads something from the content, once more when it was renewed meanwhile. */
   read<T>(work: (opened: OpenedContent) => Promise<T>): Promise<T>
-  /** Starts over after an error: the next `open` reads the mirror's current version. */
+  /**
+   * Starts over after an error: the next `open` reads the mirror's current version. Does nothing when the content this
+   * user opened is gone already (several users failed on it, one retry renews it once) or another one is active on it.
+   */
   renew(): void
   release(): void
 }
@@ -105,26 +120,30 @@ export type CostumeContentLease = {
  */
 export function acquireCostumeContent(baseUrl: string, idleMs = IDLE_CONTENT_MS): CostumeContentLease {
   const entry: ContentEntry = entries.get(baseUrl)
-    ?? { tracker: new BundleLoadTracker(), users: 0, opened: null, renewals: 0, idleTimer: null }
+    ?? { tracker: new BundleLoadTracker(), users: new Set(), opened: null, renewals: 0, idleTimer: null }
   entries.set(baseUrl, entry)
-  entry.users += 1
   if (entry.idleTimer != null) {
     clearTimeout(entry.idleTimer)
     entry.idleTimer = null
   }
   for (const [otherUrl, other] of entries) {
-    if (other.users === 0) {
+    if (other !== entry && other.users.size === 0) {
       dropEntry(otherUrl, other)
     }
   }
 
   let held = true
-  function open() {
+  /** The entry's `renewals` when this user last opened the content. */
+  let openedAt: number | null = null
+  async function open(): Promise<OpenedContent> {
     if (!held) {
-      return Promise.reject(new Error("the 3D content was released"))
+      throw new Error("the 3D content was released")
     }
+    openedAt = entry.renewals
     if (!entry.opened) {
-      const opened = loadCostumeEngine().then(async (engine) => ({ engine, content: await openMirror(engine, baseUrl, entry.tracker) }))
+      const readCurrent = entry.renewals > 0 ? revalidated : undefined
+      const opened = loadCostumeEngine()
+        .then(async (engine) => ({ engine, content: await openMirror(engine, baseUrl, entry.tracker, readCurrent) }))
       entry.opened = opened
       opened.catch(() => {
         if (entry.opened === opened) {
@@ -132,11 +151,18 @@ export function acquireCostumeContent(baseUrl: string, idleMs = IDLE_CONTENT_MS)
         }
       })
     }
-    return entry.opened
+    const { opened } = entry
+    const result = await opened
+    // Renewed while it was opening: that one is gone.
+    return entry.opened === opened ? result : open()
   }
-  return {
+  const lease: CostumeContentLease = {
     baseUrl,
     tracker: entry.tracker,
+    active: false,
+    get outdated() {
+      return openedAt != null && openedAt !== entry.renewals
+    },
     open,
     async read(work) {
       const { renewals } = entry
@@ -150,6 +176,9 @@ export function acquireCostumeContent(baseUrl: string, idleMs = IDLE_CONTENT_MS)
       }
     },
     renew() {
+      if (!held || openedAt !== entry.renewals || [...entry.users].some((user) => user !== lease && user.active)) {
+        return
+      }
       entry.renewals += 1
       closeEntry(entry)
     },
@@ -158,21 +187,31 @@ export function acquireCostumeContent(baseUrl: string, idleMs = IDLE_CONTENT_MS)
         return
       }
       held = false
-      entry.users -= 1
-      if (entry.users > 0) {
+      entry.users.delete(lease)
+      if (entry.users.size > 0) {
         return
       }
-      if ([...entries.values()].some((other) => other.users > 0)) {
+      if ([...entries.values()].some((other) => other.users.size > 0)) {
         dropEntry(baseUrl, entry)
       } else {
         entry.idleTimer = setTimeout(() => dropEntry(baseUrl, entry), idleMs)
       }
     },
   }
+  entry.users.add(lease)
+  return lease
 }
 
-/** Shows the game's backdrop, from the fallback route when the first one fails. Rejects with the plain frame showing. */
-export async function showArchiveBackdrop(kernel: Haruki3DKernel, content: HarukiCostumeShopContent, baseUrl: string): Promise<void> {
+/**
+ * Shows the game's backdrop, from the fallback route when the first one fails. Rejects with the plain frame showing.
+ * `wanted`: whether it still is, asked before the fallback (the frame was switched to plain, the kernel closed).
+ */
+export async function showArchiveBackdrop(
+  kernel: Haruki3DKernel,
+  content: HarukiCostumeShopContent,
+  baseUrl: string,
+  wanted: () => boolean,
+): Promise<void> {
   let failure: unknown = null
   for (const base of mirrorRoutes(baseUrl)) {
     content.archiveBackgroundBaseUrl = base
@@ -180,6 +219,9 @@ export async function showArchiveBackdrop(kernel: Haruki3DKernel, content: Haruk
       await kernel.setBackground("archive")
       return
     } catch (error) {
+      if (!wanted()) {
+        return
+      }
       failure = error
     }
   }

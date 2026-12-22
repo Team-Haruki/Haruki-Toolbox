@@ -54,12 +54,17 @@ afterEach(async () => {
   await wait()
 })
 
+type Mirror = { version?: string; status?: number; missing?: string[] }
+
 /** Mirrors by base URL: the version each is at, or how it fails. A path in `missing` is a 404 there. */
-function serve(mirrors: Record<string, { version?: string; status?: number; missing?: string[] }>) {
+function serve(mirrors: Record<string, Mirror>, cacheModes: (RequestCache | undefined)[] = []) {
   const requested: string[] = []
-  globalThis.fetch = (async (input: string | URL | Request) => {
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input)
     requested.push(url)
+    if (url.endsWith("current.json")) {
+      cacheModes.push(init?.cache)
+    }
     const [base, mirror] = Object.entries(mirrors).find(([root]) => url.startsWith(root)) ?? []
     const path = base != null ? url.slice(base.length) : ""
     if (!mirror || mirror.status || mirror.missing?.some((name) => path.startsWith(name))) {
@@ -157,6 +162,71 @@ describe("acquireCostumeContent", () => {
   })
 })
 
+describe("renew", () => {
+  const base = "https://stale.example/raw-bundles/jp/android/"
+  const opens = (requested: string[]) => requested.filter((url) => url.endsWith("current.json")).length
+
+  it("gets past a current.json that names a catalog the mirror no longer has", async () => {
+    const mirror: Mirror = { version: "1", missing: ["catalogs/1.msgpack"] }
+    const cacheModes: (RequestCache | undefined)[] = []
+    serve({ [base]: mirror }, cacheModes)
+    const lease = acquire(base)
+    const read = () => lease.read(({ content }) => readAll(content))
+    await expect(read()).rejects.toThrow("catalogs/1.msgpack: HTTP 404")
+    mirror.version = "2"
+    await expect(read()).rejects.toThrow("catalogs/1.msgpack: HTTP 404")
+    lease.renew()
+    await read()
+    // Asked past the browser's own copy, which may still be the old one.
+    expect(cacheModes).toEqual([undefined, "no-cache"])
+  })
+
+  it("renews once for all users that failed on the same content", async () => {
+    const requested = serve({ [base]: { version: "1" } })
+    const users = [acquire(base), acquire(base), acquire(base)] as const
+    await Promise.all(users.map((user) => user.open()))
+    users[0].renew()
+    const { content } = await users[0].open()
+    expect(users.map((user) => user.outdated)).toEqual([false, true, true])
+    users[1].renew()
+    users[2].renew()
+    expect((await users[1].open()).content).toBe(content)
+    expect(users.map((user) => user.outdated)).toEqual([false, false, true])
+    expect(opens(requested)).toBe(2)
+    // One that never opened it has nothing to renew.
+    acquire(base).renew()
+    expect((await users[2].open()).content).toBe(content)
+  })
+
+  it("leaves a content alone that another user loads or shows a model from", async () => {
+    serve({ [base]: { version: "1" } })
+    const [stage, list] = [acquire(base), acquire(base)]
+    const { content } = await stage.open()
+    await list.open()
+    stage.active = true
+    list.renew()
+    expect((await list.open()).content).toBe(content)
+    // Its own failure renews it, and so does the list's once the stage shows nothing.
+    stage.renew()
+    const second = (await list.open()).content
+    expect(second).not.toBe(content)
+    stage.active = false
+    list.renew()
+    expect((await stage.open()).content).not.toBe(second)
+  })
+
+  it("hands out no content that was renewed while it opened", async () => {
+    const requested = serve({ [base]: { version: "1" } })
+    const [first, second] = [acquire(base), acquire(base)]
+    const opening = first.open()
+    void second.open()
+    second.renew()
+    expect((await opening).content).toBe((await second.open()).content)
+    expect(first.outdated).toBe(false)
+    expect(opens(requested)).toBe(2)
+  })
+})
+
 describe("the China route", () => {
   it.each([
     ["is down", { status: 503 }, true],
@@ -209,14 +279,21 @@ describe("showArchiveBackdrop", () => {
   it("takes the backdrop from the other route when the first one fails", async () => {
     const content = {} as HarukiCostumeShopContent
     const { asked, kernel } = kernelFailing([china], content)
-    await showArchiveBackdrop(kernel, content, china)
+    await showArchiveBackdrop(kernel, content, china, () => true)
     expect(asked).toEqual([china, global])
   })
 
   it("rejects when no route has it", async () => {
     const content = {} as HarukiCostumeShopContent
     const { asked, kernel } = kernelFailing([china, global], content)
-    await expect(showArchiveBackdrop(kernel, content, china)).rejects.toThrow("image")
+    await expect(showArchiveBackdrop(kernel, content, china, () => true)).rejects.toThrow("image")
     expect(asked).toEqual([china, global])
+  })
+
+  it("does not bring the backdrop back once the frame was switched to plain", async () => {
+    const content = {} as HarukiCostumeShopContent
+    const { asked, kernel } = kernelFailing([china], content)
+    await showArchiveBackdrop(kernel, content, china, () => false)
+    expect(asked).toEqual([china])
   })
 })

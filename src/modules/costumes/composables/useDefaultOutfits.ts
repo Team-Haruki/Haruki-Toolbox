@@ -60,6 +60,14 @@ export function useDefaultOutfits(region: Ref<SekaiRegion>, characterIds: Ref<re
     }))
   }
 
+  /** Loads the missing ones again; after an error from the mirror's current version. */
+  function reload() {
+    if (current.value != null && current.value.failed.size > 0) {
+      lease().renew()
+    }
+    return load()
+  }
+
   watch(() => [baseUrl.value, characterIds.value.join(","), enabled.value] as const, () => {
     void load()
   }, { immediate: true })
@@ -67,5 +75,5 @@ export function useDefaultOutfits(region: Ref<SekaiRegion>, characterIds: Ref<re
     loadToken += 1
   })
 
-  return { outfits, loading, reload: load }
+  return { outfits, loading, reload }
 }

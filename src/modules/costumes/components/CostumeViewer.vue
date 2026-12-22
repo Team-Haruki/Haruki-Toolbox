@@ -129,9 +129,9 @@ let closing: Promise<void> = Promise.resolve()
 let resizeObserver: ResizeObserver | null = null
 let loadGeneration = 0
 
-/** The current content root's content; the kernel on another one is closed first. */
+/** The current content root's content; the kernel on another one, or on one renewed since, is closed first. */
 function holdContent(): CostumeContentLease {
-  if (lease?.baseUrl !== contentBaseUrl.value) {
+  if (lease?.baseUrl !== contentBaseUrl.value || lease.outdated) {
     const next = acquireCostumeContent(contentBaseUrl.value)
     closeKernel()
     lease = next
@@ -146,9 +146,12 @@ function closeKernel(renew = false) {
   kernel = null
   kernelContent = null
   lease = null
+  if (held != null) {
+    held.active = false
+  }
   closing = closing.then(async () => {
     await current?.destroy().catch(() => {})
-    if (renew && current != null) {
+    if (renew) {
       held?.renew()
     }
     held?.release()
@@ -180,17 +183,21 @@ async function ensureKernel(held: CostumeContentLease, generation: number): Prom
   return kernel
 }
 
+let backgroundGeneration = 0
+
 /** Never in the way of the model: a backdrop that cannot be read leaves the plain frame. */
 function applyBackground() {
+  const generation = ++backgroundGeneration
   const target = kernel
   if (target == null || kernelContent == null || lease == null) {
     return
   }
+  const wanted = () => target === kernel && generation === backgroundGeneration
   const shown = props.background === "archive"
-    ? showArchiveBackdrop(target, kernelContent, lease.baseUrl)
+    ? showArchiveBackdrop(target, kernelContent, lease.baseUrl, wanted)
     : target.setBackground(props.background)
   shown.catch((error) => {
-    if (target === kernel) {
+    if (wanted()) {
       console.error("3D background:", error)
     }
   })
@@ -215,6 +222,9 @@ async function loadRecipe() {
   const generation = ++loadGeneration
   if (recipe == null) {
     loadStatus.value = "idle"
+    if (lease != null) {
+      lease.active = false
+    }
     endLoadProgress()
     return
   }
@@ -229,6 +239,7 @@ async function loadRecipe() {
       return
     }
 
+    held.active = true
     const roleId = `${recipe.characterId}:${recipe.unit}`
     await activeKernel.load(recipe.accessoryOnly ? {
       kind: "head_optional",
@@ -261,6 +272,7 @@ async function loadRecipe() {
     if (generation !== loadGeneration) {
       return
     }
+    held.active = false
     loadError.value = error instanceof Error ? error.message : String(error)
     loadStatus.value = "error"
   } finally {

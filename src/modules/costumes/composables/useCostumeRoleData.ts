@@ -119,9 +119,17 @@ export function useCostumeRoleData(
     }
   }
 
+  /** Loads again; after an error from the mirror's current version. */
+  function reload() {
+    if (error.value != null) {
+      lease().renew()
+    }
+    return load()
+  }
+
   watch(() => target.value?.key, () => {
     void load()
   }, { immediate: true })
 
-  return { data, loading, error, reload: load }
+  return { data, loading, error, reload }
 }
