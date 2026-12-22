@@ -75,52 +75,73 @@ describe("reportedPagePath", () => {
 })
 
 describe("installAnalytics", () => {
-  function setUp(referrer = "") {
-    const loaded: string[] = []
+  type Command = [string, ...unknown[]]
+  type View = Window & Record<typeof DISABLED, boolean> & { dataLayer?: IArguments[] }
+
+  function setUp({ referrer = "", optedOut = false } = {}) {
+    const scripts: { src: string, onload?: () => void }[] = []
     const view = {
+      ...(optedOut ? { [DISABLED]: true } : {}),
       location: { origin: ORIGIN },
       document: {
         title: "Haruki Toolbox",
         referrer,
         createElement: () => ({ src: "" }),
-        head: { append: (script: { src: string }) => loaded.push(script.src) },
+        head: { append: (script: { src: string }) => scripts.push(script) },
       },
-    } as unknown as Window & Record<typeof DISABLED, boolean> & { dataLayer?: IArguments[] }
+    } as unknown as View
     const router = createAppRouter()
     installAnalytics(router, view, true)
-    const sent = () => (view.dataLayer ?? []).map((command) => Array.from(command) as unknown[])
-    const visits = () => sent().filter(([command]) => command === "event").map(([, , page]) => page as Record<string, string>)
-    return { loaded, router, sent, view, visits }
+
+    const taken: Command[] = []
+    /** The tag as it behaves once loaded: it works through the queue and takes an event if the flag is down at that moment. */
+    function loadTag(ready: () => boolean = () => true) {
+      const read = (command: IArguments) => {
+        if (ready() && view[DISABLED] !== true) {
+          taken.push(Array.from(command) as Command)
+        }
+      }
+      view.dataLayer!.forEach(read)
+      view.dataLayer!.push = (...commands) => {
+        commands.forEach(read)
+        return 0
+      }
+      scripts[0].onload?.()
+    }
+    const visits = () => taken.map(([, , page]) => page as Record<string, string>)
+    return { loadTag, router, scripts, taken, view, visits }
   }
 
-  test("loads the tag with the first page that is counted, and never lets it read the address", async () => {
-    const { loaded, router, sent, view, visits } = setUp()
+  test("loads the tag with the first page that is counted", async () => {
+    const { loadTag, router, scripts, view, visits } = setUp()
     await router.push("/admin/users?q=someone")
-    expect(loaded).toEqual([])
-    expect(sent()).toEqual([])
-    expect(view[DISABLED]).toBe(true)
+    await nextTick()
+    expect(scripts).toEqual([])
+    expect(view.dataLayer).toBeUndefined()
 
     await router.push("/cards?q=someone")
     await nextTick()
-    expect(loaded).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`])
-    expect(view[DISABLED]).toBe(false)
+    expect(scripts.map(({ src }) => src)).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`])
     expect(Object.prototype.toString.call(view.dataLayer?.[0])).toBe("[object Arguments]")
-    expect(sent().map(([command]) => command)).toEqual(["js", "set", "config", "event"])
-    expect(sent()[2]).toEqual(["config", GA_MEASUREMENT_ID, { send_page_view: false }])
+    expect(view.dataLayer!.map((command) => Array.from(command)).slice(1)).toEqual([["config", GA_MEASUREMENT_ID, { send_page_view: false }]])
+
+    loadTag()
     expect(visits()).toEqual([{ page_location: `${ORIGIN}/cards`, page_referrer: "", page_title: "Haruki Toolbox" }])
   })
 
-  test("counts a page once, not each change of its filters, and is off in between", async () => {
-    const { loaded, router, view, visits } = setUp()
+  test("counts a page once, not each change of its filters, and lets the tag take nothing else", async () => {
+    const { loadTag, router, scripts, taken, view, visits } = setUp()
     await router.push("/cards")
-    await router.push("/cards?page=2")
-    await router.push("/cards/12")
-    await router.push("/user/afdian/callback?code=abc&state=def")
-    expect(view[DISABLED]).toBe(true)
-    await router.push("/events")
     await nextTick()
-    expect(view[DISABLED]).toBe(false)
-    expect(loaded).toHaveLength(1)
+    loadTag()
+    for (const path of ["/cards?page=2", "/cards/12", "/user/afdian/callback?code=abc&state=def", "/events"]) {
+      await router.push(path)
+      expect(view[DISABLED]).toBe(true)
+      await nextTick()
+      expect(view[DISABLED]).toBe(true)
+    }
+    expect(scripts).toHaveLength(1)
+    expect(taken.every(([command, name]) => command === "event" && name === "page_view")).toBe(true)
     expect(visits().map((visit) => [visit.page_location, visit.page_referrer])).toEqual([
       [`${ORIGIN}/cards`, ""],
       [`${ORIGIN}/cards/12`, `${ORIGIN}/cards`],
@@ -128,16 +149,40 @@ describe("installAnalytics", () => {
     ])
   })
 
+  test("offers a visit again that the tag put off while it was starting", async () => {
+    const { loadTag, router, visits } = setUp()
+    let ready = false
+    await router.push("/cards")
+    await nextTick()
+    loadTag(() => ready)
+    await router.push("/events")
+    await nextTick()
+    expect(visits()).toEqual([])
+
+    ready = true
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(visits().map((visit) => visit.page_location)).toEqual([`${ORIGIN}/cards`, `${ORIGIN}/events`])
+  })
+
   test("cleans a referrer of this site and keeps another site's", async () => {
-    const own = setUp(`${ORIGIN}/user/login?redirect=%2Fdevice%3Fuser_code%3DBCDF-GHJK`)
+    const own = setUp({ referrer: `${ORIGIN}/user/login?redirect=%2Fdevice%3Fuser_code%3DBCDF-GHJK` })
     await own.router.push("/")
     await nextTick()
+    own.loadTag()
     expect(own.visits()[0].page_referrer).toBe(ORIGIN)
 
-    const other = setUp("https://search.example/")
+    const other = setUp({ referrer: "https://search.example/" })
     await other.router.push("/")
     await nextTick()
+    other.loadTag()
     expect(other.visits()[0].page_referrer).toBe("https://search.example/")
+  })
+
+  test("respects an opt-out that is set before the app starts", async () => {
+    const { router, scripts } = setUp({ optedOut: true })
+    await router.push("/")
+    await nextTick()
+    expect(scripts).toEqual([])
   })
 
   test("does nothing outside production builds", async () => {

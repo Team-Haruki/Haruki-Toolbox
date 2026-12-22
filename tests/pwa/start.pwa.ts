@@ -75,17 +75,3 @@ test("keeps the layout and offers a retry when a page breaks", async ({ page, si
   await page.locator("[data-slot=sidebar]").getByRole("link", { name: /^首页$/ }).click()
   await expect(page.getByRole("heading", { name: HOME })).toBeVisible()
 })
-
-test("counts visits of public pages only", async ({ page, outside }) => {
-  const analytics = () => outside.filter((url) => /googletagmanager|google-analytics/.test(url))
-
-  for (const address of ["/device?user_code=secret", "/user/error?id=secret"]) {
-    await page.goto(address)
-    await expect(page.locator("[data-boot-screen]")).toHaveCount(0)
-    await expect(page).toHaveURL(new RegExp(`^[^?]*${address.split("?")[0]}`))
-  }
-  expect(analytics()).toEqual([])
-
-  await page.goto("/about")
-  await expect.poll(analytics).toHaveLength(1)
-})

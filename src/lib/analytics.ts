@@ -80,10 +80,13 @@ export function reportedPagePath(route: Pick<RouteLocationNormalized, "matched" 
 }
 
 const DISABLED_FLAG = `ga-disable-${GA_MEASUREMENT_ID}` as const
+/** How often a visit is offered again to a tag that is still starting. */
+const RETRIES = 10
+const RETRY_DELAY_MS = 300
 
 type AnalyticsWindow = Window & {
   dataLayer?: unknown[]
-  [DISABLED_FLAG]?: boolean
+  readonly [DISABLED_FLAG]?: boolean
 }
 
 type Gtag = (...command: unknown[]) => void
@@ -97,10 +100,11 @@ function createGtag(view: AnalyticsWindow): Gtag {
   }
 }
 
-function loadTag(view: AnalyticsWindow) {
+function loadTag(view: AnalyticsWindow, onLoad: () => void) {
   const script = view.document.createElement("script")
   script.async = true
   script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`
+  script.onload = onLoad
   view.document.head.append(script)
 }
 
@@ -114,26 +118,67 @@ function reportedReferrer(router: Router, view: Window): string {
   return path === null ? view.location.origin : `${view.location.origin}${path}`
 }
 
+type Visit = {
+  page_location: string
+  page_referrer: string
+  page_title: string
+}
+
 /**
  * Counts page visits. The tag is loaded with the first page that is counted,
- * so not at all for somebody who only opens the admin area, and it is switched
- * off on the pages that are not: once loaded it also listens for scrolling,
- * outbound links and address changes by itself.
+ * so not at all for somebody who only opens the admin area.
+ *
+ * Once loaded, the tag also reports by itself, with what the address bar says:
+ * each change of the address together with the previous one, and the text of a
+ * `q`. It asks for the disable flag whenever it takes an event, so the flag is
+ * up except within the calls made here, and every event of its own is dropped.
+ * Shortly after its start it puts events off (it asks the browser for its exact
+ * version first), and so past the call: an event it did not ask the flag for
+ * will be dropped too, and is offered again.
  */
 export function installAnalytics(router: Router, view: AnalyticsWindow = window, enabled: boolean = import.meta.env.PROD) {
-  if (!enabled) {
+  // A flag that is up already is somebody's opt-out.
+  if (!enabled || view[DISABLED_FLAG]) {
     return
   }
 
   let gtag: Gtag | null = null
+  let loaded = false
   let previous: string | null = null
+  const visits: Visit[] = []
 
-  // Before the address changes: the tag watches that itself.
-  router.beforeResolve((to) => {
-    if (reportedPagePath(to) === null) {
-      view[DISABLED_FLAG] = true
-    }
+  let sending = false
+  let taken = false
+  Object.defineProperty(view, DISABLED_FLAG, {
+    get() {
+      taken = true
+      return !sending
+    },
   })
+
+  function send(visit: Visit) {
+    taken = false
+    sending = true
+    try {
+      gtag?.("event", "page_view", visit)
+    } finally {
+      sending = false
+    }
+    return taken
+  }
+
+  function sendVisits(retries = RETRIES) {
+    while (loaded && visits.length > 0) {
+      if (!send(visits[0])) {
+        if (retries > 0) {
+          setTimeout(sendVisits, RETRY_DELAY_MS, retries - 1)
+        }
+        return
+      }
+      visits.shift()
+    }
+  }
+
   router.afterEach((to, from, failure) => {
     if (failure || (to.path === from.path && from.matched.length > 0)) {
       return
@@ -143,24 +188,22 @@ export function installAnalytics(router: Router, view: AnalyticsWindow = window,
       return
     }
 
-    const page = {
-      page_location: `${view.location.origin}${path}`,
-      page_referrer: previous ?? reportedReferrer(router, view),
-    }
-    previous = page.page_location
-    view[DISABLED_FLAG] = false
+    const page_location = `${view.location.origin}${path}`
+    const page_referrer = previous ?? reportedReferrer(router, view)
+    previous = page_location
     if (!gtag) {
       gtag = createGtag(view)
       gtag("js", new Date())
-      // Set first: whatever the tag sends by itself uses this address too.
-      gtag("set", page)
       gtag("config", GA_MEASUREMENT_ID, { send_page_view: false })
-      loadTag(view)
-    } else {
-      gtag("set", page)
+      loadTag(view, () => {
+        loaded = true
+        sendVisits()
+      })
     }
-    const send = gtag
     // The layout writes the title of the new page with its next update.
-    void nextTick(() => send("event", "page_view", { ...page, page_title: view.document.title }))
+    void nextTick(() => {
+      visits.push({ page_location, page_referrer, page_title: view.document.title })
+      sendVisits()
+    })
   })
 }
