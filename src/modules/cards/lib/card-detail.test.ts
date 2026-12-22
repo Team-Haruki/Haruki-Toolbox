@@ -5,6 +5,8 @@ import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-inde
 import type { CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
   expectCardGachaLines,
+  fillCostumeNames,
+  hasBlankCostumeNames,
   resolveCardCostumeGroups,
   selectCardRelatedEvents,
   selectCardRelatedGachas,
@@ -200,6 +202,27 @@ describe("resolveCardCostumeGroups", () => {
       "cos0040_body_01",
     ])
     expect(groups[0].colors.every((color) => color.slot === "body")).toBe(true)
+  })
+})
+
+describe("fillCostumeNames", () => {
+  const link = [{ cardId: 7, costume3dId: 40002 }]
+  const part = { costume3dGroupId: 40001, partType: "body", colorName: "", name: "", assetbundleName: "" }
+  const groups = resolveCardCostumeGroups(link, [{ ...part, id: 40002, colorId: 1 }, { ...part, id: 40004, colorId: 2 }], 7)
+
+  it("fills blank group and color names from their own tables", () => {
+    expect(hasBlankCostumeNames(groups)).toBe(true)
+    const named = fillCostumeNames(groups, [{ groupId: 40001, name: "服装" }], [{ id: 1, name: "原版颜色" }, { id: 2, name: "其他颜色1" }])
+    expect(named[0].name).toBe("服装")
+    expect(named[0].colors.map((color) => color.colorName)).toEqual(["原版颜色", "其他颜色1"])
+    expect(hasBlankCostumeNames(named)).toBe(false)
+  })
+
+  it("keeps the master's own names and leaves unknown ones blank", () => {
+    const own = [{ ...groups[0], name: "自带", colors: [{ ...groups[0].colors[0], colorName: "普通" }] }]
+    expect(hasBlankCostumeNames(own)).toBe(false)
+    expect(fillCostumeNames(own, [{ groupId: 40001, name: "服装" }], [{ id: 1, name: "原版颜色" }])).toEqual(own)
+    expect(fillCostumeNames(groups, [], null)).toEqual(groups)
   })
 })
 

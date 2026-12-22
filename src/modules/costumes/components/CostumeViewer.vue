@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideLoaderCircle, LucideRefreshCcw } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 import { describeErrorCause } from "@/lib/error-utils"
-import { resolvePjsk3dRuntimeBaseUrl, resolvePjsk3dRuntimeFallbackBaseUrl } from "@/shared/sekai/data-sources"
-import { shouldRetryAssetOnFallback } from "@/shared/sekai/asset-fallback"
+import { cn } from "@/lib/utils"
+import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
-import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import type { Haruki3DKernel } from "../vendor/haruki-3d-engine/haruki-3d-engine.js"
+import type { Haruki3DKernel } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
+import { resolveCostumeContentBaseUrl, showArchiveBackdrop, type CostumeContentLease } from "../lib/costume-content"
+import { formatMegabytes, type CostumeLoadProgress } from "../lib/costume-load-progress"
+import type { CostumeMotionType } from "../lib/costume-motions"
 import { KernelOwner } from "../lib/kernel-owner"
 
 export type CostumeViewerRecipe = {
@@ -18,11 +19,34 @@ export type CostumeViewerRecipe = {
   bodyCostume3dId: number
   headCostume3dId: number
   hairCostume3dId: number
+  /** Which motion plays: the role's CostumeShop motion when absent ("costume"). */
+  motionType?: CostumeMotionType
+  /** Whose motion (`<characterId>:<unit>`); absent: the role's own. */
+  motionRoleId?: string | null
+  /**
+   * Only the head accessory (`headCostume3dId`, a head_optional part of the role): the kernel reads its bundle alone,
+   * without the character, and frames it on its own.
+   */
+  accessoryOnly?: boolean
+  /** Experimental: a hairstyle of this character in the role's own hair colours, instead of the hair. */
+  hairFromCharacterId?: number | null
+  /** With hairFromCharacterId: which of its hairs (absent: its default). */
+  hairFromCostume3dId?: number | null
+  /** Experimental: headCostume3dId is a full head set of this character, its hair in the role's colours. */
+  headFromCharacterId?: number | null
+  /** Experimental: this character's default outfit, in its figure, instead of the body. */
+  bodyFromCharacterId?: number | null
+  /** With bodyFromCharacterId: the unit whose default outfit (absent: the lender's own unit). */
+  bodyFromUnit?: string | null
+  /** With bodyFromCharacterId: which of that unit's default outfits (absent: the unit's preset). */
+  bodyFromCostume3dId?: number | null
 }
+
+/** "archive": the game's backdrop (the character archive costume viewer's); "transparent": the frame's plain color. */
+export type CostumeViewerBackground = "archive" | "transparent"
 
 const props = withDefaults(defineProps<{
   region: SekaiRegion
-  preference: SekaiAssetEndpointPreference
   recipe: CostumeViewerRecipe | null
   /** Sizing lives with the caller; the default keeps the card-detail embed as it was. */
   class?: string
@@ -32,41 +56,72 @@ const props = withDefaults(defineProps<{
    * the exposed `zoomBy` keep working.
    */
   wheelZoom?: boolean
+  /** The zoom to start and reset to: 1 is the game's nearest view (head and shoulders), 0.5 the whole character. */
+  startZoom?: number
+  background?: CostumeViewerBackground
+  /** Without a recipe: the caller is still preparing one. */
+  pending?: boolean
+  /** Without a recipe: why the caller has none. */
+  error?: string | null
 }>(), {
   class: "aspect-[7/5]",
   wheelZoom: true,
+  startZoom: 1,
+  background: "archive",
+  pending: false,
+  error: null,
 })
+
+const emit = defineEmits<{
+  /** Retry was pressed: the caller reloads what it failed to load. */
+  retry: []
+}>()
 
 const { t } = useI18n()
 
-const stageRef = ref<HTMLDivElement | null>(null)
-const hostRef = ref<HTMLDivElement | null>(null)
-const status = ref<"idle" | "loading" | "ready" | "error">("idle")
-const errorMessage = ref<string | null>(null)
+const stageRef = useTemplateRef<HTMLDivElement>("stageRef")
+const hostRef = useTemplateRef<HTMLDivElement>("hostRef")
+/** The current recipe's load; without one the caller's state shows. */
+const loadStatus = ref<"idle" | "loading" | "ready" | "error">("idle")
+const status = computed(() => {
+  if (props.recipe != null) {
+    return loadStatus.value
+  }
+  if (props.pending) {
+    return "loading"
+  }
+  return props.error ? "error" : "idle"
+})
+/** The current load's bundle downloads; null until the kernel asks for its first bundle. */
+const loadProgress = ref<CostumeLoadProgress | null>(null)
+let stopLoadProgress: (() => void) | null = null
 
-const primaryBaseUrl = computed(() => resolvePjsk3dRuntimeBaseUrl(props.region, props.preference))
-const fallbackBaseUrl = computed(() => resolvePjsk3dRuntimeFallbackBaseUrl(props.region, props.preference))
-// After the chosen host fails a load (network, timeout, 5xx), this viewer
-// loads from the fallback host until the region or the asset route changes.
-const onFallback = ref(false)
-watch(primaryBaseUrl, () => {
-  onFallback.value = false
-}, { flush: "sync" })
-const assetBaseUrl = computed(() => (onFallback.value && fallbackBaseUrl.value) || primaryBaseUrl.value)
+function watchLoadProgress({ tracker }: CostumeContentLease) {
+  stopLoadProgress?.()
+  const start = tracker.mark()
+  loadProgress.value = null
+  stopLoadProgress = tracker.subscribe(() => {
+    const progress = tracker.progressSince(start)
+    loadProgress.value = progress.requested > 0 ? progress : null
+  })
+}
+
+function endLoadProgress() {
+  stopLoadProgress?.()
+  stopLoadProgress = null
+  loadProgress.value = null
+}
+const loadError = ref<string | null>(null)
+const errorMessage = computed(() => (props.recipe != null ? loadError.value : props.error))
+
+const settingsStore = useSettingsStore()
+// The region's raw-bundle mirror on the asset CDN (AssetBundleInfo, original bundles, master rows).
+const contentBaseUrl = computed(() => resolveCostumeContentBaseUrl(settingsStore.currentAssetEndpoint, props.region))
 
 let resizeObserver: ResizeObserver | null = null
 let loadGeneration = 0
 
 const owner = new KernelOwner({
-  loadEngine: async () => {
-    // The engine bundle (~450 kB + wasm) is loaded on demand.
-    const engine = await import("../vendor/haruki-3d-engine/haruki-3d-engine.js")
-    return (canvas, assetBaseUrl) => {
-      const kernel = engine.createHaruki3DKernel({ canvas, assetBaseUrl })
-      applySize(kernel)
-      return kernel
-    }
-  },
   addCanvas: () => {
     const canvas = document.createElement("canvas")
     canvas.className = "block size-full"
@@ -81,19 +136,43 @@ const owner = new KernelOwner({
     stageRef.value?.append(canvas)
     return canvas
   },
+  onCreated: () => {
+    applyBackground()
+    applySize()
+  },
 })
 
-function applySize(kernel = owner.kernel) {
-  const host = hostRef.value
-  if (host != null && kernel != null) {
-    const { width, height } = host.getBoundingClientRect()
+let backgroundGeneration = 0
+
+/** Never in the way of the model: a backdrop that cannot be read leaves the plain frame. */
+function applyBackground() {
+  const generation = ++backgroundGeneration
+  const { stage, lease } = owner
+  if (stage == null || lease == null) {
+    return
+  }
+  const wanted = () => stage === owner.stage && generation === backgroundGeneration
+  const shown = props.background === "archive"
+    ? showArchiveBackdrop(stage.kernel, stage.content, lease.baseUrl, wanted)
+    : stage.kernel.setBackground(props.background)
+  shown.catch((error) => {
+    if (wanted()) {
+      console.error("3D background:", error)
+    }
+  })
+}
+
+function applySize() {
+  const { stage } = owner
+  if (stage != null) {
+    const { canvas, kernel } = stage
+    // The canvas's own box (inside the frame's border), so its buffer maps 1:1 onto it.
+    const width = canvas.clientWidth
+    const height = canvas.clientHeight
     if (width > 0 && height > 0) {
-      // The engine multiplies by min(devicePixelRatio, 2). Supersample on
-      // low-DPR displays so the backing store always ends up ~2x the CSS
-      // size — at 1x the world-space toon outlines alias into heavy edges
-      // (the capture service renders at scale 2 for the same reason).
-      const superSample = Math.max(1, Math.min(2, 2 / (window.devicePixelRatio || 1)))
-      kernel.resize(width * superSample, height * superSample)
+      // CSS pixels: the kernel draws at the device pixel ratio, supersampled offscreen, and widens the outline when
+      // the viewer is small.
+      kernel.resize(width, height)
     }
   }
 }
@@ -102,25 +181,46 @@ async function loadRecipe() {
   const recipe = props.recipe
   const generation = ++loadGeneration
   if (recipe == null) {
-    owner.kernel?.pause()
-    status.value = "idle"
+    loadStatus.value = "idle"
+    if (owner.lease != null) {
+      owner.lease.active = false
+    }
+    endLoadProgress()
     return
   }
 
-  status.value = "loading"
-  errorMessage.value = null
+  const held = owner.hold(contentBaseUrl.value)
+  if (held == null) {
+    return
+  }
+  loadStatus.value = "loading"
+  loadError.value = null
+  watchLoadProgress(held)
   try {
-    const activeKernel = await owner.acquire(assetBaseUrl.value)
+    const activeKernel = await owner.acquire(() => generation === loadGeneration)
     if (activeKernel == null || generation !== loadGeneration) {
       return
     }
 
-    await activeKernel.load({
-      roleId: `${recipe.characterId}:${recipe.unit}`,
+    const roleId = `${recipe.characterId}:${recipe.unit}`
+    await activeKernel.load(recipe.accessoryOnly ? {
+      kind: "head_optional",
+      roleId,
+      headOptionalCostume3dId: recipe.headCostume3dId,
+    } : {
+      roleId,
       bodyCostume3dId: recipe.bodyCostume3dId,
       headCostume3dId: recipe.headCostume3dId,
       hairCostume3dId: recipe.hairCostume3dId,
       headOptionalCostume3dId: null,
+      motionType: recipe.motionType ?? "costume",
+      motionRoleId: recipe.motionRoleId ?? null,
+      hairFromCharacterId: recipe.hairFromCharacterId ?? null,
+      hairFromCostume3dId: recipe.hairFromCostume3dId ?? null,
+      headFromCharacterId: recipe.headFromCharacterId ?? null,
+      bodyFromCharacterId: recipe.bodyFromCharacterId ?? null,
+      bodyFromUnit: recipe.bodyFromCharacterId != null ? recipe.bodyFromUnit ?? null : null,
+      bodyFromCostume3dId: recipe.bodyFromCharacterId != null ? recipe.bodyFromCostume3dId ?? null : null,
     })
     if (generation !== loadGeneration) {
       return
@@ -129,19 +229,26 @@ async function loadRecipe() {
     // Loading resets CameraRoot; restore the user's view without moving the model.
     applyView(activeKernel)
     activeKernel.play()
-    status.value = "ready"
-  } catch (loadError) {
+    loadStatus.value = "ready"
+  } catch (error) {
     if (generation !== loadGeneration) {
       return
     }
-    if (!onFallback.value && fallbackBaseUrl.value && shouldRetryAssetOnFallback(loadError)) {
-      console.warn("3D load failed, retrying on the fallback host", loadError)
-      onFallback.value = true // assetBaseUrl changes and the watcher below reloads
-      return
+    held.active = false
+    loadError.value = describeErrorCause(error)
+    loadStatus.value = "error"
+  } finally {
+    if (generation === loadGeneration) {
+      endLoadProgress()
     }
-    errorMessage.value = describeErrorCause(loadError)
-    status.value = "error"
   }
+}
+
+/** Starts over with a new kernel: the old one may be what failed. */
+function retry() {
+  owner.release({ renew: true })
+  emit("retry")
+  void loadRecipe()
 }
 
 // --- View: drag to orbit / pan, wheel or pinch to zoom -----------------------
@@ -150,11 +257,11 @@ async function loadRecipe() {
 
 const ZOOM_MIN = 0.5
 const ZOOM_MAX = 3
-const HEIGHT_MIN = -0.5
-const HEIGHT_MAX = 0.8
 
 let yawDegrees = 0
-let zoom = 1
+let zoom = props.startZoom
+// The height offset the kernel applied: it keeps the view within the game's camera limits at the zoom (from the head
+// down to the feet) and re-clamps it on a zoom change.
 let heightOffset = 0
 
 function applyView(target: Haruki3DKernel | null = owner.kernel) {
@@ -163,7 +270,7 @@ function applyView(target: Haruki3DKernel | null = owner.kernel) {
   }
   target.setViewYawDegrees(yawDegrees)
   target.setViewZoom(zoom)
-  target.setViewHeightOffset(heightOffset)
+  heightOffset = target.setViewHeightOffset(heightOffset).heightOffset
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -173,12 +280,11 @@ function clamp(value: number, min: number, max: number) {
 /** Multiply the zoom by `factor` (>1 moves closer). */
 function zoomBy(factor: number) {
   zoom = clamp(zoom * factor, ZOOM_MIN, ZOOM_MAX)
-  owner.kernel?.setViewZoom(zoom)
+  heightOffset = owner.kernel?.setViewZoom(zoom).heightOffset ?? heightOffset
 }
 
 function panBy(metres: number) {
-  heightOffset = clamp(heightOffset + metres, HEIGHT_MIN, HEIGHT_MAX)
-  owner.kernel?.setViewHeightOffset(heightOffset)
+  heightOffset = owner.kernel?.setViewHeightOffset(heightOffset + metres).heightOffset ?? heightOffset
 }
 
 const activePointers = new Map<number, { x: number; y: number }>()
@@ -200,8 +306,8 @@ function handlePointerDown(event: PointerEvent) {
 
 function handlePointerMove(event: PointerEvent) {
   const previous = activePointers.get(event.pointerId)
-  const kernel = owner.kernel
-  if (previous == null || kernel == null) {
+  const { stage } = owner
+  if (previous == null || stage == null) {
     return
   }
   activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -220,12 +326,13 @@ function handlePointerMove(event: PointerEvent) {
   const deltaY = event.clientY - previous.y
   if (deltaX !== 0) {
     yawDegrees = (yawDegrees - deltaX * 0.33) % 360
-    kernel.setViewYawDegrees(yawDegrees)
+    stage.kernel.setViewYawDegrees(yawDegrees)
   }
   if (deltaY !== 0) {
-    // The scene follows the finger: dragging down lifts the camera.
-    const host = hostRef.value
-    const metresPerPixel = host != null && host.clientHeight > 0 ? 1.6 / host.clientHeight / zoom : 0.003
+    // The scene follows the finger: dragging down lifts the camera by the metres the drag covers at the character
+    // (the square frame is as high as the canvas).
+    const { clientHeight } = stage.canvas
+    const metresPerPixel = clientHeight > 0 ? stage.engine.studioViewFrameHeight(zoom) / clientHeight : 0.002
     panBy(deltaY * metresPerPixel)
   }
 }
@@ -254,15 +361,24 @@ function rotateBy(degrees: number) {
 
 function resetView() {
   yawDegrees = 0
-  zoom = 1
+  zoom = props.startZoom
   heightOffset = 0
   applyView()
 }
 
-defineExpose({ rotateBy, zoomBy, resetView })
+/** The current view as a PNG, rendered at 2048 px high (sharp regardless of the canvas size); null while not ready. */
+async function captureImage(): Promise<Blob | null> {
+  const { kernel } = owner
+  if (status.value !== "ready" || kernel == null) {
+    return null
+  }
+  return kernel.captureImage({ height: 2048 })
+}
+
+defineExpose({ rotateBy, zoomBy, resetView, captureImage })
 
 function handleVisibilityChange() {
-  const kernel = owner.kernel
+  const { kernel } = owner
   if (kernel == null || status.value !== "ready") {
     return
   }
@@ -273,8 +389,18 @@ function handleVisibilityChange() {
   }
 }
 
-watch([() => props.recipe, assetBaseUrl], () => {
+watch([() => props.recipe, contentBaseUrl], () => {
   void loadRecipe()
+})
+
+// The backdrop changes in place; the model stays loaded.
+watch(() => props.background, applyBackground)
+
+// Behind an error or the hint nobody looks at the last model: it stands still until the next one has loaded.
+watch(status, (now) => {
+  if (now === "error" || now === "idle") {
+    owner.kernel?.pause()
+  }
 })
 
 onMounted(() => {
@@ -287,6 +413,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  endLoadProgress()
   loadGeneration += 1
   document.removeEventListener("visibilitychange", handleVisibilityChange)
   resizeObserver?.disconnect()
@@ -309,7 +436,30 @@ onBeforeUnmount(() => {
       v-if="status === 'loading'"
       class="absolute inset-0 flex items-center justify-center bg-black/30"
     >
-      <LucideLoaderCircle class="size-8 animate-spin text-white/80" />
+      <div class="flex w-48 max-w-[70%] flex-col items-center gap-2" role="status" aria-live="polite">
+        <LucideLoaderCircle class="size-8 animate-spin text-white/80" />
+        <template v-if="loadProgress">
+          <div
+            class="h-1.5 w-full overflow-hidden rounded-full bg-white/20"
+            role="progressbar"
+            :aria-valuenow="Math.round((loadProgress.fraction ?? 0) * 100)"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div class="h-full rounded-full bg-white/80 transition-[width]" :style="{ width: `${(loadProgress.fraction ?? 0) * 100}%` }" />
+          </div>
+          <p class="text-xs text-white/80 tabular-nums">
+            {{
+              t("costumes.viewer.loadingProgress", {
+                done: loadProgress.done,
+                total: loadProgress.requested,
+                mb: formatMegabytes(loadProgress.bytesDone),
+              })
+            }}
+          </p>
+        </template>
+        <p v-else class="text-xs text-white/80">{{ t("costumes.viewer.loadingPrepare") }}</p>
+      </div>
     </div>
     <div
       v-else-if="status === 'error'"
@@ -319,7 +469,7 @@ onBeforeUnmount(() => {
       <p v-if="errorMessage" class="max-w-full truncate font-mono text-xs text-white/60" :title="errorMessage">
         {{ errorMessage }}
       </p>
-      <Button variant="secondary" size="sm" @click="loadRecipe">
+      <Button variant="secondary" size="sm" @click="retry">
         <LucideRefreshCcw class="mr-1 size-4" /> {{ t("costumes.viewer.retry") }}
       </Button>
     </div>

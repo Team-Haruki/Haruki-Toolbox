@@ -43,7 +43,7 @@ function rebuild(build: Build, commit: string): Build {
     build.has(`/assets/${name}`) ? `${stem}${[...hash].reverse().join("")}${extension}` : name)
   const current = commitOf(build)
   return new Map([...build].map(([name, content]) => {
-    if (!/\.(?:js|css|html|json)$/.test(name) || name.startsWith("/basis/")) {
+    if (!/\.(?:js|css|html|json)$/.test(name)) {
       return [rename(name), content]
     }
     const text = rename(String(content)).replaceAll(current, commit)

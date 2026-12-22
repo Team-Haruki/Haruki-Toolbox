@@ -8,7 +8,6 @@ const RECORD = "docs/vendored-files.md"
 const DIRECTORIES = [
   "src/modules/costumes/vendor",
   "src/modules/music-library/wasm",
-  "public/basis",
   "public/rank-border/fonts",
 ]
 /** Written here, or text that says what the rest is. */

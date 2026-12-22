@@ -12,6 +12,8 @@ interface ImportMetaEnv {
   readonly VITE_HARUKI_ALIAS_API_URL?: string
   readonly VITE_SEKAI_STATION_API_URL?: string
   readonly VITE_SEKAI_LYRICS_BASE_URL?: string
+  /** Root of the raw-bundle mirror the 3D costume viewer reads (default: the asset CDN's /raw-bundles). */
+  readonly VITE_HARUKI_COSTUME3D_CONTENT_ROOT?: string
   readonly VITE_ENABLE_CLOUDFLARE_TURNSTILE?: string
   readonly VITE_HARUKI_TOOLBOX_WEB_URL?: string
   readonly VITE_TURNSTILE_SITE_KEY: string

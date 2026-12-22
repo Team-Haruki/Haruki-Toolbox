@@ -156,7 +156,7 @@ registerRoute(
 // the icon, the attribute icons), so they have to revalidate instead of
 // pinning forever.
 registerRoute(
-  ({ url, sameOrigin }) => sameOrigin && /^\/(?:assets|rank-border|basis)\//.test(url.pathname),
+  ({ url, sameOrigin }) => sameOrigin && /^\/(?:assets|rank-border)\//.test(url.pathname),
   new StaleWhileRevalidate({
     cacheName: "app-static-v1",
     plugins: [

@@ -6,8 +6,6 @@ import {
   resolveCardAttrIconUrl,
   resolveCharacterIconUrl,
   resolveMySekaiCanvasIconUrl,
-  resolvePjsk3dRuntimeBaseUrl,
-  resolvePjsk3dRuntimeFallbackBaseUrl,
   resolveSekaiAssetFallbackRootUrl,
   SEKAI_ASSET_ENDPOINT_ROOTS,
   resolveRarityTrainingIconUrl,
@@ -149,7 +147,7 @@ describe("Sekai data source helpers", () => {
     expect(icon(21, "light_sound")).toBe("miku_light_sound.png")
     expect(icon(21, "school_refusal")).toBe("miku_school_refusal.png")
     expect([icon(21), icon(21, null), icon(21, "piapro"), icon(21, "seventh_unit")]).toEqual(Array(4).fill("miku.png"))
-    expect([icon(18, "school_refusal"), icon(26)]).toEqual(["mfy.png", "kaito.png"])
+    expect([icon(18, "school_refusal"), icon(22, "light_sound"), icon(26)]).toEqual(["mfy.png", "rin.png", "kaito.png"])
     // A character the game adds is not one of Miku's versions.
     expect(icon(27)).toBe("chr_icon_27.png")
   })
@@ -187,18 +185,6 @@ describe("Sekai data source helpers", () => {
     )
   })
 
-  it("serves the 3D runtime from the selected endpoint", () => {
-    expect(resolvePjsk3dRuntimeBaseUrl("jp", "china_cdn")).toBe(
-      "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/pjsk-3d-output/jp/",
-    )
-    expect(resolvePjsk3dRuntimeBaseUrl("jp", "global")).toBe(
-      "https://sekai-assets-haruki.seiunx.net/pjsk-3d-output/jp/",
-    )
-    expect(resolvePjsk3dRuntimeBaseUrl("cn")).toBe(
-      "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com/pjsk-3d-output/cn/",
-    )
-  })
-
   it("offers only the China CDN and the global route", () => {
     expect(Object.keys(SEKAI_ASSET_ENDPOINT_ROOTS).sort()).toEqual(["china_cdn", "global"])
     expect(Object.values(SEKAI_ASSET_ENDPOINT_ROOTS)).not.toContain("https://sekai-assets.haruki.seiunx.com")
@@ -207,9 +193,5 @@ describe("Sekai data source helpers", () => {
   it("falls back to the global route from the China CDN only", () => {
     expect(resolveSekaiAssetFallbackRootUrl("china_cdn")).toBe("https://sekai-assets-haruki.seiunx.net")
     expect(resolveSekaiAssetFallbackRootUrl("global")).toBeNull()
-    expect(resolvePjsk3dRuntimeFallbackBaseUrl("kr", "china_cdn")).toBe(
-      "https://sekai-assets-haruki.seiunx.net/pjsk-3d-output/kr/",
-    )
-    expect(resolvePjsk3dRuntimeFallbackBaseUrl("kr", "global")).toBeNull()
   })
 })

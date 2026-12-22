@@ -294,6 +294,14 @@ test("loads nothing of the music player for a visitor without music", async ({ c
   }
 })
 
+test("leaves the 3D engine out of what is loaded in the background", async ({ request, site }) => {
+  const { files } = await (await request.get(`${site.origin}/asset-manifest.json`)).json() as { files: { url: string }[] }
+  const urls = files.map(({ url }) => url)
+  expect(urls).toContain(site.chunk("CostumeDressup"))
+  expect(site.chunk("haruki-3d-engine-costume-shop")).toBeTruthy()
+  expect(urls.filter((url) => /haruki-3d-engine|originalPartWorker|Sekai_Live_/.test(url))).toEqual([])
+})
+
 test("reports a dialog that did not come only once it was asked for", async ({ page, site }) => {
   const restore = site.override(site.chunk("HomeSettingsDialog"), serverError)
   await openControlled(page)

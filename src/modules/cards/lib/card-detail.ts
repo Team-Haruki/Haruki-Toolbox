@@ -287,13 +287,48 @@ export function resolveCardCostumeGroups(
     groups.push({
       costume3dGroupId: groupId,
       // Prefer a body's name; empty on Nuverse regions (names ship blank), where
-      // the view layers a runtime-registry name fallback before a slot label.
+      // fillCostumeNames adds it.
       name: resolveCostumeGroupName(parts),
       colors,
     })
   }
 
   return groups
+}
+
+/** Whether a group or one of its colors has no name: the costume master of cn/tw/kr ships them blank. */
+export function hasBlankCostumeNames(groups: readonly CardCostumeGroup[]): boolean {
+  return groups.some((group) => !group.name || group.colors.some((color) => !color.colorName))
+}
+
+function namesById(raw: unknown, idKey: string): Map<number, string> {
+  const names = new Map<number, string>()
+  for (const record of normalizeCatalogRecords(raw)) {
+    const id = normalizeCatalogNumber(record[idKey])
+    const name = normalizeCatalogString(record.name)
+    if (id != null && name) {
+      names.set(id, name)
+    }
+  }
+  return names
+}
+
+/** Fills blank names from the tables those regions keep them in, `costume3dGroups` and `costume3dColors`. */
+export function fillCostumeNames(
+  groups: readonly CardCostumeGroup[],
+  rawCostume3dGroups: unknown,
+  rawCostume3dColors: unknown,
+): CardCostumeGroup[] {
+  const groupNames = namesById(rawCostume3dGroups, "groupId")
+  const colorNames = namesById(rawCostume3dColors, "id")
+  return groups.map((group) => ({
+    ...group,
+    name: group.name || groupNames.get(group.costume3dGroupId) || "",
+    colors: group.colors.map((color) => ({
+      ...color,
+      colorName: color.colorName || (color.colorId != null ? colorNames.get(color.colorId) : undefined) || "",
+    })),
+  }))
 }
 
 export function selectSameCharacterCards(
