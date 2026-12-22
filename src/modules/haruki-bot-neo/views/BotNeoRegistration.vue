@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import FieldError from "@/shared/components/FieldError.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import BotNeoStepStrip from "@/modules/haruki-bot-neo/components/BotNeoStepStrip.vue"
@@ -49,8 +50,9 @@ const QQ_ERROR_ID = "bot-neo-qq-error"
 const QQ_HINT_ID = "bot-neo-qq-hint"
 const CODE_ERROR_ID = "bot-neo-code-error"
 
-// The credential is shown once: leaving the result asks first.
+// The credential is shown once: leaving the result asks first, and no update takes it away.
 const leaveResultOpen = ref(false)
+useAppUpdateHold(() => result.value != null)
 
 const mailAddress = computed(() => `${qqNumber.value.trim() || t("botNeo.input.hintQqPlaceholder")}@qq.com`)
 const configGeneratorRoute = computed(() => buildConfigGeneratorLocation(result.value, qqNumber.value))

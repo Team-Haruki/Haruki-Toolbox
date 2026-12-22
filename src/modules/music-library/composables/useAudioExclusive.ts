@@ -1,4 +1,5 @@
 import { getCurrentScope, onScopeDispose } from "vue"
+import { holdAppUpdate } from "@/lib/app-update-hold"
 
 type AudioClaim = {
   token: symbol
@@ -6,6 +7,8 @@ type AudioClaim = {
 }
 
 let active: AudioClaim | null = null
+/** A new version must not stop the music of a locked phone. */
+let releaseUpdateHold: (() => void) | null = null
 
 export type AudioExclusive = {
   /** Announce that this source starts playing; any other active source is paused first. */
@@ -29,11 +32,14 @@ export function useAudioExclusive(onPreempted: () => void): AudioExclusive {
       active.preempt()
     }
     active = { token, preempt: onPreempted }
+    releaseUpdateHold ??= holdAppUpdate()
   }
 
   function release() {
     if (active?.token === token) {
       active = null
+      releaseUpdateHold?.()
+      releaseUpdateHold = null
     }
   }
 

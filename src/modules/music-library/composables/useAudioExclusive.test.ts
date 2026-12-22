@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { effectScope } from "vue"
+import { isAppUpdateHeld } from "@/lib/app-update-hold"
 import { useAudioExclusive } from "./useAudioExclusive"
 
 describe("useAudioExclusive", () => {
@@ -24,6 +25,22 @@ describe("useAudioExclusive", () => {
     vocal.claim()
     expect(events).toEqual(["vocal-paused"])
     vocal.release()
+  })
+
+  it("keeps an update from ending the music, whoever plays it", () => {
+    const vocal = useAudioExclusive(() => vocal.release())
+    const chart = useAudioExclusive(() => undefined)
+    expect(isAppUpdateHeld()).toBe(false)
+
+    vocal.claim()
+    chart.claim()
+    expect(isAppUpdateHeld()).toBe(true)
+    // Not the holder any more.
+    vocal.release()
+    expect(isAppUpdateHeld()).toBe(true)
+
+    chart.release()
+    expect(isAppUpdateHeld()).toBe(false)
   })
 
   it("releases the slot when the owning scope is disposed", () => {

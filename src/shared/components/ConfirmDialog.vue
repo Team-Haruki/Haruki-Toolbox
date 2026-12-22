@@ -15,7 +15,8 @@
  *
  * `nonDismissable` is for "shown only once" reveals (client secrets, webhook
  * tokens): no cancel button, Escape and outside clicks do nothing, and the
- * confirm button ("I have saved it") is the only way out.
+ * confirm button ("I have saved it") is the only way out, and an open one keeps
+ * the tab from reloading into a new version on its own.
  */
 import { ref, useSlots, watch } from "vue"
 import { useI18n } from "vue-i18n"
@@ -30,6 +31,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import { extractErrorMessage, shouldReportError } from "@/lib/error-utils"
 
 const props = withDefaults(
@@ -80,6 +82,8 @@ const errorMessage = ref("")
 // Bumped whenever the dialog opens or closes so a run that outlives its dialog
 // (closed by the parent mid-flight) cannot touch the next one's state.
 let runId = 0
+
+useAppUpdateHold(() => props.open && props.nonDismissable)
 
 watch(
   () => props.open,

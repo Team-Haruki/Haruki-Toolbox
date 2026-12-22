@@ -24,6 +24,7 @@ import {
   type ImageEditOp,
   type ImageRect,
 } from "image-edit-kit"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import { initialMaskRect, resolveHistoryShortcut, type ImageLightboxMode } from "@/lib/image-lightbox"
 import { useImageEditCanvas } from "./image-lightbox/composables/useImageEditCanvas"
 import { useImageStageView } from "./image-lightbox/composables/useImageStageView"
@@ -110,6 +111,7 @@ const { base, baseSize, displaySize, draft } = useImageEditCanvas({ canvas, sour
 
 const ready = computed(() => state.value === "ready")
 const edited = computed(() => history.value.ops.length > 0)
+useAppUpdateHold(() => open.value && (edited.value || (mode.value !== "none" && mode.value !== "export")))
 const originalName = computed(() => resolveImageFileName(originalUrl.value))
 
 function releaseSource() {

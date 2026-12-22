@@ -9,6 +9,8 @@ import {
   readAppUpdateMessage,
   type AppUpdateClientBuild,
 } from "@/lib/app-update-protocol"
+import { deleteBadAssetEntries } from "@/lib/app-asset-cache"
+import { isAppUpdateHeld } from "@/lib/app-update-hold"
 import {
   decideAppUpdate,
   evaluateReloadGuard,
@@ -16,7 +18,9 @@ import {
   isProtectedInputType,
   normalizeBuildInfo,
   parseReloadGuardState,
+  UPDATE_RELOAD_GUARD_OPTIONS,
   type AppBuildInfo,
+  type ReloadGuardOptions,
 } from "@/lib/app-update-policy"
 import { createLogger } from "@/lib/logger"
 import { scheduleAssetWarmup, warmAssetCache } from "@/pwa-asset-warmup"
@@ -28,9 +32,10 @@ import { translate } from "@/shared/i18n"
 // - Open tabs compare their build with /build-info.json every few minutes, when
 //   they become visible again and when a new worker takes control.
 // - A newer build is offered through a prompt; a tab that has been hidden for
-//   a while with no unsaved input reloads silently instead.
+//   a while with nothing to lose (typed text, or what holds the page, see
+//   src/lib/app-update-hold.ts) reloads silently instead.
 // - A build below the deployment's `minSupportedVersion` reloads regardless,
-//   after a one-minute grace period when the reader has unsaved input.
+//   after a one-minute grace period when there is something to lose.
 // - A lazily-loaded chunk that no longer exists triggers one guarded reload.
 
 const BUILD_INFO_CHECK_INTERVAL_MS = 10 * 60 * 1000
@@ -38,7 +43,7 @@ const BUILD_INFO_URL = `${import.meta.env.BASE_URL}build-info.json`
 const SERVICE_WORKER_URL = `${import.meta.env.BASE_URL}sw.js`
 const UPDATE_TOAST_ID = "haruki-toolbox-app-update"
 const CHUNK_ERROR_TOAST_ID = "haruki-toolbox-chunk-error"
-/** How long a forced update waits when the reader has typed something. */
+/** How long a forced update waits when a reload would lose something. */
 const FORCED_UPDATE_GRACE_MS = 60 * 1000
 /** How long a forced update shows its notice before reloading. */
 const FORCED_UPDATE_NOTICE_MS = 1500
@@ -116,6 +121,11 @@ export function hasUnsavedInput() {
     }
   }
   return false
+}
+
+/** Whether a reload would cost the reader something right now. */
+function isBusy() {
+  return hasUnsavedInput() || isAppUpdateHeld()
 }
 
 function trackUnsavedInput() {
@@ -281,7 +291,7 @@ export async function checkForAppUpdate(options: { silent?: boolean, hiddenForMs
     const decision = decideAppUpdate({
       current: currentBuildInfo,
       remote,
-      hasUnsavedInput: hasUnsavedInput(),
+      busy: isBusy(),
       hiddenForMs: options.hiddenForMs ?? currentHiddenForMs(),
     })
 
@@ -291,8 +301,8 @@ export async function checkForAppUpdate(options: { silent?: boolean, hiddenForMs
         break
       case "apply":
         appUpdateState.updateAvailable = true
-        if (consumeReloadGuard(`update:${remote.gitCommit}`)) {
-          void reloadIntoDeployedBuild(undefined, { keepUnsavedInput: true })
+        if (consumeReloadGuard(`update:${remote.gitCommit}`, UPDATE_RELOAD_GUARD_OPTIONS)) {
+          void reloadIntoDeployedBuild(undefined, { unlessBusy: true })
         } else {
           showAppUpdatePrompt(remote)
         }
@@ -354,7 +364,7 @@ function startForcedUpdate(remote: AppBuildInfo) {
     return
   }
 
-  if (!consumeReloadGuard(`update:${remote.gitCommit}`)) {
+  if (!consumeReloadGuard(`update:${remote.gitCommit}`, UPDATE_RELOAD_GUARD_OPTIONS)) {
     // Reloading already failed to bring the deployed build (a stale cache in
     // front of the site, most likely). Never loop; leave it to the reader.
     logger.warn("Forced update suppressed by the reload guard", remote.gitCommit)
@@ -362,10 +372,10 @@ function startForcedUpdate(remote: AppBuildInfo) {
     return
   }
 
-  const unsaved = hasUnsavedInput()
+  const busy = isBusy()
   toast.warning(translate("core.pwa.forcedUpdateTitle"), {
     id: UPDATE_TOAST_ID,
-    description: unsaved
+    description: busy
       ? translate("core.pwa.forcedUpdateWithInputDescription", { version: remote.version })
       : translate("core.pwa.forcedUpdateDescription", { version: remote.version }),
     duration: Number.POSITIVE_INFINITY,
@@ -379,7 +389,7 @@ function startForcedUpdate(remote: AppBuildInfo) {
   })
   forcedUpdateTimer = window.setTimeout(() => {
     void reloadIntoDeployedBuild()
-  }, unsaved ? FORCED_UPDATE_GRACE_MS : FORCED_UPDATE_NOTICE_MS)
+  }, busy ? FORCED_UPDATE_GRACE_MS : FORCED_UPDATE_NOTICE_MS)
 }
 
 /**
@@ -387,23 +397,21 @@ function startForcedUpdate(remote: AppBuildInfo) {
  * itself is what matters: navigations are network-first, so it fetches the
  * deployed index.html even if the worker update has not finished.
  */
-async function reloadIntoDeployedBuild(target?: string, options: { keepUnsavedInput?: boolean } = {}) {
+async function reloadIntoDeployedBuild(target?: string, options: { unlessBusy?: boolean } = {}) {
   if (reloading) {
     return
   }
   reloading = true
 
   const registration = serviceWorkerRegistration
-  if (registration) {
-    await Promise.race([
-      registration.update().catch(() => undefined),
-      new Promise((resolve) => window.setTimeout(resolve, SERVICE_WORKER_UPDATE_TIMEOUT_MS)),
-    ])
-    registration.waiting?.postMessage({ type: APP_UPDATE_MESSAGE_SKIP_WAITING })
-  }
+  await Promise.race([
+    Promise.all([registration?.update().catch(() => undefined), clearBadAssets()]),
+    new Promise((resolve) => window.setTimeout(resolve, SERVICE_WORKER_UPDATE_TIMEOUT_MS)),
+  ])
+  registration?.waiting?.postMessage({ type: APP_UPDATE_MESSAGE_SKIP_WAITING })
 
-  // A silent update must not discard what the reader typed meanwhile.
-  if (options.keepUnsavedInput && hasUnsavedInput()) {
+  // A silent update must not discard what the reader started meanwhile.
+  if (options.unlessBusy && isBusy()) {
     reloading = false
     showAppUpdatePrompt(appUpdateState.remote)
     return
@@ -413,6 +421,26 @@ async function reloadIntoDeployedBuild(target?: string, options: { keepUnsavedIn
     window.location.assign(target)
   } else {
     window.location.reload()
+  }
+}
+
+/** The page is on its way out: a failure in it is not worth showing any more. */
+export function isAppReloading() {
+  return reloading
+}
+
+/** A page cached in place of a chunk would come back with every reload. */
+async function clearBadAssets() {
+  if (typeof caches === "undefined") {
+    return
+  }
+  try {
+    const deleted = await deleteBadAssetEntries(caches)
+    if (deleted > 0) {
+      logger.warn(`Dropped ${deleted} cached files that were not what they stood for`)
+    }
+  } catch (error) {
+    logger.warn("Failed to check the cached build files", error)
   }
 }
 
@@ -429,7 +457,7 @@ function readGuardStorage(): Storage | null {
  * no session storage there is no way to remember the attempt across the
  * reload, so automatic reloads are refused rather than risk a loop.
  */
-function consumeReloadGuard(key: string) {
+function consumeReloadGuard(key: string, options?: ReloadGuardOptions) {
   const storage = readGuardStorage()
   if (!storage) {
     return false
@@ -440,6 +468,7 @@ function consumeReloadGuard(key: string) {
       parseReloadGuardState(storage.getItem(RELOAD_GUARD_STORAGE_KEY)),
       key,
       Date.now(),
+      options,
     )
     if (allowed) {
       storage.setItem(RELOAD_GUARD_STORAGE_KEY, JSON.stringify(state))
@@ -517,7 +546,8 @@ function showAppUpdatePrompt(remote: AppBuildInfo | null) {
 
 // --- Chunk-load failures --------------------------------------------------------
 
-function showChunkErrorPrompt() {
+/** Says that part of the app could not be loaded; reloading may bring it, at `target` when one was asked for. */
+function showChunkErrorPrompt(target?: string) {
   toast.error(translate("core.pwa.chunkErrorTitle"), {
     id: CHUNK_ERROR_TOAST_ID,
     description: translate("core.pwa.chunkErrorDescription"),
@@ -526,7 +556,24 @@ function showChunkErrorPrompt() {
       label: translate("core.pwa.reloadAction"),
       onClick(event) {
         event.preventDefault()
-        void reloadIntoDeployedBuild()
+        void reloadIntoDeployedBuild(target)
+      },
+    },
+  })
+}
+
+function showOfflineChunkNotice(target?: string) {
+  toast.error(translate("core.pwa.offlineChunkTitle"), {
+    id: CHUNK_ERROR_TOAST_ID,
+    description: translate("core.pwa.offlineChunkDescription"),
+    action: {
+      label: translate("core.loadError.retry"),
+      onClick(event) {
+        if (navigator.onLine) {
+          void reloadIntoDeployedBuild(target)
+        } else {
+          event.preventDefault()
+        }
       },
     },
   })
@@ -536,30 +583,33 @@ function showChunkErrorPrompt() {
  * A lazily-loaded chunk of the running build is gone (a deployment replaced
  * it). Reload into the deployed build once per build and guard window; a
  * route navigation reloads straight into its target. Outside a navigation a
- * reader with unsaved input is asked first.
+ * reader with something to lose is asked first. Offline a reload brings
+ * nothing: whoever asked for the chunk says so (`reportChunkLoadError`).
  */
 function recoverFromChunkLoadError(error: unknown, target?: string) {
-  if (reloading) {
-    return true
+  if (reloading || !navigator.onLine) {
+    return
   }
 
-  if (!navigator.onLine) {
-    return false
+  logger.warn("A chunk failed to load", error)
+  if ((target === undefined && isBusy()) || !consumeReloadGuard(`chunk:${currentBuildInfo.gitCommit}`)) {
+    showChunkErrorPrompt(target)
+    return
   }
 
-  if (target === undefined && hasUnsavedInput()) {
-    showChunkErrorPrompt()
-    return false
-  }
-
-  if (!consumeReloadGuard(`chunk:${currentBuildInfo.gitCommit}`)) {
-    showChunkErrorPrompt()
-    return false
-  }
-
-  logger.warn("Reloading after a chunk failed to load", error)
   void reloadIntoDeployedBuild(target)
-  return true
+}
+
+/** Tells the reader that something they asked for could not be loaded, unless the page is reloading for it already. */
+export function reportChunkLoadError(target?: string) {
+  if (reloading) {
+    return
+  }
+  if (navigator.onLine) {
+    showChunkErrorPrompt(target)
+  } else {
+    showOfflineChunkNotice(target)
+  }
 }
 
 export function installChunkLoadRecovery(router: Router) {
@@ -579,20 +629,43 @@ export function installChunkLoadRecovery(router: Router) {
     pendingNavigation = null
   })
 
+  // Vite reports whatever makes a dynamic import fail, so also an error in the
+  // chunk's own code. The event is left alone: the import still rejects, and
+  // whoever waits for it deals with that.
   window.addEventListener("vite:preloadError", (event) => {
-    if (recoverFromChunkLoadError(event.payload, pendingNavigation ?? undefined)) {
-      event.preventDefault()
+    if (isChunkLoadError(event.payload)) {
+      recoverFromChunkLoadError(event.payload, pendingNavigation ?? undefined)
     }
   })
   window.addEventListener("unhandledrejection", (event) => {
-    if (isChunkLoadError(event.reason) && recoverFromChunkLoadError(event.reason)) {
-      event.preventDefault()
+    if (!isChunkLoadError(event.reason)) {
+      return
+    }
+    recoverFromChunkLoadError(event.reason)
+    if (!navigator.onLine) {
+      // Nobody waited for this one, so nobody else says that it is missing.
+      reportChunkLoadError()
     }
   })
+}
+
+/** vue-router says nothing about a failed navigation once somebody listens, so this does: a link must not look dead. */
+export function installNavigationErrorReport(router: Router) {
   router.onError((error, to) => {
-    pendingNavigation = null
-    if (isChunkLoadError(error)) {
-      recoverFromChunkLoadError(error, to.fullPath)
+    logger.error(`Could not open ${to.path}`, error)
+    // The first page of a document has nothing around it; App.vue shows the failure in its place.
+    if (reloading || router.currentRoute.value.matched.length === 0) {
+      return
     }
+    if (isChunkLoadError(error)) {
+      reportChunkLoadError(to.fullPath)
+      return
+    }
+    toast.error(translate("core.pageError.openFailedTitle"), {
+      action: {
+        label: translate("core.loadError.retry"),
+        onClick: () => void router.push(to.fullPath),
+      },
+    })
   })
 }
