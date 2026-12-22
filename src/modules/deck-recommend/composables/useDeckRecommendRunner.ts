@@ -417,14 +417,17 @@ export function useDeckRecommendRunner() {
     }
   }
 
-  /** The live profile; null when it could not be read, and the run then says which team it used instead. */
+  /**
+   * The profile as the game has it now: a stored one may hold an old team.
+   * Null when it could not be read, and the run then says which team it used instead.
+   */
   async function fetchUserProfile(input: DeckRecommendRunnerInput): Promise<unknown | null> {
     try {
       const fetched = await fetchGameProfileWithCache({
         toolboxUserId: userStore.userId || "",
         server: input.account?.server ?? input.dataRegion,
         gameUserId: input.account?.uid ?? "",
-      })
+      }, { strategy: "refresh" })
       return fetched.data
     } catch {
       return null

@@ -57,15 +57,20 @@ const userDataRequests = new Map<string, Promise<GameAccountDataFetchResult>>()
 const profileRequests = new Map<string, Promise<GameProfileFetchResult>>()
 
 /**
- * Everything the deck engine reads from a player, for every mode. The MySekai
- * mode's inputs are Suite tables too: the canvas, fixture-character and gate
- * bonuses below come from the account data (Suite) upload, and the engine
+ * Everything a deck run reads from a player, for every mode. The answer holds
+ * no other key: a table that a run starts to read has to be named here. The
+ * MySekai mode's inputs are Suite tables too: the canvas, fixture-character and
+ * gate bonuses below come from the account data (Suite) upload, and the engine
  * reads nothing from the MySekai upload, so that upload is never required.
  */
 export const DECK_ENGINE_SUITE_KEYS = [
   "userAreas",
   "userCards",
+  // The high scores a challenge result is compared with.
+  "userChallengeLiveSoloResults",
   "userCharacters",
+  // The current team when the live one cannot be read.
+  "userDecks",
   "userGamedata",
   "userHonors",
   // MySekai canvas/fixture/gate bonuses feed the engine's power calculation;

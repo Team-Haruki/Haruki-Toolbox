@@ -431,7 +431,7 @@ export default {
       "deckTitle": "卡组 #{index}",
       "score": "Live分数 {score}",
       "totalPower": "综合力 {value}",
-      "uploadedDeckWarning": "没有读到游戏内的当前队伍，本次使用的是上传数据里的队伍",
+      "uploadedDeckWarning": "没有从游戏读到完整的当前队伍，本次使用的是上传数据里的队伍",
       "searchTimeoutWarning": "搜索在超时前未完成，结果可能不完整，可在专家配置里延长超时时间",
       "totalPowerLimitWarning": "该活动的综合力上限限制到了 {value}",
       "eventCardBonusLimitWarning": "该活动的当期活动加成仅计算 {count} 名成员",
@@ -503,7 +503,7 @@ export default {
     "errors": {
       "unknown": "推荐失败，请稍后重试；如果持续失败，请提交工单反馈",
       "notEnoughCards": "卡牌不足：当前筛选后只剩 {count} 张卡，至少需要 5 张，请放宽稀有度/属性筛选",
-      "currentDeckIncomplete": "读取到的当前队伍不足 5 张卡，请关闭「使用当前队伍」或在游戏里编成完整队伍后重新上传数据",
+      "currentDeckIncomplete": "读取到的当前队伍不足 5 张卡，请关闭「使用当前主队」或在游戏里编成完整队伍后重试",
       "uploadedDeckIncomplete": "没有读到游戏内的当前队伍，上传数据里的队伍也不足 5 张卡，请稍后重试或关闭「使用当前主队」",
       "musicRequired": "请先选择歌曲和难度",
       "bonusTargetsRequired": "请至少填写一个目标加成",
