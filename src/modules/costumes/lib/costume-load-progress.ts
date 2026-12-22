@@ -76,13 +76,31 @@ function isLocation(source: HarukiOriginalBytesSource): source is string | URL {
   return typeof source === "string" || source instanceof URL
 }
 
+const UNITY_FS = new TextEncoder().encode("UnityFS")
+
+/** A bundle's smaller copy; null when it is not there or what came is no bundle (its encoding was not undone). */
+async function readPacked(url: string, signal: AbortSignal, fetchBundle?: FetchMirrorFile): Promise<ArrayBuffer | null> {
+  try {
+    const file = await fetchMirrorFile(url, signal, fetchBundle)
+    const start = new Uint8Array(file, 0, Math.min(file.byteLength, UNITY_FS.length))
+    return start.length === UNITY_FS.length && start.every((byte, index) => byte === UNITY_FS[index]) ? file : null
+  } catch (error) {
+    if (signal.aborted) {
+      throw error
+    }
+    return null
+  }
+}
+
 /**
  * The content with every bundle it names by URL fetched here (the kernel accepts the bytes as well), so the tracker
- * sees each download start and end. Bundles given as bytes pass through uncounted.
+ * sees each download start and end. Bundles given as bytes pass through uncounted. `packedUrl`: where a bundle's
+ * smaller copy would be; the plain bundle is read when there is none.
  */
 export function trackBundleLoads(
   content: HarukiCostumeShopContent,
   tracker: BundleLoadTracker,
+  packedUrl: (bundle: HarukiOriginalAssetBundleElement) => string | null = () => null,
   fetchBundle?: FetchMirrorFile,
 ): HarukiCostumeShopContent {
   return {
@@ -94,8 +112,10 @@ export function trackBundleLoads(
       }
       const bytes = Math.max(0, bundle.fileSize || 0)
       const request = tracker.begin(bytes)
+      const packed = packedUrl(bundle)
       try {
-        return await fetchMirrorFile(String(source), context.signal, fetchBundle)
+        return (packed == null ? null : await readPacked(packed, context.signal, fetchBundle))
+          ?? await fetchMirrorFile(String(source), context.signal, fetchBundle)
       } finally {
         tracker.finish(request)
       }

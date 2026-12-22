@@ -21,6 +21,7 @@ describe("trackBundleLoads", () => {
     const tracked = trackBundleLoads(
       content((b) => `https://cdn.example/${b.bundleName}.bundle`),
       tracker,
+      undefined,
       async (input) => {
         fetched.push(input)
         return new Response(new Uint8Array([1, 2, 3]))
@@ -38,17 +39,53 @@ describe("trackBundleLoads", () => {
   it("passes bytes through uncounted and still finishes a failed download", async () => {
     const tracker = new BundleLoadTracker()
     const raw = new Uint8Array([9])
-    const passthrough = trackBundleLoads(content(() => raw), tracker, async () => {
+    const passthrough = trackBundleLoads(content(() => raw), tracker, undefined, async () => {
       throw new Error("not fetched")
     })
     expect(await passthrough.provideBundle(bundle("a", 1), context())).toBe(raw)
     expect(tracker.progressSince(0).requested).toBe(0)
 
-    const failing = trackBundleLoads(content(() => "https://cdn.example/b.bundle"), tracker, async () =>
+    const failing = trackBundleLoads(content(() => "https://cdn.example/b.bundle"), tracker, undefined, async () =>
       new Response("missing", { status: 404 }),
     )
     await expect(failing.provideBundle(bundle("b", 5), context())).rejects.toThrow("HTTP 404")
     expect(tracker.progressSince(0)).toEqual({ requested: 1, done: 1, bytesRequested: 5, bytesDone: 5, fraction: 1 })
+  })
+
+  it("reads a bundle's smaller copy, and the plain one when there is none or it is no bundle", async () => {
+    const plain = "https://cdn.example/a.bundle"
+    const packed = "https://cdn.example/packed/a.bundle.br"
+    const unity = new TextEncoder().encode("UnityFS and more")
+    for (const [answer, asked] of [
+      [() => new Response(unity), [packed]],
+      [() => new Response("", { status: 404 }), [packed, plain]],
+      [() => new Response("Unity"), [packed, plain]],
+      [() => new Response(new Uint8Array([0x8b, 1, 2, 3, 4, 5, 6, 7])), [packed, plain]],
+      [() => Promise.reject(new TypeError("Failed to fetch")), [packed, plain]],
+    ] as const) {
+      const tracker = new BundleLoadTracker()
+      const fetched: string[] = []
+      const tracked = trackBundleLoads(content(() => plain), tracker, () => packed, async (input) => {
+        fetched.push(input)
+        return input === packed ? answer() : new Response("plain")
+      })
+      const bytes = await tracked.provideBundle(bundle("a", 4), context())
+      expect(new TextDecoder().decode(bytes as ArrayBuffer)).toBe(asked.length === 1 ? "UnityFS and more" : "plain")
+      expect(fetched).toEqual([...asked])
+      expect(tracker.progressSince(0)).toEqual({ requested: 1, done: 1, bytesRequested: 4, bytesDone: 4, fraction: 1 })
+    }
+  })
+
+  it("asks for nothing more once the load was given up", async () => {
+    const fetched: string[] = []
+    const controller = new AbortController()
+    const tracked = trackBundleLoads(content(() => "https://cdn.example/a.bundle"), new BundleLoadTracker(), () => "https://cdn.example/a.br", async (input) => {
+      fetched.push(input)
+      controller.abort()
+      throw new DOMException("aborted", "AbortError")
+    })
+    await expect(tracked.provideBundle(bundle("a", 4), { version: "1", signal: controller.signal })).rejects.toThrow("aborted")
+    expect(fetched).toEqual(["https://cdn.example/a.br"])
   })
 
   it("stops telling a listener once it unsubscribes", () => {

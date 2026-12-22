@@ -3,7 +3,8 @@ import { resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
 import { BundleLoadTracker, trackBundleLoads } from "./costume-load-progress"
-import { describeMirror, restoreCharacterMaster, type MirrorDescription } from "./costume-master"
+import { restoreCharacterMaster } from "./costume-master"
+import { describeMirror, packedBundleUrl, type MirrorDescription } from "./costume-mirror-description"
 import {
   configuredContentRoot,
   fetchMirrorFile,
@@ -83,7 +84,7 @@ async function openMirror(
   })
   const catalog = mirror.assetBundleInfo
   return {
-    ...trackBundleLoads(mirror, tracker),
+    ...trackBundleLoads(mirror, tracker, (bundle) => packedBundleUrl(description, bundle)),
     provideMasterData: async (characterId) =>
       await readCompactMaster(description, characterId) ?? mirror.provideMasterData(characterId),
     assetBundleInfo: typeof catalog === "string" ? ({ signal }) => fetchMirrorFile(catalog, signal) : catalog,

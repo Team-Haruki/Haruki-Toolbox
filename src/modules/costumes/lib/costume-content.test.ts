@@ -372,3 +372,15 @@ describe("the characters' rows in columns", () => {
     }
   })
 })
+
+it("asks for a bundle's smaller copy by its catalog row where current.json names their directory", async () => {
+  const row = { bundleName: "shader/live", hash: "h", crc: -1, fileSize: 2 } as HarukiOriginalAssetBundleElement
+  for (const [packedBundles, copies] of [["packed/", ["packed/shader/live-4294967295-2.bundle.br"]], [undefined, []], ["https://elsewhere.example/", []]] as const) {
+    const base = `https://packed-${copies.length}-${typeof packedBundles}.example/raw-bundles/jp/android/`
+    const requested = serve({ [base]: { version: "1", current: { packedBundles } } })
+    const { content } = await acquire(base).open()
+    // What the test mirror serves is no bundle, so the plain one follows.
+    await content.provideBundle(row, context())
+    expect(requested.slice(1).map((url) => url.replace(base, ""))).toEqual([...copies, "bundles/shader/live.bundle?h=h"])
+  }
+})
