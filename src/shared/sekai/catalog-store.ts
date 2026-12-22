@@ -19,12 +19,10 @@ export type CatalogResourceOptions = {
    * treated as optional.
    */
   optional?: readonly string[]
-}
-
-export type CatalogReadFilesOptions = CatalogResourceOptions & {
   /**
-   * False when the caller reads tens of megabytes once and keeps none of it:
-   * the arrays then skip the raw LRU instead of pushing other files out.
+   * False when nobody else reads the raw files: what the caller builds from
+   * them is enough, and tens of megabytes of arrays then skip the raw LRU
+   * instead of staying in memory and pushing other files out.
    */
   keepRaw?: boolean
 }
@@ -276,7 +274,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
     region: SekaiRegion,
     files: readonly string[],
     required: readonly string[],
-    options: CatalogReadFilesOptions,
+    options: CatalogResourceOptions,
   ): Promise<{ version: string; files: Record<string, unknown> } | null> {
     await sekaiDataStore.ensureRegionCacheStateLoaded(region)
     const state = sekaiDataStore.regionStates[region]
@@ -300,7 +298,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
   async function loadFileMap(
     region: SekaiRegion,
     files: readonly string[],
-    options: CatalogReadFilesOptions,
+    options: CatalogResourceOptions,
   ): Promise<{ version: string; files: Record<string, unknown>; warning: string | null }> {
     const keepRaw = options.keepRaw !== false
     const optional = new Set((options.optional ?? []).map(normalizeSekaiMasterFileName))
@@ -428,7 +426,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
   async function readFiles(
     region: SekaiRegion,
     files: readonly string[],
-    options: CatalogReadFilesOptions = {},
+    options: CatalogResourceOptions = {},
   ): Promise<Record<string, unknown>> {
     const requestedFiles = files.map(normalizeSekaiMasterFileName)
     const loaded = await loadFileMap(region, requestedFiles, options)

@@ -7,6 +7,8 @@ export type UseCatalogResourceOptions = {
   musicMetas?: boolean
   /** Files that may be absent for some regions; they resolve to `[]`. */
   optional?: readonly string[]
+  /** When false the raw files are dropped once the value is built (see the store). */
+  keepRaw?: boolean
   /** When false the resource is not loaded (e.g. detail extras for a missing id). */
   enabled?: Ref<boolean>
 }
@@ -110,6 +112,7 @@ export function useCatalogResource<T>(
         force,
         musicMetas: options.musicMetas,
         optional: options.optional,
+        keepRaw: options.keepRaw,
       })
       if (token !== loadToken) {
         return

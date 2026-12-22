@@ -14,7 +14,8 @@ import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-cat
  * The only resource that reads `cards.json` (≈35 MB raw on jp). Everything
  * a page needs from a card is extracted here once per master version so
  * list, detail, event, gacha and music pages never re-read the file:
- * compact card records, per-card extras and the level→power tables.
+ * compact card records, per-card extras and the level→power tables. So the
+ * raw array has no other reader and is dropped after the build.
  */
 export const CARDS_INDEX_KEY = "cards/index"
 export const CARDS_INDEX_FILES = ["cards", "cardSupplies"] as const
@@ -185,5 +186,5 @@ export function buildCardsIndex(files: Record<string, unknown>): CardsIndex {
 }
 
 export function useCardsIndex(region: Ref<SekaiRegion | null>): CatalogResource<CardsIndex> {
-  return useCatalogResource(region, CARDS_INDEX_KEY, CARDS_INDEX_FILES, buildCardsIndex)
+  return useCatalogResource(region, CARDS_INDEX_KEY, CARDS_INDEX_FILES, buildCardsIndex, { keepRaw: false })
 }

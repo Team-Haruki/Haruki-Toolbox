@@ -74,6 +74,21 @@ describe("catalog store", () => {
     await store.readFiles("jp", ["gachas"])
     expect(readMasterFiles).toHaveBeenCalledTimes(3)
   })
+
+  test("a resource can drop its raw files and still serve the built value", async () => {
+    useRegionWithFiles(["cards"])
+    stored = { cards: [{ id: 1 }] }
+    const store = useSekaiCatalogStore()
+    const count = () => store.getResource("jp", "test/count", ["cards"], (files) => (files.cards as unknown[]).length, { keepRaw: false })
+
+    expect((await count()).value).toBe(1)
+    expect((await count()).value).toBe(1)
+    expect(readMasterFiles).toHaveBeenCalledTimes(1)
+
+    // Nobody else finds the raw array in memory.
+    await store.readFiles("jp", ["cards"])
+    expect(readMasterFiles).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe("useCatalogResource", () => {

@@ -68,7 +68,7 @@ export function useEventRecordsMaster(region: Ref<SekaiRegion | null>) {
     EVENT_RECORDS_KEY,
     RECORD_FILES,
     buildEventRecordsIndex,
-    { optional: RECORD_OPTIONAL_FILES },
+    { optional: RECORD_OPTIONAL_FILES, keepRaw: false },
   )
 
   return {

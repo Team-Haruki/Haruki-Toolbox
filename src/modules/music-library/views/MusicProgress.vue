@@ -46,7 +46,6 @@ import {
   buildClaimedMusicAchievementMap,
   emptyMusicRewardTotals,
   hasMusicRewardTotals,
-  normalizeMusicAchievementMasters,
   sumRemainingMusicRewards,
   type MusicRewardTotals,
 } from "../lib/music-rewards"
@@ -103,17 +102,7 @@ const hasResults = computed(() => {
 
 // --- Achievement rewards still to claim (crystals / coins / shards) --------------------
 
-const achievementMasters = computed(() => {
-  if (master.rawMusicAchievements.value == null) {
-    return []
-  }
-
-  return normalizeMusicAchievementMasters(
-    master.rawMusicAchievements.value,
-    master.rawResourceBoxes.value,
-    master.rawResourceBoxDetails.value,
-  )
-})
+const { achievementMasters } = master
 
 /** null when the snapshot does not include `userMusicAchievements`. */
 const claimedAchievements = computed(() => {

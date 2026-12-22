@@ -2,6 +2,7 @@ import { computed, ref, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
+import { normalizeMusicAchievementMasters, type MusicAchievementMaster } from "../lib/music-rewards"
 
 const MUSIC_PROGRESS_KEY = "music-library/progress"
 const MUSIC_PROGRESS_FILES = ["musics", "musicDifficulties"] as const
@@ -21,12 +22,9 @@ function pickMusicProgressFiles(files: Record<string, unknown>) {
   return { musics: files.musics, musicDifficulties: files.musicDifficulties }
 }
 
-function pickMusicAchievementFiles(files: Record<string, unknown>) {
-  return {
-    musicAchievements: files.musicAchievements,
-    resourceBoxes: files.resourceBoxes,
-    resourceBoxDetails: files.resourceBoxDetails,
-  }
+/** Only the few music boxes are kept: `resourceBoxes` is tens of megabytes in memory. */
+function buildMusicAchievementMasters(files: Record<string, unknown>): MusicAchievementMaster[] {
+  return normalizeMusicAchievementMasters(files.musicAchievements, files.resourceBoxes, files.resourceBoxDetails)
 }
 
 export type UseMusicProgressMasterDataOptions = {
@@ -36,7 +34,8 @@ export type UseMusicProgressMasterDataOptions = {
 
 /**
  * The raw `musics` + `musicDifficulties` masterdata for the selected game
- * account's server. `region` is null while no account is selected.
+ * account's server, and the achievement rewards built from theirs. `region`
+ * is null while no account is selected.
  */
 export function useMusicProgressMasterData(
   region: Ref<SekaiRegion | null>,
@@ -44,17 +43,16 @@ export function useMusicProgressMasterData(
 ) {
   const sekaiDataStore = useSekaiDataStore()
   const progress = useCatalogResource(region, MUSIC_PROGRESS_KEY, MUSIC_PROGRESS_FILES, pickMusicProgressFiles)
-  const achievements = useCatalogResource(region, MUSIC_ACHIEVEMENTS_KEY, MUSIC_ACHIEVEMENTS_FILES, pickMusicAchievementFiles, {
+  const achievements = useCatalogResource(region, MUSIC_ACHIEVEMENTS_KEY, MUSIC_ACHIEVEMENTS_FILES, buildMusicAchievementMasters, {
     optional: MUSIC_ACHIEVEMENTS_FILES,
+    keepRaw: false,
     enabled: ref(options.withAchievements === true),
   })
 
   return {
     rawMusics: computed(() => progress.data.value?.musics ?? null),
     rawMusicDifficulties: computed(() => progress.data.value?.musicDifficulties ?? null),
-    rawMusicAchievements: computed(() => achievements.data.value?.musicAchievements ?? null),
-    rawResourceBoxes: computed(() => achievements.data.value?.resourceBoxes ?? null),
-    rawResourceBoxDetails: computed(() => achievements.data.value?.resourceBoxDetails ?? null),
+    achievementMasters: computed<readonly MusicAchievementMaster[]>(() => achievements.data.value ?? []),
     loading: computed(() => progress.loading.value || achievements.loading.value),
     error: progress.error,
     regionState: computed(() => region.value ? sekaiDataStore.regionStates[region.value] : null),
