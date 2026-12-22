@@ -1,7 +1,7 @@
 import type { SekaiRegion } from "@/types"
 import { createIdbConnection, forEachRecord } from "@/lib/idb"
 import { makeSuiteSubsetSignature } from "./api"
-import { deleteAccountRecords, ownedBy, type AccountRecord } from "./account-records"
+import { deleteAccountRecords, isRecordOf, ownedBy, type AccountRecord } from "./account-records"
 
 const SUITE_SUBSET_STORE = "suiteSubsets"
 
@@ -86,18 +86,11 @@ export type UserSuiteCacheSummary = {
 export async function summarizeUserSuiteSubsetCache(
   params: Omit<UserSuiteSubsetCacheKeyParams, "keys">,
 ): Promise<UserSuiteCacheSummary | null> {
-  const toolboxUserId = String(params.toolboxUserId).trim()
-  const gameUserId = String(params.gameUserId).trim()
   return database.run(SUITE_SUBSET_STORE, "readonly", async (transaction) => {
     let latest: UserSuiteCacheSummary | null = null
     await forEachRecord(transaction.objectStore(SUITE_SUBSET_STORE), (value) => {
       const record = value as UserSuiteSubsetCacheRecord
-      if (
-        record.toolboxUserId === toolboxUserId
-        && record.server === params.server
-        && record.gameUserId === gameUserId
-        && (latest == null || record.updatedAt > latest.updatedAt)
-      ) {
+      if (isRecordOf(record, params) && (latest == null || record.updatedAt > latest.updatedAt)) {
         latest = { updatedAt: record.updatedAt, uploadTime: record.uploadTime }
       }
     })
@@ -108,6 +101,11 @@ export async function summarizeUserSuiteSubsetCache(
 /** Deletes the cached data of one account, or of every account without an id. */
 export async function clearUserSuiteSubsetCache(toolboxUserId?: string | number | null): Promise<void> {
   await deleteCachedRecords((record) => !toolboxUserId || ownedBy(record, toolboxUserId))
+}
+
+/** Deletes every cached subset of one player's suite. */
+export async function deleteUserSuiteCacheOf(player: Omit<UserSuiteSubsetCacheKeyParams, "keys">): Promise<void> {
+  await deleteCachedRecords((record) => isRecordOf(record, player))
 }
 
 /** Deletes what other accounts left in this browser, and what was last written before `updatedBefore`. */

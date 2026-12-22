@@ -66,7 +66,7 @@ test("transport failures never surface axios wording", () => {
   expect(state.errorDetail.value).toBeNull()
 })
 
-test("a 403 on a granted account is reported as a lapsed grant", () => {
+test("a refused read of a granted account is reported as a lapsed grant", () => {
   const error = shallowRef<unknown>(suiteError(403, "forbidden"))
   const account = ref<{ ownership: "own" | "granted" } | null>({ ownership: "granted" })
   const state = useUserDataPageState({

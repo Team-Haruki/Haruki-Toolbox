@@ -9,12 +9,14 @@ import {
 import { fetchUserSuiteWithCache } from "./fetch"
 import type { SekaiRegion } from "@/types/store"
 import {
+  deleteGameProfileCacheOf,
   makeGameAccountDataKey,
   readGameProfileCache,
   writeGameProfileCache,
   type GameProfileCacheRecord,
   type GameProfileCacheKeyParams,
 } from "./game-profile-cache"
+import { withLapsedGrantCleanup } from "./lapsed-grants"
 
 export type GameAccountDataFetchResult = {
   data: GameAccountDataResponse
@@ -110,7 +112,11 @@ export async function fetchGameProfileWithCache(
     return runningRequest
   }
 
-  const request = fetchCachedGameProfile(params, strategy).finally(() => {
+  const request = withLapsedGrantCleanup(
+    params,
+    () => deleteGameProfileCacheOf(params),
+    () => fetchCachedGameProfile(params, strategy),
+  ).finally(() => {
     profileRequests.delete(cacheKey)
   })
   profileRequests.set(cacheKey, request)

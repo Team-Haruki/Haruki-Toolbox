@@ -1,6 +1,6 @@
 import type { SekaiRegion } from "@/types"
 import { createIdbConnection } from "@/lib/idb"
-import { deleteAccountRecords, ownedBy, type AccountRecord } from "./account-records"
+import { deleteAccountRecords, isRecordOf, ownedBy, type AccountRecord } from "./account-records"
 import type {
   GameAccountDataMode,
   GetUserProfileResponse,
@@ -93,6 +93,11 @@ export async function writeGameProfileCache(
 /** Deletes the cached data of one account, or of every account without an id. */
 export async function clearGameProfileCache(toolboxUserId?: string | number | null): Promise<void> {
   await deleteCachedRecords((record) => !toolboxUserId || ownedBy(record, toolboxUserId))
+}
+
+/** Deletes the cached profile of one player. */
+export async function deleteGameProfileCacheOf(player: GameProfileCacheKeyParams): Promise<void> {
+  await deleteCachedRecords((record) => isRecordOf(record, player))
 }
 
 /** Deletes what other accounts left in this browser, and what was last written before `updatedBefore`. */
