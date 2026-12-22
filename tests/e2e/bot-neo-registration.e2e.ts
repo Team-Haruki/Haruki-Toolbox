@@ -1,4 +1,6 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
+import { isUpdateHeld } from "./app-update"
+import { signIn } from "./session"
 
 // HarukiBot NEO registration against a mocked backend: a three-step form
 // (QQ number, mailed code, the bot's id and shown-once credential).
@@ -21,12 +23,6 @@ const fail = (status: number, message: string, headers?: Record<string, string>)
 
 async function openRegistration(page: Page, backend: Backend = {}) {
   const calls: ApiCall[] = []
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "NEO test", userId: "toolbox-test", gameAccountBindings: [],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
-  })
   await page.route("**/*", (route: Route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -36,7 +32,8 @@ async function openRegistration(page: Page, backend: Backend = {}) {
       "access-control-allow-credentials": "true",
       "access-control-allow-methods": "GET, POST, OPTIONS",
       "access-control-allow-headers": request.headers()["access-control-request-headers"] ?? "authorization, content-type",
-      "access-control-expose-headers": "retry-after",
+      // What the gateway exposes: the page cannot read Retry-After.
+      "access-control-expose-headers": "Content-Type, ETag, X-Upload-Time",
     }
     if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors })
     const send = (reply: Reply) => route.fulfill({
@@ -56,6 +53,9 @@ async function openRegistration(page: Page, backend: Backend = {}) {
       return send(backend.register ?? ok({ bot_id: BOT_ID, credential: CREDENTIAL, owner_id: Number(QQ) }))
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "NEO test", userId: "toolbox-test", gameAccountBindings: [],
   })
   await page.goto("/haruki-bot-neo")
   return calls
@@ -91,6 +91,7 @@ test("registers a bot and carries its credential into the config generator", asy
   await expect(step(page, "result")).toHaveAttribute("aria-current", "step")
   await expect(page.getByTestId("bot-neo-bot-id")).toHaveText(BOT_ID)
   await expect(page.getByTestId("bot-neo-credential")).toHaveText(CREDENTIAL)
+  expect(await isUpdateHeld(page)).toBe(true)
 
   // Each value has its own copy button.
   await result.locator("dl").getByRole("button").nth(1).click()
@@ -105,11 +106,18 @@ test("registers a bot and carries its credential into the config generator", asy
 
   // The generator opens with the bot filled in.
   await page.getByTestId("bot-neo-open-generator").click()
-  await expect(page).toHaveURL(/\/client-config-generator\?/)
   await expect(page.locator("#client-bot-id")).toHaveValue(BOT_ID, { timeout: 30_000 })
   await expect(page.locator("#client-credential")).toHaveValue(CREDENTIAL)
   await expect(page.getByTestId("client-config-prefill")).toContainText(QQ)
+  await expect(page.getByTestId("client-config-prefill-tag")).toBeVisible()
   await expect(page.getByTestId("client-config-yaml")).toContainText(`botId: ${BOT_ID}`)
+
+  // The credential never was part of an address, and reading it once used it up.
+  expect(new URL(page.url()).search).toBe("")
+  await page.goBack()
+  await page.goForward()
+  await expect(page.locator("#client-bot-id")).toHaveValue("0")
+  await expect(page.locator("#client-credential")).toHaveValue("")
 })
 
 test("checks the QQ number and the code next to their fields before asking the server", async ({ page }) => {
@@ -174,7 +182,9 @@ test("says a wrong code next to the code field and stays on the step", async ({ 
 })
 
 test("counts down a rate limit on the send button", async ({ page }) => {
-  await openRegistration(page, { sendMail: fail(429, "slow down", { "retry-after": "48" }) })
+  await openRegistration(page, {
+    sendMail: fail(429, "too many verification emails sent by this user (retry after 48s)", { "retry-after": "48" }),
+  })
   const qq = page.locator("#bot-neo-qq")
   await expect(qq).toBeVisible({ timeout: 30_000 })
   await qq.fill(QQ)
@@ -184,6 +194,54 @@ test("counts down a rate limit on the send button", async ({ page }) => {
   await expect(send).toBeDisabled()
   await expect(send).toContainText(/4\d/)
   await expect(panel(page)).toHaveAttribute("data-step", "input")
+})
+
+test("a refused resend leaves the code that arrived usable", async ({ page }) => {
+  const backend: Backend = {}
+  await openRegistration(page, backend)
+  await page.locator("#bot-neo-qq").fill(QQ)
+  await page.locator("#bot-neo-qq").press("Enter")
+  const code = page.locator("#bot-neo-code")
+  await expect(code).toBeVisible()
+
+  backend.sendMail = fail(429, "too many verification emails sent to this QQ (retry after 1740s)", { "retry-after": "1740" })
+  const resend = page.getByTestId("bot-neo-resend")
+  await resend.click()
+  await expect(resend).toBeDisabled()
+  await expect(resend).toContainText(/29 (分钟|min)/)
+
+  await code.fill("123456")
+  await code.press("Enter")
+  await expect(page.getByTestId("bot-neo-result")).toBeVisible()
+})
+
+test("a number that got too many codes does not hold back another one", async ({ page }) => {
+  const mistyped = "1111111111"
+  const backend: Backend = {
+    sendMail: fail(429, "too many verification emails sent to this QQ (retry after 3480s)", { "retry-after": "3480" }),
+  }
+  const calls = await openRegistration(page, backend)
+  const sentTo = () => calls.filter((call) => call.path.endsWith("/send-mail")).map((call) => call.body)
+  const qq = page.locator("#bot-neo-qq")
+  await qq.fill(mistyped)
+  await qq.press("Enter")
+
+  // The refusal is about this number: said next to the field, and only this one waits.
+  await expect(page.locator("#bot-neo-qq-error")).toContainText(/这个 QQ 号|this QQ number/)
+  const send = page.getByTestId("bot-neo-input-form").getByRole("button")
+  await expect(send).toBeDisabled()
+  await expect(send).toContainText(/58 (分钟|min)/)
+
+  backend.sendMail = undefined
+  await qq.fill(QQ)
+  await expect(page.locator("#bot-neo-qq-error")).toHaveCount(0)
+  await expect(send).toBeEnabled()
+  await qq.fill(mistyped)
+  await expect(send).toBeDisabled()
+  await qq.fill(QQ)
+  await qq.press("Enter")
+  await expect(panel(page)).toHaveAttribute("data-step", "verify")
+  expect(sentTo()).toEqual([{ qq_number: Number(mistyped) }, { qq_number: Number(QQ) }])
 })
 
 test("shows a closed registration, and opens the form once it is open again", async ({ page }) => {

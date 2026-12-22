@@ -11,6 +11,7 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import SettingsFacts, { type SettingsFact } from "@/shared/components/settings/SettingsFacts.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
+import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select,
   SelectContent,
@@ -20,17 +21,16 @@ import {
 } from "@/components/ui/select"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import {
-  fetchDeckRecommendProfileWithCache,
-  fetchDeckRecommendUserDataWithCache,
-} from "@/modules/deck-recommend/lib/user-data"
-import {
-  clearDeckRecommendUserDataCache,
-  readDeckRecommendProfileCache,
-} from "@/modules/deck-recommend/lib/user-data-cache"
+  fetchGameProfileWithCache,
+  fetchGameAccountDataWithCache,
+} from "@/shared/sekai/user-snapshot/game-account-data"
+import { clearGameAccountCaches } from "@/shared/sekai/user-snapshot/clear-caches"
+import { readGameProfileCache } from "@/shared/sekai/user-snapshot/game-profile-cache"
 import { downloadFile } from "@/lib/download-file"
+import { describeErrorCause } from "@/lib/error-utils"
 import { suiteUploadTimeToMillis } from "@/shared/sekai/user-snapshot/api"
 import { fetchUserSuiteExport } from "@/shared/sekai/user-snapshot/export"
-import { clearUserSuiteSubsetCache, summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
+import { summarizeUserSuiteSubsetCache } from "@/shared/sekai/user-snapshot/cache"
 import { useUserStore } from "@/shared/stores/user"
 import {
   ensureAccessibleGameAccountsLoaded,
@@ -70,21 +70,19 @@ const lastCacheHit = ref<boolean | null>(null)
 
 const accessibleAccounts = getAccessibleGameAccountsRef()
 watch(
-  () => userStore.userId,
-  (value) => {
-    ensureAccessibleGameAccountsLoaded(value || null)
-  },
+  () => userStore.activeUserId,
+  ensureAccessibleGameAccountsLoaded,
   { immediate: true },
 )
 
 const accountOptions = computed<BoundAccountOption[]>(() => {
-  // Hold until the post-login sync hydrates bindings (see selector race),
-  // and only offer granted accounts holding at least one data type this
-  // panel can manage a cache for (suite or profile).
-  if (!Array.isArray(userStore.gameAccountBindings)) {
+  // Hold until the session is known and the post-login sync hydrates bindings
+  // (see selector race), and only offer granted accounts holding at least one
+  // data type this panel can manage a cache for (suite or profile).
+  if (!Array.isArray(userStore.activeGameAccountBindings)) {
     return []
   }
-  return buildSelectableGameAccounts(userStore.gameAccountBindings, accessibleAccounts.value)
+  return buildSelectableGameAccounts(userStore.activeGameAccountBindings, accessibleAccounts.value)
     .filter((account) =>
       account.ownership === "own" || account.capabilities.has("suite") || account.capabilities.has("profile"))
     .map((account) => ({
@@ -104,16 +102,16 @@ const selectedAccount = computed(() =>
 )
 
 const canRefresh = computed(() =>
-  Boolean(userStore.userId && selectedAccount.value) && !refreshing.value && !clearing.value,
+  Boolean(userStore.activeUserId && selectedAccount.value) && !refreshing.value && !clearing.value,
 )
 
 const canClear = computed(() =>
-  Boolean(userStore.userId) && !refreshing.value && !clearing.value,
+  Boolean(userStore.activeUserId) && !refreshing.value && !clearing.value,
 )
 
 // A profile is a live view of the game server, not an upload to keep a copy of.
 const canExport = computed(() =>
-  Boolean(userStore.userId && selectedAccount.value) && selectedDataMode.value === "suite",
+  Boolean(userStore.activeUserId && selectedAccount.value) && selectedDataMode.value === "suite",
 )
 
 const dataModeOptions = computed<Array<{ value: DeckRecommendUserCacheDataType; label: string }>>(() => {
@@ -175,7 +173,7 @@ onMounted(() => {
 
 async function refreshUserData() {
   const account = selectedAccount.value
-  if (!userStore.userId || !account) {
+  if (!userStore.activeUserId || !account) {
     return
   }
 
@@ -184,8 +182,8 @@ async function refreshUserData() {
   refreshing.value = true
   try {
     if (selectedDataMode.value === "profile") {
-      const result = await fetchDeckRecommendProfileWithCache({
-        toolboxUserId: userStore.userId,
+      const result = await fetchGameProfileWithCache({
+        toolboxUserId: userStore.activeUserId,
         server: account.server,
         gameUserId: account.uid,
       }, { strategy: "refresh" })
@@ -196,8 +194,8 @@ async function refreshUserData() {
       return
     }
 
-    const result = await fetchDeckRecommendUserDataWithCache({
-      toolboxUserId: userStore.userId,
+    const result = await fetchGameAccountDataWithCache({
+      toolboxUserId: userStore.activeUserId,
       server: account.server,
       gameUserId: account.uid,
       mode: selectedDataMode.value,
@@ -211,7 +209,7 @@ async function refreshUserData() {
     missingDataType.value = getMissingUploadDataType(error)
     if (missingDataType.value) return
     toast.error(t("homeSettings.userData.toast.refreshFailed"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   } finally {
     refreshing.value = false
@@ -220,7 +218,7 @@ async function refreshUserData() {
 
 async function exportSuite() {
   const account = selectedAccount.value
-  if (!userStore.userId || !account || exporting.value) {
+  if (!userStore.activeUserId || !account || exporting.value) {
     return
   }
 
@@ -228,7 +226,7 @@ async function exportSuite() {
   exporting.value = true
   try {
     const file = await fetchUserSuiteExport({
-      toolboxUserId: userStore.userId,
+      toolboxUserId: userStore.activeUserId,
       server: account.server,
       gameUserId: account.uid,
     })
@@ -239,7 +237,7 @@ async function exportSuite() {
     missingDataType.value = getMissingUploadDataType(error)
     if (missingDataType.value) return
     toast.error(t("homeSettings.userData.toast.exportFailed"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   } finally {
     exporting.value = false
@@ -251,15 +249,14 @@ const clearDialogOpen = ref(false)
 async function clearUserDataCache() {
   clearing.value = true
   try {
-    await clearDeckRecommendUserDataCache(userStore.userId)
-    await clearUserSuiteSubsetCache(userStore.userId)
+    await clearGameAccountCaches(userStore.activeUserId)
     cacheUpdatedAt.value = null
     cacheUploadTime.value = null
     lastCacheHit.value = null
     toast.info(t("homeSettings.userData.toast.cleared"))
   } catch (error) {
     toast.error(t("homeSettings.userData.toast.clearFailed"), {
-      description: error instanceof Error ? error.message : String(error),
+      description: describeErrorCause(error),
     })
   } finally {
     clearing.value = false
@@ -268,7 +265,7 @@ async function clearUserDataCache() {
 
 async function loadCacheStatus() {
   const account = selectedAccount.value
-  if (!userStore.userId || !account) {
+  if (!userStore.activeUserId || !account) {
     cacheUpdatedAt.value = null
     cacheUploadTime.value = null
     lastCacheHit.value = null
@@ -277,8 +274,8 @@ async function loadCacheStatus() {
 
   try {
     if (selectedDataMode.value === "profile") {
-      const record = await readDeckRecommendProfileCache({
-        toolboxUserId: userStore.userId,
+      const record = await readGameProfileCache({
+        toolboxUserId: userStore.activeUserId,
         server: account.server,
         gameUserId: account.uid,
       })
@@ -293,7 +290,7 @@ async function loadCacheStatus() {
     // fetch different subsets (deck-recommend vs the profile page's snapshot
     // source) and all of them count as cached.
     const record = await summarizeUserSuiteSubsetCache({
-      toolboxUserId: userStore.userId,
+      toolboxUserId: userStore.activeUserId,
       server: account.server,
       gameUserId: account.uid,
     })
@@ -350,10 +347,11 @@ const cacheFacts = computed<SettingsFact[]>(() => [
         label-id="user-data-account-label"
         stack
       >
-        <template v-if="accountOptions.length === 0" #note>
+        <template v-if="accountOptions.length === 0 && !userStore.isAccountPending" #note>
           <p class="mt-0.5 text-xs text-muted-foreground">{{ t("homeSettings.userData.noAccount") }}</p>
         </template>
-        <Select id="user-data-account" v-model="selectedAccountKey" :aria-label="t('homeSettings.userData.account')" :disabled="accountOptions.length === 0 || refreshing || clearing">
+        <Skeleton v-if="accountOptions.length === 0 && userStore.isAccountPending" class="h-9 w-full @min-[28rem]:w-56" />
+        <Select v-else id="user-data-account" v-model="selectedAccountKey" :aria-label="t('homeSettings.userData.account')" :disabled="accountOptions.length === 0 || refreshing || clearing">
           <SelectTrigger class="w-full @min-[28rem]:w-56" aria-labelledby="user-data-account-label">
             <GameAccountOption
               v-if="selectedAccount"

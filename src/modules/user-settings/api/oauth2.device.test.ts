@@ -228,9 +228,8 @@ describe("readDeviceApiError", () => {
 
 describe("device requests", () => {
   it("never redirect, toast, prompt or retry", () => {
-    expect(api.deviceRequestConfig(DIRECT)).toEqual({
+    expect(api.DEVICE_REQUEST_CONFIG).toEqual({
       method: "POST",
-      baseURL: DIRECT,
       skipAuthRedirect: true,
       skipErrorToast: true,
       skipAdminReauth: true,
@@ -243,7 +242,8 @@ describe("device requests", () => {
     const { createPinia, setActivePinia } = await import("pinia")
     setActivePinia(createPinia())
     const { useSettingsStore } = await import("@/shared/stores/settings")
-    const { apiClient, setupInterceptors, request } = await import("@/core/http/call-api")
+    const { apiClient, request } = await import("@/core/http/call-api")
+    const { setupInterceptors } = await import("@/core/http/interceptors")
     originalAdapter = apiClient.defaults.adapter
     useSettingsStore().setPreferredEndpoint("cdn")
     setupInterceptors({ currentRoute: { value: { fullPath: "/device" } } } as unknown as Router)
@@ -266,13 +266,19 @@ describe("device requests", () => {
     expect(review.flowHandle).toBe("dfh_abc")
     expect(await api.approveDeviceFlow({ flowHandle: "dfh_abc", userCode: "BCDF-GHJK" })).toEqual({ status: "unconfirmed" })
     await api.denyDeviceFlow("dfh_abc", "not_initiated_by_me")
-    // Any other request still follows the selected endpoint.
+    // So does everything else that must not pass the CDN; any other request follows the selected endpoint.
+    await request("/api/oauth2/login?login_challenge=c")
+    await request("/api/admin/reauth", { method: "POST" })
+    await request("/api/inherit/jobs", { method: "POST" })
     await request("/api/health")
 
     expect(sent.map((config) => [config.baseURL, config.url, config.method])).toEqual([
       [DIRECT, api.DEVICE_LOOKUP_PATH, "post"],
       [DIRECT, api.DEVICE_APPROVE_PATH, "post"],
       [DIRECT, api.DEVICE_DENY_PATH, "post"],
+      [DIRECT, "/api/oauth2/login?login_challenge=c", "get"],
+      [DIRECT, "/api/admin/reauth", "post"],
+      [DIRECT, "/api/inherit/jobs", "post"],
       [CDN, "/api/health", "get"],
     ])
     expect(sent.slice(0, 3).map((config) => JSON.parse(String(config.data)))).toEqual([

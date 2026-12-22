@@ -24,7 +24,7 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import { Progress } from "@/components/ui/progress"
 import { resolveSekaiRegionLabel, SEKAI_REGIONS } from "@/lib/sekai-region"
 import {
-  SEKAI_DATA_TOOLBOX_MASTER_FILES,
+  SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES,
   type SekaiDataUpdatePhase,
 } from "@/shared/sekai/worker-protocol"
 import { useSekaiDataStore, type SekaiDataQueueItem } from "@/shared/stores/sekai-data"
@@ -62,7 +62,7 @@ onMounted(() => {
 })
 
 function refreshMasterData(region: SekaiRegion) {
-  sekaiDataStore.refreshRegionData(region, SEKAI_DATA_TOOLBOX_MASTER_FILES)
+  sekaiDataStore.refreshRegionData(region, SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES)
 }
 
 /** The region whose "clear local data" confirmation is open. */

@@ -5,6 +5,7 @@ import { LucideUsers } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailShell from "@/shared/components/catalog/CatalogDetailShell.vue"
+import CatalogHeroSkeleton from "@/shared/components/catalog/CatalogHeroSkeleton.vue"
 import { applyCatalogRegionQuery } from "@/shared/sekai/catalog-region"
 import GachaBehaviorsSection from "@/modules/gachas/components/GachaBehaviorsSection.vue"
 import GachaCeilSection from "@/modules/gachas/components/GachaCeilSection.vue"
@@ -35,7 +36,8 @@ const {
   assetEndpoint,
   summary,
   gacha,
-  sectionsLoading,
+  recordSection,
+  cardsSection,
   loading,
   error,
   notFound,
@@ -51,7 +53,6 @@ const {
   logoSources,
   cardsById,
   characterMap,
-  unitColorMap,
   simulatorModel,
   rateTable,
   rateSegments,
@@ -61,23 +62,25 @@ const {
   poolCharacters,
   ceilItem,
   ceilItemSources,
-  ceilItemsLoading,
+  ceilItemsSection,
   ceilExchangeSummary,
   ceilExchangeRows,
   ceilBoxesAvailable,
-  ceilExchangeLoading,
-  ceilExchangeError,
+  ceilExchangeSection,
   openCeilExchange,
   relatedEvents,
+  eventsSection,
   summaryText,
   descriptionText,
 } = useGachaDetail(gachaId)
 
 const wishSelectCount = computed(() => gacha.value?.wishSelectCount ?? summary.value?.wishSelectCount ?? 0)
 const behaviors = computed(() => gacha.value?.behaviors ?? summary.value?.behaviors ?? [])
-const showCeil = computed(() => ceilItem.value != null || summary.value?.gachaType === "ceil")
+const showCeil = computed(() => ceilItem.value != null || summary.value?.gachaType === "ceil" || summary.value?.gachaCeilItemId != null)
 const showInformation = computed(() => gacha.value == null || summaryText.value !== "" || descriptionText.value !== "")
 
+/** Their number is known before the cards are. */
+const pendingPickups = computed(() => (cardsSection.loading.value ? summary.value?.pickupCardIds.length ?? 0 : 0))
 const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
   ? { name: "cards.list", query: { chars: pickupCharacterIds.value.join(",") } }
   : null))
@@ -104,10 +107,11 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
           {{ t("gachaCatalog.detail.pickupCards") }}
         </RouterLink>
       </Button>
+      <Skeleton v-else-if="pendingPickups > 0" class="h-8 w-40" />
     </template>
 
     <template #skeleton>
-      <Skeleton class="h-72 w-full rounded-2xl" />
+      <CatalogHeroSkeleton class="h-152 lg:h-112" />
       <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Skeleton class="h-64 w-full rounded-xl" />
         <Skeleton class="h-64 w-full rounded-xl" />
@@ -130,19 +134,21 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
         :region="region"
         :blur="blurArt"
       >
-        <template v-if="pickupCards.length > 0 || relatedEvents.length > 0" #footer>
+        <template v-if="pendingPickups > 0 || pickupCards.length > 0 || relatedEvents.length > 0 || eventsSection.error.value != null" #footer>
           <GachaPickupsSection
             :cards="pickupCards"
             :region="region"
             :asset-endpoint="assetEndpoint"
             :blur-unreleased="blurUnreleased"
             :wish-select-count="wishSelectCount"
+            :pending-count="pendingPickups"
           />
           <GachaRelatedEventsSection
             :events="relatedEvents"
             :region="region"
             :asset-endpoint="assetEndpoint"
             :now-ms="nowMs"
+            :state="eventsSection"
           />
         </template>
       </GachaHero>
@@ -159,7 +165,7 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             :segments="rateSegments"
             :guarantee-rarity="simulatorModel?.ten?.guaranteeRarity ?? null"
             :wish-select-count="wishSelectCount"
-            :loading="sectionsLoading"
+            :state="cardsSection"
           />
 
           <GachaBehaviorsSection :behaviors="behaviors" :loading="false" />
@@ -168,24 +174,22 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             v-if="showCeil"
             :ceil-item="ceilItem"
             :ceil-item-sources="ceilItemSources"
-            :items-loading="ceilItemsLoading"
+            :items-state="ceilItemsSection"
             :exchange-summary="ceilExchangeSummary"
             :rows="ceilExchangeRows"
             :boxes-available="ceilBoxesAvailable"
-            :exchange-loading="ceilExchangeLoading"
-            :exchange-error="ceilExchangeError"
+            :exchange-state="ceilExchangeSection"
             :cards-by-id="cardsById"
             :region="region"
             :asset-endpoint="assetEndpoint"
             @open="openCeilExchange"
-            @retry="reload"
           />
 
           <GachaInformationSection
             v-if="showInformation"
             :summary="summaryText"
             :description="descriptionText"
-            :loading="sectionsLoading"
+            :state="recordSection"
           />
         </div>
 
@@ -198,17 +202,16 @@ const pickupCardsRoute = computed(() => (pickupCharacterIds.value.length > 0
             :asset-endpoint="assetEndpoint"
             :blur-unreleased="blurUnreleased"
             :now-ms="nowMs"
-            :loading="sectionsLoading"
+            :state="cardsSection"
           />
 
           <GachaPoolSection
             :cards="poolCards"
             :characters="poolCharacters"
-            :unit-color-map="unitColorMap"
             :region="region"
             :asset-endpoint="assetEndpoint"
             :blur-unreleased="blurUnreleased"
-            :loading="sectionsLoading"
+            :state="cardsSection"
             :wish-select-count="wishSelectCount"
           />
         </div>

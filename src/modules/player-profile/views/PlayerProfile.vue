@@ -26,7 +26,6 @@ import {
   type PlayerProfileSource,
 } from "@/modules/player-profile/composables/usePlayerProfile"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
-import { SEKAI_UNITS } from "@/shared/sekai/catalog"
 import { buildProfileCharacterGroups, summarizeMusicClears } from "@/modules/player-profile/lib/profile-overview"
 import { useProfileHonors } from "@/modules/player-profile/composables/useProfileHonors"
 import HonorBadge from "@/modules/rank-border/components/HonorBadge.vue"
@@ -46,6 +45,7 @@ import {
   summarizeChallengeLiveTop,
 } from "@/modules/player-profile/lib/player-profile"
 import CardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { buildCardThumbnailView, type DeckRecommendMasterCard } from "@/modules/deck-recommend/lib/card-thumbnail"
 import EventPointTrendChart from "@/modules/events/components/EventPointTrendChart.vue"
 import { useEventRecordsMaster } from "@/modules/events/composables/useEventRecordsMaster"
@@ -64,8 +64,9 @@ import {
   normalizeUserCards,
   summarizeCollection,
 } from "@/modules/cards/lib/card-box"
-import { CARD_RARITY_TYPES, type CardRarityType } from "@/modules/cards/lib/card-filter"
-import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { CARD_RARITY_TYPES, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { resolveUnitColor, SEKAI_UNITS } from "@/shared/sekai/rules/units"
+import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import { MUSIC_PROGRESS_STATUS_COLORS, buildMusicProgress } from "@/modules/music-library/lib/music-progress"
 import { useMusicProgressMasterData } from "@/modules/music-library/composables/useMusicProgressMasterData"
 
@@ -117,8 +118,7 @@ const {
   reloadEvents,
   cardMap,
   characterMap,
-  unitColorMap,
-  reloadMaster,
+  refreshMaster,
 } = usePlayerProfile({ initialSource: sourceQuery.state.source })
 
 // Keep the URL and the composable's source in step in both directions (the
@@ -297,12 +297,11 @@ const musicStatRows = computed(() => {
 
 const characterRankCells = computed(() => buildCharacterRanks(snapshotData.value?.userCharacters).map((entry) => {
   const character = characterMap.value.get(entry.characterId) ?? null
-  const unitColor = character?.unit != null ? unitColorMap.value.get(character.unit) ?? null : null
   return {
     ...entry,
     name: character?.name ?? t("playerProfile.unknownCharacter"),
     iconUrl: character?.iconUrl ?? null,
-    color: resolveSekaiCharacterColor(entry.characterId) ?? unitColor,
+    color: resolveSekaiCharacterColor(entry.characterId) ?? resolveUnitColor(character?.unit),
   }
 }))
 
@@ -313,6 +312,7 @@ const challengeCells = computed(() => {
   return buildChallengeLiveGrid(
     source?.userChallengeLiveSoloResults,
     source?.userChallengeLiveSoloStages,
+    characterMap.value.keys(),
   )
 })
 
@@ -476,13 +476,13 @@ const { refreshing, refresh } = useSuiteRefresh([
       await Promise.all([reloadMultiLive("check-remote"), reloadHonors("check-remote")])
     }
     await reloadEvents("check-remote")
-    reloadMaster()
+    await refreshMaster()
   },
 ])
 
 function retry() {
   if (masterError.value != null) {
-    reloadMaster()
+    void refreshMaster()
   }
 
   if (sourceStatus.value === "error") {
@@ -788,7 +788,7 @@ function retry() {
               :data-unit="group.unit ?? 'other'"
             >
               <h3 class="mb-2 flex h-5 items-center px-0.5 text-xs font-medium text-muted-foreground">
-                <SekaiUnitLogo v-if="group.unit" :unit="group.unit" size="md" show-label :color="unitColorMap.get(group.unit as never) ?? null" />
+                <SekaiUnitLogo v-if="group.unit" :unit="group.unit" size="md" show-label />
                 <template v-else>{{ t("playerProfile.roster.otherUnit") }}</template>
               </h3>
               <ul class="grid grid-cols-2 gap-1.5">
@@ -799,13 +799,11 @@ function retry() {
                   :data-character="cell.characterId"
                 >
                   <div class="flex min-w-0 items-center gap-1.5">
-                    <img
+                    <SekaiImage
                       v-if="cell.iconUrl"
                       :src="cell.iconUrl"
-                      alt=""
                       class="size-6 shrink-0 rounded-full bg-muted object-cover"
-                      loading="lazy"
-                    >
+                    />
                     <span v-else class="size-6 shrink-0 rounded-full bg-muted" />
                     <span class="min-w-0 flex-1 truncate text-xs font-medium" :title="cell.name">{{ cell.name }}</span>
                     <span v-if="cell.rank != null" class="shrink-0 text-xs font-semibold tabular-nums" :title="t('playerProfile.characters.title')">

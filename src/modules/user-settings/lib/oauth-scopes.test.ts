@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { getScopeGroup, groupScopes, isKnownScope } from "./oauth-scopes"
+import { getScopeGroup, getScopeRisk, groupScopes, isKnownScope } from "./oauth-scopes"
 
 describe("oauth2 scope helpers", () => {
   it("knows the toolbox scopes and nothing else", () => {
@@ -15,14 +15,19 @@ describe("oauth2 scope helpers", () => {
     expect(getScopeGroup("game-data:read")).toBe("read")
     expect(getScopeGroup("openid")).toBe("read")
     expect(getScopeGroup("offline_access")).toBe("other")
-    expect(getScopeGroup("unknown:thing")).toBe("other")
+  })
+
+  it("counts an unknown scope as a write, the most cautious class", () => {
+    expect(getScopeRisk("unknown:thing")).toBe("write")
+    expect(getScopeRisk("constructor")).toBe("write")
+    expect(getScopeGroup("unknown:thing")).toBe("write")
   })
 
   it("keeps the read/write/other order and skips empty groups", () => {
     expect(groupScopes(["offline_access", "game-data:write", "openid", "x:y"])).toEqual([
       { group: "read", scopes: ["openid"] },
-      { group: "write", scopes: ["game-data:write"] },
-      { group: "other", scopes: ["offline_access", "x:y"] },
+      { group: "write", scopes: ["game-data:write", "x:y"] },
+      { group: "other", scopes: ["offline_access"] },
     ])
     expect(groupScopes([])).toEqual([])
   })

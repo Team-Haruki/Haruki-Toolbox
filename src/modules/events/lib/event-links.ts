@@ -2,8 +2,8 @@ import type { RouteLocationRaw } from "vue-router"
 import type { SekaiRegion } from "@/types"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
 import { buildRankBorderDetailQuery } from "@/modules/rank-border/lib/detail-link"
-import type { EventBonusGroup } from "@/modules/events/lib/event-bonus"
-import type { SekaiEventItem, SekaiWorldBloomChapter } from "@/modules/events/lib/event-filter"
+import type { EventBonusGroup } from "@/shared/sekai/indexes/event-bonus"
+import type { SekaiEventItem, SekaiWorldBloomChapter } from "@/shared/sekai/indexes/event-filter"
 
 /** Rank-border detail defaults used by the event page's deep link. */
 export const EVENT_RANK_BORDER_INTERVAL_SECONDS = 3600

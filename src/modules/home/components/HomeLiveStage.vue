@@ -5,9 +5,10 @@ import { LucideChevronRight, LucideSparkles } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import SekaiCardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
-import { EventBannerImage } from "@/modules/events"
+import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
 import { resolveSekaiEventTypeLabel } from "@/shared/sekai/labels"
 import { formatLocalizedDate } from "@/lib/date-time"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { useSettingsStore } from "@/shared/stores/settings"
 import FallbackImage from "@/modules/home/components/FallbackImage.vue"
 import type {
@@ -83,7 +84,7 @@ function songDate(publishedAt: number): string {
     <!-- The game data has never been loaded on this device -->
     <div
       v-else-if="state === 'needs-opt-in'"
-      class="home-live-invite relative isolate flex min-h-52 flex-1 flex-col items-start justify-center gap-3 overflow-hidden rounded-2xl border p-5 sm:p-7"
+      class="home-live-invite relative isolate flex min-h-60 flex-1 flex-col items-start justify-center gap-3 overflow-hidden rounded-2xl border p-5 sm:min-h-72 sm:p-7 lg:min-h-84"
       data-testid="home-live-opt-in"
     >
       <div>
@@ -116,6 +117,7 @@ function songDate(publishedAt: number): string {
             />
             <img
               v-if="liveEvent.backgroundUrl && !artworkFailed"
+              :crossorigin="imageCrossOrigin(liveEvent.backgroundUrl)"
               :src="liveEvent.backgroundUrl"
               alt=""
               decoding="async"

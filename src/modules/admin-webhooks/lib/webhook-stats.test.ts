@@ -6,10 +6,10 @@ import {
 } from "./webhook-stats"
 
 const ENDPOINTS = [
-  { id: "1", callbackUrl: "https://a.example/hook", enabled: true, subscriptionCount: 40, bearer: "token" },
-  { id: "2", callbackUrl: "https://b.example/hook", enabled: false, subscriptionCount: 10, bearer: "" },
-  { id: "10", callbackUrl: "https://c.example/hook", enabled: true, subscriptionCount: 0, bearer: "  " },
-  { id: "3", callbackUrl: "https://d.example/hook", enabled: true, subscriptionCount: 10, bearer: "x" },
+  { id: "1", callbackUrl: "https://a.example/hook", enabled: true, subscriptionCount: 40, hasBearer: true },
+  { id: "2", callbackUrl: "https://b.example/hook", enabled: false, subscriptionCount: 10, hasBearer: false },
+  { id: "10", callbackUrl: "https://c.example/hook", enabled: true, subscriptionCount: 0, hasBearer: false },
+  { id: "3", callbackUrl: "https://d.example/hook", enabled: true, subscriptionCount: 10, hasBearer: true },
 ]
 
 describe("summarizeWebhookEndpoints", () => {
@@ -35,8 +35,8 @@ describe("summarizeWebhookEndpoints", () => {
       withSubscribers: 0,
       withBearer: 0,
     })
-    expect(summarizeWebhookEndpoints([{ enabled: true, subscriptionCount: Number.NaN, bearer: "" }]).subscriptions).toBe(0)
-    expect(summarizeWebhookEndpoints([{ enabled: true, subscriptionCount: -3, bearer: "" }]).subscriptions).toBe(0)
+    expect(summarizeWebhookEndpoints([{ enabled: true, subscriptionCount: Number.NaN, hasBearer: false }]).subscriptions).toBe(0)
+    expect(summarizeWebhookEndpoints([{ enabled: true, subscriptionCount: -3, hasBearer: false }]).subscriptions).toBe(0)
   })
 })
 
@@ -68,7 +68,7 @@ describe("summarizeWebhookSubscribers", () => {
       { userId: "2", server: "cn", dataType: "suite" },
       { userId: "3", server: " ", dataType: "suite" },
     ])).toEqual({
-      total: 4,
+      loaded: 4,
       users: 3,
       byServer: [{ key: "jp", count: 2 }, { key: "cn", count: 1 }],
       byDataType: [{ key: "suite", count: 3 }, { key: "mysekai", count: 1 }],
@@ -76,6 +76,6 @@ describe("summarizeWebhookSubscribers", () => {
   })
 
   it("is empty for no subscribers", () => {
-    expect(summarizeWebhookSubscribers([])).toEqual({ total: 0, users: 0, byServer: [], byDataType: [] })
+    expect(summarizeWebhookSubscribers([])).toEqual({ loaded: 0, users: 0, byServer: [], byDataType: [] })
   })
 })

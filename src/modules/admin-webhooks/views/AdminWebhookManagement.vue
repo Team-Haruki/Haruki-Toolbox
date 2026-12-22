@@ -3,25 +3,22 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
-import AdminMeterList, { type AdminMeterItem } from "@/modules/admin/components/AdminMeterList.vue"
-import { sharePercent } from "@/modules/admin/lib/stat-visuals"
+import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
-import {
-  AdminWebhookDeleteDialog,
-  AdminWebhookFormDialog,
-  AdminWebhookOverview,
-  AdminWebhookSettingsCard,
-  AdminWebhookSubscribersDialog,
-  AdminWebhookTable,
-  AdminWebhookTokenDialog,
-} from "@/modules/admin-webhooks/components"
+import AdminWebhookDeleteDialog from "@/modules/admin-webhooks/components/AdminWebhookDeleteDialog.vue"
+import AdminWebhookFormDialog from "@/modules/admin-webhooks/components/AdminWebhookFormDialog.vue"
+import AdminWebhookOverview from "@/modules/admin-webhooks/components/AdminWebhookOverview.vue"
+import AdminWebhookSettingsCard from "@/modules/admin-webhooks/components/AdminWebhookSettingsCard.vue"
+import AdminWebhookSubscribersDialog from "@/modules/admin-webhooks/components/AdminWebhookSubscribersDialog.vue"
+import AdminWebhookTable from "@/modules/admin-webhooks/components/AdminWebhookTable.vue"
+import AdminWebhookTokenDialog from "@/modules/admin-webhooks/components/AdminWebhookTokenDialog.vue"
 import { useAdminWebhookManagement } from "@/modules/admin-webhooks/composables/useAdminWebhookManagement"
 import { rankEndpointsBySubscriptions, summarizeWebhookEndpoints } from "@/modules/admin-webhooks/lib/webhook-stats"
 
 const { t } = useI18n()
 
 const {
-  canMutate,
   settingsLoading,
   settingsSaving,
   settingsError,
@@ -49,6 +46,8 @@ const {
   formSaving,
   formErrors,
   formDirty,
+  formHasBearer,
+  formBearerRequired,
   deleteOpen,
   deleteTarget,
   tokenDialogOpen,
@@ -57,7 +56,11 @@ const {
   latestTokenWebhook,
   subscribersOpen,
   subscribersLoading,
+  subscribersLoadingMore,
+  subscribersError,
   subscribers,
+  subscribersTotal,
+  subscribersNextBeforeId,
   subscribersGeneratedAt,
   subscribersWebhook,
   refreshAll,
@@ -71,6 +74,8 @@ const {
   executeSaveSettings,
   updateJwtSecretInput,
   openSubscribers,
+  loadSubscribers,
+  loadMoreSubscribers,
   copyLatestToken,
   formatDate,
   serverLabel,
@@ -119,7 +124,6 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
     />
 
     <AdminWebhookTable
-      :can-mutate="canMutate"
       :endpoints-loading="endpointsLoading"
       :error="endpointsError"
       :endpoints="endpoints"
@@ -138,7 +142,6 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
     <div class="@container">
       <div class="grid items-start gap-4 @min-[52rem]:grid-cols-2">
         <AdminWebhookSettingsCard
-          :can-mutate="canMutate"
           :settings-loading="settingsLoading"
           :settings-saving="settingsSaving"
           :error="settingsError"
@@ -183,6 +186,8 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
       :form-saving="formSaving"
       :form-errors="formErrors"
       :form-dirty="formDirty"
+      :has-bearer="formHasBearer"
+      :bearer-required="formBearerRequired"
       @update:open="formOpen = $event"
       @update:form-id="formId = $event"
       @update:form-credential="formCredential = $event"
@@ -223,13 +228,19 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
     <AdminWebhookSubscribersDialog
       :open="subscribersOpen"
       :subscribers-loading="subscribersLoading"
+      :subscribers-loading-more="subscribersLoadingMore"
+      :error="subscribersError"
       :subscribers="subscribers"
+      :subscribers-total="subscribersTotal"
+      :has-more="subscribersNextBeforeId !== null"
       :subscribers-generated-at="subscribersGeneratedAt"
       :webhook-id="subscribersWebhook?.id ?? ''"
       :format-date="formatDate"
       :server-label="serverLabel"
       :data-type-label="dataTypeLabel"
       @update:open="subscribersOpen = $event"
+      @retry="loadSubscribers"
+      @load-more="loadMoreSubscribers"
     />
   </div>
 </template>

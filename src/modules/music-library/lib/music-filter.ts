@@ -1,9 +1,9 @@
 import { matchesCommandSearch } from "@/lib/search-match"
 import { isUnreleasedContent } from "@/shared/sekai/unreleased"
 import type { EventBoxInfo } from "./event-box"
-import type { MusicDifficulty } from "./music-difficulties"
-import { musicLevelOrder } from "./music-level"
-import type { MusicDifficultyStat, MusicLibraryEntry, MusicVocalCharacterSummary } from "./music-data"
+import type { MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
+import type { MusicDifficultyStat, MusicLibraryEntry, MusicVocalCharacterSummary } from "@/shared/sekai/indexes/music-data"
+import { musicLevelOrder } from "@/shared/sekai/indexes/music-level"
 
 export const MUSIC_SORT_KEYS = ["publishedAt", "level", "noteCount", "title"] as const
 

@@ -1,4 +1,4 @@
-import type { CatalogGacha, CatalogGachaBehavior } from "@/modules/gachas/lib/gacha-catalog"
+import type { CatalogGacha, CatalogGachaBehavior } from "@/shared/sekai/indexes/gacha-catalog"
 import { GACHA_NORMAL_LOTTERY, resolveGachaRarityOrder } from "@/modules/gachas/lib/gacha-rates"
 
 /**
@@ -438,11 +438,6 @@ export function tallyFromCounts(counts: ReadonlyMap<string, number>): GachaSimul
   return [...counts.entries()]
     .map(([rarity, count]) => ({ rarity, count }))
     .sort((a, b) => resolveGachaRarityOrder(b.rarity) - resolveGachaRarityOrder(a.rarity))
-}
-
-/** Counts per rarity, highest rarity first. */
-export function tallyDrawResults(results: readonly GachaDrawResult[]): GachaSimulatorTally[] {
-  return tallyFromCounts(addDrawResultsToCounts(new Map(), results))
 }
 
 /** Adds one pull's cost to the running per-resource total. */

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Who subscribed to an endpoint: three counters and the split by region and
- * by data type (all counted from the subscriber list in this dialog), then
- * the subscriptions as an aligned list.
+ * Who subscribed to an endpoint: how many subscriptions there are, the split
+ * by region and by data type, then the subscriptions as an aligned list. The
+ * list comes in pages; while some are missing, the user count and the splits
+ * cover only the loaded rows, and the summary says so.
  */
 import { computed } from "vue"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -14,11 +15,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { LucideUsers } from "lucide-vue-next"
+import { Button } from "@/components/ui/button"
+import { LucideLoader2, LucideUsers } from "lucide-vue-next"
 import { useI18n } from "vue-i18n"
-import AdminAnimatedNumber from "@/modules/admin/components/AdminAnimatedNumber.vue"
-import AdminMeterList, { type AdminMeterItem } from "@/modules/admin/components/AdminMeterList.vue"
-import { sharePercent } from "@/modules/admin/lib/stat-visuals"
+import LoadErrorState from "@/shared/components/LoadErrorState.vue"
+import AdminAnimatedNumber from "@/shared/components/admin/AdminAnimatedNumber.vue"
+import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
+import type { ErrorDescription } from "@/lib/error-utils"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
 import type { AdminWebhookSubscriber } from "@/types/admin"
 import { type KeyCount, summarizeWebhookSubscribers } from "@/modules/admin-webhooks/lib/webhook-stats"
@@ -26,7 +30,13 @@ import { type KeyCount, summarizeWebhookSubscribers } from "@/modules/admin-webh
 const props = defineProps<{
   open: boolean
   subscribersLoading: boolean
+  subscribersLoadingMore: boolean
+  /** A failed load; an empty list would read as "no subscribers". */
+  error: ErrorDescription | null
   subscribers: AdminWebhookSubscriber[]
+  /** Every subscription of the endpoint, loaded or not. */
+  subscribersTotal: number
+  hasMore: boolean
   subscribersGeneratedAt: string
   webhookId: string
   formatDate: (value?: string) => string
@@ -36,6 +46,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (event: "update:open", value: boolean): void
+  (event: "retry"): void
+  (event: "load-more"): void
 }>()
 
 const { t } = useI18n()
@@ -47,7 +59,7 @@ function toMeterItems(rows: readonly KeyCount[], label: (key: string) => string)
     key: row.key,
     label: label(row.key),
     value: row.count,
-    text: `${formatNumberCN(row.count)} · ${formatPercent(sharePercent(row.count, summary.value.total), 0)}`,
+    text: `${formatNumberCN(row.count)} · ${formatPercent(sharePercent(row.count, summary.value.loaded), 0)}`,
   }))
 }
 
@@ -75,6 +87,14 @@ const dataTypeItems = computed(() => toMeterItems(summary.value.byDataType, prop
           </div>
         </div>
 
+        <LoadErrorState
+          v-else-if="props.error"
+          :title="t('adminWebhooks.toast.loadSubscribersFailedTitle')"
+          :description="props.error.message"
+          :detail="props.error.detail"
+          @retry="emit('retry')"
+        />
+
         <div
           v-else-if="props.subscribers.length === 0"
           class="flex flex-col items-center justify-center gap-3 rounded-xl border bg-card px-4 py-10 text-center"
@@ -88,7 +108,7 @@ const dataTypeItems = computed(() => toMeterItems(summary.value.byDataType, prop
             <dl class="grid grid-cols-2 content-start gap-x-4 gap-y-3 @min-[36rem]:grid-cols-1">
               <div>
                 <dt class="text-xs text-muted-foreground">{{ t("adminWebhooks.subscribers.totalLabel") }}</dt>
-                <dd class="text-lg leading-tight font-semibold"><AdminAnimatedNumber :value="summary.total" /></dd>
+                <dd class="text-lg leading-tight font-semibold"><AdminAnimatedNumber :value="props.subscribersTotal" /></dd>
               </div>
               <div>
                 <dt class="text-xs text-muted-foreground">{{ t("adminWebhooks.subscribers.usersLabel") }}</dt>
@@ -97,12 +117,15 @@ const dataTypeItems = computed(() => toMeterItems(summary.value.byDataType, prop
             </dl>
             <div class="min-w-0">
               <h3 class="mb-2 text-xs font-medium text-muted-foreground">{{ t("adminWebhooks.subscribers.byServer") }}</h3>
-              <AdminMeterList :items="serverItems" :total="summary.total" />
+              <AdminMeterList :items="serverItems" :total="summary.loaded" />
             </div>
             <div class="min-w-0">
               <h3 class="mb-2 text-xs font-medium text-muted-foreground">{{ t("adminWebhooks.subscribers.byDataType") }}</h3>
-              <AdminMeterList :items="dataTypeItems" :total="summary.total" />
+              <AdminMeterList :items="dataTypeItems" :total="summary.loaded" />
             </div>
+            <p v-if="props.hasMore" class="text-xs tabular-nums text-muted-foreground @min-[36rem]:col-span-3" data-testid="admin-webhook-subscriber-coverage">
+              {{ t("adminWebhooks.subscribers.partial", { loaded: formatNumberCN(summary.loaded), total: formatNumberCN(props.subscribersTotal) }) }}
+            </p>
           </div>
 
           <div class="overflow-hidden rounded-xl border bg-card">
@@ -139,6 +162,11 @@ const dataTypeItems = computed(() => toMeterItems(summary.value.byDataType, prop
               </li>
             </ul>
           </div>
+
+          <Button v-if="props.hasMore" variant="outline" class="self-center" :disabled="props.subscribersLoadingMore" @click="emit('load-more')">
+            <LucideLoader2 v-if="props.subscribersLoadingMore" class="size-4 animate-spin" />
+            {{ t("adminWebhooks.subscribers.loadMore") }}
+          </Button>
         </template>
       </DialogBody>
     </DialogContent>

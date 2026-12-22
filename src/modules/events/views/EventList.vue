@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue"
+import { computed, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideLayoutGrid, LucideList } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
@@ -8,7 +8,6 @@ import { useCatalogScrollMemory } from "@/composables/useCatalogScrollMemory"
 import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
@@ -23,14 +22,15 @@ import {
   type CatalogSortOption,
   type CatalogViewOption,
 } from "@/shared/components/catalog/types"
-import { SEKAI_CARD_ATTRS, type CatalogCharacter } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
 import { applyCatalogRegionQuery, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { resolveSekaiAttrLabel, resolveSekaiEventTypeLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 import { useSettingsStore } from "@/shared/stores/settings"
 import EventCatalogTile from "@/modules/events/components/EventCatalogTile.vue"
 import EventListFilters from "@/modules/events/components/EventListFilters.vue"
 import { useEventList } from "@/modules/events/composables/useEventList"
-import { isEventUnreleased, type SekaiEventItem } from "@/modules/events/lib/event-filter"
+import { isEventUnreleased, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { buildEventsActiveChips, EVENT_SORT_KEYS, eventsQueryCodec, type EventSortKey } from "@/modules/events/lib/event-query"
 
 const NO_CHARACTERS: readonly CatalogCharacter[] = []
@@ -56,12 +56,7 @@ const { pageItems, totalPages } = usePagedSlice(list.events, toRef(state, "page"
 const resultsEl = ref<HTMLElement | null>(null)
 useCatalogScrollMemory(list.eventsIndex.ready)
 
-onMounted(() => {
-  void preloadSearchPinyin()
-})
-
 const characters = computed(() => list.charactersIndex.data.value?.characters ?? NO_CHARACTERS)
-const unitColorMap = computed(() => list.charactersIndex.data.value?.unitColorMap ?? null)
 
 const sortOptions = computed<CatalogSortOption[]>(() =>
   EVENT_SORT_KEYS.map((key) => ({ value: key, label: t(`eventCatalog.sort.${key}`) })),
@@ -165,7 +160,6 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
           :state="state"
           @patch="patch"
           :characters="characters"
-          :unit-color-map="unitColorMap"
           :years="list.years.value"
         />
       </CatalogFilterPanel>
@@ -191,8 +185,7 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
         @retry="list.eventsIndex.reload"
       />
 
-      <template v-else-if="showSkeleton">
-        <CatalogDownloadProgress :region="region" />
+      <CatalogDownloadProgress v-else-if="showSkeleton" :region="region">
         <!-- Sized like EventCatalogTile: banner, two-line title block, badge
              row and the period line, so the grid does not jump on arrival. -->
         <div v-if="view === 'grid'" class="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -218,7 +211,7 @@ const offline = computed(() => list.eventsIndex.warning.value != null)
             </div>
           </div>
         </div>
-      </template>
+      </CatalogDownloadProgress>
 
       <CatalogEmptyState
         v-else-if="list.upcomingHidden.value"

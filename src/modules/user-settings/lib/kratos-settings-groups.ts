@@ -8,6 +8,8 @@
  * (text/message_settings.go).
  */
 
+import type { KratosSettingsSection } from "./kratos-settings-section"
+
 export interface KratosSettingsActionLike {
   name: string
   value?: string
@@ -193,6 +195,42 @@ export function pickSettingsEnterTarget<S extends KratosSettingsActionLike, B ex
   }
   const start = usable.find((submit) => classifySettingsAction(submit) === "start")
   return start ? { kind: "submit", action: start } : null
+}
+
+const SECTION_GROUPS: Record<KratosSettingsSection, readonly string[]> = {
+  profile: ["profile"],
+  password: ["password"],
+  mfa: ["totp", "webauthn", "passkey", "lookup_secret"],
+  oidc: ["oidc"],
+}
+
+/** Which group opens when the flow has nothing of the section that was asked for. */
+const GROUP_PREFERENCE = ["profile", "password", "oidc", "totp", "webauthn", "passkey", "lookup_secret"]
+
+/**
+ * The node groups a section shows: its own as far as the flow has them (an
+ * unknown section names one group), otherwise the first usual group with a
+ * button. Empty means there is nothing to choose by.
+ */
+export function resolveShownSettingsGroups(
+  section: string,
+  submits: readonly { group: string; value: string }[],
+  otherNodes: readonly { group: string }[],
+): string[] {
+  const names = submits.map((submit) => [submit.group, submit.value.trim().toLowerCase()])
+  const present = new Set([...names.flat(), ...otherNodes.map((node) => node.group)])
+  const wanted = (SECTION_GROUPS as Record<string, readonly string[] | undefined>)[section] ?? (section ? [section] : [])
+  const shown = wanted.filter((group) => present.has(group))
+  if (shown.length > 0) {
+    return shown
+  }
+  const preferred = GROUP_PREFERENCE.map((group) => names.find((pair) => pair.includes(group))).find(Boolean) ?? names[0]
+  return preferred?.[0] ? [preferred[0]] : []
+}
+
+/** The nodes of the shown groups; all of them when no group was chosen. */
+export function pickSettingsGroups<T extends { group: string }>(nodes: readonly T[], groups: readonly string[]): T[] {
+  return groups.length === 0 ? [...nodes] : nodes.filter((node) => groups.includes(node.group))
 }
 
 /** A recovery-code list (one code or "used" marker per line) as separate entries. */

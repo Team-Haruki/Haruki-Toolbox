@@ -15,6 +15,11 @@ export default {
       "search": "查詢",
       "reset": "重置篩選"
     },
+    "batchResult": {
+      "succeeded": "成功 {count}",
+      "failed": "失敗 {count}",
+      "incomplete": "未全部完成 {count}"
+    },
     "reauth": {
       "title": "驗證管理員密碼",
       "description": "敏感的管理操作需要再次確認你的帳號密碼。驗證通過後會自動繼續剛才的操作。",
@@ -115,6 +120,9 @@ export default {
     "runtime": {
       "title": "執行時配置",
       "description": "以 JSON 直接編輯執行時配置，儲存後立即生效。沒有寫出的欄位保持不變。允許的資料鍵在它自己的列表裡編輯。",
+      "format": "格式化",
+      "invalidJson": "第 {line} 行第 {column} 列有 JSON 語法錯誤",
+      "invalidSchema": "執行時配置必須是一個 JSON 物件",
       "saveDialogTitle": "應用執行時配置？",
       "saveDialogDescription": "此更改將立即生效並應用於整個系統。請在繼續前確認 JSON 內容正確。",
       "saveDialogConfirm": "應用"
@@ -137,8 +145,6 @@ export default {
     "toast": {
       "loadRuntimeFailedTitle": "載入執行時配置失敗",
       "runtimeUpdated": "執行時配置更新成功",
-      "invalidJson": "JSON 格式無效",
-      "invalidRuntimeSchema": "執行時配置必須是一個 JSON 物件",
       "saveFailedTitle": "儲存失敗",
       "saveFailedFallback": "儲存失敗",
       "deviceFlowEnabled": "OAuth2 裝置授權已開啟",
@@ -146,14 +152,7 @@ export default {
       "switchNotApplied": "後端沒有應用該開關（可能尚不支援），當前仍顯示後端返回的值"
     },
     "loadError": "載入配置失敗",
-    "unsavedChanges": "有未儲存的更改",
-    "editor": {
-      "loading": "正在載入編輯器…",
-      "loadFailedTitle": "程式碼編輯器載入失敗",
-      "loadFailedDescription": "編輯器元件需要從 CDN 載入，可能被網路環境攔截。可以改用純文本編輯器繼續修改配置，或重新整理頁面重新載入。",
-      "usePlainEditor": "改用純文本編輯器",
-      "useCodeEditor": "切換回程式碼編輯器"
-    }
+    "unsavedChanges": "有未儲存的更改"
   },
   "adminRisk": {
     "tabs": {
@@ -245,7 +244,6 @@ export default {
         "targetUserIdOptional": "目標使用者ID（可選）"
       },
       "placeholders": {
-        "source": "如: dashboard",
         "action": "如: suspicious_login",
         "reason": "描述風控原因…",
         "targetUserId": "使用者ID"
@@ -263,7 +261,6 @@ export default {
       "table": {
         "severity": "嚴重程度",
         "action": "動作",
-        "reason": "原因",
         "user": "使用者",
         "status": "狀態",
         "time": "時間",
@@ -272,7 +269,6 @@ export default {
     },
     "rules": {
       "title": "風控規則",
-      "description": "檢視和編輯風控規則配置（僅超級管理員可編輯）",
       "editorLabel": "規則 JSON",
       "editorHint": "每條規則包含 key（1–64 個字元）、description 和 config。儲存只會新增或更新列出的規則。",
       "formatButton": "整理格式",
@@ -284,9 +280,6 @@ export default {
         "saved": "已儲存"
       },
       "saveButton": "儲存規則",
-      "superAdminOnly": "風控規則僅超級管理員可見",
-      "loadError": "載入風控規則失敗",
-      "retry": "重試",
       "validation": {
         "invalidJson": "JSON 格式錯誤，請檢查括號、引號和逗號",
         "notArray": "規則內容必須是 JSON 陣列",
@@ -304,8 +297,6 @@ export default {
         "updatedAt": "更新於 {time}",
         "updatedBy": "更新於 {time} · 使用者 {user}",
         "omitted": "未列出的 {count} 條規則保持不變（儲存不會刪除規則）：{keys}",
-        "enabled": "已啟用",
-        "disabled": "已停用",
         "configKeys": "配置項：{keys}",
         "noConfig": "無配置項"
       }
@@ -314,7 +305,6 @@ export default {
       "loadEventsFailedTitle": "載入風控事件失敗",
       "loadRulesFailedTitle": "載入風控規則失敗",
       "loadFailedFallback": "載入失敗",
-      "actionReasonRequired": "請填寫事件動作和原因",
       "createSuccess": "事件已建立",
       "createFailedTitle": "建立失敗",
       "createFailedFallback": "建立失敗",
@@ -323,9 +313,7 @@ export default {
       "actionFailedFallback": "操作失敗",
       "saveFailedTitle": "儲存失敗",
       "saveFailedFallback": "儲存失敗",
-      "rulesMustBeJsonArray": "規則內容必須是 JSON 陣列",
-      "rulesUpdated": "風控規則已更新",
-      "invalidJson": "JSON 格式錯誤"
+      "rulesUpdated": "風控規則已更新"
     }
   },
   "adminBotSecurity": {
@@ -434,9 +422,7 @@ export default {
       "loadError": "告警列表載入失敗"
     },
     "pagination": {
-      "total": "共 {total} 條",
-      "prev": "上一頁",
-      "next": "下一頁"
+      "total": "共 {total} 條"
     },
     "detail": {
       "title": "告警 #{id}",
@@ -476,7 +462,6 @@ export default {
       "loadFailedTitle": "載入告警失敗",
       "loadFailedFallback": "請稍後重試",
       "loadSummaryFailedTitle": "載入告警統計失敗",
-      "filterFailedTitle": "篩選條件有誤",
       "invalidTimeRange": "開始時間不能晚於結束時間",
       "updateFailedTitle": "更新告警失敗",
       "updateFailedFallback": "請稍後重試",
@@ -611,7 +596,6 @@ export default {
       "loadGroupsFailedTitle": "載入友鏈分組失敗",
       "actionFailedFallback": "操作失敗",
       "saveFailedTitle": "儲存失敗",
-      "createFailedTitle": "建立失敗",
       "deleteFailedTitle": "刪除失敗",
       "linkUpdated": "友鏈已更新",
       "linkCreated": "友鏈已建立",
@@ -620,12 +604,13 @@ export default {
       "groupUpdated": "分組已更新",
       "groupDeleted": "分組已刪除",
       "itemUpdated": "項目已更新",
+      "itemLinkDroppedTitle": "項目已儲存，但連結沒有儲存",
+      "itemLinkDropped": "當前後端版本還不能儲存項目連結，更新後端後請重新填寫",
       "itemCreated": "項目已建立",
       "itemDeleted": "項目已刪除"
     }
   },
   "adminOAuthClients": {
-    "title": "OAuth客戶端管理",
     "scope": {
       "userRead": "基礎資訊 (user:read)",
       "bindingsRead": "遊戲綁定 (bindings:read)",
@@ -716,6 +701,10 @@ export default {
       "typeConfidential": "Confidential",
       "deviceBadge": "裝置碼",
       "deviceBadgeTitle": "已開通裝置碼授權類型",
+      "skipConsentBadge": "免授權確認",
+      "skipConsentBadgeTitle": "使用者登入後直接授權，不顯示授權頁面",
+      "skipLogoutConsentBadge": "免登出確認",
+      "skipLogoutConsentBadgeTitle": "從該應用登出時不再詢問使用者",
       "title": "客戶端",
       "columns": {
         "client": "客戶端",
@@ -797,12 +786,8 @@ export default {
       "tokens": "令牌",
       "summary": {
         "authorizationTotal": "授權總數",
-        "authorizationActive": "有效授權",
-        "authorizationRevoked": "已撤銷授權",
         "authorizationCreatedInRange": "範圍內新增授權",
         "tokenTotal": "令牌總數",
-        "tokenActive": "有效令牌",
-        "tokenRevoked": "已撤銷令牌",
         "tokenIssuedInRange": "範圍內簽發令牌"
       },
       "trendTitle": "趨勢",
@@ -875,11 +860,7 @@ export default {
         "empty": "未配置"
       },
       "table": {
-        "callbackUrl": "回撥地址",
         "bearer": "Bearer",
-        "status": "狀態",
-        "createdAt": "建立時間",
-        "actions": "操作",
         "empty": "暫無 OAuth client webhook endpoint"
       },
       "form": {
@@ -910,8 +891,6 @@ export default {
     "toast": {
       "loadClientsFailedTitle": "載入OAuth客戶端失敗",
       "loadStatsFailedTitle": "載入統計失敗",
-      "loadAuthorizationsFailedTitle": "載入OAuth客戶端授權列表失敗",
-      "loadAuditLogsFailedTitle": "載入OAuth客戶端審計日誌失敗",
       "loadWebhooksFailedTitle": "載入 OAuth client webhook 失敗",
       "actionFailedFallback": "操作失敗",
       "createFailedTitle": "建立失敗",
@@ -928,7 +907,6 @@ export default {
       "deleted": "已刪除",
       "disabled": "已停用",
       "enabled": "已啟用",
-      "secretRotated": "已成功重新生成 Secret",
       "restored": "已恢復",
       "revokedAll": "已撤銷所有授權",
       "disabledRevocationIncompleteTitle": "客戶端已停用，但部分授權未能撤銷",
@@ -982,19 +960,13 @@ export default {
     },
     "settings": {
       "title": "Webhook 設定",
-      "description": "管理全域性 webhook 開關和 JWT 金鑰配置",
-      "globalStatus": "全域性投遞狀態",
       "globalStatusHint": "只有全域性開關和 endpoint 開關都開啟時，才會真正傳送回撥",
-      "jwtSecretStatus": "JWT 金鑰狀態",
-      "jwtSecretStatusHint": "只有配置好 JWT 金鑰後，後端才會返回可直接使用的 webhook token",
-      "secretAlertTitle": "JWT 金鑰尚未配置",
+      "jwtSecretStatusHint": "配置好 JWT 金鑰後，建立 endpoint 或更換憑證時才會返回可用的 token",
       "secretAlertDescription": "您仍然可以建立和編輯 endpoint，但在配置 JWT 金鑰之前，後端不會返回可用的 webhook token",
       "enableSwitchLabel": "全域性啟用 webhook 投遞",
       "jwtSecretLabel": "Webhook JWT 金鑰",
       "jwtSecretPlaceholder": "留空表示保持當前金鑰不變",
       "jwtSecretHelp": "只有在您想替換當前金鑰時才需要填寫新值",
-      "readOnlyNoticeTitle": "只讀檢視",
-      "readOnlyNoticeDescription": "你可以檢視 Webhook 設定和端點，但修改需要超級管理員權限",
       "noChanges": "沒有需要儲存的更改",
       "disableDialog": {
         "title": "關閉全域性 webhook 投遞？",
@@ -1009,10 +981,8 @@ export default {
       "total": "共 {total} 個 endpoint"
     },
     "table": {
-      "id": "ID",
       "callbackUrl": "回撥地址",
       "credential": "憑證",
-      "status": "狀態",
       "subscriptions": "訂閱數",
       "createdAt": "建立時間",
       "actions": "操作",
@@ -1047,6 +1017,8 @@ export default {
       "credentialLabel": "憑證",
       "credentialPlaceholder": "可選，留空則自動生成",
       "credentialHelp": "如果留空，後端會自動生成隨機憑證",
+      "credentialEditHelp": "更換憑證會讓現有 token 立即失效，並生成新的 token",
+      "keepPlaceholder": "留空則保持不變",
       "bearerLabel": "Bearer Token",
       "bearerPlaceholder": "可選，留空則不附帶 Authorization 頭",
       "bearerHelp": "填寫後，後端會在回撥請求中附帶 `Authorization: Bearer TOKEN`",
@@ -1064,7 +1036,7 @@ export default {
     },
     "tokenDialog": {
       "title": "Webhook Token",
-      "description": "請儲存 endpoint {id} 當前可用的 webhook token",
+      "description": "請儲存 endpoint {id} 的 webhook token，之後不會再次顯示",
       "headerNameLabel": "請求頭名稱",
       "tokenLabel": "Webhook Token",
       "tokenHelp": "呼叫 webhook subscriber 介面時需要使用這個 token，請妥善保管",
@@ -1082,7 +1054,9 @@ export default {
       "totalLabel": "訂閱數",
       "usersLabel": "訂閱使用者",
       "byServer": "按區服",
-      "byDataType": "按資料類型"
+      "byDataType": "按資料類型",
+      "partial": "已載入 {loaded} / {total} 個訂閱，使用者數與分佈只統計已載入的部分",
+      "loadMore": "載入更多"
     },
     "toast": {
       "loadFailedFallback": "操作失敗",
@@ -1092,7 +1066,6 @@ export default {
       "loadSubscribersFailedTitle": "載入訂閱者失敗",
       "createFailedTitle": "建立 endpoint 失敗",
       "saveFailedTitle": "儲存 endpoint 失敗",
-      "deleteFailedTitle": "刪除 endpoint 失敗",
       "settingsSaved": "Webhook 設定已儲存",
       "created": "Webhook endpoint 已建立",
       "saved": "Webhook endpoint 已儲存",
@@ -1153,8 +1126,6 @@ export default {
       "bound": "已綁定",
       "unbound": "未綁定"
     },
-    "title": "贊助者管理",
-    "description": "維護贊助者名單展示資料與贊助時長：愛發電時長由訂單自動計算，其他渠道的贊助在這裡手動錄入",
     "generatedAt": "生成時間：{date}",
     "common": {
       "fallback": "—",
@@ -1239,10 +1210,7 @@ export default {
       "supporter": "贊助者",
       "tier": "贊助檔位",
       "status": "狀態",
-      "source": "來源",
-      "lastSupport": "最近贊助",
       "effectiveExpiry": "實際到期時間",
-      "contribution": "贊助貢獻",
       "amount": "記錄金額",
       "toolbox": "工具箱",
       "protect": "手動保護",
@@ -1487,8 +1455,6 @@ export default {
     },
     "systemLogs": {
       "pagination": {
-        "prev": "上一頁",
-        "next": "下一頁",
         "total": "共 {total} 條日誌"
       },
       "overview": {
@@ -1541,7 +1507,6 @@ export default {
       "exportButton": "匯出",
       "table": {
         "result": "結果",
-        "action": "操作",
         "actionAndRequest": "操作 / 請求",
         "actor": "操作者",
         "time": "時間",
@@ -1553,7 +1518,6 @@ export default {
       "detail": {
         "title": "日誌詳情",
         "result": "結果",
-        "time": "時間",
         "action": "操作",
         "target": "對象",
         "request": "請求",
@@ -1577,8 +1541,6 @@ export default {
     },
     "uploadLogs": {
       "pagination": {
-        "prev": "上一頁",
-        "next": "下一頁",
         "total": "共 {total} 條記錄"
       },
       "filters": {
@@ -1610,7 +1572,6 @@ export default {
       },
       "table": {
         "status": "狀態",
-        "user": "使用者",
         "owner": "所屬使用者",
         "actor": "實際上傳者",
         "noOwner": "未關聯使用者",
@@ -1663,7 +1624,6 @@ export default {
       },
       "errorDialog": {
         "title": "上傳失敗詳情",
-        "description": "檢視這次上傳失敗時後端返回的錯誤資訊",
         "close": "關閉"
       },
       "summary": {
@@ -1721,7 +1681,6 @@ export default {
         "loadFailedTitle": "載入上傳日誌失敗",
         "loadAnalyticsFailedTitle": "載入上傳統計失敗",
         "loadFailedFallback": "載入失敗",
-        "filterFailedTitle": "篩選失敗",
         "invalidTimeRange": "開始時間不能晚於結束時間"
       }
     }
@@ -1756,7 +1715,6 @@ export default {
         "suitePublicApi": "帳號資料 · 公開查詢",
         "suiteBots": "帳號資料 · 同步給 Bot",
         "mysekaiPublicApi": "烤森資料 · 公開查詢",
-        "mysekaiFixtureApi": "烤森資料 · 家具互助",
         "mysekaiBots": "烤森資料 · 同步給 Bot"
       }
     },
@@ -1799,15 +1757,12 @@ export default {
         "superAdmin": "超級管理員"
       },
       "selectAll": "全選",
-      "selectRow": "選擇該行",
       "selectedCount": "已選 {count} 條",
       "batchUnbind": "批次解綁",
       "openMenu": "開啟選單",
       "total": "共 {total} 條記錄",
       "empty": "暫無遊戲帳號綁定記錄",
       "columns": {
-        "server": "區服",
-        "gameId": "遊戲ID",
         "account": "遊戲帳號",
         "verified": "驗證",
         "sharing": "已開啟的共享",
@@ -1847,8 +1802,7 @@ export default {
           "allowPublicApi": "開啟後，任何知道這個 UID 的人都能通過工具箱介面檢視該使用者上傳的帳號資料"
         },
         "mysekai": {
-          "allowPublicApi": "開啟後，任何知道這個 UID 的人都能通過工具箱介面檢視該使用者上傳的烤森資料",
-          "allowFixtureApi": "開啟後，這個 UID 會出現在烤森家具互助列表，其他玩家可以來訪"
+          "allowPublicApi": "開啟後，任何知道這個 UID 的人都能通過工具箱介面檢視該使用者上傳的烤森資料"
         }
       }
     },
@@ -1863,6 +1817,13 @@ export default {
       "title": "確認解綁",
       "description": "此操作將解除 {server} 遊戲帳號 {gameUserId} 的綁定關係",
       "confirm": "確認解綁"
+    },
+    "batchReport": {
+      "title": "批次解綁沒有全部完成",
+      "notFound": "該綁定已不存在",
+      "permissionDenied": "你沒有管理所屬使用者的權限",
+      "failed": "解綁失敗",
+      "failedWithDetail": "解綁失敗：{detail}"
     },
     "toast": {
       "loadFailedTitle": "載入遊戲綁定失敗",
@@ -1891,24 +1852,42 @@ export default {
       "deleted": "已刪除（舊版）"
     },
     "common": {
-      "actions": "操作",
       "allowed": "允許",
       "denied": "禁止",
       "verified": "已驗證",
       "unverified": "未驗證",
       "success": "成功",
       "failed": "失敗",
-      "edit": "編輯",
       "save": "儲存",
       "cancel": "取消",
       "confirm": "確認",
-      "unbound": "未綁定",
-      "openMenu": "開啟選單",
       "fallback": "—",
       "delete": "刪除",
       "copyId": "複製使用者 ID",
       "idCopied": "使用者 ID 已複製",
       "copyFailed": "複製失敗"
+    },
+    "outcome": {
+      "batchTitle": {
+        "ban": "批次封禁沒有全部完成",
+        "unban": "批次解封沒有全部完成",
+        "forceLogout": "批次登出沒有全部完成",
+        "role": "批次修改角色沒有全部完成",
+        "allowCN": "批次修改國服權限沒有全部完成"
+      },
+      "userNotFound": "使用者不存在，可能已被刪除",
+      "permissionDenied": "你沒有管理該使用者的權限",
+      "failed": "操作失敗",
+      "failedWithDetail": "操作失敗：{detail}",
+      "sessionsMaybeLeft": "沒能確認登入會話已登出，請再試一次。使用者本來就沒有登入時也會出現此提示。",
+      "banSessionsLeft": "已封禁，但登入會話沒有登出。被封禁的使用者仍然無法使用帳號。",
+      "banTokensLeft": "已封禁，但第三方應用的授權沒有撤銷。被封禁的使用者仍然無法使用帳號。",
+      "banSessionsAndTokensLeft": "已封禁，但登入會話沒有登出，第三方應用的授權也沒有撤銷。被封禁的使用者仍然無法使用帳號。",
+      "retryBan": "再試一次（{count} 個使用者）",
+      "emailTaken": "該信箱已被其他帳號使用",
+      "emailHalfUpdated": "登入信箱已改為新地址，但站內資料沒有同步。請再確認一次以完成修改。",
+      "temporaryPasswordGoneTitle": "密碼已重置，但臨時密碼不再顯示",
+      "temporaryPasswordGone": "如果沒有記下，請再重置一次"
     },
     "management": {
       "title": "使用者管理",
@@ -1950,9 +1929,7 @@ export default {
         "sortCreatedAtDesc": "註冊時間 ↓",
         "sortCreatedAtAsc": "註冊時間 ↑",
         "createdFromLabel": "註冊時間起",
-        "createdFromPlaceholder": "按起始時間過濾",
         "createdToLabel": "註冊時間止",
-        "createdToPlaceholder": "按結束時間過濾",
         "allowCNShort": "國服 MySekai",
         "toggle": "篩選條件"
       },
@@ -1982,17 +1959,10 @@ export default {
         "roleDialogConfirm": "確認變更"
       },
       "pagination": {
-        "prevPage": "上一頁",
-        "nextPage": "下一頁",
-        "totalUsers": "共 {total} 個使用者",
-        "pageSize": "每頁顯示",
-        "jumpToPage": "跳轉到頁",
-        "firstPage": "第一頁",
-        "lastPage": "最後一頁"
+        "totalUsers": "共 {total} 個使用者"
       },
       "table": {
         "columns": {
-          "username": "使用者名稱",
           "email": "信箱",
           "role": "角色",
           "allowCN": "國服 MySekai 權限",
@@ -2054,22 +2024,10 @@ export default {
         "roleHelp": "新角色的權限立即生效",
         "iosHelp": "使用者在 iOS 快捷指令中上傳資料時使用"
       },
-      "tabs": {
-        "info": "基本資訊",
-        "activity": "活動記錄",
-        "oauth": "OAuth 授權",
-        "game": "遊戲綁定",
-        "social": "社交平台",
-        "authSocial": "授權社交",
-        "ios": "iOS 上傳碼"
-      },
       "info": {
         "role": "角色",
-        "accountStatus": "帳號狀態",
         "email": "信箱",
         "registeredAt": "註冊時間",
-        "comingSoon": "開發中...",
-        "changeRole": "修改角色：",
         "allowCNFeature": "允許使用國服 MySekai 功能",
         "unban": "解封",
         "ban": "封禁",
@@ -2088,7 +2046,7 @@ export default {
         "forceLogoutDialogDescription": "確定要強制登出使用者 {name} 嗎？該使用者的所有活躍會話都將被登出，需要重新登入。",
         "forceLogoutDialogConfirm": "確認登出",
         "resetPasswordDialogTitle": "確認重置密碼",
-        "resetPasswordDialogDescription": "確定要重置使用者 {name} 的密碼嗎？當前密碼將立即失效，該使用者需要重新設定密碼後才能登入。",
+        "resetPasswordDialogDescription": "確定要重置使用者 {name} 的密碼嗎？當前密碼立即失效，所有登入會話都會登出。通行密鑰和已關聯的第三方登入不受影響。",
         "resetPasswordDialogConfirm": "確認重置",
         "roleDialogTitle": "確認修改角色",
         "roleDialogDescription": "確定要將使用者 {name} 的角色修改為 {role} 嗎？新的權限將立即生效。",
@@ -2122,10 +2080,7 @@ export default {
         "revokeAllDialogTitle": "撤銷全部授權",
         "revokeAllDialogDescription": "此操作將撤銷該使用者的全部 {count} 個 OAuth 授權，並使其從所有已連線的第三方應用登出。是否繼續？",
         "columns": {
-          "client": "應用",
-          "scopes": "權限範圍",
-          "createdAt": "授權時間",
-          "status": "狀態"
+          "createdAt": "授權時間"
         },
         "status": {
           "active": "有效",
@@ -2136,10 +2091,6 @@ export default {
       "game": {
         "title": "遊戲帳號綁定",
         "add": "新增綁定",
-        "columns": {
-          "server": "伺服器",
-          "gameId": "遊戲 ID"
-        },
         "edit": "編輯遊戲綁定",
         "unbind": "解綁遊戲帳號",
         "empty": "暫無遊戲綁定",
@@ -2160,11 +2111,6 @@ export default {
       "authSocial": {
         "title": "授權社交平台",
         "add": "新增授權",
-        "columns": {
-          "platform": "平台",
-          "userId": "使用者 ID",
-          "comment": "備註"
-        },
         "empty": "暫無授權社交平台",
         "total": "共 {count} 個帳號",
         "delete": "刪除授權社交平台",
@@ -2187,10 +2133,23 @@ export default {
         "email": {
           "title": "修改信箱",
           "description": "修改使用者 {name} 的信箱地址",
+          "currentEmail": "當前信箱",
           "newEmail": "新信箱地址",
           "placeholder": "請輸入信箱地址",
           "invalid": "請輸入有效的信箱地址，例如 name{'@'}example.com",
+          "unchanged": "新地址與當前信箱相同",
+          "confirmTitle": "確認修改登入信箱？",
+          "confirmDescription": "使用者 {name} 會被登出，之後要用新地址登入",
+          "from": "原信箱",
+          "to": "新信箱",
           "confirm": "確認修改"
+        },
+        "temporaryPassword": {
+          "title": "密碼已重置",
+          "description": "這是使用者 {name} 的臨時密碼，只顯示這一次。請用安全的方式交給對方，並提醒登入後立即修改。",
+          "copy": "複製",
+          "copied": "臨時密碼已複製",
+          "confirm": "我已儲存"
         },
         "gameBinding": {
           "title": "新增遊戲綁定",
@@ -2223,6 +2182,7 @@ export default {
         }
       },
       "toast": {
+        "aboutUser": "{user}：{message}",
         "actionFailedFallback": "操作失敗",
         "loadUserFailedTitle": "載入使用者詳情失敗",
         "loadActivityFailedTitle": "載入活動記錄失敗",
@@ -2232,20 +2192,25 @@ export default {
         "loadAuthSocialFailedTitle": "載入授權社交平台失敗",
         "banFailedTitle": "封禁失敗",
         "banSuccess": "已封停使用者",
+        "banIncompleteTitle": "已封禁，但清理沒有完成",
         "unbanFailedTitle": "解封失敗",
         "unbanSuccess": "已解封使用者",
         "forceLogoutFailedTitle": "強制登出失敗",
         "forceLogoutSuccess": "已強制登出",
+        "forceLogoutIncompleteTitle": "強制登出可能沒有完成",
         "deleteFailedTitle": "刪除失敗",
         "deleteSuccess": "帳號及其綁定已永久刪除",
         "restoreFailedTitle": "恢復失敗",
         "restoreSuccess": "已恢復使用者",
         "resetPasswordFailedTitle": "重置密碼失敗",
         "resetPasswordSuccess": "已重置密碼",
+        "resetPasswordNextStep": "使用者需要通過信箱找回來設定新密碼",
+        "resetPasswordIncompleteTitle": "密碼已重置，但使用者可能仍處於登入狀態",
         "updateRoleFailedTitle": "更新角色失敗",
         "updateRoleSuccess": "已更新角色為 {role}",
         "updateEmailFailedTitle": "更新信箱失敗",
         "updateEmailSuccess": "信箱已更新",
+        "updateEmailIncompleteTitle": "信箱已更新，但使用者可能仍處於登入狀態",
         "revokeOAuthFailedTitle": "撤銷失敗",
         "revokeOAuthSuccess": "已撤銷 OAuth 授權",
         "deleteGameBindingFailedTitle": "刪除失敗",
@@ -2267,7 +2232,10 @@ export default {
         "deleteAuthSocialFailedTitle": "刪除失敗",
         "deleteAuthSocialSuccess": "已刪除授權社交平台",
         "saveAuthSocialFailedTitle": "儲存失敗",
-        "saveAuthSocialSuccess": "授權社交平台已儲存"
+        "saveAuthSocialSuccess": "授權社交平台已儲存",
+        "authSocialFull": "該使用者的授權社交帳號已達上限（{max} 個），請先刪除不用的",
+        "authSocialReplacedTitle": "已儲存，但替換了一條已有的授權",
+        "authSocialReplaced": "被替換的可能是別人剛新增的，也可能是列表沒有顯示的舊授權。請刪除這條授權再新增一次，以免它沿用舊授權的權限。"
       }
     }
   }

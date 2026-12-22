@@ -3,18 +3,15 @@ import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from
 import { useI18n } from "vue-i18n"
 import { LucideLoaderCircle, LucideRefreshCcw } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
+import { describeErrorCause } from "@/lib/error-utils"
 import { cn } from "@/lib/utils"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
-import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
-import {
-  acquireCostumeContent,
-  resolveCostumeContentBaseUrl,
-  showArchiveBackdrop,
-  type CostumeContentLease,
-} from "../lib/costume-content"
+import type { Haruki3DKernel } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
+import { resolveCostumeContentBaseUrl, showArchiveBackdrop, type CostumeContentLease } from "../lib/costume-content"
 import { formatMegabytes, type CostumeLoadProgress } from "../lib/costume-load-progress"
 import type { CostumeMotionType } from "../lib/costume-motions"
+import { KernelOwner } from "../lib/kernel-owner"
 
 export type CostumeViewerRecipe = {
   characterId: number
@@ -82,7 +79,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const canvasRef = useTemplateRef<HTMLCanvasElement>("canvasRef")
+const stageRef = useTemplateRef<HTMLDivElement>("stageRef")
 const hostRef = useTemplateRef<HTMLDivElement>("hostRef")
 /** The current recipe's load; without one the caller's state shows. */
 const loadStatus = ref<"idle" | "loading" | "ready" | "error">("idle")
@@ -121,81 +118,43 @@ const settingsStore = useSettingsStore()
 // The region's raw-bundle mirror on the asset CDN (AssetBundleInfo, original bundles, master rows).
 const contentBaseUrl = computed(() => resolveCostumeContentBaseUrl(settingsStore.currentAssetEndpoint, props.region))
 
-let kernel: Haruki3DKernel | null = null
-let kernelContent: HarukiCostumeShopContent | null = null
-/** The content the kernel reads (or will read), held until the kernel is gone. */
-let lease: CostumeContentLease | null = null
-let closing: Promise<void> = Promise.resolve()
 let resizeObserver: ResizeObserver | null = null
 let loadGeneration = 0
 
-/** The current content root's content; the kernel on another one, or on one renewed since, is closed first. */
-function holdContent(): CostumeContentLease {
-  if (lease?.baseUrl !== contentBaseUrl.value || lease.outdated) {
-    const next = acquireCostumeContent(contentBaseUrl.value)
-    closeKernel()
-    lease = next
-  }
-  return lease!
-}
-
-/** `renew`: the next kernel reads the mirror's current version instead of what this one's content kept. */
-function closeKernel(renew = false) {
-  const current = kernel
-  const held = lease
-  kernel = null
-  kernelContent = null
-  lease = null
-  if (held != null) {
-    held.active = false
-  }
-  closing = closing.then(async () => {
-    await current?.destroy().catch(() => {})
-    if (renew) {
-      held?.renew()
-    }
-    held?.release()
-  })
-}
-
-/**
- * The kernel on `held`, created by the first load. `generation` is the load asking: a newer load started while this
- * one waited takes over, so a stale call neither creates nor replaces the kernel.
- */
-async function ensureKernel(held: CostumeContentLease, generation: number): Promise<Haruki3DKernel | null> {
-  if (kernel != null) {
-    return kernel
-  }
-  await closing
-  if (generation !== loadGeneration) {
-    return null
-  }
-  const { engine, content } = await held.open()
-  const canvas = canvasRef.value
-  if (generation !== loadGeneration || canvas == null) {
-    return null
-  }
-  kernel = engine.createHaruki3DKernel({ canvas, content, background: "transparent" })
-  kernelContent = content
-  frameHeightAt = engine.studioViewFrameHeight
-  applyBackground()
-  applySize()
-  return kernel
-}
+const owner = new KernelOwner({
+  addCanvas: () => {
+    const canvas = document.createElement("canvas")
+    canvas.className = "block size-full"
+    // The browser took the graphics memory back (a phone in the background): start over.
+    canvas.addEventListener("webglcontextrestored", () => {
+      if (!canvas.isConnected) {
+        return
+      }
+      owner.release()
+      void loadRecipe()
+    })
+    stageRef.value?.append(canvas)
+    return canvas
+  },
+  onCreated: () => {
+    applyBackground()
+    applySize()
+  },
+})
 
 let backgroundGeneration = 0
 
 /** Never in the way of the model: a backdrop that cannot be read leaves the plain frame. */
 function applyBackground() {
   const generation = ++backgroundGeneration
-  const target = kernel
-  if (target == null || kernelContent == null || lease == null) {
+  const { stage, lease } = owner
+  if (stage == null || lease == null) {
     return
   }
-  const wanted = () => target === kernel && generation === backgroundGeneration
+  const wanted = () => stage === owner.stage && generation === backgroundGeneration
   const shown = props.background === "archive"
-    ? showArchiveBackdrop(target, kernelContent, lease.baseUrl, wanted)
-    : target.setBackground(props.background)
+    ? showArchiveBackdrop(stage.kernel, stage.content, lease.baseUrl, wanted)
+    : stage.kernel.setBackground(props.background)
   shown.catch((error) => {
     if (wanted()) {
       console.error("3D background:", error)
@@ -204,8 +163,9 @@ function applyBackground() {
 }
 
 function applySize() {
-  const canvas = canvasRef.value
-  if (canvas != null && kernel != null) {
+  const { stage } = owner
+  if (stage != null) {
+    const { canvas, kernel } = stage
     // The canvas's own box (inside the frame's border), so its buffer maps 1:1 onto it.
     const width = canvas.clientWidth
     const height = canvas.clientHeight
@@ -222,24 +182,26 @@ async function loadRecipe() {
   const generation = ++loadGeneration
   if (recipe == null) {
     loadStatus.value = "idle"
-    if (lease != null) {
-      lease.active = false
+    if (owner.lease != null) {
+      owner.lease.active = false
     }
     endLoadProgress()
     return
   }
 
+  const held = owner.hold(contentBaseUrl.value)
+  if (held == null) {
+    return
+  }
   loadStatus.value = "loading"
   loadError.value = null
-  const held = holdContent()
   watchLoadProgress(held)
   try {
-    const activeKernel = await ensureKernel(held, generation)
+    const activeKernel = await owner.acquire(() => generation === loadGeneration)
     if (activeKernel == null || generation !== loadGeneration) {
       return
     }
 
-    held.active = true
     const roleId = `${recipe.characterId}:${recipe.unit}`
     await activeKernel.load(recipe.accessoryOnly ? {
       kind: "head_optional",
@@ -273,7 +235,7 @@ async function loadRecipe() {
       return
     }
     held.active = false
-    loadError.value = error instanceof Error ? error.message : String(error)
+    loadError.value = describeErrorCause(error)
     loadStatus.value = "error"
   } finally {
     if (generation === loadGeneration) {
@@ -284,7 +246,7 @@ async function loadRecipe() {
 
 /** Starts over with a new kernel: the old one may be what failed. */
 function retry() {
-  closeKernel(true)
+  owner.release({ renew: true })
   emit("retry")
   void loadRecipe()
 }
@@ -301,10 +263,8 @@ let zoom = props.startZoom
 // The height offset the kernel applied: it keeps the view within the game's camera limits at the zoom (from the head
 // down to the feet) and re-clamps it on a zoom change.
 let heightOffset = 0
-// The frame's height in metres at the character for a zoom (the engine's), for turning a drag into metres.
-let frameHeightAt: ((zoom: number) => number) | null = null
 
-function applyView(target: Haruki3DKernel | null = kernel) {
+function applyView(target: Haruki3DKernel | null = owner.kernel) {
   if (target == null) {
     return
   }
@@ -320,15 +280,11 @@ function clamp(value: number, min: number, max: number) {
 /** Multiply the zoom by `factor` (>1 moves closer). */
 function zoomBy(factor: number) {
   zoom = clamp(zoom * factor, ZOOM_MIN, ZOOM_MAX)
-  if (kernel != null) {
-    heightOffset = kernel.setViewZoom(zoom).heightOffset
-  }
+  heightOffset = owner.kernel?.setViewZoom(zoom).heightOffset ?? heightOffset
 }
 
 function panBy(metres: number) {
-  if (kernel != null) {
-    heightOffset = kernel.setViewHeightOffset(heightOffset + metres).heightOffset
-  }
+  heightOffset = owner.kernel?.setViewHeightOffset(heightOffset + metres).heightOffset ?? heightOffset
 }
 
 const activePointers = new Map<number, { x: number; y: number }>()
@@ -340,7 +296,7 @@ function pointerDistance() {
 }
 
 function handlePointerDown(event: PointerEvent) {
-  if (status.value !== "ready" || kernel == null) {
+  if (status.value !== "ready" || owner.kernel == null) {
     return
   }
   activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -350,7 +306,8 @@ function handlePointerDown(event: PointerEvent) {
 
 function handlePointerMove(event: PointerEvent) {
   const previous = activePointers.get(event.pointerId)
-  if (previous == null || kernel == null) {
+  const { stage } = owner
+  if (previous == null || stage == null) {
     return
   }
   activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
@@ -369,15 +326,13 @@ function handlePointerMove(event: PointerEvent) {
   const deltaY = event.clientY - previous.y
   if (deltaX !== 0) {
     yawDegrees = (yawDegrees - deltaX * 0.33) % 360
-    kernel.setViewYawDegrees(yawDegrees)
+    stage.kernel.setViewYawDegrees(yawDegrees)
   }
   if (deltaY !== 0) {
     // The scene follows the finger: dragging down lifts the camera by the metres the drag covers at the character
     // (the square frame is as high as the canvas).
-    const canvas = canvasRef.value
-    const metresPerPixel = canvas != null && canvas.clientHeight > 0 && frameHeightAt != null
-      ? frameHeightAt(zoom) / canvas.clientHeight
-      : 0.002
+    const { clientHeight } = stage.canvas
+    const metresPerPixel = clientHeight > 0 ? stage.engine.studioViewFrameHeight(zoom) / clientHeight : 0.002
     panBy(deltaY * metresPerPixel)
   }
 }
@@ -388,7 +343,7 @@ function handlePointerUp(event: PointerEvent) {
 }
 
 function handleWheel(event: WheelEvent) {
-  if (!props.wheelZoom || status.value !== "ready" || kernel == null) {
+  if (!props.wheelZoom || status.value !== "ready" || owner.kernel == null) {
     return
   }
   event.preventDefault()
@@ -401,7 +356,7 @@ function handleWheel(event: WheelEvent) {
 /** Turn the view by `degrees` (the character stays put; the camera orbits). */
 function rotateBy(degrees: number) {
   yawDegrees = (yawDegrees + degrees) % 360
-  kernel?.setViewYawDegrees(yawDegrees)
+  owner.kernel?.setViewYawDegrees(yawDegrees)
 }
 
 function resetView() {
@@ -413,6 +368,7 @@ function resetView() {
 
 /** The current view as a PNG, rendered at 2048 px high (sharp regardless of the canvas size); null while not ready. */
 async function captureImage(): Promise<Blob | null> {
+  const { kernel } = owner
   if (status.value !== "ready" || kernel == null) {
     return null
   }
@@ -422,6 +378,7 @@ async function captureImage(): Promise<Blob | null> {
 defineExpose({ rotateBy, zoomBy, resetView, captureImage })
 
 function handleVisibilityChange() {
+  const { kernel } = owner
   if (kernel == null || status.value !== "ready") {
     return
   }
@@ -439,6 +396,13 @@ watch([() => props.recipe, contentBaseUrl], () => {
 // The backdrop changes in place; the model stays loaded.
 watch(() => props.background, applyBackground)
 
+// Behind an error or the hint nobody looks at the last model: it stands still until the next one has loaded.
+watch(status, (now) => {
+  if (now === "error" || now === "idle") {
+    owner.kernel?.pause()
+  }
+})
+
 onMounted(() => {
   if (hostRef.value != null) {
     resizeObserver = new ResizeObserver(() => applySize())
@@ -453,15 +417,15 @@ onBeforeUnmount(() => {
   loadGeneration += 1
   document.removeEventListener("visibilitychange", handleVisibilityChange)
   resizeObserver?.disconnect()
-  closeKernel()
+  owner.dispose()
 })
 </script>
 
 <template>
   <div ref="hostRef" :class="cn('relative w-full overflow-hidden rounded-md border bg-[#1c1e2c]', props.class)">
-    <canvas
-      ref="canvasRef"
-      class="block size-full touch-none cursor-grab active:cursor-grabbing"
+    <div
+      ref="stageRef"
+      class="size-full touch-none cursor-grab active:cursor-grabbing"
       @pointerdown="handlePointerDown"
       @pointermove="handlePointerMove"
       @pointerup="handlePointerUp"

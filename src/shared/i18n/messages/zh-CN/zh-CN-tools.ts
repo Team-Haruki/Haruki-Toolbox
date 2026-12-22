@@ -275,8 +275,7 @@ export default {
       },
       "sections": {
         "software": {
-          "title": "选择软件",
-          "placeholder": "请选择软件"
+          "title": "选择软件"
         },
         "endpoint": {
           "title": "服务器线路",
@@ -284,8 +283,7 @@ export default {
           "placeholder": "请选择线路"
         },
         "mode": {
-          "title": "选择上传数据方式",
-          "placeholder": "请选择上传方式"
+          "title": "选择上传数据方式"
         },
         "chunk": {
           "title": "文件分片大小",
@@ -306,20 +304,21 @@ export default {
       },
       "uploadCode": {
         "title": "上传码",
-        "description": "泄露后请重新生成",
+        "description": "拿到它的人可以替你上传数据，泄露后请重新生成",
         "regenerate": "重新生成",
         "generate": "生成上传码",
+        "loadFailed": "没能读取你的上传码",
         "loginRequired": "请先登录",
         "loginAction": "去登录",
         "regenerateDialog": {
           "title": "重新生成上传码？",
-          "description": "旧的上传码会立即失效，已安装的模块需要用新 URL 重新安装才能继续上传",
+          "description": "旧的上传码会立即失效，脚本上传的模块需要用新 URL 重新安装。代理上传的模块不受影响，要停止上传请在代理软件里删除模块。",
           "confirm": "重新生成"
         }
       },
       "generatedUrls": {
         "title": "手动安装",
-        "description": "快速安装打不开代理软件时，把 URL 复制到代理软件里添加",
+        "description": "快速安装打不开代理软件时，把 URL 复制到代理软件里添加。URL 含有你的上传码，不要发给别人。",
         "moduleUrl": "模块 URL",
         "scriptUrl": "脚本 URL"
       },
@@ -339,7 +338,7 @@ export default {
         "script": "脚本上传"
       },
       "modeHints": {
-        "proxy": "更稳定，但同时只能装一个工具箱模块。不确定就选这个。",
+        "proxy": "更稳定，但同时只能装一个工具箱模块。不确定就选这个。获取数据的游戏请求会经工具箱服务器转发，其中带有游戏登录令牌。",
         "script": "可与其他 Bot 的模块同时使用，但偶尔不稳定。小火箭（Shadowrocket）请勿使用。"
       },
       "advanced": {
@@ -500,6 +499,7 @@ export default {
         "operationForbiddenDescription": "由于相关法律法规限制，不允许进行此操作",
         "uploadSuccessTitle": "上传成功",
         "uploadFailedTitle": "上传失败",
+        "largeUploadCutOff": "上传中断。文件较大（{size} MB），可能超出服务器限制，也可能是网络问题。",
         "uploadFailedFallback": "请检查文件和账号后重试；多次失败请提交工单",
         "inheritIdRequired": "请输入引继 ID",
         "inheritPasswordRequired": "请输入引继密码",
@@ -527,6 +527,7 @@ export default {
           "goBind": "去绑定账号"
         },
         "refreshTargets": "刷新账号",
+        "fileTooLarge": "文件超过 {limit} MB，请确认选择的是抓包数据文件",
         "targetsLoading": "正在加载可上传账号...",
         "targetsFailedTitle": "无法获取可上传账号列表",
         "targetsFailedDescription": "先显示你本人的已验证账号；他人授权的账号刷新后才会出现",
@@ -746,18 +747,22 @@ export default {
         "expired": "这次引继的进度记录已过期（只保留 1 小时）。新引继码仍可在下方保险库中查看。",
         "errors": {
           "inherit_invalid": "引继码无效、已使用或已过期。请在游戏中重新生成引继码后再试。",
-          "inherit_restricted": "游戏目前不允许这个账号引继。没有执行引继，引继码仍然有效。",
-          "transfer_restricted": "活动期间这个账号的引继次数已用完。没有执行引继，引继码仍然有效。",
-          "confirm_timeout": "5 分钟内没有确认，已自动取消。没有执行引继，引继码仍然有效，可以重新提交。",
+          "inherit_restricted": "游戏目前不允许这个账号引继，没有执行引继",
+          "transfer_restricted": "活动期间这个账号的引继次数已用完，没有执行引继",
+          "confirm_timeout": "5 分钟内没有确认，已自动取消，没有执行引继",
           "cancelled": "已取消，没有执行引继",
           "game_degraded": "游戏服务器暂时不稳定，没有执行引继，请稍后再试",
           "server_busy": "现在使用的人太多，没有执行引继，请稍后再试",
+          "captcha_required": "没有完成人机验证，没有执行引继。请重新提交，并在弹出时完成验证。",
+          "store_unavailable": "工具箱暂时无法保存进度，没有执行引继，请稍后再试",
           "game_maintenance": "游戏服务器正在维护，请维护结束后再试",
           "game_unavailable": "暂时无法连接游戏服务器，请稍后再试",
           "game_error": "游戏服务器返回了错误，请稍后再试",
           "game_version_outdated": "游戏刚更新了数据版本，工具箱还没同步上，请稍后再试",
           "game_version_outdated_after_transfer": "游戏刚更新了数据版本，工具箱还没同步上，没能获取游戏数据。新引继码（如已签发）显示在本页，稍后可以用新引继码重新上传。",
           "execute_uncertain": "执行引继时网络中断，无法确定引继码是否已被使用。请先不要在其他设备上使用这组引继码，并查看下方保险库：如果里面出现了这个账号，说明引继已完成，可以在那里查看或重新签发引继码。",
+          "execute_uncertain_after_transfer": "引继已完成，但无法确定登录信息是否已保存。请查看下方保险库：如果里面出现了这个账号，可以在那里重新签发引继码；如果没有，请马上联系工具箱管理员。",
+          "credential_lost": "引继已完成，但登录信息没能保存，也没有签发新的引继码。请马上联系工具箱管理员，并尝试通过游戏官方找回账号。",
           "login_failed": "引继已完成，登录信息已存入保险库，但登录游戏失败。请稍后在下方保险库中点「重新签发」，获取新的引继码。",
           "fetch_failed": "获取游戏数据失败。新引继码（如已签发）显示在本页，并已保存在保险库中。",
           "mysekai_unavailable": "获取烤森数据失败，可能还没有完成烤森教程。新引继码（如已签发）显示在本页，并已保存在保险库中。",
@@ -928,7 +933,7 @@ export default {
         "game_degraded": "游戏服务器暂时不稳定，请稍后再试",
         "jp_inherit_paused": "由于日服引入图形验证码，引继功能暂时无法使用",
         "captcha_required": "游戏要求完成人机验证，请完成后重试",
-        "vault_unavailable": "引继码上传暂时不可用，请稍后再试",
+        "vault_unavailable": "引继功能暂时不可用，请稍后再试",
         "identity_unavailable": "暂时无法核对你的账号信息，请稍后再试",
         "store_unavailable": "服务暂时不可用，请稍后再试",
         "job_not_found": "这次引继的记录不存在或已过期",
@@ -955,7 +960,7 @@ export default {
         "reissue_login_failed": "保存的登录信息已无法登录游戏，可能已经失效",
         "reissue_rejected": "游戏服务器拒绝了这次请求，请稍后再试",
         "client_update_required": "页面版本过旧，请刷新页面",
-        "retryAfter": "{message}（{seconds} 秒后可重试）",
+        "retryAfter": "{message}（{wait}后可重试）",
         "network": "无法连接到服务器，请检查网络后重试",
         "unknown": "请求失败（HTTP {status}），请稍后再试"
       }
@@ -1084,7 +1089,7 @@ export default {
       "mailHint": "验证码会发到 {mail}",
       "hintQqPlaceholder": "你的QQ号",
       "sendButton": "发送验证码",
-      "cooldownButton": "{seconds} 秒后可重试"
+      "cooldownButton": "{wait}后可重试"
     },
     "verify": {
       "sentTo": "验证码已发到 {mail}，10 分钟内有效",
@@ -1093,7 +1098,7 @@ export default {
       "changeNumber": "换一个 QQ 号",
       "submit": "完成注册",
       "resend": "重新发送",
-      "resendCooldown": "{seconds} 秒后可重新发送"
+      "resendCooldown": "{wait}后可重新发送"
     },
     "result": {
       "successTitle": "注册成功",
@@ -1118,7 +1123,8 @@ export default {
       "missingQQNumber": "请输入 QQ 号",
       "invalidQQNumber": "请输入有效的 QQ 号（5–12 位数字）",
       "rateLimitedTitle": "请求过于频繁",
-      "rateLimitedDescription": "请求次数过多，请在 {seconds} 秒后重试",
+      "rateLimitedDescription": "请求次数过多，请在 {wait}后重试",
+      "numberLimited": "发到这个 QQ 号的验证码太多，请核对号码或稍后再试",
       "alreadyRegisteredTitle": "已注册",
       "alreadyRegisteredDescription": "该 QQ 号已有注册的 Bot",
       "registrationDisabledTitle": "注册已关闭",

@@ -1,6 +1,8 @@
 // Render reproducible examples with synthetic user data using the same Drawing
 // endpoints as HarukiBot. Inputs: backend catalog JSON and Drawing URL.
-// No production user data is read.
+// No production user data is read. Needs `cwebp` (libwebp) on PATH: the
+// examples ship as WebP, see src/modules/user-settings/lib/sponsor-frame-preview.ts.
+import { execFileSync } from "node:child_process"
 import { readFile, writeFile, mkdir } from "node:fs/promises"
 import path from "node:path"
 
@@ -39,7 +41,7 @@ for (const frame of [null, ...catalog]) {
     const response = await fetch(new URL(endpoint, renderer), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(30_000) })
     if (!response.ok || !response.headers.get("content-type")?.startsWith(mime)) throw new Error(`Render failed: ${id}/${suffix} (${response.status})`)
     if (Number(response.headers.get("X-Haruki-Missing-Assets") ?? "0") > 0) throw new Error(`Missing preview assets: ${id}`)
-    await writeFile(path.join(output, `${id}-${suffix}`), Buffer.from(await response.arrayBuffer()))
+    execFileSync("cwebp", ["-quiet", "-m", "6", "-q", "86", "-o", path.join(output, `${id}-${path.parse(suffix).name}.webp`), "--", "-"], { input: Buffer.from(await response.arrayBuffer()) })
   }
   console.log(`Rendered ${id}`)
 }

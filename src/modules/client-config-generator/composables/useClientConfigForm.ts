@@ -1,12 +1,8 @@
-import { computed, inject, provide, reactive, watch, type InjectionKey } from "vue"
+import { computed, inject, provide, reactive, type InjectionKey } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRoute } from "vue-router"
 import { toast } from "vue-sonner"
 import { copyTextToClipboard } from "@/lib/clipboard"
-import {
-  cloneDefaultClientConfigForm,
-  resolveClientConfigPrefillParams,
-} from "@/modules/client-config-generator/lib/client-config"
+import { cloneDefaultClientConfigForm } from "@/modules/client-config-generator/lib/client-config"
 import {
   countAdvancedChanges,
   findMissingEssentials,
@@ -18,6 +14,7 @@ import {
   createDefaultClientConfigRows,
   resetClientConfigRows,
 } from "@/modules/client-config-generator/lib/config-rows"
+import { takeRegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
 
 const CONFIG_FILE_NAME = "configs.yaml"
 
@@ -26,16 +23,10 @@ export const CLIENT_CONFIG_TEXTAREA_CLASS = "min-h-24 w-full min-w-0 resize-y ro
 
 function createClientConfigForm() {
   const { t } = useI18n()
-  const route = useRoute()
 
   const form = reactive(cloneDefaultClientConfigForm())
   const rows = reactive(createDefaultClientConfigRows())
-  /** What the registration page handed over in the URL; the owner id is shown, never written. */
-  const queryPrefill = reactive({
-    ownerId: "",
-    botId: "",
-    hasCredential: false,
-  })
+  const registeredBot = takeRegisteredBot()
 
   const generated = computed(() => buildClientConfigFromRows(form, rows))
   const counts = computed(() => ({
@@ -46,26 +37,10 @@ function createClientConfigForm() {
   const routingState = computed(() => resolveRoutingState(form))
   const missingEssentials = computed(() => findMissingEssentials(form))
   const advancedChanges = computed(() => countAdvancedChanges(form))
-  const prefillApplied = computed(() => isPrefillStillApplied(route.query, form))
+  const prefillApplied = computed(() => isPrefillStillApplied(registeredBot, form))
 
-  watch(
-    () => route.query,
-    (query) => {
-      const prefill = resolveClientConfigPrefillParams(query)
-      queryPrefill.ownerId = prefill.ownerId
-      queryPrefill.botId = prefill.botId === null ? "" : String(prefill.botId)
-      queryPrefill.hasCredential = Boolean(prefill.credential)
-
-      if (prefill.botId !== null) {
-        form.botId = prefill.botId
-      }
-
-      if (prefill.credential) {
-        form.credential = prefill.credential
-      }
-    },
-    { immediate: true },
-  )
+  if (registeredBot?.botId != null) form.botId = registeredBot.botId
+  if (registeredBot?.credential) form.credential = registeredBot.credential
 
   function resetForm() {
     Object.assign(form, cloneDefaultClientConfigForm())
@@ -97,7 +72,7 @@ function createClientConfigForm() {
   return {
     form,
     rows,
-    queryPrefill,
+    registeredBot,
     prefillApplied,
     generated,
     counts,

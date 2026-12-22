@@ -5,9 +5,11 @@ import {
   isDangerousSettingsAction,
   isKratosSettingsMethodGroup,
   pickSettingsEnterTarget,
+  pickSettingsGroups,
   resolveSettingsDangerKind,
   resolveSettingsDangerVerb,
   resolveSettingsMethodStatus,
+  resolveShownSettingsGroups,
   splitSettingsCodeList,
 } from "./kratos-settings-groups"
 
@@ -167,5 +169,31 @@ describe("hasSecondFactorMethod", () => {
     expect(hasSecondFactorMethod([node("lookup_secret", "lookup_secret_confirm")])).toBe(false)
     // A node name in another group is not that group's credential.
     expect(hasSecondFactorMethod([node("passkey", "webauthn_remove")])).toBe(false)
+  })
+})
+
+describe("resolveShownSettingsGroups", () => {
+  const node = (group: string, value = "") => ({ group, value })
+  const flow = [node("profile", "profile"), node("password", "password"), node("totp", "totp"), node("passkey")]
+
+  it("shows the groups of the section as far as the flow has them", () => {
+    expect(resolveShownSettingsGroups("mfa", flow, [])).toEqual(["totp", "passkey"])
+    expect(resolveShownSettingsGroups("mfa", flow, [{ group: "webauthn" }])).toEqual(["totp", "webauthn", "passkey"])
+    expect(resolveShownSettingsGroups("password", flow, [])).toEqual(["password"])
+    // Kratos puts the submit of a method into the default group in some flows.
+    expect(resolveShownSettingsGroups("password", [node("default", "password")], [])).toEqual(["password"])
+    expect(resolveShownSettingsGroups("code", [...flow, node("code")], [])).toEqual(["code"])
+  })
+
+  it("falls back to the first usual group with a button", () => {
+    expect(resolveShownSettingsGroups("oidc", flow, [])).toEqual(["profile"])
+    expect(resolveShownSettingsGroups("", [node("totp", "totp"), node("password", "password")], [])).toEqual(["password"])
+    expect(resolveShownSettingsGroups("", [node("other", "x")], [])).toEqual(["other"])
+    expect(resolveShownSettingsGroups("oidc", [], [{ group: "profile" }])).toEqual([])
+  })
+
+  it("filters nodes by group, and keeps all of them when none was chosen", () => {
+    expect(pickSettingsGroups(flow, ["totp"])).toEqual([node("totp", "totp")])
+    expect(pickSettingsGroups(flow, [])).toEqual(flow)
   })
 })

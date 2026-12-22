@@ -2,7 +2,7 @@
  * Every Kratos UI text id the Toolbox translates, keyed under
  * `auth.kratos.text.<id>` in the core bundle.
  *
- * Source of truth: `text/id.go` of ory/kratos v25.4.0 (the version our
+ * Source of truth: `text/id.go` of ory/kratos v26.2.0 (the version our
  * deployment runs), minus the "root" constants that never reach a flow
  * (1010000, 1020000, 1030000, 1040000, 1050000, 1060000, 1070000, 1080000,
  * 4000000, 4010000, 4040000, 4050000, 4060000, 4070000, 5000000).
@@ -12,7 +12,7 @@
  *
  * The coverage test checks that every id below has text in all locales.
  */
-export const KRATOS_TEXT_IDS_V25_4: readonly number[] = [
+export const KRATOS_TEXT_IDS_V26_2: readonly number[] = [
   // Login (1010xxx)
   1010001, 1010002, 1010003, 1010004, 1010005, 1010006, 1010007, 1010008, 1010009, 1010010,
   1010011, 1010012, 1010013, 1010014, 1010015, 1010016, 1010017, 1010018, 1010019, 1010020,
@@ -33,7 +33,8 @@ export const KRATOS_TEXT_IDS_V25_4: readonly number[] = [
   4000001, 4000002, 4000003, 4000004, 4000005, 4000006, 4000007, 4000008, 4000009, 4000010,
   4000011, 4000012, 4000013, 4000014, 4000015, 4000016, 4000017, 4000018, 4000019, 4000020,
   4000021, 4000022, 4000023, 4000024, 4000025, 4000026, 4000027, 4000028, 4000029, 4000030,
-  4000031, 4000032, 4000033, 4000034, 4000035, 4000036, 4000037, 4000038, 4000039,
+  4000031, 4000032, 4000033, 4000034, 4000035, 4000036, 4000037, 4000038, 4000039, 4000040,
+  4000041,
   // Login / flow errors (4010xxx)
   4010001, 4010002, 4010003, 4010004, 4010005, 4010006, 4010007, 4010008, 4010009, 4010010,
   // Registration errors (4040xxx)
@@ -45,24 +46,24 @@ export const KRATOS_TEXT_IDS_V25_4: readonly number[] = [
   // Verification errors (4070xxx)
   4070001, 4070002, 4070003, 4070004, 4070005, 4070006,
   // System (5000xxx)
-  5000001,
+  5000001, 5000002,
 ]
 
-/** Ids from the current Ory catalog that v25.4.0 does not emit yet. */
+/** Ids from the current Ory catalog that v26.2.0 does not emit yet. */
 export const KRATOS_TEXT_IDS_NEWER: readonly number[] = [
   1010024, 1010025, 1010026,
   1050023, 1050024,
   1070018,
   1080004, 1080005,
-  4000040, 4000041, 4000042, 4000043, 4000044, 4000045, 4000046, 4000047,
+  4000042, 4000043, 4000044, 4000045, 4000046, 4000047,
   4010011,
   4050002,
-  5000002, 5000003,
+  5000003,
 ]
 
-export const KRATOS_TEXT_IDS: readonly number[] = [...KRATOS_TEXT_IDS_V25_4, ...KRATOS_TEXT_IDS_NEWER]
+export const KRATOS_TEXT_IDS: readonly number[] = [...KRATOS_TEXT_IDS_V26_2, ...KRATOS_TEXT_IDS_NEWER]
 
-/** Error ids (`error.id`) a self-service error or the error page can carry (text/message_error.go and herodot). */
+/** @internal For the locale test: error ids (`error.id`) a self-service error or the error page can carry (text/message_error.go and herodot). */
 export const KRATOS_ERROR_IDS: readonly string[] = [
   "security_csrf_violation",
   "security_identity_mismatch",

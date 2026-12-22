@@ -11,13 +11,15 @@ part worker that failed to load, `releaseCostumeShopContent`, the spring bones' 
 that was superseded or failed, textures with mip levels or in ETC, meshes and materials kept in another part's bundle,
 and the few parts the game ships in an unusual form).
 
+The commit, the licences and the hash of every file are in `docs/vendored-files.md`.
+
 Files:
 
 - `haruki-3d-engine-costume-shop.js` — the entry: `createHaruki3DKernel`, `createMirrorContent`, `listRoleParts`,
   `listDefaultOutfits`, `releaseCostumeShopContent`
-- `costume_shop-*.js`, `mirrorContent-*.js`, `unityPrefabRuntime-*.js` — the kernel and its runtime
-- `originalPartWorker-*.js`, `assets/originalPartWorker-*.js` — the worker that reads the bundles (MessagePack and the
-  ASTC decoder are bundled into it)
+- `costume_shop-*.js`, `mirrorContent-*.js`, `unityPrefabRuntime-*.js` — the kernel and its runtime (with the ASTC decoder)
+- `originalPartWorker-*.js`, `assets/originalPartWorker-*.js` — the worker that reads the bundles (MessagePack is
+  bundled into it)
 - `Sekai_Live_*.js` — the official shader tables, each loaded only when a material uses it
 - `haruki-3d-engine-costume-shop.d.ts` — hand-written declarations mirroring upstream `docs/api.md`
 
@@ -25,6 +27,7 @@ Files:
 
 To update: `bun run build:lib` in the engine repo, copy `dist/haruki-3d-engine-costume-shop.js` and every file it
 reaches through relative imports and `new URL("assets/…", import.meta.url)` (keeping `assets/`), drop the trailing
-`//# sourceMappingURL=` lines (the `.map` files are not vendored), and update the `.d.ts` when the API changes.
+`//# sourceMappingURL=` lines (the `.map` files are not vendored), and update the `.d.ts` when the API changes. Record the
+new commit and hashes in `docs/vendored-files.md`, and new third-party code in `THIRD_PARTY_NOTICES.md`.
 `vendor-api.test.ts` checks the exports and that every relative import resolves. Do not edit the generated files by
 hand otherwise.

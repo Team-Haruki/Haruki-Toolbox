@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { RouterLink, useRoute } from "vue-router"
 import { Button } from "@/components/ui/button"
 import { formatLocalizedDateTime } from "@/lib/date-time"
+import { TranslatedError } from "@/lib/translated-error"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
@@ -11,7 +12,7 @@ import PageHeader from "@/shared/components/PageHeader.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
 import { describeKratosError } from "@/modules/auth/lib/kratos-messages"
-import { KratosRequestError } from "@/modules/auth/lib/kratos-errors"
+import { KratosRequestError } from "@/core/session/kratos-errors"
 import {
   disableKratosOtherSessions,
   disableKratosSession,
@@ -136,7 +137,7 @@ async function revokeSession() {
     try {
       await disableKratosSession(sessionId)
     } catch (error: unknown) {
-      throw new Error(describeKratosError(error, t("userSettings.sessions.page.revokeFailed")), { cause: error })
+      throw new TranslatedError(describeKratosError(error, t("userSettings.sessions.page.revokeFailed")), { cause: error })
     }
     revokeTarget.value = null
     await loadSessions()
@@ -155,7 +156,7 @@ async function revokeOtherSessions() {
     try {
       await disableKratosOtherSessions()
     } catch (error: unknown) {
-      throw new Error(describeKratosError(error, t("userSettings.sessions.page.revokeOthersFailed")), { cause: error })
+      throw new TranslatedError(describeKratosError(error, t("userSettings.sessions.page.revokeOthersFailed")), { cause: error })
     }
     await loadSessions()
   } finally {

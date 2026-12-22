@@ -4,19 +4,18 @@ import { useI18n } from "vue-i18n"
 import { LucideTicket } from "lucide-vue-next"
 import type { SekaiRegion } from "@/types"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDateRange } from "@/lib/date-time"
-import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
+import CatalogSectionError from "@/shared/components/catalog/CatalogSectionError.vue"
 import CatalogStatusBadge from "@/shared/components/catalog/CatalogStatusBadge.vue"
 import { resolveCatalogStatus } from "@/shared/components/catalog/types"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import { resolveSekaiGachaTypeLabel } from "@/shared/sekai/labels"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import type { CatalogGachaSummary } from "@/modules/gachas"
-import { buildGachaImageCandidates } from "@/modules/gachas/lib/gacha-catalog"
-import type { RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
-
-/** How many gachas show before "show more" (three rows of two on a wide screen). */
-const COLLAPSED_LIMIT = 6
+import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
+import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
+import { EVENT_GACHA_LIMIT, type RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
 
 /**
  * Gachas related to the event (pickup ∩ event cards, else period overlap),
@@ -29,16 +28,13 @@ const props = withDefaults(defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   bannerAliasMap?: ReadonlyMap<number, number> | null
   nowMs: number
-  /** Gachas index failure; renders an error state with retry. */
-  error?: string | null
-  retrying?: boolean
+  /** Gachas index state. */
+  state: CatalogSectionState
+  /** How many there will most likely be: their place is kept while they load. */
+  expected: number
 }>(), {
   bannerAliasMap: null,
-  error: null,
-  retrying: false,
 })
-
-const emit = defineEmits<{ retry: [] }>()
 
 const { t, te } = useI18n()
 
@@ -55,13 +51,20 @@ const rows = computed(() => props.result.gachas.map((gacha) => {
   }
 }))
 
+const failed = computed(() => props.state.error.value != null)
+// Two to a line the place stays as it was kept: what is below must not move once it can be read.
+const keptLines = ref(0)
+watch(() => props.state.loading.value, (loading) => {
+  if (loading) keptLines.value = Math.ceil(props.expected / 2)
+}, { immediate: true })
+
 const expanded = ref(false)
 watch(() => props.result, () => {
   expanded.value = false
 })
 // One fewer when folded, so the "show more" tile completes the last row.
 const visibleRows = computed(() => (
-  expanded.value || rows.value.length <= COLLAPSED_LIMIT ? rows.value : rows.value.slice(0, COLLAPSED_LIMIT - 1)
+  expanded.value || rows.value.length <= EVENT_GACHA_LIMIT ? rows.value : rows.value.slice(0, EVENT_GACHA_LIMIT - 1)
 ))
 const hiddenCount = computed(() => rows.value.length - visibleRows.value.length)
 
@@ -78,23 +81,24 @@ const description = computed(() => {
 </script>
 
 <template>
-  <div v-if="error || result.gachas.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="event-related-gachas">
+  <div v-if="state.loading.value || failed || result.gachas.length > 0" class="@container flex min-w-0 flex-col gap-2" data-testid="event-related-gachas">
     <!-- How the list was matched is a tooltip: only the curious need it. -->
-    <p class="flex items-center gap-1.5 text-sm text-muted-foreground" :title="description && !error ? description : undefined">
+    <p class="flex items-center gap-1.5 text-sm text-muted-foreground" :title="description && !failed ? description : undefined">
       <LucideTicket class="size-4 shrink-0 self-center" aria-hidden="true" />
       {{ t("eventCatalog.gachas.title") }}
-      <span v-if="!error" class="tabular-nums">{{ result.gachas.length }}</span>
+      <span v-if="!failed && !state.loading.value" class="tabular-nums">{{ result.gachas.length }}</span>
     </p>
-    <CatalogErrorState
-      v-if="error"
-      :message="t('catalog.detail.loadError')"
-      :detail="error"
-      :retrying="retrying"
-      @retry="emit('retry')"
-    />
+    <CatalogSectionError v-if="failed" :state="state" />
+    <div v-else-if="state.loading.value" class="grid gap-1.5 @min-[44rem]:grid-cols-2" aria-hidden="true">
+      <Skeleton v-for="row in expected" :key="row" class="h-19 rounded-lg" />
+    </div>
     <!-- Two to a line only when each link keeps room for its status tag
          ("ongoing · 4 d 13 h left" must never spill out of its tile). -->
-    <ul v-else class="grid gap-1.5 @min-[44rem]:grid-cols-2">
+    <ul
+      v-else
+      class="grid content-start gap-1.5 @min-[44rem]:min-h-[calc(var(--kept-lines)*5.125rem-0.375rem)] @min-[44rem]:grid-cols-2"
+      :style="{ '--kept-lines': keptLines }"
+    >
       <li v-for="row in visibleRows" :key="row.gacha.id" class="min-w-0">
         <RouterLink
           :to="`/gachas/${row.gacha.id}`"

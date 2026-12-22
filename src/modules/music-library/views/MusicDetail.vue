@@ -3,8 +3,9 @@ import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailShell from "@/shared/components/catalog/CatalogDetailShell.vue"
-import ImageLightbox from "@/shared/components/ImageLightbox.vue"
+import CatalogHeroSkeleton from "@/shared/components/catalog/CatalogHeroSkeleton.vue"
 import type { ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import { applyCatalogRegionQuery, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { resolveSekaiMusicCategoryLabel, resolveSekaiMusicTagLabel } from "@/shared/sekai/labels"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
@@ -23,7 +24,7 @@ import { useMusicDateFormatter } from "@/modules/music-library/composables/useMu
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
 import { useMusicPlayerTrack } from "@/modules/music-library/composables/useMusicPlayerTrack"
 import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import { isMusicEntryUnreleased } from "@/modules/music-library/lib/music-filter"
 import { formatMusicDate } from "@/modules/music-library/lib/music-view"
 
@@ -57,7 +58,8 @@ const {
   refreshing,
   error,
   notFound,
-  vocalsLoading,
+  vocalsSection,
+  eventsSection,
   reload,
 } = useMusicCatalogDetail(region, musicId)
 const { bpmLabel } = useMusicBpm(entry, region, preference)
@@ -132,7 +134,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
     @retry="reload"
   >
     <template #skeleton>
-      <Skeleton class="h-64 w-full rounded-2xl" />
+      <CatalogHeroSkeleton class="h-208 lg:h-116" />
       <Skeleton class="h-56 w-full rounded-xl" />
     </template>
 
@@ -160,6 +162,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
           :region="region"
           :preference="preference"
           :character-map="characterMap"
+          :state="eventsSection"
         />
         <MusicAliasList :music-id="entry.id" :aliases="aliases" />
         <MusicSongActions :region="region" :music-id="entry.id" :title="entry.title" :playable="playerTrack != null" />
@@ -173,7 +176,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
         :vocals="vocals"
         :character-map="characterMap"
         :outside-character-names="outsideCharacterNames"
-        :loading="vocalsLoading"
+        :load-state="vocalsSection"
       />
 
       <MusicLyricsSection :music-id="entry.id" />
@@ -190,7 +193,7 @@ const lightboxItems = computed<ImageLightboxItem[]>(() => [
         :vocals="vocals"
       />
 
-      <ImageLightbox v-model:open="lightboxOpen" :items="lightboxItems" :title="entry.title" />
+      <LazyImageLightbox v-model:open="lightboxOpen" :items="lightboxItems" :title="entry.title" />
     </template>
   </CatalogDetailShell>
 </template>

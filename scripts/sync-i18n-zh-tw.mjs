@@ -72,9 +72,11 @@ const TERM_FIXES = [
 // open-source notice; the OAuth device flow's 代码 is the code typed from a
 // device, which is 代碼.
 // 循环 -> 迴圈 is a programming loop; repeating a song or a list is 循環.
+// In the costume pages a 渐变 is a gradient (漸層) and 双色发 is hair, not 發.
 const SCOPED_TERM_FIXES = {
   adminContent: [[/專案/g, "項目"]],
   core: [[/程式碼/g, "代碼"]],
+  costumes: [[/當前/g, "目前"], [/匹配(?=目前)/g, "符合"], [/沒有找到(?=動作)/g, "找不到"], [/漸變/g, "漸層"], [/雙色發/g, "雙色髮"]],
   oauth: [[/程式碼/g, "代碼"]],
   musicPlayer: [[/迴圈/g, "循環"]],
 }

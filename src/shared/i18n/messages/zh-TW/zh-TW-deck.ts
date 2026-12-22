@@ -5,7 +5,9 @@ export default {
     "description": "用你的卡牌算活動最優卡組",
     "title": "組卡推薦",
     "select": {
-      "loading": "正在準備資料..."
+      "loading": "正在準備資料...",
+      "loadError": "角色資料載入失敗",
+      "chaptersLoadError": "章節資料載入失敗"
     },
     "configActions": {
       "save": "儲存配置",
@@ -25,7 +27,6 @@ export default {
       "noAccount": "當前帳號還沒有綁定遊戲帳號。",
       "bindAccount": "前往綁定遊戲帳號",
       "dataRegion": "資料區服",
-      "mode": "組卡模式",
       "target": "組卡目標",
       "liveType": "Live 類型",
       "algorithm": "搜尋演算法",
@@ -33,36 +34,20 @@ export default {
       "executionMode": "執行方式",
       "executionModeLimitedHint": "裝置記憶體有限，多個演算法將逐個執行，耗時更長",
       "event": "活動",
-      "eventPlaceholder": "請選擇活動",
-      "eventSearchPlaceholder": "搜尋活動名、#ID、類型、拼音或羅馬音...",
-      "eventEmpty": "沒有找到活動",
       "character": "角色",
       "characterPlaceholder": "請選擇角色",
       "bonusTargets": "目標加成",
       "bonusTargetsPlaceholder": "例如 100 120 130",
       "bonusTargetsInvalid": "目標加成需要填寫正整數，可用空格或逗號分隔",
-      "customBonusAttr": "自定義加成屬性",
       "customBonusAttrNone": "不指定",
-      "customBonusCharacters": "自定義加成角色",
-      "customBonusCharactersPlaceholder": "例如 1 2 21",
       "customBonusSupportUnits": "VS 支援團體",
       "customBonusSelectedCount": "已選擇 {count} 個角色",
       "customBonusSupportUnitsEmpty": "先選擇 Virtual Singer 角色（21-26）",
       "filterOtherUnit": "過濾其他團體",
-      "customBonusHint": "可按角色選擇自定義混活加成；VS 角色可額外指定支援團體",
-      "customBonusInvalid": "自定義加成條件格式不正確",
-      "customBonusSupportUnitsTargetInvalid": "VS 支援團體的角色必須同時出現在自定義加成角色裡",
-      "music": "歌曲",
-      "musicPlaceholder": "請選擇歌曲",
-      "musicSearchPlaceholder": "搜尋歌曲名、#ID、假名、拼音或羅馬音...",
-      "musicEmpty": "沒有找到歌曲",
-      "difficultyPlaceholder": "請選擇難度"
+      "music": "歌曲"
     },
     "picker": {
-      "musicDialogTitle": "選擇歌曲",
-      "eventDialogTitle": "選擇活動",
       "cardDialogTitle": "瀏覽卡牌",
-      "browse": "瀏覽篩選",
       "done": "完成",
       "filterAll": "全部",
       "unitLabel": "團體",
@@ -133,8 +118,7 @@ export default {
       "memoryEvent": "總集篇",
       "marathon": "馬拉松",
       "cheerfulCarnival": "歡樂嘉年華",
-      "worldBloom": "連線世界",
-      "unknown": "未知類型"
+      "worldBloom": "連線世界"
     },
     "eventAttrs": {
       "happy": "快樂",
@@ -170,7 +154,6 @@ export default {
       "eventSimulation": {
         "memoryEventHint": "五屬性基礎加成 25%，本團原生角色合計 75%（人類團不含虛擬歌手，Virtual Singer 按六位計算）；含精通加成，不含當期卡加成",
         "title": "模擬活動",
-        "description": "用自定義活動類型、屬性和團體進行推薦，不依賴已發布活動",
         "unavailable": "當前模式不支援模擬活動",
         "realEventDisabled": "模擬活動開啟時不使用此活動",
         "type": "活動類型",
@@ -210,7 +193,6 @@ export default {
         "areaItemLevel": "區域道具等級",
         "areaItemLevelDefault": "沿用當前資料",
         "areaItemLevelOption": "Lv.{value}",
-        "areaItemLevelPlaceholder": "沿用當前資料",
         "characterRank": "角色等級",
         "characterRankDefault": "沿用當前資料",
         "characterRankOption": "Rank {value}",
@@ -221,9 +203,7 @@ export default {
         "mysekaiFixtureBonusRateDefault": "沿用當前資料",
         "mysekaiFixtureBonusRateOption": "{value}%",
         "boost": "體力消耗",
-        "boostOption": "{value}",
-        "boostPlaceholder": "按體力消耗倍率計算 Pt",
-        "invalid": "體力消耗需要是 0-10 的整數；覆蓋等級或加成需要是有效範圍內的值"
+        "boostOption": "{value}"
       },
       "dataOverrides": {
         "title": "臨時資料覆蓋",
@@ -258,8 +238,6 @@ export default {
         "noSelectedCharacters": "暫未選擇角色",
         "selectedCharactersCount": "已選擇 {count}/{max} 個角色",
         "removeCharacter": "移除角色",
-        "characterListPlaceholder": "例如 1 2 21",
-        "invalid": "角色 ID 需要填寫正整數，可用空格或逗號分隔",
         "challengeHint": "挑戰組卡不能固定角色",
         "currentDeckHint": "此時固定上場和排除條件不生效"
       },
@@ -294,7 +272,8 @@ export default {
           "character": "角色道具",
           "unit": "團體道具",
           "attr": "屬性道具",
-          "all": "全形色道具"
+          "all": "全形色道具",
+          "unknown": "未識別的道具"
         },
         "targets": {
           "all": "全形色",
@@ -366,9 +345,6 @@ export default {
       "description": "優先於按稀有度的養成設定；固定卡牌會自動加入",
       "card": "卡牌",
       "cardPlaceholder": "選擇卡牌",
-      "cardSearchPlaceholder": "搜尋卡牌名或 ID...",
-      "cardEmpty": "沒有找到卡牌",
-      "add": "新增",
       "empty": "暫未新增單卡覆蓋",
       "selectedCount": "已新增 {count} 張單卡覆蓋",
       "inherit": "沿用通用配置",
@@ -390,7 +366,6 @@ export default {
       }
     },
     "runner": {
-      "ready": "選擇完整參數後即可開始推薦",
       "run": "開始推薦",
       "running": "推薦中...",
       "blocked": {
@@ -418,35 +393,29 @@ export default {
         "copyFailed": "複製失敗，請檢查瀏覽器剪貼簿權限",
         "songRanking": "歌曲收益"
       },
-      "elapsed": "組卡引擎合計用時 {seconds} 秒",
       "totalElapsed": "推薦總用時 {seconds} 秒",
       "secondsUnit": "秒",
       "dataElapsed": "獲取資料",
       "engineDataElapsed": "組卡引擎資料準備",
       "sequentialRecommendElapsed": "順序執行推薦（實際等待）",
       "parallelRecommendElapsed": "並行執行推薦（實際等待）",
-      "algorithmElapsed": "{algorithm} 搜尋：{seconds} 秒",
       "empty": "暫無推薦結果",
       "missingUserDataTitle": "還沒有可用於組卡的遊戲資料",
       "missingUserDataDescription": "所選帳號還未上傳 Suite 資料。所有組卡模式都只需要 Suite，烤森組卡也無需上傳 MySekai。",
       "uploadDataAction": "前往上傳資料",
       "deckTitle": "卡組 #{index}",
-      "score": "Live分數 {score}",
-      "totalPower": "綜合力 {value}",
+      "uploadedDeckWarning": "沒有從遊戲讀到完整的當前隊伍，本次使用的是上傳資料裡的隊伍",
       "searchTimeoutWarning": "搜尋在超時前未完成，結果可能不完整，可在專家配置裡延長超時時間",
       "totalPowerLimitWarning": "該活動的綜合力上限限制到了 {value}",
       "eventCardBonusLimitWarning": "該活動的當期活動加成僅計算 {count} 名成員",
       "eventSkillScoreUpLimitWarning": "該活動的卡牌技能分數加成最高限制為 {value}%",
       "summary": {
-        "pt": "PT",
         "power": "綜合力",
         "totalBonus": "總加成",
         "effective": "實效值",
         "bonusBreakdown": "主隊 {main}% + 支援 {support}%"
       },
       "sections": {
-        "basic": "基礎資訊",
-        "power": "綜合力詳情",
         "cards": "卡組資訊",
         "mainCards": "主卡組資訊",
         "supportCards": "支援卡組資訊"
@@ -460,29 +429,11 @@ export default {
         "fixture": "烤森玩偶",
         "gate": "烤森大門"
       },
-      "eventBonus": "活動加成 {value}%",
       "bonusTag": "加成 {value}%",
-      "worldBloomEventBonus": "活動加成 主卡組 {main}% + 支援卡組 {support}% = {total}%",
-      "liveScore": "Live分數 {value}",
       "liveScoreLabel": "Live分數",
-      "mysekaiEventPoint": "烤森活動 Pt {value}",
-      "multiLiveScoreUp": "協力實效 {value}%",
-      "challengeScoreDelta": "挑戰分差 {value}",
       "challengeScoreDeltaLabel": "挑戰分差",
-      "unknownCard": "未知卡牌",
-      "cardTotalPower": "綜合力 {value}",
-      "cardTotalPowerShort": "總綜合力 {value}",
-      "cardBasePower": "基礎 {value}",
-      "cardBasePowerShort": "基礎綜合力 {value}",
       "cardLevel": "Lv.{value}",
-      "masterRank": "突破 {value}",
-      "skillLevel": "技能 Lv.{value}",
-      "skillScoreUp": "技能 {value}%",
-      "skillScoreUpShort": "分數加成{value}%",
-      "skillLifeRecovery": "回覆 {value}",
       "skillLifeRecoveryShort": "回覆 {value}",
-      "cardEventBonus": "加成 {value}%",
-      "cardEventBonusShort": "活動 {value}%",
       "episodeFirst": "前篇",
       "episodesShort": "劇情",
       "episodeSecond": "後篇",
@@ -497,14 +448,13 @@ export default {
         "skillLevel": "技能",
         "scoreUp": "分數加成",
         "eventBonus": "活動加成"
-      },
-      "canvasBonus": "畫布加成",
-      "noCanvasBonus": "無畫布"
+      }
     },
     "errors": {
       "unknown": "推薦失敗，請稍後重試；如果持續失敗，請提交工單反饋",
       "notEnoughCards": "卡牌不足：當前篩選後只剩 {count} 張卡，至少需要 5 張，請放寬稀有度/屬性篩選",
-      "currentDeckIncomplete": "讀取到的當前隊伍不足 5 張卡，請關閉「使用當前隊伍」或在遊戲裡編成完整隊伍後重新上傳資料",
+      "currentDeckIncomplete": "讀取到的當前隊伍不足 5 張卡，請關閉「使用當前主隊」或在遊戲裡編成完整隊伍後重試",
+      "uploadedDeckIncomplete": "沒有讀到遊戲內的當前隊伍，上傳資料裡的隊伍也不足 5 張卡，請稍後重試或關閉「使用當前主隊」",
       "musicRequired": "請先選擇歌曲和難度",
       "bonusTargetsRequired": "請至少填寫一個目標加成",
       "skillOrderRequired": "請填寫完整的技能順序，或改用自動技能順序",
@@ -607,17 +557,13 @@ export default {
         "playsPerHour": "局/時",
         "pointsPerHour": "時速"
       },
-      "playsPerHour": "每小時局數",
-      "playsPerHourHint": "預設按歌曲時長 + 30 秒間隔估算，可按實際情況調整",
       "externalSettingsHint": "週迴數和火數在筆刷列表裡調整",
       "brushName": "筆刷名稱",
       "brushColor": "筆刷顏色",
-      "pointsPerHour": "筆刷時速",
       "save": "儲存筆刷",
       "noDeck": "組卡後顯示歌曲排行",
       "rankingEmpty": "沒有匹配的歌曲",
-      "rankingAliasSearching": "正在匹配別名...",
-      "selectHint": "點選排行中的歌曲選擇要刷的歌"
+      "rankingAliasSearching": "正在匹配別名..."
     },
     "calendar": {
       "title": "活動日曆",

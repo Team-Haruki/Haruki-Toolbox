@@ -11,7 +11,6 @@ export default {
     },
     "status": {
       "open": "已开启",
-      "inProgress": "处理中",
       "pendingAdmin": "待管理员处理",
       "pendingUser": "待用户回复",
       "resolved": "已解决",
@@ -38,7 +37,6 @@ export default {
     "priority": {
       "low": "低",
       "normal": "普通",
-      "medium": "中",
       "high": "高",
       "urgent": "紧急"
     },
@@ -129,8 +127,6 @@ export default {
     },
     "detail": {
       "backButton": "返回工单列表",
-      "prioritySuffix": "优先级",
-      "createdAt": "创建于 {date}",
       "infoTitle": "工单信息",
       "summary": {
         "category": "分类",
@@ -174,13 +170,11 @@ export default {
         "sendFailedTitle": "发送失败",
         "sendFailedFallback": "消息未发出，内容已保留，请重试",
         "closeSuccess": "工单已关闭",
-        "closeFailedTitle": "关闭失败",
         "closeFailedFallback": "工单未关闭，请稍后重试"
       }
     },
     "adminList": {
       "title": "工单管理",
-      "description": "快速筛选待处理、未分配和高优先级工单",
       "searchPlaceholder": "搜索工单…",
       "refreshButton": "刷新",
       "unassigned": "未分配",
@@ -220,15 +214,13 @@ export default {
         "priority": "优先级",
         "creator": "创建者",
         "assignee": "处理人",
-        "lastMessage": "最近动态",
         "updatedAt": "更新时间"
       },
       "lastMessage": {
         "admin": "管理员",
         "user": "用户",
         "system": "系统",
-        "internal": "内部",
-        "none": "暂无动态"
+        "internal": "内部"
       },
       "notifications": {
         "title": "通知",
@@ -269,10 +261,7 @@ export default {
     },
     "adminDetail": {
       "backButton": "返回工单列表",
-      "prioritySuffix": "优先级",
-      "creator": "用户: {creator}",
       "unknownUser": "未知",
-      "createdAt": "创建于 {date}",
       "summary": {
         "category": "分类",
         "priority": "优先级",

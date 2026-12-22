@@ -1,8 +1,9 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import { useCardsIndex, type CardsIndex } from "@/modules/cards"
-import { useEventsIndex, type EventsIndex } from "@/modules/events"
+import { useCardsIndex, type CardsIndex } from "@/shared/sekai/indexes/use-cards-index"
+import { useEventsIndex, type EventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCharactersIndex, type CharactersIndex } from "@/shared/sekai/catalog-resources"
+import { whenSettled, type SettlingResource } from "@/shared/sekai/catalog-section-state"
 import type { CatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {
   buildEventBoxMapFromCatalog,
@@ -15,12 +16,14 @@ import {
   MUSIC_TAG_WORLD_LINK,
   applyMusicTagByIds,
   type MusicLibraryEntry,
-} from "@/modules/music-library/lib/music-data"
+} from "@/shared/sekai/indexes/music-data"
 import { useEventMusicsResource } from "./useEventMusicsResource"
 
 export type MusicEventContext = {
   events: CatalogResource<EventsIndex>
   cards: CatalogResource<CardsIndex>
+  /** False until the cards may load. */
+  cardsTurn: Ref<boolean>
   characters: CatalogResource<CharactersIndex>
   eventMusics: CatalogResource<EventMusicsIndex>
   /** eventId → box info ("N箱") of unit events. */
@@ -36,13 +39,19 @@ export type MusicEventContext = {
  * The event-side joins shared by the list and the detail page: box hints,
  * World Link tags and the song ↔ event links, all derived from the canonical
  * events / cards / characters indexes plus the module's `eventMusics`
- * resource. Everything degrades to empty maps until the indexes arrive.
+ * resource. Everything degrades to empty maps until the indexes arrive. The
+ * cards are by far the biggest and only name the box, so they come after
+ * `pageResources` (what the page is about) and the rest of the context.
  */
-export function useMusicEventContext(region: Ref<SekaiRegion>): MusicEventContext {
+export function useMusicEventContext(
+  region: Ref<SekaiRegion>,
+  pageResources: readonly SettlingResource[],
+): MusicEventContext {
   const events = useEventsIndex(region)
-  const cards = useCardsIndex(region)
   const characters = useCharactersIndex(region)
   const eventMusics = useEventMusicsResource(region)
+  const cardsTurn = whenSettled(...pageResources, events, characters, eventMusics)
+  const cards = useCardsIndex(region, cardsTurn)
 
   const eventBoxMap = computed(() => {
     const eventsIndex = events.data.value
@@ -85,5 +94,5 @@ export function useMusicEventContext(region: Ref<SekaiRegion>): MusicEventContex
     )
   }
 
-  return { events, cards, characters, eventMusics, eventBoxMap, musicEventBoxes, worldLinkMusicIds, tagEntries }
+  return { events, cards, cardsTurn, characters, eventMusics, eventBoxMap, musicEventBoxes, worldLinkMusicIds, tagEntries }
 }

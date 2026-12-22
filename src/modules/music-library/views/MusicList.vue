@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue"
+import { computed, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
 import { LayoutGrid, List, ListMusic, Play } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
@@ -8,7 +8,6 @@ import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference
 import { useNowTick } from "@/composables/useNowTick"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
@@ -25,7 +24,7 @@ import {
   resolveSekaiMusicCategoryLabel,
   resolveSekaiMusicTagLabel,
 } from "@/shared/sekai/labels"
-import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
+import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
 import MusicFilterFields from "@/modules/music-library/components/MusicFilterFields.vue"
@@ -33,8 +32,8 @@ import MusicResults from "@/modules/music-library/components/MusicResults.vue"
 import { useMusicCatalogList } from "@/modules/music-library/composables/useMusicCatalogList"
 import { useMusicDateFormatter } from "@/modules/music-library/composables/useMusicDateFormatter"
 import { provideMusicListPlayer } from "@/modules/music-library/composables/useMusicListPlayer"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
-import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS } from "@/modules/music-library/lib/music-difficulties"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { MUSIC_DIFFICULTIES, MUSIC_DIFFICULTY_COLORS } from "@/shared/sekai/indexes/music-difficulties"
 import {
   excludeUnreleasedMusicEntries,
   filterMusicEntries,
@@ -71,7 +70,6 @@ const {
   entries,
   characters,
   characterMap,
-  unitColorMap,
   musicEventBoxes,
   musicVocalCharacters,
   vocalsByMusic,
@@ -80,6 +78,8 @@ const {
   yearOptions: yearValues,
   levelOptions,
   hasCategories,
+  filterData,
+  failedFilters,
   charactersReady,
   loading,
   refreshing,
@@ -106,7 +106,7 @@ const { state, patch, reset, activeFilterCount } = useRouteQueryState(musicQuery
 const view = useCatalogViewPreference<MusicView>("music", "view", () => "grid", MUSIC_VIEWS)
 const now = useNowTick(30_000)
 const dateFormatter = useMusicDateFormatter()
-const { matchedIds: aliasMatchedIds, pending: aliasPending, unavailable: aliasUnavailable } = useMusicAliasMatches(toRef(state, "q"))
+const { matchedIds: aliasMatchedIds, pending: aliasPending, unavailable: aliasUnavailable } = useAliasMatches("music", toRef(state, "q"))
 
 // The placeholder promises alias search only while the alias API answers.
 const searchPlaceholder = computed(() => (
@@ -141,7 +141,7 @@ const viewOptions = computed<CatalogViewOption[]>(() => [
   { value: "list", label: t("catalog.view.list"), icon: List },
 ])
 
-const filter = computed(() => toMusicLibraryFilter(state, { hasCategories: hasCategories.value }))
+const filter = computed(() => toMusicLibraryFilter(state, { hasCategories: hasCategories.value, failed: failedFilters.value }))
 
 const visibleEntries = computed(() => {
   const filtered = filterMusicEntries(entries.value, filter.value, {
@@ -179,7 +179,9 @@ const activeChips = computed(() => buildMusicActiveChips(state, {
 
 const countLabel = computed(() => t("musicLibrary.list.results.count", { count: visibleEntries.value.length }))
 const showError = computed(() => error.value != null && entries.value.length === 0)
-const showSkeleton = computed(() => !showError.value && loading.value && entries.value.length === 0)
+// A filter by singer or event finds nothing until its data is there; that is not an empty answer.
+const answerPending = computed(() => visibleEntries.value.length === 0 && activeFilterCount.value > 0 && filterData.loading.value)
+const showSkeleton = computed(() => !showError.value && (answerPending.value || (loading.value && entries.value.length === 0)))
 const emptyMessage = computed(() => (
   aliasPending.value ? t("musicLibrary.list.results.aliasSearching") : t("musicLibrary.list.results.empty")
 ))
@@ -187,10 +189,6 @@ const emptyMessage = computed(() => (
 const resultsEl = ref<HTMLElement | null>(null)
 const ready = computed(() => !showSkeleton.value && !showError.value && (rows.value.length > 0 || listReady.value))
 useCatalogScrollMemory(ready)
-
-onMounted(() => {
-  void preloadSearchPinyin()
-})
 
 function handleSortUpdate(value: string) {
   if ((MUSIC_QUERY_SORTS as readonly string[]).includes(value)) {
@@ -225,7 +223,7 @@ function handleViewUpdate(value: string) {
           :placeholder="searchPlaceholder"
         />
         <p v-if="aliasUnavailable" class="text-xs text-muted-foreground" role="status">
-          {{ t("musicCatalog.filters.aliasUnavailable") }}
+          {{ t("searchAlias.unavailable") }}
         </p>
       </div>
       <CatalogRegionSelect />
@@ -251,9 +249,10 @@ function handleViewUpdate(value: string) {
           :category-options="categoryOptions"
           :year-options="yearOptions"
           :characters="characters"
-          :unit-color-map="unitColorMap"
           :level-options="levelOptions"
           :has-categories="hasCategories"
+          :data-state="filterData"
+          :failed-filters="failedFilters"
         />
       </CatalogFilterPanel>
     </template>
@@ -292,14 +291,15 @@ function handleViewUpdate(value: string) {
         </template>
       </CatalogResultsBar>
 
-      <CatalogDownloadProgress v-if="showSkeleton" :region="region" />
-
       <div ref="resultsEl">
+        <CatalogDownloadProgress v-if="showSkeleton" :region="region">
+          <MusicResults :rows="[]" :view="view" skeleton :blur="blurUnreleased" />
+        </CatalogDownloadProgress>
         <MusicResults
-          v-if="showSkeleton || rows.length > 0"
+          v-else-if="rows.length > 0"
           :rows="rows"
           :view="view"
-          :skeleton="showSkeleton"
+          :skeleton="false"
           :blur="blurUnreleased"
         />
         <CatalogEmptyState v-else :message="emptyMessage">

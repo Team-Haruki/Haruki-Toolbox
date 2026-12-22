@@ -1,0 +1,20 @@
+{
+  // `bun run check:unused` runs this twice. The first run counts tests, scripts and config
+  // files as users; the second (--production) does not, so code that only its own test keeps
+  // alive is reported too. What exists for a test says so with an `@internal` comment.
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The Service Worker and the web workers are found through vite.config.ts and `new Worker(new URL(…))`.
+  "entry": ["src/main.ts!", "scripts/*.mjs"],
+  "project": [
+    "src/**/*.{ts,vue,js,css}!",
+    "!src/**/*.test.ts!",
+    "!src/**/*{-test-support,-test-storage,-fixtures}.ts!",
+    "scripts/**/*.{ts,mjs}",
+    "tests/**/*.ts"
+  ],
+  "ignore": ["src/modules/costumes/vendor/**", "src/modules/music-library/wasm/**"],
+  "ignoreBinaries": ["cwebp"],
+  "ignoreExportsUsedInFile": true,
+  // The primitives come as sets; a part nobody uses yet stays.
+  "ignoreIssues": { "src/components/ui/**/index.ts": ["exports", "types"] }
+}

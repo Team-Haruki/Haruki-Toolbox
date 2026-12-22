@@ -8,48 +8,110 @@ import { createPinia } from 'pinia'
 import { createPersistedState } from "pinia-plugin-persistedstate";
 import { useUserStore } from "@/shared/stores/user";
 import { useSettingsStore } from "@/shared/stores/settings";
-import { setupInterceptors } from "@/core/http/call-api";
-import { DEFAULT_LOCALE, i18n, isAppLocale, setI18nLocale } from "@/shared/i18n";
+import { syncStoresAcrossTabs } from "@/shared/stores/sync-tabs";
+import { setupInterceptors } from "@/core/http/interceptors";
+import { DEFAULT_LOCALE, i18n, isAppLocale, setI18nLocale, type AppLocale, type I18nBundle } from "@/shared/i18n";
+import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles";
+import { prepareMasterData, preloadInitialRoute } from "@/core/router/preload";
+import { openBrowserStorage } from "@/lib/browser-storage";
+import { createLogger } from "@/lib/logger";
 import { resolvePreMountDark, resolvePreMountLocale } from "@/lib/pre-mount-preferences";
-import { bootstrapUserSettingsFromKratosSession } from "@/modules/auth/lib/kratos";
-import { currentKratosSessionGeneration, rememberKratosSessionState } from "@/modules/auth/lib/session-assurance";
-import { installAppUpdateMessaging, installChunkLoadRecovery, registerAppServiceWorker } from "@/pwa";
+import { registerAccountData } from "@/core/session/account-data";
+import { bootstrapSession } from "@/core/session/bootstrap";
+import { installSessionSync } from "@/core/session/live-session";
+import { accountDataStores } from "@/account-data-stores";
+import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays";
+import { recordToolVisit } from "@/modules/home/lib/tool-usage";
+import { clearLegacyInheritStorage } from "@/modules/tools/lib/inherit-job-storage"
+import {
+    installAppUpdateMessaging,
+    installChunkLoadRecovery,
+    installNavigationErrorReport,
+    isAppReloading,
+    registerAppServiceWorker,
+} from "@/pwa";
 import { isRestrictedBrowser } from "@/lib/restricted-browser";
-import { configureAnalytics } from "@/lib/analytics";
+import { installAnalytics } from "@/lib/analytics";
 
-/** Longest the splash waits for the session bootstrap before mounting anyway. */
-const SESSION_BOOTSTRAP_WAIT_MS = 4000
+/**
+ * Mounting empties #app, but the first page is only there once its chunks and
+ * its guard are through: the boot screen of index.html (the skeleton, and the
+ * message for when this takes too long) moves out of the way and stays until then.
+ */
+function keepBootScreenUntil(firstPage: Promise<unknown>) {
+    const screen = document.querySelector("[data-boot-screen]")
+    if (!screen) {
+        return
+    }
+    document.body.append(screen)
+    const remove = () => screen.remove()
+    firstPage.then(remove, remove)
+}
+
+/**
+ * The messages of the reader's language, or of the default one when they
+ * cannot be loaded: those come with the page itself. A missing bundle of the
+ * first page does not decide that; its navigation runs into it again.
+ */
+async function loadLocale(locale: AppLocale, bundles: readonly I18nBundle[] = []) {
+    try {
+        await setI18nLocale(locale, bundles)
+    } catch (error) {
+        createLogger("boot").error(`Could not load the ${locale} messages`, error)
+        await setI18nLocale(locale).catch(() => setI18nLocale(DEFAULT_LOCALE))
+    }
+}
 
 // First, before any await: the Service Worker probes open windows right after
 // it activates and reloads the ones that do not answer (legacy builds).
 installAppUpdateMessaging()
 
-// The first page view, sent before the router runs (index.html used to send it);
-// its address never carries a device ?user_code= or an OAuth challenge.
-configureAnalytics()
-
-if (isRestrictedBrowser()) {
+async function startBlockPage() {
     // No settings store here, so the persisted locale and theme (or the
     // device's) are read directly: the block page must look right to whoever
     // hits it, in their language, in their colour scheme.
     document.documentElement.classList.toggle("dark", resolvePreMountDark())
-    await setI18nLocale(resolvePreMountLocale())
+    await loadLocale(resolvePreMountLocale())
     createApp(UnsupportedBrowserPage)
         .use(i18n)
         .mount('#app')
-} else {
+}
+
+async function startApp() {
     const app = createApp(App)
     const pinia = createPinia()
-    pinia.use(createPersistedState())
+    pinia.use(createPersistedState({ storage: openBrowserStorage("localStorage") }))
+    pinia.use(syncStoresAcrossTabs)
     app.use(pinia)
     const userStore = useUserStore()
     const settingsStore = useSettingsStore()
     settingsStore.initTheme()
     settingsStore.initVisualEffects()
     void settingsStore.initAssetEndpointPreference()
-    // Locales are lazy chunks; the active one must be loaded before mount so
-    // no raw translation keys ever flash on screen.
-    await setI18nLocale(isAppLocale(settingsStore.locale) ? settingsStore.locale : DEFAULT_LOCALE)
+    setupInterceptors(router)
+    installChunkLoadRecovery(router)
+    clearLegacyInheritStorage()
+    installNavigationErrorReport(router)
+    installAnalytics(router)
+    // Feeds the home page's "frequently used" row; kept in this browser only.
+    router.afterEach((to, _from, failure) => {
+        if (!failure) {
+            recordToolVisit(to.path, HOME_TOOL_URLS)
+        }
+    })
+    accountDataStores.forEach(registerAccountData)
+    installSessionSync(router)
+    // The locale, the first page's chunks and the session do not depend on
+    // each other and start together. Only the locale holds the mount back:
+    // locales are lazy chunks, and no raw translation keys may ever flash.
+    // The session is found out behind the page (see core/session/bootstrap.ts).
+    void bootstrapSession()
+    const localeReady = loadLocale(
+        isAppLocale(settingsStore.locale) ? settingsStore.locale : DEFAULT_LOCALE,
+        resolveI18nBundlesForPath(window.location.pathname),
+    )
+    preloadInitialRoute(router, !!userStore.userId)
+    prepareMasterData(router, settingsStore.expectedCatalogRegion)
     watch(
         () => settingsStore.locale,
         (locale) => {
@@ -59,55 +121,19 @@ if (isRestrictedBrowser()) {
         },
         { immediate: false }
     )
-    setupInterceptors(router)
-    installChunkLoadRecovery(router)
-    userStore.checkExpiration()
-    const hadCachedUserContext = userStore.isLoggedIn || !!userStore.userId
-    const bootstrapSessionGeneration = currentKratosSessionGeneration()
-    const sessionBootstrap = bootstrapUserSettingsFromKratosSession().then(
-        ({ sessionUser, fullUser, hasKratosSession, sessionState }) => {
-            if (sessionState) {
-                // Kratos was asked directly: the sign-in page and the admin
-                // guard reuse the answer (a session still owing its second
-                // factor, or the level it reached). Not after a sign-out
-                // that happened while this was still waiting: the answer is
-                // then about the session that ended.
-                rememberKratosSessionState(sessionState, bootstrapSessionGeneration)
-            }
-            if (fullUser) {
-                userStore.clearUser()
-                userStore.setUser(fullUser)
-                userStore.setSessionActive(true)
-                userStore.setSettingsSyncState("synced")
-            } else if (sessionUser) {
-                // The `whoami` fallback is intentionally partial, so keep cached toolbox fields
-                // until the post-login settings sync can refresh them.
-                userStore.setUser(sessionUser, { resetExpiration: false })
-                userStore.setSessionActive(true)
-                userStore.setSettingsSyncState("loading")
-            } else if (hasKratosSession === false) {
-                userStore.clearUser()
-            } else {
-                userStore.setSessionActive(false)
-            }
-        },
-        () => {
-            if (!hadCachedUserContext) {
-                userStore.clearUser()
-            }
-        },
-    )
-    // The bootstrap talks to the backend before first paint, with a 60s
-    // request timeout and a retry behind it. Cap the wait: past this the app
-    // mounts with whatever context is cached and the result is applied when
-    // it lands (App.vue reacts to the store), so an unreachable backend costs
-    // a late sync rather than a blank splash for minutes.
-    await Promise.race([
-        sessionBootstrap,
-        new Promise<void>((resolve) => setTimeout(resolve, SESSION_BOOTSTRAP_WAIT_MS)),
-    ])
+    await localeReady
     app.use(i18n)
     app.use(router)
+    keepBootScreenUntil(router.isReady())
     app.mount('#app')
     void registerAppServiceWorker()
 }
+
+const started = isRestrictedBrowser() ? startBlockPage() : startApp()
+started.catch((error) => {
+    createLogger("boot").error("The app could not start", error)
+    if (!isAppReloading()) {
+        // index.html has the message and its retry: they must work without the app.
+        window.dispatchEvent(new Event("haruki:boot-failed"))
+    }
+})

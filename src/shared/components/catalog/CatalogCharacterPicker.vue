@@ -5,7 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
-import { SEKAI_UNITS, type CatalogCharacter, type SekaiUnit } from "@/shared/sekai/catalog"
+import { pushCatalogGroup, type CatalogCharacter } from "@/shared/sekai/catalog"
+import { compareUnits } from "@/shared/sekai/rules/units"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 
 /**
@@ -16,14 +17,14 @@ import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
 const props = withDefaults(defineProps<{
   characters: readonly CatalogCharacter[]
   label?: string | null
-  unitColorMap?: ReadonlyMap<SekaiUnit, string> | null
   /** `default` renders 40 px avatars on phones (touch target) and 32 px from `md` up. */
   size?: "sm" | "default"
+  disabled?: boolean
   class?: string
 }>(), {
   label: null,
-  unitColorMap: null,
   size: "default",
+  disabled: false,
   class: undefined,
 })
 
@@ -32,19 +33,13 @@ const model = defineModel<number[]>({ required: true })
 const { t, te } = useI18n()
 
 const groups = computed(() => {
-  const byUnit = new Map<SekaiUnit | null, CatalogCharacter[]>()
+  const byUnit = new Map<string, CatalogCharacter[]>()
   for (const character of [...props.characters].sort((a, b) => a.id - b.id)) {
-    const unit = character.unit ?? null
-    const list = byUnit.get(unit)
-    if (list) {
-      list.push(character)
-    } else {
-      byUnit.set(unit, [character])
-    }
+    pushCatalogGroup(byUnit, character.unit ?? "", character)
   }
-  return [...SEKAI_UNITS, null as SekaiUnit | null]
-    .map((unit) => ({ unit, characters: byUnit.get(unit) ?? [] }))
-    .filter((group) => group.characters.length > 0)
+  return [...byUnit]
+    .map(([unit, characters]) => ({ unit, characters }))
+    .sort((a, b) => Number(a.unit === "") - Number(b.unit === "") || compareUnits(a.unit, b.unit))
 })
 
 const selected = computed(() => new Set(model.value))
@@ -78,7 +73,7 @@ function groupSelected(characters: readonly CatalogCharacter[]): boolean {
   return characters.every((character) => selected.value.has(character.id))
 }
 
-function unitLabel(unit: SekaiUnit): string {
+function unitLabel(unit: string): string {
   return resolveSekaiUnitLabel({ t, te }, unit)
 }
 
@@ -108,30 +103,32 @@ const placeholderGroups = computed(() => (props.characters.length === 0 ? PLACEH
         aria-hidden="true"
       />
     </template>
-    <template v-for="group in groups" :key="group.unit ?? 'other'">
+    <template v-for="group in groups" :key="group.unit || 'other'">
       <button
         v-if="group.unit"
         type="button"
         :class="[
-          'ml-1 inline-flex h-8 shrink-0 items-center rounded-md px-1.5 transition-colors hover:bg-muted pointer-coarse:min-h-10 pointer-coarse:min-w-10',
+          'ml-1 inline-flex h-8 shrink-0 items-center rounded-md px-1.5 transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50 pointer-coarse:min-h-10 pointer-coarse:min-w-10',
           groupSelected(group.characters) ? 'bg-primary/10' : '',
         ]"
+        :disabled="disabled"
         :title="t('catalog.character.toggleUnit', { unit: unitLabel(group.unit) })"
         :aria-label="t('catalog.character.toggleUnit', { unit: unitLabel(group.unit) })"
         :aria-pressed="groupSelected(group.characters)"
         @click="toggleGroup(group.characters)"
       >
-        <SekaiUnitLogo :unit="group.unit" size="sm" :color="unitColorMap?.get(group.unit) ?? null" />
+        <SekaiUnitLogo :unit="group.unit" size="sm" />
       </button>
       <button
         v-for="character in group.characters"
         :key="character.id"
         type="button"
         :class="[
-          'relative shrink-0 rounded-full ring-2 transition',
+          'relative shrink-0 rounded-full ring-2 transition disabled:pointer-events-none disabled:opacity-50',
           selected.has(character.id) ? 'ring-primary' : 'ring-transparent hover:ring-border',
           hasSelection && !selected.has(character.id) ? 'opacity-60' : '',
         ]"
+        :disabled="disabled"
         :title="character.name"
         :aria-label="character.name"
         :aria-pressed="selected.has(character.id)"

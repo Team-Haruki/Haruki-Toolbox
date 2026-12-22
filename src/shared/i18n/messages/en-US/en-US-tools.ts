@@ -275,8 +275,7 @@ export default {
       },
       "sections": {
         "software": {
-          "title": "Select app",
-          "placeholder": "Select app"
+          "title": "Select app"
         },
         "endpoint": {
           "title": "Server route",
@@ -284,8 +283,7 @@ export default {
           "placeholder": "Select route"
         },
         "mode": {
-          "title": "Select upload mode",
-          "placeholder": "Select upload mode"
+          "title": "Select upload mode"
         },
         "chunk": {
           "title": "Chunk size",
@@ -306,20 +304,21 @@ export default {
       },
       "uploadCode": {
         "title": "Upload Code",
-        "description": "Regenerate it if it leaks",
+        "description": "Anyone who has it can upload data for you; regenerate it if it leaks",
         "regenerate": "Regenerate",
         "generate": "Generate Upload Code",
+        "loadFailed": "Could not read your upload code",
         "loginRequired": "Sign in required",
         "loginAction": "Sign in",
         "regenerateDialog": {
           "title": "Regenerate the upload code?",
-          "description": "The old code stops working immediately; any installed module must be reinstalled with the new URL to keep uploading",
+          "description": "The old code stops working immediately, and script upload modules must be reinstalled with the new URL. Proxy upload modules are not affected: to stop them, remove the module in the proxy app.",
           "confirm": "Regenerate"
         }
       },
       "generatedUrls": {
         "title": "Manual install",
-        "description": "If quick install does not open your proxy app, add these URLs in the app by hand",
+        "description": "If quick install does not open your proxy app, add these URLs in the app by hand. They contain your upload code, so do not share them.",
         "moduleUrl": "Module URL",
         "scriptUrl": "Script URL"
       },
@@ -339,7 +338,7 @@ export default {
         "script": "Script upload"
       },
       "modeHints": {
-        "proxy": "More stable, but only one Toolbox module at a time. Pick this if unsure.",
+        "proxy": "More stable, but only one Toolbox module at a time. Pick this if unsure. The game requests that load this data go through the Toolbox server, with your game login token in them.",
         "script": "Runs alongside other bots' modules, but is occasionally unstable. Do not use it with Shadowrocket."
       },
       "advanced": {
@@ -500,6 +499,7 @@ export default {
         "operationForbiddenDescription": "This action is not allowed due to legal restrictions",
         "uploadSuccessTitle": "Upload successful",
         "uploadFailedTitle": "Upload failed",
+        "largeUploadCutOff": "The upload was cut off. The file is large ({size} MB), so the server may not accept it, or the connection dropped.",
         "uploadFailedFallback": "Check the file and account and retry; if it keeps failing, open a ticket",
         "inheritIdRequired": "Enter the transfer ID",
         "inheritPasswordRequired": "Enter the transfer password",
@@ -527,6 +527,7 @@ export default {
           "goBind": "Bind an account"
         },
         "refreshTargets": "Refresh accounts",
+        "fileTooLarge": "This file is over {limit} MB. Check that it is the capture file.",
         "targetsLoading": "Loading upload targets...",
         "targetsFailedTitle": "Could not load upload targets",
         "targetsFailedDescription": "Showing your own verified accounts; accounts granted by others appear after a refresh",
@@ -746,18 +747,22 @@ export default {
         "expired": "The progress record of this transfer has expired (it is kept for 1 hour). The new code can still be viewed in the vault below.",
         "errors": {
           "inherit_invalid": "The transfer code is invalid, already used or expired. Generate a new code in the game and try again.",
-          "inherit_restricted": "The game does not allow transfers for this account right now. Nothing was transferred and your code is still valid.",
-          "transfer_restricted": "This account has no transfers left during the current event. Nothing was transferred and your code is still valid.",
-          "confirm_timeout": "Not confirmed within 5 minutes, so it was cancelled. Nothing was transferred; your code is still valid and you can submit it again.",
+          "inherit_restricted": "The game does not allow transfers for this account right now; nothing was transferred",
+          "transfer_restricted": "This account has no transfers left during the current event; nothing was transferred",
+          "confirm_timeout": "Not confirmed within 5 minutes, so it was cancelled; nothing was transferred",
           "cancelled": "Cancelled; nothing was transferred",
           "game_degraded": "The game server is unstable at the moment; nothing was transferred. Please try again later.",
           "server_busy": "Too many people are using this right now; nothing was transferred. Please try again later.",
+          "captcha_required": "The verification was not completed; nothing was transferred. Submit again and complete it when it appears.",
+          "store_unavailable": "Toolbox cannot save the progress right now; nothing was transferred. Please try again later.",
           "game_maintenance": "The game server is under maintenance. Please try again after it ends.",
           "game_unavailable": "The game server cannot be reached right now. Please try again later.",
           "game_error": "The game server returned an error. Please try again later.",
           "game_version_outdated": "The game just updated its data version and Toolbox has not caught up yet. Please try again later.",
           "game_version_outdated_after_transfer": "The game just updated its data version and Toolbox has not caught up yet, so the game data could not be fetched. The new code (if one was issued) is shown on this page; you can upload again later with it.",
           "execute_uncertain": "The connection dropped during the transfer, so it is unclear whether your code was used. Do not use this code on another device for now, and check the vault below: if this account shows up there, the transfer went through and you can view or re-issue the code there.",
+          "execute_uncertain_after_transfer": "The transfer went through, but it is unclear whether the sign-in info was saved. Check the vault below: if this account shows up there, you can re-issue the code there; if not, contact the Toolbox admins now.",
+          "credential_lost": "The transfer went through, but the sign-in info could not be saved and no new code was issued. Contact the Toolbox admins now, and try to recover the account through the game's official support.",
           "login_failed": "The transfer went through and the sign-in info is in the vault, but signing in to the game failed. Later, press “Re-issue” in the vault below to get a new transfer code.",
           "fetch_failed": "Fetching the game data failed. The new code (if one was issued) is shown on this page and kept in the vault.",
           "mysekai_unavailable": "Fetching MySekai data failed; the MySekai tutorial may not be finished. The new code (if one was issued) is shown on this page and kept in the vault.",
@@ -928,7 +933,7 @@ export default {
         "game_degraded": "The game server is unstable at the moment; please try again later",
         "jp_inherit_paused": "The JP server has introduced an image CAPTCHA, so transfer-code uploads are temporarily unavailable",
         "captcha_required": "The game is asking for a CAPTCHA; please complete it and try again",
-        "vault_unavailable": "Transfer-code uploads are unavailable right now; please try again later",
+        "vault_unavailable": "Transfers are unavailable right now; try again later",
         "identity_unavailable": "Your account details cannot be checked right now; please try again later",
         "store_unavailable": "The service is unavailable right now; please try again later",
         "job_not_found": "The record of this transfer does not exist or has expired",
@@ -955,7 +960,7 @@ export default {
         "reissue_login_failed": "The saved sign-in info no longer signs in to the game; it may have expired",
         "reissue_rejected": "The game server refused the request; please try again later",
         "client_update_required": "This page is out of date; please reload it",
-        "retryAfter": "{message} (retry in {seconds} s)",
+        "retryAfter": "{message} (retry in {wait})",
         "network": "Cannot reach the server; check your connection and try again",
         "unknown": "The request failed (HTTP {status}); please try again later"
       }
@@ -1084,7 +1089,7 @@ export default {
       "mailHint": "The code goes to {mail}",
       "hintQqPlaceholder": "your QQ number",
       "sendButton": "Send verification code",
-      "cooldownButton": "Retry in {seconds}s"
+      "cooldownButton": "Retry in {wait}"
     },
     "verify": {
       "sentTo": "Code sent to {mail}, valid for 10 minutes",
@@ -1093,7 +1098,7 @@ export default {
       "changeNumber": "Change QQ number",
       "submit": "Finish registration",
       "resend": "Resend",
-      "resendCooldown": "Resend in {seconds}s"
+      "resendCooldown": "Resend in {wait}"
     },
     "result": {
       "successTitle": "Registration successful",
@@ -1118,7 +1123,8 @@ export default {
       "missingQQNumber": "Enter your QQ number",
       "invalidQQNumber": "Please enter a valid QQ number (5–12 digits)",
       "rateLimitedTitle": "Rate limited",
-      "rateLimitedDescription": "Too many requests. Please retry after {seconds} seconds.",
+      "rateLimitedDescription": "Too many requests. Try again in {wait}.",
+      "numberLimited": "Too many codes were sent to this QQ number. Check the number or try again later.",
       "alreadyRegisteredTitle": "Already registered",
       "alreadyRegisteredDescription": "This QQ number already has a registered Bot",
       "registrationDisabledTitle": "Registration disabled",

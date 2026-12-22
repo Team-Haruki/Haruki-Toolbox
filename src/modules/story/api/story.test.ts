@@ -27,11 +27,11 @@ async function withRequest(impl: (url: string, options: unknown) => Promise<unkn
   // mock.module patches `actual` in place, so keep the real request to restore.
   const realRequest = actual.request
   const requestMock = mock(impl)
-  mock.module("@/core/http/call-api", () => ({ ...actual, request: requestMock }))
+  await mock.module("@/core/http/call-api", () => ({ ...actual, request: requestMock }))
   try {
     await body(await import("./story"))
   } finally {
-    mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
+    await mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
   }
   return requestMock
 }

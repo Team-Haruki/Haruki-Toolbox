@@ -1,17 +1,17 @@
 import { computed, ref, shallowRef, watch } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
-import { buildCatalogCharacterMap, buildCatalogUnitColorMap } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { buildCatalogCharacterMap } from "@/shared/sekai/catalog"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
 import type { SekaiRegion } from "@/types"
+import { parseAreaItemLevels, type AreaItemLevel } from "@/shared/sekai/rules/area-items"
 import {
-  normalizeAreaItemLevels,
   normalizeAreaItems,
   normalizeAreaShopItems,
   normalizeAreaShopResourceBoxDetails,
-  type AreaItemLevelMaster,
   type AreaItemMaster,
   type AreaShopItem,
   type AreaShopResourceBoxDetail,
@@ -30,7 +30,6 @@ export const TRAINING_AREA_MASTER_FILES = [
   "resourceBoxes",
   "resourceBoxDetails",
   "gameCharacters",
-  "gameCharacterUnits",
 ] as const
 
 /**
@@ -50,11 +49,10 @@ export function useTrainingArea() {
   const masterLoading = ref(false)
   const masterError = ref<string | null>(null)
   const areaItems = shallowRef<AreaItemMaster[]>([])
-  const areaItemLevels = shallowRef<AreaItemLevelMaster[]>([])
+  const areaItemLevels = shallowRef<AreaItemLevel[]>([])
   const shopItems = shallowRef<AreaShopItem[]>([])
   const shopDetails = shallowRef<AreaShopResourceBoxDetail[]>([])
   const characterMap = shallowRef<Map<number, CatalogCharacter>>(new Map())
-  const unitColorMap = shallowRef<Map<SekaiUnit, string>>(new Map())
 
   const assetEndpoint = computed(() => settingsStore.currentAssetEndpoint)
 
@@ -70,7 +68,6 @@ export function useTrainingArea() {
       shopItems.value = []
       shopDetails.value = []
       characterMap.value = new Map()
-      unitColorMap.value = new Map()
       return
     }
 
@@ -87,17 +84,16 @@ export function useTrainingArea() {
         isCurrent: () => token === loadToken,
         apply: (files) => {
           areaItems.value = normalizeAreaItems(files.areaItems)
-          areaItemLevels.value = normalizeAreaItemLevels(files.areaItemLevels)
+          areaItemLevels.value = parseAreaItemLevels(files.areaItemLevels)
           shopItems.value = normalizeAreaShopItems(files.shopItems)
           shopDetails.value = normalizeAreaShopResourceBoxDetails(files.resourceBoxes, files.resourceBoxDetails)
           characterMap.value = buildCatalogCharacterMap(files.gameCharacters)
-          unitColorMap.value = buildCatalogUnitColorMap(files.gameCharacterUnits)
           masterLoading.value = false
         },
       })
     } catch (loadError) {
       if (token === loadToken) {
-        masterError.value = loadError instanceof Error ? loadError.message : String(loadError)
+        masterError.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {
@@ -130,7 +126,6 @@ export function useTrainingArea() {
     shopItems,
     shopDetails,
     characterMap,
-    unitColorMap,
     reloadMaster,
   }
 }

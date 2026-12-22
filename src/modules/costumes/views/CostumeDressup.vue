@@ -23,9 +23,9 @@ import {
 } from "lucide-vue-next"
 import type { AcceptableValue } from "reka-ui"
 import { toast } from "vue-sonner"
+import { describeErrorCause } from "@/lib/error-utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Combobox, type ComboboxOption } from "@/components/ui/combobox"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
@@ -34,6 +34,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePagedSlice } from "@/composables/usePagedSlice"
+import Combobox, { type ComboboxOption } from "@/shared/components/Combobox.vue"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
@@ -42,12 +43,13 @@ import type { CatalogFieldOption } from "@/shared/components/catalog/types"
 import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
 import CatalogPagination from "@/shared/components/catalog/CatalogPagination.vue"
 import CatalogRegionSelect from "@/shared/components/catalog/CatalogRegionSelect.vue"
-import { buildCatalogCharacterMap, resolveSekaiCharacterColor, SEKAI_UNITS, type CatalogCharacter } from "@/shared/sekai/catalog"
+import { buildCatalogCharacterMap, resolveSekaiCharacterColor, type CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
+import { isSekaiUnit } from "@/shared/sekai/rules/units"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
-import { resolveCharacterUnitIconUrl, resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
+import { resolveCharacterIconUrl, resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
 import { applyCatalogRegionQuery, useCatalogRegionQuerySync, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { downloadFile } from "@/lib/download-file"
@@ -145,7 +147,7 @@ async function loadMaster(targetRegion: SekaiRegion) {
     })
   } catch (loadError) {
     if (token === loadToken) {
-      error.value = loadError instanceof Error ? loadError.message : String(loadError)
+      error.value = describeErrorCause(loadError)
     }
   } finally {
     if (token === loadToken) {
@@ -236,7 +238,7 @@ const outfit = computed<CostumeOutfit>({
 function queryUnit(key = "unit"): string | null {
   const raw = route.query[key]
   const value = Array.isArray(raw) ? raw[0] : raw
-  return typeof value === "string" && (SEKAI_UNITS as readonly string[]).includes(value) ? value : null
+  return isSekaiUnit(value) ? value : null
 }
 
 function queryMotion(): string {
@@ -389,7 +391,7 @@ const motionOptions = computed<ComboboxOption[]>(() => {
       value: motionValue(motion),
       label: [typeLabel(motion.motionType), name, ...(unitLabel ? [unitLabel] : [])].join(" · "),
       // Miku's unit versions have their own icons.
-      iconUrl: resolveCharacterUnitIconUrl(motion.characterId, motion.unit),
+      iconUrl: resolveCharacterIconUrl(motion.characterId, motion.unit),
       keywords: [typeLabel(motion.motionType), ...(motion.unit ? [resolveSekaiUnitLabel({ t, te }, motion.unit)] : [])],
     })
   }
@@ -992,10 +994,6 @@ function isExclusiveHead(group: RackGroup): boolean {
   return activeOption(group).includesHair
 }
 
-/**
- * The game's hairstyle label (CostumeSelectCell.labelHairStyle): this head cannot be worn with the hair worn now
- * (costume3dModelNotAvailablePatterns), so wearing it changes the hair.
- */
 /** SET: this costume is of the same series as one of the other two parts worn now (the worn one too). */
 function isSetGroup(group: RackGroup): boolean {
   const data = roleData.value
@@ -1027,6 +1025,10 @@ function tileLabels(group: RackGroup): TileLabel[] {
   return labels
 }
 
+/**
+ * The game's hairstyle label (CostumeSelectCell.labelHairStyle): this head cannot be worn with the hair worn now
+ * (costume3dModelNotAvailablePatterns), so wearing it changes the hair.
+ */
 function isHairStyleHead(group: RackGroup): boolean {
   const notAvailable = roleData.value?.notAvailable
   return notAvailable != null && hairId.value != null && notAvailable.has(`${activeOption(group).id}|${hairId.value}`)

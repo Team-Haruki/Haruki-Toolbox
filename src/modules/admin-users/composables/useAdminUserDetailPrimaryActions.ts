@@ -1,3 +1,4 @@
+import { toast } from "vue-sonner"
 import {
   banUser,
   deleteUser,
@@ -12,7 +13,12 @@ import { revokeUserOAuth } from "@/modules/admin-users/api/oauth"
 import type { UserRole } from "@/types/common"
 import type { CreateActionsParams } from "@/modules/admin-users/composables/useAdminUserDetailActionTypes"
 import { roleLabel } from "@/modules/admin-users/constants"
-import { isValidEmail } from "@/lib/email"
+import {
+  describeBanLeftovers,
+  describeEmailUpdateError,
+  describeTemporaryPasswordGone,
+} from "@/modules/admin-users/lib/action-outcome"
+import { confirmedEmail, isValidEmail } from "@/lib/email"
 import { focusInvalidField } from "@/lib/form-focus"
 import { translate } from "@/shared/i18n"
 
@@ -31,10 +37,20 @@ export function createAdminUserDetailPrimaryActions({
   // failure inline and stays open, so these rethrow instead of toasting.
   const confirmedActionOptions = { throwOnError: true } as const
 
+  function sessionsWarning(titleKey: string, result: { clearedSessions?: boolean }) {
+    return result.clearedSessions === false
+      ? { title: translate(titleKey), description: translate("adminUsers.outcome.sessionsMaybeLeft") }
+      : null
+  }
+
   async function handleBan() {
     await runAction(translate("adminUsers.detail.toast.banFailedTitle"), () => banUser(userId()), {
       ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.banSuccess"),
+      warning: (result) => {
+        const description = describeBanLeftovers(result, translate)
+        return description ? { title: translate("adminUsers.detail.toast.banIncompleteTitle"), description } : null
+      },
       afterSuccess: () => loaders.loadUser(strictRefreshOptions),
     })
   }
@@ -50,13 +66,16 @@ export function createAdminUserDetailPrimaryActions({
     await runAction(translate("adminUsers.detail.toast.forceLogoutFailedTitle"), () => forceLogout(userId()), {
       ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.forceLogoutSuccess"),
+      warning: (result) => sessionsWarning("adminUsers.detail.toast.forceLogoutIncompleteTitle", result),
     })
   }
 
-  async function handleDelete(confirmUserId: string) {
+  /** `onDeleted` leaves the page, unless the admin has already gone elsewhere. */
+  async function handleDelete(confirmUserId: string, onDeleted: () => Promise<void>) {
     await runAction(translate("adminUsers.detail.toast.deleteFailedTitle"), () => deleteUser(userId(), confirmUserId), {
       ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.deleteSuccess"),
+      afterSuccess: onDeleted,
     })
   }
 
@@ -70,7 +89,22 @@ export function createAdminUserDetailPrimaryActions({
   async function handleResetPassword() {
     await runAction(translate("adminUsers.detail.toast.resetPasswordFailedTitle"), () => resetPassword(userId()), {
       ...confirmedActionOptions,
-      successMessage: translate("adminUsers.detail.toast.resetPasswordSuccess"),
+      // The reset has to be repeated without the password: sessions that are
+      // left matter only when it was not lost.
+      warning: (result, left) => left && result.temporaryPassword
+        ? describeTemporaryPasswordGone(translate)
+        : sessionsWarning("adminUsers.detail.toast.resetPasswordIncompleteTitle", result),
+      // On the page the dialog with the password or the toast below says it.
+      successMessage: (left) => left ? translate("adminUsers.detail.toast.resetPasswordSuccess") : undefined,
+      afterSuccess: (result) => {
+        if (result.temporaryPassword) {
+          refs.temporaryPassword.value = result.temporaryPassword
+          return
+        }
+        toast.success(translate("adminUsers.detail.toast.resetPasswordSuccess"), {
+          description: translate("adminUsers.detail.toast.resetPasswordNextStep"),
+        })
+      },
     })
   }
 
@@ -86,7 +120,7 @@ export function createAdminUserDetailPrimaryActions({
 
   function openEmailEdit() {
     if (!refs.user.value) return
-    refs.editEmail.value = refs.user.value.userData.emailInfo?.email ?? ""
+    refs.editEmail.value = confirmedEmail(refs.user.value.userData.emailInfo?.email)
     refs.editEmailError.value = ""
     refs.emailDialogOpen.value = true
   }
@@ -97,16 +131,33 @@ export function createAdminUserDetailPrimaryActions({
     refs.editEmailError.value = ""
   }
 
-  async function handleEmailUpdate() {
+  /** Checks the address, then asks: the confirmation names the old and the new one. */
+  function requestEmailUpdate() {
     const email = refs.editEmail.value.trim()
-    if (!isValidEmail(email)) {
-      refs.editEmailError.value = translate("adminUsers.detail.dialog.email.invalid")
+    const current = confirmedEmail(refs.user.value?.userData.emailInfo?.email)
+    const problem = !isValidEmail(email)
+      ? "adminUsers.detail.dialog.email.invalid"
+      : email.toLowerCase() === current.toLowerCase()
+        ? "adminUsers.detail.dialog.email.unchanged"
+        : null
+    if (problem) {
+      refs.editEmailError.value = translate(problem)
       focusInvalidField(ADMIN_USER_EMAIL_FIELD_ID)
       return
     }
     refs.editEmailError.value = ""
+    refs.emailChange.value = { from: current, to: email }
+    refs.emailConfirmOpen.value = true
+  }
+
+  /** Runs from that confirmation, which reports a failure inline. */
+  async function handleEmailUpdate() {
+    const email = refs.emailChange.value.to
     await runAction(translate("adminUsers.detail.toast.updateEmailFailedTitle"), () => updateUserEmail(userId(), email), {
+      ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.updateEmailSuccess"),
+      describeFailure: (error) => describeEmailUpdateError(error, translate),
+      warning: (result) => sessionsWarning("adminUsers.detail.toast.updateEmailIncompleteTitle", result),
       afterSuccess: async () => {
         refs.emailDialogOpen.value = false
         await loaders.loadUser(strictRefreshOptions)
@@ -133,6 +184,7 @@ export function createAdminUserDetailPrimaryActions({
     handleRoleChange,
     openEmailEdit,
     updateEditEmail,
+    requestEmailUpdate,
     handleEmailUpdate,
     handleRevokeOAuth,
   }

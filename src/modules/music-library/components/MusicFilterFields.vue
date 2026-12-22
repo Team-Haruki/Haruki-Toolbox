@@ -10,17 +10,19 @@ import { Switch } from "@/components/ui/switch"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import { CATALOG_YEAR_PLACEHOLDER_COUNT, type CatalogFieldOption } from "@/shared/components/catalog/types"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
-import { formatMusicLevel } from "@/modules/music-library/lib/music-level"
-import { isMusicDifficulty } from "@/modules/music-library/lib/music-difficulties"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { isMusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
+import { formatMusicLevel } from "@/shared/sekai/indexes/music-level"
 import {
   MUSIC_CHARACTER_FILTER_SCOPES,
   MUSIC_NOTE_COUNT_FILTER_MODES,
   type MusicCharacterFilterScope,
   type MusicNoteCountFilterMode,
 } from "@/modules/music-library/lib/music-filter"
-import type { MusicQueryState } from "@/modules/music-library/lib/music-query"
+import type { MusicDataFilter, MusicQueryState } from "@/modules/music-library/lib/music-query"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 
 /**
  * The `/music` filter panel body. Emits typed patches of the page's query
@@ -41,9 +43,10 @@ const props = defineProps<{
   categoryOptions: readonly CatalogFieldOption[]
   yearOptions: readonly CatalogFieldOption[]
   characters: readonly CatalogCharacter[]
-  unitColorMap: ReadonlyMap<SekaiUnit, string> | null
   levelOptions: readonly number[]
   hasCategories: boolean
+  dataState: CatalogSectionState
+  failedFilters: ReadonlySet<MusicDataFilter>
 }>()
 
 const emit = defineEmits<{
@@ -357,7 +360,7 @@ function updateScope(value: AcceptableValue | AcceptableValue[] | undefined) {
       v-model="pickerModel"
       :label="t('musicLibrary.list.filters.character')"
       :characters="characters"
-      :unit-color-map="unitColorMap"
+      :disabled="failedFilters.has('singers')"
     >
       <!-- Trails the avatars. The scope only exists once a character is picked. -->
       <template v-if="state.chars.length > 0">
@@ -378,5 +381,7 @@ function updateScope(value: AcceptableValue | AcceptableValue[] | undefined) {
         </ToggleGroup>
       </template>
     </CatalogCharacterPicker>
+
+    <CatalogInlineError :state="dataState" :message="t('catalog.filters.loadError')" />
   </div>
 </template>

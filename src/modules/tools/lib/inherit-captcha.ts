@@ -80,13 +80,6 @@ export function resolveInheritCaptchaWsUrl(apiBase: string, origin = "http://loc
   return url.toString()
 }
 
-/** A click on the streamed challenge, in the frame's own pixels. */
-export interface InheritCaptchaClick {
-  type: "click"
-  x: number
-  y: number
-}
-
 /**
  * inheritCaptchaClickPoint maps a pointer position over the drawn challenge
  * (`rect`, in CSS pixels) to the frame's own pixels; null when it is outside.

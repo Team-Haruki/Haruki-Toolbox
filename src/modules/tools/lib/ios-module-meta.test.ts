@@ -1,6 +1,5 @@
 import { describe, expect, it } from "bun:test"
 import {
-  ENDPOINT_OPTIONS,
   IOS_DATA_TYPE_OPTIONS,
   IOS_MODULE_EXTENSION_MAP,
   IOS_URI_SCHEMES,
@@ -13,9 +12,8 @@ import {
 } from "./ios-module-meta"
 
 describe("iOS module options", () => {
-  it("lists every client, endpoint, mode and data type", () => {
+  it("lists every client, mode and data type", () => {
     expect(SOFTWARE_OPTIONS.map((option) => option.value)).toEqual(["surge", "shadowrocket", "loon", "qx", "stash"])
-    expect(ENDPOINT_OPTIONS.map((option) => option.value)).toEqual(["direct", "cdn"])
     expect(UPLOAD_MODE_OPTIONS.map((option) => option.value)).toEqual(["proxy", "script"])
     expect(REGION_OPTIONS.map((option) => option.value)).toContain("jp")
     expect(IOS_DATA_TYPE_OPTIONS.every((option) => isIOSUploadDataType(option.value))).toBe(true)

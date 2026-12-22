@@ -3,10 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } f
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { DATE_FORMAT_PRESETS, formatLocalizedDateTime } from "@/lib/date-time"
-import { formatNumberCN } from "@/lib/number-format"
 import { EXPANSION_MEMORY_STORAGE_KEY, matchExpansionMemory, serializeExpansionMemory } from "../lib/expansion-memory"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import RankBorderLines from "../components/RankBorderLines.vue"
+import RankBorderTooltip from "../components/RankBorderTooltip.vue"
 import RankJumpRail from "../components/RankJumpRail.vue"
 import RankLeaderboard from "../components/RankLeaderboard.vue"
 import RankOverviewSummary from "../components/RankOverviewSummary.vue"
@@ -14,9 +14,10 @@ import RankReplayRail from "../components/RankReplayRail.vue"
 import RankToolbar from "../components/RankToolbar.vue"
 import { RANK_BORDER_CONTEXT_KEY } from "../composables/rank-border-context"
 import { useNowSecond } from "../composables/useNowSecond"
-import { isLocalMockTrackerEndpoint, useRankBorderHonors } from "../composables/useRankBorderHonors"
+import { useRankBorderHonors } from "../composables/useRankBorderHonors"
 import { useRankBorderLive } from "../composables/useRankBorderLive"
 import { useRankBorderQuery } from "../composables/useRankBorderQuery"
+import { useRankBorderTooltip } from "../composables/useRankBorderTooltip"
 import { isLatestResult } from "../lib/honor-visuals"
 import {
   buildRankBorderDetailQuery,
@@ -27,10 +28,15 @@ import {
   PERSONAL_COLLECTION_LIMIT,
   TRACKER_UPDATE_INTERVAL_SECONDS,
 } from "../lib/rank-border-constants"
-import type {
-  RankBorderTooltipState,
-  RichNameSegment,
-} from "../lib/rank-border-types"
+import {
+  formatGrowth,
+  formatPerHour,
+  formatPt,
+  formatRank,
+  formatTargetRank,
+  formatTimestamp,
+} from "../lib/rank-border-format"
+import type { RichNameSegment } from "../lib/rank-border-types"
 import { parseRichNameSegments, richNameSegmentStyle } from "../lib/rich-name"
 import { resolveExpandedRank, resolveRowExpansionKey, type RowExpansionKey } from "../lib/row-expansion"
 
@@ -39,40 +45,17 @@ const router = useRouter()
 
 const query = useRankBorderQuery()
 const {
-  trackerEndpoint,
   selectedRegion,
   selectedEventId,
   mode,
   selectedWorldBloomCharacterId,
-  intervalSeconds,
   hideProfileAssets,
-  masterOptions,
   selectedActivityStartAt,
   selectedActivityEndAt,
-  cardById,
-  honorById,
-  honorGroupById,
-  bondsHonorById,
-  bondsHonorWordById,
-  gameCharacterUnitById,
   selectedIntervalSeconds,
   selectedEventIdNumber,
   selectedWorldBloomCharacterIdNumber,
-  trackerEndpointReady,
 } = query
-
-const honors = useRankBorderHonors({
-  cardById,
-  honorById,
-  honorGroupById,
-  bondsHonorById,
-  bondsHonorWordById,
-  gameCharacterUnitById,
-  selectedRegion,
-  trackerEndpoint,
-  masterData: masterOptions,
-})
-const { profileAssetsLoading, preloadProfileAssets } = honors
 
 // Shared low-frequency clock: relative times and replay bounds read this
 // instead of a per-second interval.
@@ -81,12 +64,12 @@ const nowSecond = useNowSecond(15_000)
 const playbackAt = ref<number | null>(null)
 const playbackDraftAt = ref<number | null>(null)
 const isMobileViewport = ref(matchViewport("(max-width: 767px)"))
-const rankBorderTooltip = ref<RankBorderTooltipState>({
-  visible: false,
-  x: 0,
-  y: 0,
-  label: "",
-})
+const {
+  tooltip: rankBorderTooltip,
+  showTooltip: showRankBorderTooltip,
+  moveTooltip: moveRankBorderTooltip,
+  hideTooltip: hideRankBorderTooltip,
+} = useRankBorderTooltip()
 // Seats stay expanded for the player, not the rank (see lib/row-expansion).
 const expandedRowKey = ref<RowExpansionKey | null>(null)
 const visibleRank = ref<number | null>(null)
@@ -94,18 +77,12 @@ const visibleRank = ref<number | null>(null)
 const narrowPanel = ref<"lines" | "board">("lines")
 
 const live = useRankBorderLive({
-  trackerEndpoint,
   selectedRegion,
-  selectedEventId,
   mode,
-  selectedWorldBloomCharacterId,
   selectedEventIdNumber,
   selectedWorldBloomCharacterIdNumber,
-  intervalSeconds,
   selectedIntervalSeconds,
-  trackerEndpointReady,
   playbackAt,
-  isLocalMockTrackerEndpoint,
   nowSecond,
   selectedActivityEndAt,
 })
@@ -148,6 +125,7 @@ const hasProfileAssetPayload = computed(() => {
   const values = Array.from(top100Details.value.values()).filter(isLatestResult)
   return values.some((item) => item.cardId != null || item.profileHonors.length > 0)
 })
+const honors = useRankBorderHonors(selectedRegion, hasProfileAssetPayload)
 
 const expandedRank = computed(() => resolveExpandedRank(expandedRowKey.value, top100Rows.value))
 
@@ -231,6 +209,7 @@ provide(RANK_BORDER_CONTEXT_KEY, {
   live,
   honors,
   ui: {
+    awaitingStandings: computed(() => query.masterOptions.loading.value || live.awaitingFirstAnswer.value),
     isMobileViewport,
     nowSecond,
     shouldRenderProfileAssets,
@@ -280,14 +259,6 @@ watch(replayBounds, (bounds) => {
   if (playbackDraftAt.value != null) {
     playbackDraftAt.value = clampNumber(playbackDraftAt.value, bounds.start, bounds.end)
   }
-})
-
-watch(hasProfileAssetPayload, (shouldLoad) => {
-  if (!shouldLoad || profileAssetsLoading.value) {
-    return
-  }
-
-  preloadProfileAssets()
 })
 
 onMounted(() => {
@@ -342,27 +313,6 @@ function clampNumber(value: number | null | undefined, min: number, max: number)
   return Math.min(max, Math.max(min, Math.round(parsed)))
 }
 
-function formatPt(value: number | null | undefined) {
-  return typeof value === "number" ? `${formatNumberCN(value)} pt` : "-"
-}
-
-function formatRank(value: number | null | undefined) {
-  return typeof value === "number" ? `#${formatNumberCN(value)}` : "-"
-}
-
-function formatTargetRank(value: number | null | undefined) {
-  return typeof value === "number" ? `T${value}` : "-"
-}
-
-// Tracker samples are 10 s apart, so the second matters here.
-function formatTimestamp(timestamp: number | null | undefined) {
-  if (!timestamp) {
-    return "-"
-  }
-
-  return formatLocalizedDateTime(timestamp * 1000, "dateTimeSeconds", "-")
-}
-
 // Slider endpoints: the year is known, the hour is what the replay is about.
 function formatReplayTick(timestamp: number | null | undefined) {
   if (!timestamp) {
@@ -375,24 +325,6 @@ function formatReplayTick(timestamp: number | null | undefined) {
     minute: "2-digit",
     hourCycle: "h23",
   }, "-")
-}
-
-function formatGrowth(value: number | null | undefined) {
-  if (typeof value !== "number") {
-    return "-"
-  }
-
-  const sign = value > 0 ? "+" : ""
-  return `${sign}${formatNumberCN(value)}`
-}
-
-function formatPerHour(value: number | null | undefined) {
-  if (typeof value !== "number") {
-    return "-"
-  }
-
-  const sign = value > 0 ? "+" : ""
-  return `${sign}${formatNumberCN(value)} pt/h`
 }
 
 function formatElapsed(seconds: number | null | undefined) {
@@ -427,41 +359,6 @@ function formatUserLabel(result: { name: string | null } | null) {
 
 function richUserLabelSegments(result: { name: string | null } | null, fallback = "-"): RichNameSegment[] {
   return parseRichNameSegments(result ? formatUserLabel(result) : fallback)
-}
-
-function showRankBorderTooltip(event: MouseEvent, label: string) {
-  const nextPosition = resolveTooltipPosition(event)
-  rankBorderTooltip.value = {
-    visible: true,
-    label,
-    ...nextPosition,
-  }
-}
-
-function moveRankBorderTooltip(event: MouseEvent) {
-  if (!rankBorderTooltip.value.visible) {
-    return
-  }
-
-  rankBorderTooltip.value = {
-    ...rankBorderTooltip.value,
-    ...resolveTooltipPosition(event),
-  }
-}
-
-function hideRankBorderTooltip() {
-  rankBorderTooltip.value = {
-    ...rankBorderTooltip.value,
-    visible: false,
-  }
-}
-
-function resolveTooltipPosition(event: MouseEvent) {
-  const maxX = Math.max(12, window.innerWidth - 240)
-  return {
-    x: Math.min(event.clientX + 12, maxX),
-    y: Math.max(event.clientY - 10, 24),
-  }
 }
 </script>
 
@@ -501,33 +398,6 @@ function resolveTooltipPosition(event: MouseEvent) {
       </div>
     </div>
 
-    <div
-      v-if="rankBorderTooltip.visible"
-      class="rank-border-tooltip"
-      :style="{ left: `${rankBorderTooltip.x}px`, top: `${rankBorderTooltip.y}px` }"
-    >
-      {{ rankBorderTooltip.label }}
-    </div>
+    <RankBorderTooltip :tooltip="rankBorderTooltip" />
   </div>
 </template>
-
-<style scoped>
-.rank-border-tooltip {
-  position: fixed;
-  z-index: 80;
-  max-width: 14rem;
-  transform: translateY(-100%);
-  border: 1px solid color-mix(in oklab, var(--border) 70%, var(--foreground) 30%);
-  border-radius: 0.375rem;
-  background: color-mix(in oklab, var(--popover) 92%, transparent);
-  box-shadow: 0 12px 32px rgb(15 23 42 / 0.22);
-  color: var(--popover-foreground);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 1.35;
-  padding: 0.375rem 0.5rem;
-  pointer-events: none;
-  white-space: normal;
-}
-</style>

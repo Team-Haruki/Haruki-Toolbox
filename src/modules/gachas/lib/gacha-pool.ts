@@ -1,7 +1,7 @@
 import { matchesCommandSearch } from "@/lib/search-match"
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { isUnreleasedContent } from "@/shared/sekai/unreleased"
-import { dedupGachaPickupCardIds, type CatalogGacha } from "@/modules/gachas/lib/gacha-catalog"
+import { dedupGachaPickupCardIds, type CatalogGacha } from "@/shared/sekai/indexes/gacha-catalog"
 import { resolveGachaRarityOrder, sortGachaRarities } from "@/modules/gachas/lib/gacha-rates"
 
 export type GachaPoolCard = {

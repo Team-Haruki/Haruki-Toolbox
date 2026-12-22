@@ -5,6 +5,7 @@ import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
 import { useUserDataPageState } from "./use-user-data-page-state"
 import type { UserSuiteStatus } from "./use-user-suite"
+import { TranslatedError } from "@/lib/translated-error"
 
 beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNCore)
@@ -37,7 +38,7 @@ test("missing uploads remain actionable while master data loads and clear on ret
 })
 
 test("normal source and master failures become user-language text with raw details", () => {
-  const error = shallowRef<unknown>(new Error("profile unavailable"))
+  const error = shallowRef<unknown>(new TranslatedError("profile unavailable"))
   const masterError = ref<string | null>("master unavailable")
   const state = useUserDataPageState({
     status: ref("error"), error, masterLoading: ref(false), masterError, fallback: () => "加载失败",
@@ -47,7 +48,7 @@ test("normal source and master failures become user-language text with raw detai
   expect(state.errorMessage.value).toBe("加载失败")
   expect(state.errorDetail.value).toBe("master unavailable")
   masterError.value = null
-  // App-code errors already carry their own text.
+  // A translated error speaks for itself.
   expect(state.errorMessage.value).toBe("profile unavailable")
   expect(state.errorDetail.value).toBeNull()
   error.value = null
@@ -66,8 +67,8 @@ test("transport failures never surface axios wording", () => {
   expect(state.errorDetail.value).toBeNull()
 })
 
-test("a 403 on a granted account is reported as a lapsed grant", () => {
-  const error = shallowRef<unknown>(suiteError(403, "forbidden"))
+test("a refused read of a granted account is reported as a lapsed grant", () => {
+  const error = shallowRef<unknown>(suiteError(404, "binding not found"))
   const account = ref<{ ownership: "own" | "granted" } | null>({ ownership: "granted" })
   const state = useUserDataPageState({
     status: ref("error"), error, masterLoading: ref(false), masterError: ref(null), account, fallback: () => "加载失败",
@@ -75,6 +76,9 @@ test("a 403 on a granted account is reported as a lapsed grant", () => {
   expect(state.grantLapsed.value).toBe(true)
   expect(state.errorMessage.value).toBe(zhCNCore.uploadedGameData.grantLapsed)
   account.value = { ownership: "own" }
+  expect(state.grantLapsed.value).toBe(false)
+  account.value = { ownership: "granted" }
+  error.value = suiteError(403, "forbidden")
   expect(state.grantLapsed.value).toBe(false)
   // Not a grant issue, so the shared 403 wording applies instead of the raw fallback.
   expect(state.errorMessage.value).toBe(zhCNCore.backendMessages.forbidden)

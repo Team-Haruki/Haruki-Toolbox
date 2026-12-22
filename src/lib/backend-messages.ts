@@ -29,6 +29,10 @@ const EXACT_MESSAGES: Record<string, string> = {
   "not authorized to access this binding": "bindingAccessDenied",
   "invalid server": "invalidServer",
   "failed to process upload": "uploadProcessFailed",
+  "upload is not allowed for this bound account": "uploadNotAllowed",
+  "account owner is banned": "uploadOwnerBanned",
+  "upload is too large": "uploadTooLarge",
+  "too many large uploads are being processed, please try again later": "uploadsBusy",
   "retrieve mysekai data failed, it seems you may not have completed the tutorial yet.": "mysekaiRetrieveFailed",
   "retrieve suite data failed: unknown error": "suiteRetrieveFailed",
   "failed to retrieve game data": "gameDataRetrieveFailed",
@@ -42,10 +46,14 @@ const EXACT_MESSAGES: Record<string, string> = {
   "this game account is already bound by another user": "accountBoundByAnotherUser",
   "this account is bound by a banned user": "accountBoundByBannedUser",
   "binding is not verified yet": "bindingNotVerified",
+  "binding settings changed": "bindingSettingsChanged",
   "forbidden: binding is locked by administrator": "bindingLocked",
   "grantee user not found": "granteeNotFound",
   "cannot grant access to yourself": "grantToSelf",
   "expiresat must be a future time": "expiresAtNotFuture",
+  "expiresat must be within one year": "expiresAtTooFar",
+  "cannot check the sign-in time right now, please try again later": "signInTimeUnavailable",
+  "oauth2 client is disabled": "oauthClientDisabled",
   "grantee user is banned": "granteeBanned",
   "qq binding already exists": "qqBindingExists",
   "confirmuserid must match the user being permanently deleted": "accountDeletionConfirmationRequired",
@@ -58,15 +66,23 @@ const EXACT_MESSAGES: Record<string, string> = {
   "email must be verified before binding social platform": "emailVerificationRequired",
   "invalid or expired verification code": "codeInvalidOrExpired",
   "too many verification attempts, please request a new code": "codeTooManyAttempts",
+  "too many verification attempts; request a new code": "codeTooManyAttempts",
+  "verification code not found or expired": "codeInvalidOrExpired",
+  "verification code is invalid": "invalidVerificationCode",
   "ticket is closed": "ticketClosed",
   "ticket not found": "ticketNotFound",
   "message must be 1-4000 characters": "messageLength",
   "captcha verify failed": "captchaFailed",
+  // A limit whose wait the page does not know; `readRetryAfter` knows the others.
+  "too many requests": "rateLimited",
   "invalid verification code": "invalidVerificationCode",
   "reauthentication required": "reauthRequired",
   "administrator access requires two-factor authentication": "adminSecondFactorRequired",
   "consent challenge expired or invalid": "consentChallengeExpired",
+  "challenge is too long": "oauthChallengeTooLong",
   "loginchallenge is required": "loginChallengeRequired",
+  "oauth grant store is not configured": "oauthGrantStoreMissing",
+  "bearer must be entered again when the callback origin changes": "webhookBearerRequired",
   "player data not found.": "playerDataNotFound",
   "player data not found": "playerDataNotFound",
   "one time password incorrect": "otpIncorrect",
@@ -75,7 +91,6 @@ const EXACT_MESSAGES: Record<string, string> = {
   "playlist revision conflict": "playlistRevisionConflict",
   "playlist not found": "playlistNotFound",
   "invalid playlist name": "playlistNameInvalid",
-  "too many playlist requests": "playlistRateLimited",
   // Thrown by the playlist API client when a 200 lacks the playlist it should carry.
   "playlist response is incomplete": "playlistResponseIncomplete",
 }
@@ -119,7 +134,7 @@ export function resolveBackendMessage(message: string | null | undefined): Resol
   return null
 }
 
-/** Every i18n key the dictionary can produce (without params), for locale completeness checks. */
+/** @internal Every i18n key the dictionary can produce (without params), for the locale test. */
 export const BACKEND_MESSAGE_KEYS: readonly string[] = [
   ...new Set(Object.values(EXACT_MESSAGES)),
   "ticketQuotaExceeded",

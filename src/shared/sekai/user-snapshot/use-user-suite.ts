@@ -1,5 +1,4 @@
 import { computed, reactive, shallowRef, ref, watch, type ComputedRef, type Ref } from "vue"
-import { isAxiosError } from "axios"
 import { storeToRefs } from "pinia"
 import { useUserStore } from "@/shared/stores/user"
 import { useSettingsStore } from "@/shared/stores/settings"
@@ -7,13 +6,13 @@ import {
   ensureAccessibleGameAccountsLoaded,
   getAccessibleGameAccountsRef,
   getAccessibleGameAccountsSettledRef,
-  invalidateAccessibleGameAccounts,
   type GameAccountCapabilityName,
 } from "./accessible-accounts"
 import { buildSelectableGameAccounts, type SelectableGameAccount } from "./selectable-accounts"
 import { fetchUserSuiteWithCache, resolveSuiteReloadChanged, type UserSuiteFetchStrategy } from "./fetch"
+import { isLapsedGrantError } from "./missing-data"
 
-export { buildSelectableGameAccounts, makeGameAccountKey, makeGrantedGameAccountKey, type SelectableGameAccount } from "./selectable-accounts"
+export type { SelectableGameAccount } from "./selectable-accounts"
 
 export type UseGameAccountSelectionOptions = {
   /**
@@ -52,10 +51,6 @@ export type UseUserSuiteResult = {
 }
 
 
-// Granted accounts whose reads already came back 403 this session; each
-// triggers at most one aggregate refresh.
-const lapsedGrantKeys = new Set<string>()
-
 // Last known snapshot upload time per account, fed by every useUserSuite
 // fetch so layout-level UI (e.g. under the account selector) can show the
 // data timestamp without issuing its own suite request.
@@ -73,24 +68,23 @@ export function useAccountUploadTime(
 export function useGameAccountSelection(options: UseGameAccountSelectionOptions = {}): UseGameAccountSelectionResult {
   const userStore = useUserStore()
   const settingsStore = useSettingsStore()
-  const { gameAccountBindings, userId } = storeToRefs(userStore)
+  const { activeGameAccountBindings, activeUserId } = storeToRefs(userStore)
   const { selectedGameAccountKey } = storeToRefs(settingsStore)
   const accessibleAccounts = getAccessibleGameAccountsRef()
   const accessibleAccountsSettled = getAccessibleGameAccountsSettledRef()
 
   watch(
-    userId,
-    (value) => {
-      ensureAccessibleGameAccountsLoaded(value ?? null)
-    },
+    activeUserId,
+    ensureAccessibleGameAccountsLoaded,
     { immediate: true },
   )
 
   const accounts = computed<SelectableGameAccount[]>(() => {
-    const bindings = gameAccountBindings.value
+    const bindings = activeGameAccountBindings.value
     // Bindings are null until the post-login profile sync hydrates them.
     // Merging grants before that could momentarily elect a granted account
     // (and fire its data fetch) that an own default is about to displace.
+    // The cached ones may be somebody else's until the session is known.
     if (!Array.isArray(bindings)) {
       return []
     }
@@ -144,7 +138,7 @@ export function useUserSuite(
   account: ComputedRef<SelectableGameAccount | null> | Ref<SelectableGameAccount | null>,
 ): UseUserSuiteResult {
   const userStore = useUserStore()
-  const { userId } = storeToRefs(userStore)
+  const { activeUserId, isAccountPending } = storeToRefs(userStore)
 
   const status = ref<UserSuiteStatus>("idle")
   const data = shallowRef<Record<string, unknown> | null>(null)
@@ -159,7 +153,7 @@ export function useUserSuite(
   }
 
   async function load(strategy: UserSuiteFetchStrategy, options: { silent?: boolean } = {}): Promise<UserSuiteReloadResult> {
-    const toolboxUserId = userId.value
+    const toolboxUserId = activeUserId.value
     const target = account.value
     if (!toolboxUserId || !target) {
       generation += 1
@@ -210,23 +204,19 @@ export function useUserSuite(
       error.value = null
       return snapshot(resolveSuiteReloadChanged(previousUploadTime, result.remoteUploadTime, result.cacheHit))
     } catch (loadError) {
-      if (currentGeneration !== generation || silent) {
+      if (currentGeneration !== generation) {
         return snapshot()
       }
 
-      // A 403 on a granted account means the grant lapsed after it was
-      // listed: refresh the aggregate once so the entry drops out and the
-      // selection falls back to an own account automatically. One attempt
-      // per account per session — if the backend keeps listing it, don't
-      // loop.
-      if (
-        target.ownership === "granted"
-        && isAxiosError(loadError)
-        && loadError.response?.status === 403
-        && !lapsedGrantKeys.has(target.key)
-      ) {
-        lapsedGrantKeys.add(target.key)
-        invalidateAccessibleGameAccounts()
+      // A lapsed grant takes the data off the screen, silent or not; the
+      // selection falls back to an own account once the refreshed list
+      // (lapsed-grants.ts) no longer has the entry.
+      if (isLapsedGrantError(loadError, target.ownership)) {
+        data.value = null
+        uploadTime.value = null
+        uploadTimeByAccount.delete(target.key)
+      } else if (silent) {
+        return snapshot()
       }
 
       error.value = loadError
@@ -242,8 +232,9 @@ export function useUserSuite(
     }
   }
 
+  // One source per value: a refreshed account list brings new objects for the same accounts.
   watch(
-    () => [userId.value, account.value?.key ?? null] as const,
+    [activeUserId, () => account.value?.key, () => account.value?.verified],
     () => {
       void loadWithRevalidate()
     },
@@ -251,7 +242,8 @@ export function useUserSuite(
   )
 
   return {
-    status,
+    // Without an account there is nothing to load, unless one may still turn up.
+    status: computed(() => status.value === "idle" && isAccountPending.value ? "loading" : status.value),
     data,
     uploadTime,
     cacheHit,

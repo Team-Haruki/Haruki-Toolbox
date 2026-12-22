@@ -3,7 +3,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Badge, type BadgeVariants } from "@/components/ui/badge"
 import { resolveSekaiEventTypeLabel } from "@/shared/sekai/labels"
-import type { SekaiEventType } from "@/modules/events/lib/event-filter"
+import type { SekaiEventType } from "@/shared/sekai/indexes/event-filter"
 
 const props = withDefaults(defineProps<{
   eventType: SekaiEventType | null

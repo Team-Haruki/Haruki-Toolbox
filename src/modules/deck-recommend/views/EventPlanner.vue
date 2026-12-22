@@ -23,69 +23,50 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
-import { formatGameAccountLabel } from "@/lib/game-account-display"
+import { SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
+import CatalogInlineError from "@/shared/components/catalog/CatalogInlineError.vue"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES } from "@/shared/sekai/worker-protocol"
-import { useEventPlannerStore, type EventPlannerPlan } from "../stores/event-planner"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
-import { useSettingsStore } from "@/shared/stores/settings"
-import { useUserStore } from "@/shared/stores/user"
-import {
-  ensureAccessibleGameAccountsLoaded,
-  getAccessibleGameAccountsRef,
-} from "@/shared/sekai/user-snapshot/accessible-accounts"
-import { buildSelectableGameAccounts, type SelectableGameAccount } from "@/shared/sekai/user-snapshot/selectable-accounts"
 import type { SekaiRegion } from "@/types"
 import CharacterSelect from "../components/CharacterSelect.vue"
-import EventSelect from "../components/EventSelect.vue"
+import EventSelect from "@/modules/events/components/EventSelect.vue"
 import PlannerBrushDialog from "../components/PlannerBrushDialog.vue"
 import PlannerCalendar from "../components/PlannerCalendar.vue"
 import {
   parseEventPlannerPointInput,
   resolveEventPlannerDailyPoint,
-} from "../lib/event-planner"
+} from "@/shared/sekai/event-planner/planner-points"
 import {
   buildPlannerCalendar,
   buildPlannerPlanKey,
   buildPlannerRectangleHourKeys,
   PLANNER_REST_BRUSH_ID,
+  projectPlannerPoints,
   resolvePlannerBrushPointsPerHour,
-  resolvePlannerCountFromMs,
   resolvePlannerProgress,
-  selectPlannerCellsFrom,
   summarizePlannerCells,
   summarizePlannerDays,
   type PlannerBrush,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import { resolveSekaiLiveBoostMultiplier } from "@/shared/sekai/live-boost"
+import { pickDefaultDeckAccountKey } from "../lib/recommend-form-utils"
 import { DEFAULT_DECK_RECOMMEND_ALGORITHMS, type DeckRecommendAlgorithm } from "../lib/recommend-options"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { useEventOptions } from "../composables/useEventOptions"
+import { useDeckAccountOptions } from "../composables/useDeckAccountOptions"
+import { useEventPlannerPlan } from "../composables/useEventPlannerPlan"
 import { useWorldBloomCharacterOptions } from "../composables/useWorldBloomCharacterOptions"
-
-type BoundAccountOption = {
-  key: string
-  server: SekaiRegion
-  uid: string
-  label: string
-  verified?: boolean
-  isDefault?: boolean
-  ownership?: "own" | "granted"
-  ownerName?: string | null
-}
+import { useWorldBloomLeader } from "../composables/useWorldBloomLeader"
 
 const ERASER_TOOL_ID = "eraser"
 
 const { t, locale } = useI18n()
-const userStore = useUserStore()
-const settingsStore = useSettingsStore()
 const sekaiDataStore = useSekaiDataStore()
-const plannerStore = useEventPlannerStore()
 const runner = useDeckRecommendRunner()
 
 const selectedAccountKey = ref("")
@@ -94,70 +75,31 @@ const selectedEventId = ref<string | null>(null)
 const selectedEventType = ref<string | null>(null)
 const selectedCharacterId = ref<string | null>(null)
 
-const targetPointInput = ref("")
-const currentPointInput = ref("")
-const brushes = ref<PlannerBrush[]>([])
-const cells = ref<Record<string, string>>({})
+const planKey = computed(() => {
+  if (!selectedAccountKey.value || !selectedEventId.value) {
+    return null
+  }
+
+  return buildPlannerPlanKey(selectedAccountKey.value, dataRegion.value, selectedEventId.value)
+})
+const { targetPointInput, currentPointInput, brushes, cells } = useEventPlannerPlan(planKey)
 const activeTool = ref<string>(PLANNER_REST_BRUSH_ID)
 const brushDialogOpen = ref(false)
 
-const eventOptions = useEventOptions(dataRegion)
-const worldBloomCharacters = useWorldBloomCharacterOptions(dataRegion, selectedEventId)
-
-const accessibleAccounts = getAccessibleGameAccountsRef()
-watch(
-  () => userStore.userId,
-  (value) => {
-    ensureAccessibleGameAccountsLoaded(value || null)
-  },
-  { immediate: true },
-)
-
-const accountOptions = computed<BoundAccountOption[]>(() => {
-  // Hold until the post-login sync hydrates bindings: a grants-only list in
-  // that window would default-select a granted account over the own default.
-  if (!Array.isArray(userStore.gameAccountBindings)) {
-    return []
-  }
-  return buildSelectableGameAccounts(userStore.gameAccountBindings, accessibleAccounts.value, "recommend")
-    .map((account) => createAccountOption(account))
+const eventsIndex = useEventsIndex(dataRegion)
+const worldBloom = useWorldBloomLeader({
+  chapters: useWorldBloomCharacterOptions(dataRegion, selectedEventId),
+  eventType: selectedEventType,
+  characterId: selectedCharacterId,
 })
+
+const { accountOptions } = useDeckAccountOptions()
 const selectedAccount = computed(() =>
   accountOptions.value.find((account) => account.key === selectedAccountKey.value) ?? null,
 )
 
-const selectedEventOption = computed(() =>
-  eventOptions.options.value.find((option) => option.value === selectedEventId.value) ?? null,
-)
-
-const showWorldBloomCharacterSelect = computed(() => selectedEventType.value === "world_bloom")
-const worldBloomCharacterSelectAllowNone = computed(() =>
-  showWorldBloomCharacterSelect.value && !worldBloomCharacters.hasCharacters.value,
-)
-const worldBloomCharacterFallbackId = computed(() =>
-  worldBloomCharacterSelectAllowNone.value
-    ? null
-    : selectedCharacterId.value != null
-      ? Number(selectedCharacterId.value)
-      : worldBloomCharacters.defaultCharacterId.value
-        ?? worldBloomCharacters.characterIds.value[0]
-        ?? null,
-)
-const activeCharacterId = computed(() => {
-  if (!showWorldBloomCharacterSelect.value) {
-    return null
-  }
-  if (worldBloomCharacterSelectAllowNone.value) {
-    return selectedCharacterId.value
-  }
-
-  return worldBloomCharacterFallbackId.value == null ? null : String(worldBloomCharacterFallbackId.value)
-})
-const forcedLeaderCharacterId = computed(() =>
-  showWorldBloomCharacterSelect.value && !worldBloomCharacters.hasCharacters.value ? activeCharacterId.value : null,
-)
-const characterSelectAllowedIds = computed<readonly number[] | null>(() =>
-  worldBloomCharacters.characterIds.value.length > 0 ? worldBloomCharacters.characterIds.value : null,
+const selectedEvent = computed(() =>
+  eventsIndex.data.value?.byId.get(Number(selectedEventId.value)) ?? null,
 )
 
 const plannerAlgorithms: DeckRecommendAlgorithm[] = [...DEFAULT_DECK_RECOMMEND_ALGORITHMS]
@@ -188,20 +130,20 @@ useIntervalFn(() => {
   nowMs.value = Date.now()
 }, 60_000)
 
-/** Hours before this are already part of the current pt and no longer count toward the target. */
-const countFromMs = computed(() => resolvePlannerCountFromMs({
+/** What still counts: the plan from the current hour on, on top of the entered pt. */
+const projection = computed(() => projectPlannerPoints({
+  cells: cells.value,
+  brushes: allBrushes.value,
+  currentPoint: currentPoint.value.value,
   now: nowMs.value,
-  startAt: selectedEventOption.value?.startAt ?? null,
-  aggregateAt: selectedEventOption.value?.aggregateAt ?? null,
-  currentPointKnown: currentPoint.value.value != null,
+  startAt: selectedEvent.value?.startAt ?? null,
+  aggregateAt: selectedEvent.value?.aggregateAt ?? null,
 }))
+const countFromMs = computed(() => projection.value.countFromMs)
+const summary = computed(() => projection.value.summary)
 
 /** Everything painted: what each brush covers on the calendar. */
 const paintedSummary = computed(() => summarizePlannerCells(cells.value, allBrushes.value))
-/** What still counts: the plan from the current hour on. */
-const summary = computed(() =>
-  summarizePlannerCells(selectPlannerCellsFrom(cells.value, countFromMs.value), allBrushes.value),
-)
 
 const progress = computed(() => resolvePlannerProgress({
   targetPoint: targetPoint.value.value,
@@ -210,8 +152,8 @@ const progress = computed(() => resolvePlannerProgress({
 }))
 
 const dailyPoint = computed(() => {
-  const option = selectedEventOption.value
-  if (targetPoint.value.value == null || option?.startAt == null || option?.aggregateAt == null) {
+  const event = selectedEvent.value
+  if (targetPoint.value.value == null || event?.startAt == null || event?.aggregateAt == null) {
     return null
   }
 
@@ -219,8 +161,8 @@ const dailyPoint = computed(() => {
     targetPoint: targetPoint.value.value,
     currentPoint: currentPoint.value.value ?? 0,
     currentPointKnown: currentPoint.value.value != null,
-    startAt: option.startAt,
-    aggregateAt: option.aggregateAt,
+    startAt: event.startAt,
+    aggregateAt: event.aggregateAt,
     now: nowMs.value,
   })
 })
@@ -260,7 +202,7 @@ const summaryItems = computed(() => [
   {
     key: "projected",
     label: t("eventPlanner.summary.projectedPoint"),
-    value: formatInteger((currentPoint.value.value ?? 0) + summary.value.plannedPoints),
+    value: formatInteger(projection.value.projected),
   },
   {
     key: "remaining",
@@ -277,12 +219,12 @@ const summaryItems = computed(() => [
 // --- Calendar ---------------------------------------------------------------
 
 const calendarDays = computed(() => {
-  const option = selectedEventOption.value
-  if (option?.startAt == null || option?.aggregateAt == null) {
+  const event = selectedEvent.value
+  if (event?.startAt == null || event?.aggregateAt == null) {
     return []
   }
 
-  return buildPlannerCalendar(option.startAt, option.aggregateAt)
+  return buildPlannerCalendar(event.startAt, event.aggregateAt)
 })
 
 const dayStats = computed(() => summarizePlannerDays(calendarDays.value, cells.value, allBrushes.value, {
@@ -454,44 +396,8 @@ function removeBrush(brushId: string) {
   }
 }
 
-// --- Persistence ------------------------------------------------------------
-
-const planKey = computed(() => {
-  if (!selectedAccountKey.value || !selectedEventId.value) {
-    return null
-  }
-
-  return buildPlannerPlanKey(selectedAccountKey.value, dataRegion.value, selectedEventId.value)
-})
-
-let hydrating = false
-
-watch(planKey, (key) => {
-  hydrating = true
-  try {
-    const plan = key != null ? plannerStore.getPlan(key) : null
-    targetPointInput.value = plan?.targetPointInput ?? ""
-    currentPointInput.value = plan?.currentPointInput ?? ""
-    brushes.value = plan?.brushes ?? []
-    cells.value = plan?.cells ?? {}
-    activeTool.value = PLANNER_REST_BRUSH_ID
-  } finally {
-    hydrating = false
-  }
-}, { immediate: true })
-
-watch([targetPointInput, currentPointInput, brushes, cells], () => {
-  if (hydrating || planKey.value == null) {
-    return
-  }
-
-  const plan: Omit<EventPlannerPlan, "updatedAt"> = {
-    targetPointInput: targetPointInput.value,
-    currentPointInput: currentPointInput.value,
-    brushes: brushes.value,
-    cells: cells.value,
-  }
-  plannerStore.savePlan(planKey.value, plan)
+watch(planKey, () => {
+  activeTool.value = PLANNER_REST_BRUSH_ID
 })
 
 // --- Account / region wiring (mirrors the previous planner) -----------------
@@ -499,12 +405,8 @@ watch([targetPointInput, currentPointInput, brushes, cells], () => {
 watch(
   accountOptions,
   (accounts) => {
-    if (accounts.length === 0) {
-      selectedAccountKey.value = ""
-      return
-    }
     if (!accounts.some((account) => account.key === selectedAccountKey.value)) {
-      selectedAccountKey.value = (accounts.find((account) => account.isDefault) ?? accounts[0]).key
+      selectedAccountKey.value = pickDefaultDeckAccountKey(accounts)
     }
   },
   { immediate: true },
@@ -561,24 +463,6 @@ function ensureRegionMasterData() {
   const accountRegion = selectedAccount.value?.server
   if (accountRegion && accountRegion !== dataRegion.value) {
     void sekaiDataStore.ensureRegionData(accountRegion, { files: ["honors"] })
-  }
-}
-
-function createAccountOption(account: SelectableGameAccount): BoundAccountOption {
-  const uid = String(account.userId)
-  return {
-    key: account.key,
-    server: account.server,
-    uid,
-    verified: account.verified === true,
-    isDefault: account.isDefault === true,
-    ownership: account.ownership,
-    ownerName: account.owner?.name ?? null,
-    label: formatGameAccountLabel({
-      regionLabel: resolveSekaiRegionLabel(account.server, t),
-      uid,
-      hideUid: settingsStore.hideGameUserId,
-    }),
   }
 }
 
@@ -662,15 +546,16 @@ function formatInteger(value: number) {
               @update:event-type="selectedEventType = $event"
             />
           </div>
-          <div v-if="showWorldBloomCharacterSelect" class="grid min-w-0 grid-cols-1 content-start gap-1.5">
+          <div v-if="worldBloom.isWorldBloom.value" class="grid min-w-0 grid-cols-1 content-start gap-1.5">
             <p class="text-xs font-medium text-muted-foreground">{{ t("deckRecommend.form.character") }}</p>
             <CharacterSelect
-              :model-value="activeCharacterId"
+              v-model="selectedCharacterId"
               :region="dataRegion"
-              :allowed-character-ids="characterSelectAllowedIds"
-              :allow-none-option="worldBloomCharacterSelectAllowNone"
-              @update:model-value="selectedCharacterId = $event"
+              :allowed-character-ids="worldBloom.allowedCharacterIds.value"
+              :allow-none-option="worldBloom.isFinale.value"
+              :disabled="!worldBloom.chaptersKnown.value"
             />
+            <CatalogInlineError :state="worldBloom.chaptersState" :message="t('deckRecommend.select.chaptersLoadError')" />
           </div>
           <!-- The two totals stay side by side, on a phone too. -->
           <div class="grid min-w-0 grid-cols-2 items-start gap-3 @min-[40rem]:col-span-2">
@@ -1025,8 +910,10 @@ function formatInteger(value: number) {
       :data-region="dataRegion"
       :account="selectedAccount"
       :event-id="selectedEventId"
-      :character-id="activeCharacterId"
-      :forced-leader-character-id="forcedLeaderCharacterId"
+      :character-id="worldBloom.chapterCharacterId.value"
+      :forced-leader-character-id="worldBloom.forcedLeaderCharacterId.value"
+      :chapters-known="worldBloom.chaptersKnown.value"
+      :chapters-state="worldBloom.chaptersState"
       :algorithms="plannerAlgorithms"
       :existing-brushes="brushes"
       :editing-brush="editingBrush"

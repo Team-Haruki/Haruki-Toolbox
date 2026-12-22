@@ -9,18 +9,17 @@ import {
     readOptionalString,
     readString,
     readStringArray,
+    readNumber,
 } from "@/lib/record-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import type {
     OAuthClient,
     OAuthClientStatistics,
     OAuthClientTrendPoint,
-    OAuthClientAuthorization,
-    OAuthAuditLog,
     OAuthClientWebhookCreatePayload,
     OAuthClientWebhookListResponse,
     OAuthClientWebhookMutationResponse,
     OAuthClientWebhookUpdatePayload,
-    PaginatedResponse,
 } from "@/types/admin"
 import type { APIResponse } from "@/types/response"
 import {
@@ -40,23 +39,6 @@ import {
 
 const BASE = "/api/admin/oauth-clients"
 
-function readNumber(record: UnknownRecord, keys: readonly string[], fallback = 0): number {
-    for (const key of keys) {
-        const value = record[key]
-        if (typeof value === "number" && Number.isFinite(value)) {
-            return value
-        }
-        if (typeof value === "string" && value.trim() !== "") {
-            const parsed = Number(value)
-            if (Number.isFinite(parsed)) {
-                return parsed
-            }
-        }
-    }
-
-    return fallback
-}
-
 function normalizeOAuthClientTrendPoint(value: unknown): OAuthClientTrendPoint | null {
     const record = asRecord(value)
     if (!record) return null
@@ -64,8 +46,8 @@ function normalizeOAuthClientTrendPoint(value: unknown): OAuthClientTrendPoint |
     if (!bucketStart) return null
     return {
         bucketStart,
-        authorizationCreated: readNumber(record, ["authorizationCreated", "authorization_created"]),
-        tokenIssued: readNumber(record, ["tokenIssued", "token_issued"]),
+        authorizationCreated: readNumber(record, ["authorizationCreated", "authorization_created"]) ?? 0,
+        tokenIssued: readNumber(record, ["tokenIssued", "token_issued"]) ?? 0,
     }
 }
 
@@ -85,14 +67,14 @@ function normalizeOAuthClientStatistics(record: UnknownRecord): OAuthClientStati
         to: readOptionalString(record, ["to"]),
         bucket: readOptionalString(record, ["bucket"]) === "day" ? "day" : "hour",
         summary: {
-            authorizationTotal: readNumber(summary, ["authorizationTotal"], readNumber(record, ["totalAuthorizations", "total_authorizations"])),
-            authorizationActive: readNumber(summary, ["authorizationActive"], readNumber(record, ["activeAuthorizations", "active_authorizations"])),
-            authorizationRevoked: readNumber(summary, ["authorizationRevoked"]),
-            authorizationCreatedInRange: readNumber(summary, ["authorizationCreatedInRange"]),
-            tokenTotal: readNumber(summary, ["tokenTotal"]),
-            tokenActive: readNumber(summary, ["tokenActive"]),
-            tokenRevoked: readNumber(summary, ["tokenRevoked"]),
-            tokenIssuedInRange: readNumber(summary, ["tokenIssuedInRange"]),
+            authorizationTotal: readNumber(summary, ["authorizationTotal"]) ?? readNumber(record, ["totalAuthorizations", "total_authorizations"]) ?? 0,
+            authorizationActive: readNumber(summary, ["authorizationActive"]) ?? readNumber(record, ["activeAuthorizations", "active_authorizations"]) ?? 0,
+            authorizationRevoked: readNumber(summary, ["authorizationRevoked"]) ?? 0,
+            authorizationCreatedInRange: readNumber(summary, ["authorizationCreatedInRange"]) ?? 0,
+            tokenTotal: readNumber(summary, ["tokenTotal"]) ?? 0,
+            tokenActive: readNumber(summary, ["tokenActive"]) ?? 0,
+            tokenRevoked: readNumber(summary, ["tokenRevoked"]) ?? 0,
+            tokenIssuedInRange: readNumber(summary, ["tokenIssuedInRange"]) ?? 0,
         },
         trend,
     }
@@ -138,6 +120,8 @@ function normalizeOAuthClient(item: UnknownRecord): OAuthClient {
         redirectUris: redirectUris.length > 0 ? redirectUris : (redirectUri ? [redirectUri] : []),
         postLogoutRedirectUris: readStringArray(item, ["postLogoutRedirectUris", "post_logout_redirect_uris"]),
         ...readOAuthClientDeviceFields(item),
+        skipConsent: readBoolean(item, ["skipConsent"]),
+        skipLogoutConsent: readBoolean(item, ["skipLogoutConsent"]),
         active: readBoolean(item, ["active"], true),
         createdAt: readString(item, ["createdAt", "created_at"]),
         updatedAt: readOptionalString(item, ["updatedAt", "updated_at"]),
@@ -196,7 +180,7 @@ export async function rotateClientSecret(clientId: string) {
     const updatedData = unwrapUpdatedData(res, translate("adminOAuthClients.toast.rotateFailedTitle"))
     const clientSecret = readString(updatedData, ["clientSecret", "client_secret"]).trim()
     if (!clientSecret) {
-        throw new Error(translate("common.missingUpdatedData", { context: translate("adminOAuthClients.toast.rotateFailedTitle") }))
+        throw new TranslatedError(translate("common.missingUpdatedData", { context: translate("adminOAuthClients.toast.rotateFailedTitle") }))
     }
     return clientSecret
 }
@@ -214,14 +198,6 @@ export async function getOAuthClientStatistics(clientId: string, params?: QueryP
     return normalizeOAuthClientStatistics(updatedData)
 }
 
-export async function getOAuthClientAuthorizations(clientId: string, params?: QueryParams) {
-    const res = await request<APIResponse<PaginatedResponse<OAuthClientAuthorization>>>(`${BASE}/${encodePathSegment(clientId)}/authorizations`, {
-        method: "GET",
-        params,
-    })
-    return unwrapUpdatedData(res, translate("adminOAuthClients.toast.loadAuthorizationsFailedTitle"))
-}
-
 export async function revokeOAuthClient(clientId: string): Promise<RevocationOutcome> {
     const res = await request<APIResponse<UnknownRecord>>(`${BASE}/${encodePathSegment(clientId)}/revoke`, {
         method: "POST",
@@ -231,14 +207,6 @@ export async function revokeOAuthClient(clientId: string): Promise<RevocationOut
 
 export function restoreOAuthClient(clientId: string) {
     return request(`${BASE}/${encodePathSegment(clientId)}/restore`, { method: "POST" })
-}
-
-export async function getOAuthClientAuditLogs(clientId: string, params?: QueryParams) {
-    const res = await request<APIResponse<PaginatedResponse<OAuthAuditLog>>>(`${BASE}/${encodePathSegment(clientId)}/audit-logs`, {
-        method: "GET",
-        params,
-    })
-    return unwrapUpdatedData(res, translate("adminOAuthClients.toast.loadAuditLogsFailedTitle"))
 }
 
 /** Counts of the audit log entries that target the client; `from` / `to` narrow the range like the statistics. */

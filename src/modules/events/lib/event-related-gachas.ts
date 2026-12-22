@@ -1,10 +1,24 @@
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
+import type { SekaiRegion } from "@/types"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { countGachaYears } from "@/shared/sekai/indexes/gacha-catalog"
 import { resolveEventEndAt } from "@/modules/events/lib/event-list"
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Period-overlap fallback tolerance on both ends of the event window. */
 export const EVENT_GACHA_OVERLAP_MARGIN_MS = 3 * DAY_MS
+
+/** Gachas on the event page until "show more" (three rows of two on a wide screen). */
+export const EVENT_GACHA_LIMIT = 6
+
+/** How many of them an event will most likely have, before they are loaded: reruns of its cards add up. */
+export function expectEventGachas(event: Pick<SekaiEventItem, "startAt">, region: SekaiRegion, nowMs: number): number {
+  const years = countGachaYears(region, event.startAt, nowMs) ?? 0
+  if (years >= 1) {
+    return EVENT_GACHA_LIMIT
+  }
+  return years >= 0.5 ? 4 : 2
+}
 
 export type RelatedGachaCandidate = {
   id: number

@@ -39,7 +39,7 @@ import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { formatLocalizedDate } from "@/lib/date-time"
 import type { OAuthClient } from "@/types/admin"
 import { canRotateClientSecret } from "@/modules/admin-oauth-clients/lib/client-actions"
-import { WRITE_SCOPE_IDS } from "@/modules/admin-oauth-clients/lib/form"
+import { getScopeRisk } from "@/modules/user-settings/lib/oauth-scopes"
 import { GRANT_TYPE_DEVICE_CODE } from "@/modules/admin-oauth-clients/lib/grant-types"
 
 interface Props {
@@ -181,6 +181,20 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
               >
                 {{ t("adminOAuthClients.list.deviceBadge") }}
               </span>
+              <span
+                v-if="client.skipConsent"
+                class="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300"
+                :title="t('adminOAuthClients.list.skipConsentBadgeTitle')"
+              >
+                {{ t("adminOAuthClients.list.skipConsentBadge") }}
+              </span>
+              <span
+                v-if="client.skipLogoutConsent"
+                class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                :title="t('adminOAuthClients.list.skipLogoutConsentBadgeTitle')"
+              >
+                {{ t("adminOAuthClients.list.skipLogoutConsentBadge") }}
+              </span>
             </div>
             <div class="mt-1 flex min-w-0 items-center gap-0.5">
               <code class="min-w-0 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ client.clientId }}</code>
@@ -207,11 +221,11 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
               :key="scope"
               :class="[
                 'rounded-full px-2 py-0.5 font-mono text-[11px]',
-                WRITE_SCOPE_IDS.has(scope)
+                getScopeRisk(scope) === 'write'
                   ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                   : 'bg-secondary text-secondary-foreground',
               ]"
-              :title="WRITE_SCOPE_IDS.has(scope) ? t('adminOAuthClients.form.writeScopeHint') : undefined"
+              :title="getScopeRisk(scope) === 'write' ? t('adminOAuthClients.form.writeScopeHint') : undefined"
             >
               {{ scope }}
             </li>
@@ -254,7 +268,7 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
 
         <div class="absolute top-2.5 right-2 flex shrink-0 items-center justify-end @min-[52rem]:static @min-[52rem]:-my-0.5 @min-[52rem]:w-[8.5rem] pointer-coarse:@min-[52rem]:w-[10.5rem]">
           <Button
-            v-if="!compact"
+            v-if="props.isSuperAdmin && !compact"
             variant="ghost"
             size="icon"
             :class="ICON_BUTTON"
@@ -288,7 +302,8 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
           >
             <LucideCable class="size-4" />
           </Button>
-          <DropdownMenu>
+          <!-- Only a super admin may change a client; for a plain admin the menu would be empty. -->
+          <DropdownMenu v-if="props.isSuperAdmin">
             <DropdownMenuTrigger as-child>
               <Button
                 variant="ghost"
@@ -307,7 +322,7 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
                 {{ t("adminOAuthClients.table.menu.edit") }}
               </DropdownMenuItem>
               <DropdownMenuItem
-                v-if="props.isSuperAdmin && compact"
+                v-if="compact"
                 :disabled="props.actionLoading || client.deleted"
                 @click="emit('manage-webhooks', client.clientId)"
               >
@@ -319,41 +334,39 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
                 {{ client.active ? t("adminOAuthClients.table.menu.disableClient") : t("adminOAuthClients.table.menu.enableClient") }}
               </DropdownMenuItem>
 
-              <template v-if="props.isSuperAdmin">
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel class="text-xs text-muted-foreground">
-                  {{ t("adminOAuthClients.table.menu.dangerZone") }}
-                </DropdownMenuLabel>
-                <DropdownMenuItem
-                  v-if="canRotateClientSecret(client)"
-                  :disabled="props.actionLoading"
-                  @click="emit('rotate-secret', client.clientId)"
-                >
-                  <LucideKey class="mr-2 size-4" />
-                  {{ t("adminOAuthClients.table.menu.rotateSecret") }}
-                </DropdownMenuItem>
-                <DropdownMenuItem :disabled="props.actionLoading" @click="emit('revoke', client.clientId)">
-                  <LucideRefreshCw class="mr-2 size-4" />
-                  {{ t("adminOAuthClients.table.menu.revokeAll") }}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  v-if="client.deleted"
-                  :disabled="props.actionLoading"
-                  @click="emit('restore', client.clientId)"
-                >
-                  <LucideUndo2 class="mr-2 size-4" />
-                  {{ t("adminOAuthClients.table.menu.restore") }}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  v-else
-                  class="text-destructive focus:text-destructive"
-                  :disabled="props.actionLoading"
-                  @click="emit('confirm-delete', client.clientId)"
-                >
-                  <LucideTrash2 class="mr-2 size-4" />
-                  {{ t("adminOAuthClients.table.menu.deleteClient") }}
-                </DropdownMenuItem>
-              </template>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel class="text-xs text-muted-foreground">
+                {{ t("adminOAuthClients.table.menu.dangerZone") }}
+              </DropdownMenuLabel>
+              <DropdownMenuItem
+                v-if="canRotateClientSecret(client)"
+                :disabled="props.actionLoading"
+                @click="emit('rotate-secret', client.clientId)"
+              >
+                <LucideKey class="mr-2 size-4" />
+                {{ t("adminOAuthClients.table.menu.rotateSecret") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem :disabled="props.actionLoading" @click="emit('revoke', client.clientId)">
+                <LucideRefreshCw class="mr-2 size-4" />
+                {{ t("adminOAuthClients.table.menu.revokeAll") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-if="client.deleted"
+                :disabled="props.actionLoading"
+                @click="emit('restore', client.clientId)"
+              >
+                <LucideUndo2 class="mr-2 size-4" />
+                {{ t("adminOAuthClients.table.menu.restore") }}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                v-else
+                class="text-destructive focus:text-destructive"
+                :disabled="props.actionLoading"
+                @click="emit('confirm-delete', client.clientId)"
+              >
+                <LucideTrash2 class="mr-2 size-4" />
+                {{ t("adminOAuthClients.table.menu.deleteClient") }}
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

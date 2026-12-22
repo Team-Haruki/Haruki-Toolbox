@@ -10,8 +10,10 @@ import {
   SelectTrigger,
 } from "@/components/ui/select"
 import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import type { GameAccountCapabilityName } from "@/shared/sekai/user-snapshot/accessible-accounts"
+import { useUserStore } from "@/shared/stores/user"
 import { useGameAccountSelection } from "@/shared/sekai/user-snapshot/use-user-suite"
 
 const props = defineProps<{
@@ -21,6 +23,7 @@ const props = defineProps<{
 
 const { t } = useI18n()
 const selectId = useId()
+const userStore = useUserStore()
 const { accounts, selectedAccount, selectedAccountKey, selectAccount } = useGameAccountSelection({
   capability: props.capability,
 })
@@ -106,6 +109,7 @@ function handleUpdate(value: unknown) {
       </SelectContent>
     </Select>
   </div>
+  <Skeleton v-else-if="userStore.isAccountPending" class="h-9 w-full sm:w-72" />
   <p v-else class="text-sm text-muted-foreground">
     {{ t("gameAccountSelect.none") }}
     <RouterLink :to="{ name: 'user.gameAccountBindings' }" class="text-primary underline-offset-4 hover:underline">

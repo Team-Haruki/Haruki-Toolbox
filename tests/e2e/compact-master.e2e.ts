@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
 
 for (const fallback of [false, true]) {
   test(`master worker caches restored catalogs${fallback ? " with original fallback" : " from compact downloads"}`, async ({ page, context }) => {

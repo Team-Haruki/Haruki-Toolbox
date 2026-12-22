@@ -1,5 +1,6 @@
+import { isRecord } from "@/lib/record-utils"
+import { normalizeCatalogRecords } from "@/shared/sekai/catalog"
 import { resolveCharacterIconUrl } from "@/shared/sekai/data-sources"
-import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
 
 export type SekaiGameCharacter = {
   id?: number
@@ -10,14 +11,13 @@ export type SekaiGameCharacter = {
   unit?: string
 }
 
-export type SekaiEvent = {
-  id?: number
-  name?: string
-  eventType?: string
-  startAt?: number
-  aggregateAt?: number
-  closedAt?: number
-  assetbundleName?: string
+/** What the World Bloom helpers need of an event; the rows of the events index have it. */
+export type WorldBloomEvent = {
+  id: number
+  eventType: string | null
+  startAt?: number | null
+  aggregateAt?: number | null
+  closedAt?: number | null
 }
 
 export type SekaiWorldBloom = {
@@ -49,23 +49,6 @@ export type SekaiEventSkillScoreUpLimit = {
   scoreUpRateLimit?: number
 }
 
-export type SekaiMusic = {
-  id?: number
-  seq?: number
-  title?: string
-  pronunciation?: string
-  assetbundleName?: string
-  publishedAt?: number
-}
-
-export type SekaiMusicDifficulty = {
-  musicId?: number
-  musicDifficulty?: string
-  playLevel?: number
-  isPlus?: boolean
-  totalNoteCount?: number
-}
-
 export type CharacterOption = {
   id: number
   value: string
@@ -86,35 +69,9 @@ export type MysekaiGateOption = {
   maxLevel: number
 }
 
-export type EventOption = {
-  id: number
-  value: string
-  label: string
-  eventType: string | null
-  startAt: number | null
-  aggregateAt: number | null
-  closedAt: number | null
-  assetbundleName: string | null
-}
-
-export type MusicOption = {
-  id: number
-  value: string
-  label: string
-  seq: number | null
-  pronunciation: string | null
-  assetbundleName: string | null
-}
-
-export type MusicDifficultyOption = {
-  value: string
-  label: string
-  playLevel: number | null
-}
-
-export function buildCharacterOptions(items: SekaiGameCharacter[] | null): CharacterOption[] {
-  return (items ?? [])
-    .map((item) => {
+export function buildCharacterOptions(gameCharacters: unknown): CharacterOption[] {
+  return normalizeCatalogRecords(gameCharacters)
+    .map((item: SekaiGameCharacter) => {
       const id = normalizePositiveNumber(item.id)
       if (!id) {
         return null
@@ -134,7 +91,7 @@ export function buildCharacterOptions(items: SekaiGameCharacter[] | null): Chara
 
 export function buildCharacterRankOptions(masterData: Record<string, unknown> | null): CharacterRankOption[] {
   const maxRankMap = buildCharacterMaxRankMap(masterData?.characterRanks)
-  return buildCharacterOptions(Array.isArray(masterData?.gameCharacters) ? masterData.gameCharacters as SekaiGameCharacter[] : null)
+  return buildCharacterOptions(masterData?.gameCharacters)
     .map((option) => {
       const maxRank = maxRankMap.get(option.id)
       return maxRank
@@ -175,91 +132,10 @@ export function buildMysekaiGateOptions(masterData: Record<string, unknown> | nu
     .sort((a, b) => a.id - b.id)
 }
 
-export function buildEventOptions(items: SekaiEvent[] | null): EventOption[] {
-  return (items ?? [])
-    .map((item) => {
-      const id = normalizePositiveNumber(item.id)
-      if (!id) {
-        return null
-      }
-
-      return {
-        id,
-        value: String(id),
-        label: normalizeText(item.name) ?? `#${id}`,
-        eventType: normalizeText(item.eventType),
-        startAt: normalizePositiveNumber(item.startAt),
-        aggregateAt: normalizePositiveNumber(item.aggregateAt),
-        closedAt: normalizePositiveNumber(item.closedAt),
-        assetbundleName: normalizeText(item.assetbundleName),
-      }
-    })
-    .filter((item): item is EventOption => item != null)
-    .sort((a, b) => (b.startAt ?? 0) - (a.startAt ?? 0))
-}
-
-export function buildMusicOptions(items: SekaiMusic[] | null): MusicOption[] {
-  return (items ?? [])
-    .map((item) => {
-      const id = normalizePositiveNumber(item.id)
-      if (!id) {
-        return null
-      }
-
-      return {
-        id,
-        value: String(id),
-        label: normalizeText(item.title) ?? `#${id}`,
-        seq: normalizePositiveNumber(item.seq),
-        pronunciation: normalizeText(item.pronunciation),
-        assetbundleName: normalizeText(item.assetbundleName),
-      }
-    })
-    .filter((item): item is MusicOption => item != null)
-    .sort((a, b) => (a.seq ?? a.id) - (b.seq ?? b.id))
-}
-
-export function resolveMusicDifficultyOptions(
-  musicId: string | number | null,
-  items: SekaiMusicDifficulty[] | null,
-): MusicDifficultyOption[] {
-  const targetMusicId = typeof musicId === "string" ? Number(musicId) : musicId
-  if (!targetMusicId || !Number.isFinite(targetMusicId)) {
-    return []
-  }
-
-  return (items ?? [])
-    .filter((item) => item.musicId === targetMusicId)
-    .map((item) => {
-      const difficulty = normalizeText(item.musicDifficulty)
-      if (!difficulty) {
-        return null
-      }
-
-      const playLevel = normalizePositiveNumber(item.playLevel)
-      const level = musicLevelLabel({ playLevel, isPlus: item.isPlus })
-      const displayDifficulty = difficulty.toUpperCase()
-      return {
-        value: difficulty,
-        label: level ? `${displayDifficulty} Lv.${level}` : displayDifficulty,
-        playLevel,
-      }
-    })
-    .filter((item): item is MusicDifficultyOption => item != null)
-}
-
-export function resolveDefaultEventOption(options: readonly EventOption[], now = Date.now()): EventOption | null {
-  return resolveCurrentEventOption(options, now) ?? options[0] ?? null
-}
-
-export function resolveCurrentEventOption(options: readonly EventOption[], now = Date.now()): EventOption | null {
-  return options.find((option) => isEventOptionActive(option, now)) ?? null
-}
-
 export function resolveWorldBloomGameCharacterIds(
   eventId: string | number | null,
-  events: SekaiEvent[] | null,
-  worldBlooms: SekaiWorldBloom[] | null,
+  events: readonly WorldBloomEvent[],
+  worldBlooms: readonly SekaiWorldBloom[],
 ): number[] {
   const targetEventId = normalizeSelectNumber(eventId)
   if (!targetEventId || !isWorldBloomEvent(targetEventId, events)) {
@@ -267,7 +143,7 @@ export function resolveWorldBloomGameCharacterIds(
   }
 
   const seen = new Set<number>()
-  return (worldBlooms ?? [])
+  return worldBlooms
     .filter((item) =>
       item.eventId === targetEventId
       && item.worldBloomChapterType === "game_character"
@@ -287,8 +163,8 @@ export function resolveWorldBloomGameCharacterIds(
 
 export function resolveWorldBloomDefaultGameCharacterId(
   eventId: string | number | null,
-  events: SekaiEvent[] | null,
-  worldBlooms: SekaiWorldBloom[] | null,
+  events: readonly WorldBloomEvent[],
+  worldBlooms: readonly SekaiWorldBloom[],
   now = Date.now(),
 ): number | null {
   const targetEventId = normalizeSelectNumber(eventId)
@@ -300,24 +176,6 @@ export function resolveWorldBloomDefaultGameCharacterId(
   const activeChapter = resolveWorldBloomGameCharacterChapters(targetEventId, events, worldBlooms)
     .find((chapter) => isWorldBloomChapterActive(chapter, now))
   return normalizePositiveNumber(activeChapter?.gameCharacterId) ?? characterIds[0] ?? null
-}
-
-export function resolveWorldBloomSupportDeckCount(
-  eventId: string | number | null,
-  worldBloomTurn: string | number | null = null,
-): number {
-  const turn = normalizeWorldBloomTurn(worldBloomTurn) ?? resolveWorldBloomTurnFromEventId(normalizeSelectNumber(eventId))
-
-  switch (turn) {
-    case 1:
-      return 12
-    case 2:
-      return 20
-    case 3:
-      return 25
-    default:
-      return 25
-  }
 }
 
 export function resolveEventTotalPowerLimit(
@@ -447,11 +305,6 @@ function normalizeSelectNumber(value: string | number | null): number | null {
   return normalizePositiveNumber(raw)
 }
 
-function normalizeWorldBloomTurn(value: string | number | null): 1 | 2 | 3 | null {
-  const turn = normalizeSelectNumber(value)
-  return turn === 1 || turn === 2 || turn === 3 ? turn : null
-}
-
 function normalizePositiveNumber(value: unknown): number | null {
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
     return null
@@ -460,30 +313,8 @@ function normalizePositiveNumber(value: unknown): number | null {
   return value
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function resolveWorldBloomTurnFromEventId(eventId: number | null): 1 | 2 | 3 | null {
-  if (eventId == null) {
-    return null
-  }
-  if (eventId > 1000) {
-    const turn = Math.floor(eventId / 100_000) % 10 + 1
-    return normalizeWorldBloomTurn(turn)
-  }
-  if (eventId <= 140) {
-    return 1
-  }
-  if (eventId <= 180) {
-    return 2
-  }
-
-  return 3
-}
-
-function isWorldBloomEvent(eventId: number, events: SekaiEvent[] | null): boolean {
-  return (events ?? []).some((event) =>
+function isWorldBloomEvent(eventId: number, events: readonly WorldBloomEvent[]): boolean {
+  return events.some((event) =>
     event.id === eventId
     && event.eventType === "world_bloom",
   )
@@ -491,14 +322,14 @@ function isWorldBloomEvent(eventId: number, events: SekaiEvent[] | null): boolea
 
 function resolveWorldBloomGameCharacterChapters(
   eventId: number,
-  events: SekaiEvent[] | null,
-  worldBlooms: SekaiWorldBloom[] | null,
+  events: readonly WorldBloomEvent[],
+  worldBlooms: readonly SekaiWorldBloom[],
 ): SekaiWorldBloom[] {
   if (!isWorldBloomEvent(eventId, events)) {
     return []
   }
 
-  return (worldBlooms ?? [])
+  return worldBlooms
     .filter((item) =>
       item.eventId === eventId
       && item.worldBloomChapterType === "game_character"
@@ -507,31 +338,14 @@ function resolveWorldBloomGameCharacterChapters(
     .sort((a, b) => (normalizePositiveNumber(a.chapterNo) ?? 0) - (normalizePositiveNumber(b.chapterNo) ?? 0))
 }
 
-function isEventOptionActive(option: EventOption, now: number): boolean {
-  if (!option.startAt || option.startAt > now) {
+function isEventActive(eventId: number, events: readonly WorldBloomEvent[], now: number): boolean {
+  const event = events.find((item) => item.id === eventId)
+  if (!event?.startAt || event.startAt > now) {
     return false
   }
 
-  const endAt = option.aggregateAt ?? option.closedAt
+  const endAt = event.aggregateAt ?? event.closedAt
   return endAt == null || now < endAt
-}
-
-function isEventActive(eventId: number, events: SekaiEvent[] | null, now: number): boolean {
-  const event = (events ?? []).find((item) => item.id === eventId)
-  if (!event) {
-    return false
-  }
-
-  return isEventOptionActive({
-    id: eventId,
-    value: String(eventId),
-    label: "",
-    eventType: normalizeText(event.eventType),
-    startAt: normalizePositiveNumber(event.startAt),
-    aggregateAt: normalizePositiveNumber(event.aggregateAt),
-    closedAt: normalizePositiveNumber(event.closedAt),
-    assetbundleName: normalizeText(event.assetbundleName),
-  }, now)
 }
 
 function isWorldBloomChapterActive(chapter: SekaiWorldBloom, now: number): boolean {

@@ -78,7 +78,7 @@ describe("event payloads", () => {
   })
 
   it("webUrl keeps http and https only", () => {
-    expect(webUrl("HTTPS://x.com")).toBe("HTTPS://x.com")
+    expect(webUrl("HTTPS://x.com")).toBe("https://x.com/")
     expect(webUrl("ftp://x.com")).toBe("")
     expect(webUrl(42)).toBe("")
   })

@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router"
 import { webRoutes } from "@/modules/web/routes"
 import { setupRouteGuards } from "@/core/router/guards"
-import { recordScrollMemoryArrival } from "@/core/router/scroll-memory"
+import { recordScrollMemoryArrival } from "@/lib/scroll-memory"
 
 declare module 'vue-router' {
     interface RouteMeta {
@@ -12,10 +12,18 @@ declare module 'vue-router' {
         requiresSuperAdmin?: boolean
         guestOnly?: boolean
         /**
+         * The page is open to everybody but is about the session itself
+         * (sign out, an app's sign-in request): it opens once the session is
+         * known, or after the guard's cap. Pages with a sign-in guard wait anyway.
+         */
+        waitsForSession?: boolean
+        /**
          * The page restores its own scroll position once its data has
          * rendered (see useCatalogScrollMemory); the router must not scroll.
          */
         scrollMemory?: boolean
+        /** The page downloads the catalog region's master data as it opens; the start-up asks for it ahead (see preload.ts). */
+        masterData?: boolean
         /** `/settings` renders the home page and opens the settings dialog on arrival. */
         openSettings?: boolean
     }

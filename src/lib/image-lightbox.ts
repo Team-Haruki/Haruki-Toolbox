@@ -118,7 +118,6 @@ export const ANNOTATION_COLORS = [
   { key: "white", value: "#ffffff" },
   { key: "black", value: "#000000" },
 ] as const
-export type AnnotationColorKey = (typeof ANNOTATION_COLORS)[number]["key"]
 export const DEFAULT_ANNOTATION_COLOR: string = ANNOTATION_COLORS[0].value
 
 export const DRAW_TOOLS = ["pen", "arrow", "rect", "ellipse"] as const

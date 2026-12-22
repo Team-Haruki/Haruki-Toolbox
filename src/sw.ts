@@ -15,7 +15,14 @@ import {
   readAppUpdateMessage,
   type AppUpdateClientBuild,
 } from "@/lib/app-update-protocol"
-import { canServeCachedImage, isCachedSekaiImage } from "@/lib/sekai-image-cache"
+import { APP_ASSET_CACHE, isAssetResponse, isHashedAssetPath } from "@/lib/app-asset-cache"
+import {
+  canServeCachedImage,
+  canStoreImage,
+  imageCacheKey,
+  isCachedSekaiImage,
+  needsAnonymousRequest,
+} from "@/lib/sekai-image-cache"
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<PrecacheEntry | string>
@@ -97,7 +104,9 @@ registerRoute(new NavigationRoute(async ({ request }) => {
   const cached = await matchPrecache("index.html")
   return cached ?? fetch(request)
 }, {
-  denylist: [/^\/api\//],
+  // The Afdian callback carries an authorization code: the browser fetches it
+  // itself, so that the headers the host sets for that path apply.
+  denylist: [/^\/api\//, /^\/user\/afdian\/callback\b/],
 }))
 
 // --- Precache: the offline shell and root icons -----------------------------
@@ -107,29 +116,55 @@ cleanupOutdatedCaches()
 
 // --- Runtime caches ---------------------------------------------------------
 
-// The whole build output under /assets/ is content-hashed, so a URL never
-// changes meaning: cache-first, never revalidated. Workbox installs precache
-// entries one at a time, so these are cached on first use instead (in
-// parallel, by the page's normal loading) rather than precached.
+// The build output under /assets/ is content-hashed, so a URL never changes
+// meaning: cache-first, never revalidated. Workbox installs precache entries
+// one at a time, so these are cached on first use instead (in parallel, by the
+// page's normal loading) rather than precached.
+//
+// That makes a wrong answer last: the index.html a host sends for a chunk it
+// does not have must neither be stored nor, from an older worker's cache, used.
+function pathOf(request: Request) {
+  return new URL(request.url).pathname
+}
+
 registerRoute(
-  ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+  ({ url, sameOrigin }) => sameOrigin && isHashedAssetPath(url.pathname),
   new CacheFirst({
-    cacheName: "app-assets-v1",
+    cacheName: APP_ASSET_CACHE,
     plugins: [
+      {
+        cachedResponseWillBeUsed: async ({ request, cachedResponse }) => (
+          cachedResponse && isAssetResponse(pathOf(request), cachedResponse) ? cachedResponse : null
+        ),
+        // The browser's own cache may hold the wrong answer too: ask once more past it.
+        fetchDidSucceed: async ({ request, response }) => (
+          isAssetResponse(pathOf(request), response)
+            ? response
+            : fetch(new Request(request, { cache: "reload" })).catch(() => response)
+        ),
+        cacheWillUpdate: async ({ request, response }) => (
+          isAssetResponse(pathOf(request), response) ? response : null
+        ),
+      },
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true }),
     ],
   }),
 )
 
-// public/ assets keep stable URLs across builds, so they have to revalidate
-// instead of pinning forever.
+// public/ files keep stable URLs across builds (those under /assets/ as well:
+// the icon, the attribute icons), so they have to revalidate instead of
+// pinning forever.
 registerRoute(
-  ({ url, sameOrigin }) => sameOrigin
-    && (url.pathname.startsWith("/rank-border/") || url.pathname.startsWith("/basis/")),
+  ({ url, sameOrigin }) => sameOrigin && /^\/(?:assets|rank-border)\//.test(url.pathname),
   new StaleWhileRevalidate({
     cacheName: "app-static-v1",
     plugins: [
+      {
+        cacheWillUpdate: async ({ request, response }) => (
+          isAssetResponse(pathOf(request), response) ? response : null
+        ),
+      },
       new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true }),
     ],
@@ -139,11 +174,12 @@ registerRoute(
 // Sekai game-asset and toolbox static images (music jackets, card art, icons);
 // see isCachedSekaiImage for what is left out (latency probes, story player files).
 //
-// These <img> loads are cross-origin no-cors, so every response is opaque
-// (status 0), including CDN/WAF errors that statuses:[0,200] cannot filter
-// out. CacheFirst stays (revalidate-per-use would re-trigger the WAF's burst
-// limit and can overwrite good entries with errors); instead the image error
-// handlers purge the poisoned entry and retry (shared/sekai/image-recovery.ts).
+// Whatever the page asked for, the asset hosts are asked without the login
+// cookie and only a picture is stored. The image host does not allow
+// cross-origin reads yet: its answers are opaque, a CDN/WAF error looks like a
+// picture, and the image error handlers purge such an entry and retry
+// (shared/sekai/image-recovery.ts). CacheFirst rather than revalidating per
+// use, which would run into the WAF's burst limit again.
 // The v2 name abandons caches poisoned before that recovery existed; pwa.ts
 // deletes the old cache.
 registerRoute(
@@ -151,15 +187,16 @@ registerRoute(
   new CacheFirst({
     cacheName: "sekai-image-assets-v2",
     plugins: [
-      // A script reading the image (the viewer) must not get the opaque copy
-      // an <img> cached: returning null sends CacheFirst to the network, and
-      // the readable response it gets back overwrites the entry.
       {
+        requestWillFetch: async ({ request }) => needsAnonymousRequest(request.url, request.mode)
+          ? new Request(request, { mode: "cors", credentials: "omit" })
+          : request,
         cachedResponseWillBeUsed: async ({ request, cachedResponse }) => (
-          cachedResponse && !canServeCachedImage(request.mode, cachedResponse.type) ? null : cachedResponse ?? null
+          cachedResponse && canServeCachedImage(request.mode, cachedResponse.type) ? cachedResponse : null
         ),
+        cacheKeyWillBeUsed: async ({ request, mode }) => mode === "write" ? imageCacheKey(request.url) : request,
+        cacheWillUpdate: async ({ request, response }) => canStoreImage(request.url, response.status) ? response : null,
       },
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
       new ExpirationPlugin({ maxEntries: 4000, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true }),
     ],
   }),

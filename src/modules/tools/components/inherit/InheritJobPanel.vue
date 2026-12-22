@@ -92,13 +92,13 @@ const validity = computed(() => enteredCodeValidity(props.job))
 const connectionLive = computed(() => props.connectionState === "live")
 
 /**
- * How loud a stopped job is: danger only when the entered code may be gone
- * with nothing to show for it (the transfer may have happened unseen), a
+ * How loud a stopped job is: danger only when the entered code is or may be
+ * gone with nothing to show for it (the transfer may have happened unseen), a
  * warning for other failures, plain for a cancellation.
  */
 const failureTone = computed<"danger" | "warning" | "info">(() => {
   if (props.job.status !== "failed") return "info"
-  return props.job.error?.code === "execute_uncertain" ? "danger" : "warning"
+  return props.job.error?.code === "execute_uncertain" || props.job.error?.code === "credential_lost" ? "danger" : "warning"
 })
 
 const summary = computed(() => t("tools.uploadData.inheritJob.summary", {

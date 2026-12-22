@@ -1,5 +1,7 @@
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
+import { AssetHttpError, loadWithAssetFallback } from "@/shared/sekai/asset-fallback"
+import { markAssetHostDown, preferAssetHost, resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
 import { resolveSekaiGameAssetUrl } from "@/shared/sekai/data-sources"
 
 export type ChartBpmEvent = {
@@ -153,6 +155,8 @@ export function buildMusicScoreAssetPath(musicId: number, difficulty: string): s
  * browser fetches. Bumping this forces a fresh, CORS-enabled cache entry.
  */
 const MUSIC_SCORE_URL_VERSION = "2"
+/** For one chart file, headers and body. */
+const MUSIC_SCORE_TIMEOUT_MS = 15_000
 
 export function resolveMusicScoreUrl(
   region: SekaiRegion,
@@ -168,6 +172,27 @@ export function resolveMusicScoreUrl(
   return `${resolveSekaiGameAssetUrl(region, assetPath, preference)}?v=${MUSIC_SCORE_URL_VERSION}`
 }
 
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(MUSIC_SCORE_TIMEOUT_MS) })
+  if (!response.ok) {
+    throw new AssetHttpError(url, response.status)
+  }
+  return response.text()
+}
+
+/** The chart text at `url`, read from the global host while the chosen one is failing. */
+export async function fetchMusicScore(
+  url: string,
+  fetchFile: (url: string) => Promise<string> = fetchText,
+): Promise<string> {
+  const first = preferAssetHost(url)
+  const { value, usedFallback } = await loadWithAssetFallback(first, resolveAssetHostTwinUrl(first), fetchFile)
+  if (usedFallback) {
+    markAssetHostDown(first)
+  }
+  return value
+}
+
 /** "150", "92.5" — trims float noise to at most one decimal place. */
 export function formatBpmValue(value: number): string {
   if (!Number.isFinite(value)) {
@@ -176,9 +201,4 @@ export function formatBpmValue(value: number): string {
 
   const rounded = Math.round(value * 10) / 10
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
-}
-
-/** Distinct BPM values across events, ascending. */
-export function collectBpmRange(info: ChartBpmInfo): number[] {
-  return [...new Set(info.events.map((event) => event.bpm))].sort((a, b) => a - b)
 }

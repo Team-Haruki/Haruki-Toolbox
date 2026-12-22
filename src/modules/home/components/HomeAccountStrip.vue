@@ -3,9 +3,12 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Gamepad2, LogIn, LucideClock, LucideCloudUpload, UserPlus } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import GameAccountSelect from "@/shared/components/GameAccountSelect.vue"
 
 const props = defineProps<{
+  /** The session is not known yet: neither the guest steps nor an account. */
+  pending: boolean
   isLoggedIn: boolean
   hasBinding: boolean
   /** Formatted time of the selected account's last upload, null when none. */
@@ -27,8 +30,14 @@ const uploadVariant = computed(() => (props.hasBinding ? "default" : "outline"))
   <div
     class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-xl border bg-card px-4 py-3 shadow-xs"
     data-testid="home-account-strip"
+    :aria-busy="pending || undefined"
   >
-    <template v-if="isLoggedIn">
+    <template v-if="pending">
+      <Skeleton class="h-9 w-full sm:w-72" />
+      <Skeleton class="h-8 w-40 sm:ml-auto" />
+    </template>
+
+    <template v-else-if="isLoggedIn">
       <div class="flex min-w-0 flex-1 basis-64 flex-wrap items-center gap-x-4 gap-y-2">
         <div class="min-w-0 max-w-full">
           <GameAccountSelect capability="suite" />

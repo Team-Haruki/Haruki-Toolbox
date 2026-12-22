@@ -13,6 +13,8 @@ import type { useRankBorderHonors } from "./useRankBorderHonors"
  * WebSocket/timers) instead of re-declaring them.
  */
 export interface RankBorderUiContext {
+  /** The first standings are on their way (or the event they belong to): show skeletons, not "nothing yet". */
+  awaitingStandings: ComputedRef<boolean>
   /** True while the viewport is in the mobile breakpoint (<=767px). */
   isMobileViewport: Ref<boolean>
   /** Shared low-frequency clock (unix seconds); leaf components subscribe to it. */

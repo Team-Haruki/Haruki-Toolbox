@@ -4,7 +4,7 @@ import { AdminReauthCancelledError } from "@/lib/admin-reauth"
 type ToastCall = { kind: "error" | "success" | "warning"; title: string }
 const toastCalls: ToastCall[] = []
 
-mock.module("vue-sonner", () => ({
+await mock.module("vue-sonner", () => ({
   toast: {
     error: (title: string) => toastCalls.push({ kind: "error", title }),
     success: (title: string) => toastCalls.push({ kind: "success", title }),

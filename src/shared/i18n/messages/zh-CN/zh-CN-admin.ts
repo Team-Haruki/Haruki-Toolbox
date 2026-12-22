@@ -15,6 +15,11 @@ export default {
       "search": "查询",
       "reset": "重置筛选"
     },
+    "batchResult": {
+      "succeeded": "成功 {count}",
+      "failed": "失败 {count}",
+      "incomplete": "未全部完成 {count}"
+    },
     "reauth": {
       "title": "验证管理员密码",
       "description": "敏感的管理操作需要再次确认你的账号密码。验证通过后会自动继续刚才的操作。",
@@ -115,6 +120,9 @@ export default {
     "runtime": {
       "title": "运行时配置",
       "description": "以 JSON 直接编辑运行时配置，保存后立即生效。没有写出的字段保持不变。允许的数据键在它自己的列表里编辑。",
+      "format": "格式化",
+      "invalidJson": "第 {line} 行第 {column} 列有 JSON 语法错误",
+      "invalidSchema": "运行时配置必须是一个 JSON 对象",
       "saveDialogTitle": "应用运行时配置？",
       "saveDialogDescription": "此更改将立即生效并应用于整个系统。请在继续前确认 JSON 内容正确。",
       "saveDialogConfirm": "应用"
@@ -137,8 +145,6 @@ export default {
     "toast": {
       "loadRuntimeFailedTitle": "加载运行时配置失败",
       "runtimeUpdated": "运行时配置更新成功",
-      "invalidJson": "JSON 格式无效",
-      "invalidRuntimeSchema": "运行时配置必须是一个 JSON 对象",
       "saveFailedTitle": "保存失败",
       "saveFailedFallback": "保存失败",
       "deviceFlowEnabled": "OAuth2 设备授权已开启",
@@ -146,14 +152,7 @@ export default {
       "switchNotApplied": "后端没有应用该开关（可能尚不支持），当前仍显示后端返回的值"
     },
     "loadError": "加载配置失败",
-    "unsavedChanges": "有未保存的更改",
-    "editor": {
-      "loading": "正在加载编辑器…",
-      "loadFailedTitle": "代码编辑器加载失败",
-      "loadFailedDescription": "编辑器组件需要从 CDN 加载，可能被网络环境拦截。可以改用纯文本编辑器继续修改配置，或刷新页面重新加载。",
-      "usePlainEditor": "改用纯文本编辑器",
-      "useCodeEditor": "切换回代码编辑器"
-    }
+    "unsavedChanges": "有未保存的更改"
   },
   "adminRisk": {
     "tabs": {
@@ -245,7 +244,6 @@ export default {
         "targetUserIdOptional": "目标用户ID（可选）"
       },
       "placeholders": {
-        "source": "如: dashboard",
         "action": "如: suspicious_login",
         "reason": "描述风控原因…",
         "targetUserId": "用户ID"
@@ -263,7 +261,6 @@ export default {
       "table": {
         "severity": "严重程度",
         "action": "动作",
-        "reason": "原因",
         "user": "用户",
         "status": "状态",
         "time": "时间",
@@ -272,7 +269,6 @@ export default {
     },
     "rules": {
       "title": "风控规则",
-      "description": "查看和编辑风控规则配置（仅超级管理员可编辑）",
       "editorLabel": "规则 JSON",
       "editorHint": "每条规则包含 key（1–64 个字符）、description 和 config。保存只会新增或更新列出的规则。",
       "formatButton": "整理格式",
@@ -284,9 +280,6 @@ export default {
         "saved": "已保存"
       },
       "saveButton": "保存规则",
-      "superAdminOnly": "风控规则仅超级管理员可见",
-      "loadError": "加载风控规则失败",
-      "retry": "重试",
       "validation": {
         "invalidJson": "JSON 格式错误，请检查括号、引号和逗号",
         "notArray": "规则内容必须是 JSON 数组",
@@ -304,8 +297,6 @@ export default {
         "updatedAt": "更新于 {time}",
         "updatedBy": "更新于 {time} · 用户 {user}",
         "omitted": "未列出的 {count} 条规则保持不变（保存不会删除规则）：{keys}",
-        "enabled": "已启用",
-        "disabled": "已停用",
         "configKeys": "配置项：{keys}",
         "noConfig": "无配置项"
       }
@@ -314,7 +305,6 @@ export default {
       "loadEventsFailedTitle": "加载风控事件失败",
       "loadRulesFailedTitle": "加载风控规则失败",
       "loadFailedFallback": "加载失败",
-      "actionReasonRequired": "请填写事件动作和原因",
       "createSuccess": "事件已创建",
       "createFailedTitle": "创建失败",
       "createFailedFallback": "创建失败",
@@ -323,9 +313,7 @@ export default {
       "actionFailedFallback": "操作失败",
       "saveFailedTitle": "保存失败",
       "saveFailedFallback": "保存失败",
-      "rulesMustBeJsonArray": "规则内容必须是 JSON 数组",
-      "rulesUpdated": "风控规则已更新",
-      "invalidJson": "JSON 格式错误"
+      "rulesUpdated": "风控规则已更新"
     }
   },
   "adminBotSecurity": {
@@ -434,9 +422,7 @@ export default {
       "loadError": "告警列表加载失败"
     },
     "pagination": {
-      "total": "共 {total} 条",
-      "prev": "上一页",
-      "next": "下一页"
+      "total": "共 {total} 条"
     },
     "detail": {
       "title": "告警 #{id}",
@@ -476,7 +462,6 @@ export default {
       "loadFailedTitle": "加载告警失败",
       "loadFailedFallback": "请稍后重试",
       "loadSummaryFailedTitle": "加载告警统计失败",
-      "filterFailedTitle": "筛选条件有误",
       "invalidTimeRange": "开始时间不能晚于结束时间",
       "updateFailedTitle": "更新告警失败",
       "updateFailedFallback": "请稍后重试",
@@ -611,7 +596,6 @@ export default {
       "loadGroupsFailedTitle": "加载友链分组失败",
       "actionFailedFallback": "操作失败",
       "saveFailedTitle": "保存失败",
-      "createFailedTitle": "创建失败",
       "deleteFailedTitle": "删除失败",
       "linkUpdated": "友链已更新",
       "linkCreated": "友链已创建",
@@ -620,12 +604,13 @@ export default {
       "groupUpdated": "分组已更新",
       "groupDeleted": "分组已删除",
       "itemUpdated": "项目已更新",
+      "itemLinkDroppedTitle": "项目已保存，但链接没有保存",
+      "itemLinkDropped": "当前后端版本还不能保存项目链接，更新后端后请重新填写",
       "itemCreated": "项目已创建",
       "itemDeleted": "项目已删除"
     }
   },
   "adminOAuthClients": {
-    "title": "OAuth客户端管理",
     "scope": {
       "userRead": "基础信息 (user:read)",
       "bindingsRead": "游戏绑定 (bindings:read)",
@@ -716,6 +701,10 @@ export default {
       "typeConfidential": "Confidential",
       "deviceBadge": "设备码",
       "deviceBadgeTitle": "已开通设备码授权类型",
+      "skipConsentBadge": "免授权确认",
+      "skipConsentBadgeTitle": "用户登录后直接授权，不显示授权页面",
+      "skipLogoutConsentBadge": "免登出确认",
+      "skipLogoutConsentBadgeTitle": "从该应用登出时不再询问用户",
       "title": "客户端",
       "columns": {
         "client": "客户端",
@@ -797,12 +786,8 @@ export default {
       "tokens": "令牌",
       "summary": {
         "authorizationTotal": "授权总数",
-        "authorizationActive": "有效授权",
-        "authorizationRevoked": "已撤销授权",
         "authorizationCreatedInRange": "范围内新增授权",
         "tokenTotal": "令牌总数",
-        "tokenActive": "有效令牌",
-        "tokenRevoked": "已撤销令牌",
         "tokenIssuedInRange": "范围内签发令牌"
       },
       "trendTitle": "趋势",
@@ -875,11 +860,7 @@ export default {
         "empty": "未配置"
       },
       "table": {
-        "callbackUrl": "回调地址",
         "bearer": "Bearer",
-        "status": "状态",
-        "createdAt": "创建时间",
-        "actions": "操作",
         "empty": "暂无 OAuth client webhook endpoint"
       },
       "form": {
@@ -910,8 +891,6 @@ export default {
     "toast": {
       "loadClientsFailedTitle": "加载OAuth客户端失败",
       "loadStatsFailedTitle": "加载统计失败",
-      "loadAuthorizationsFailedTitle": "加载OAuth客户端授权列表失败",
-      "loadAuditLogsFailedTitle": "加载OAuth客户端审计日志失败",
       "loadWebhooksFailedTitle": "加载 OAuth client webhook 失败",
       "actionFailedFallback": "操作失败",
       "createFailedTitle": "创建失败",
@@ -928,7 +907,6 @@ export default {
       "deleted": "已删除",
       "disabled": "已禁用",
       "enabled": "已启用",
-      "secretRotated": "已成功重新生成 Secret",
       "restored": "已恢复",
       "revokedAll": "已撤销所有授权",
       "disabledRevocationIncompleteTitle": "客户端已禁用，但部分授权未能撤销",
@@ -982,19 +960,13 @@ export default {
     },
     "settings": {
       "title": "Webhook 设置",
-      "description": "管理全局 webhook 开关和 JWT 密钥配置",
-      "globalStatus": "全局投递状态",
       "globalStatusHint": "只有全局开关和 endpoint 开关都开启时，才会真正发送回调",
-      "jwtSecretStatus": "JWT 密钥状态",
-      "jwtSecretStatusHint": "只有配置好 JWT 密钥后，后端才会返回可直接使用的 webhook token",
-      "secretAlertTitle": "JWT 密钥尚未配置",
+      "jwtSecretStatusHint": "配置好 JWT 密钥后，创建 endpoint 或更换凭证时才会返回可用的 token",
       "secretAlertDescription": "您仍然可以创建和编辑 endpoint，但在配置 JWT 密钥之前，后端不会返回可用的 webhook token",
       "enableSwitchLabel": "全局启用 webhook 投递",
       "jwtSecretLabel": "Webhook JWT 密钥",
       "jwtSecretPlaceholder": "留空表示保持当前密钥不变",
       "jwtSecretHelp": "只有在您想替换当前密钥时才需要填写新值",
-      "readOnlyNoticeTitle": "只读视图",
-      "readOnlyNoticeDescription": "你可以查看 Webhook 设置和端点，但修改需要超级管理员权限",
       "noChanges": "没有需要保存的更改",
       "disableDialog": {
         "title": "关闭全局 webhook 投递？",
@@ -1009,10 +981,8 @@ export default {
       "total": "共 {total} 个 endpoint"
     },
     "table": {
-      "id": "ID",
       "callbackUrl": "回调地址",
       "credential": "凭证",
-      "status": "状态",
       "subscriptions": "订阅数",
       "createdAt": "创建时间",
       "actions": "操作",
@@ -1047,6 +1017,8 @@ export default {
       "credentialLabel": "凭证",
       "credentialPlaceholder": "可选，留空则自动生成",
       "credentialHelp": "如果留空，后端会自动生成随机凭证",
+      "credentialEditHelp": "更换凭证会让现有 token 立即失效，并生成新的 token",
+      "keepPlaceholder": "留空则保持不变",
       "bearerLabel": "Bearer Token",
       "bearerPlaceholder": "可选，留空则不附带 Authorization 头",
       "bearerHelp": "填写后，后端会在回调请求中附带 `Authorization: Bearer TOKEN`",
@@ -1064,7 +1036,7 @@ export default {
     },
     "tokenDialog": {
       "title": "Webhook Token",
-      "description": "请保存 endpoint {id} 当前可用的 webhook token",
+      "description": "请保存 endpoint {id} 的 webhook token，之后不会再次显示",
       "headerNameLabel": "请求头名称",
       "tokenLabel": "Webhook Token",
       "tokenHelp": "调用 webhook subscriber 接口时需要使用这个 token，请妥善保管",
@@ -1082,7 +1054,9 @@ export default {
       "totalLabel": "订阅数",
       "usersLabel": "订阅用户",
       "byServer": "按区服",
-      "byDataType": "按数据类型"
+      "byDataType": "按数据类型",
+      "partial": "已加载 {loaded} / {total} 个订阅，用户数与分布只统计已加载的部分",
+      "loadMore": "加载更多"
     },
     "toast": {
       "loadFailedFallback": "操作失败",
@@ -1092,7 +1066,6 @@ export default {
       "loadSubscribersFailedTitle": "加载订阅者失败",
       "createFailedTitle": "创建 endpoint 失败",
       "saveFailedTitle": "保存 endpoint 失败",
-      "deleteFailedTitle": "删除 endpoint 失败",
       "settingsSaved": "Webhook 设置已保存",
       "created": "Webhook endpoint 已创建",
       "saved": "Webhook endpoint 已保存",
@@ -1153,8 +1126,6 @@ export default {
       "bound": "已绑定",
       "unbound": "未绑定"
     },
-    "title": "赞助者管理",
-    "description": "维护赞助者名单展示资料与赞助时长：爱发电时长由订单自动计算，其他渠道的赞助在这里手动录入",
     "generatedAt": "生成时间：{date}",
     "common": {
       "fallback": "—",
@@ -1239,10 +1210,7 @@ export default {
       "supporter": "赞助者",
       "tier": "赞助档位",
       "status": "状态",
-      "source": "来源",
-      "lastSupport": "最近赞助",
       "effectiveExpiry": "实际到期时间",
-      "contribution": "赞助贡献",
       "amount": "记录金额",
       "toolbox": "工具箱",
       "protect": "手动保护",
@@ -1487,8 +1455,6 @@ export default {
     },
     "systemLogs": {
       "pagination": {
-        "prev": "上一页",
-        "next": "下一页",
         "total": "共 {total} 条日志"
       },
       "overview": {
@@ -1541,7 +1507,6 @@ export default {
       "exportButton": "导出",
       "table": {
         "result": "结果",
-        "action": "操作",
         "actionAndRequest": "操作 / 请求",
         "actor": "操作者",
         "time": "时间",
@@ -1553,7 +1518,6 @@ export default {
       "detail": {
         "title": "日志详情",
         "result": "结果",
-        "time": "时间",
         "action": "操作",
         "target": "对象",
         "request": "请求",
@@ -1577,8 +1541,6 @@ export default {
     },
     "uploadLogs": {
       "pagination": {
-        "prev": "上一页",
-        "next": "下一页",
         "total": "共 {total} 条记录"
       },
       "filters": {
@@ -1610,7 +1572,6 @@ export default {
       },
       "table": {
         "status": "状态",
-        "user": "用户",
         "owner": "所属用户",
         "actor": "实际上传者",
         "noOwner": "未关联用户",
@@ -1663,7 +1624,6 @@ export default {
       },
       "errorDialog": {
         "title": "上传失败详情",
-        "description": "查看这次上传失败时后端返回的错误信息",
         "close": "关闭"
       },
       "summary": {
@@ -1721,7 +1681,6 @@ export default {
         "loadFailedTitle": "加载上传日志失败",
         "loadAnalyticsFailedTitle": "加载上传统计失败",
         "loadFailedFallback": "加载失败",
-        "filterFailedTitle": "筛选失败",
         "invalidTimeRange": "开始时间不能晚于结束时间"
       }
     }
@@ -1756,7 +1715,6 @@ export default {
         "suitePublicApi": "账号数据 · 公开查询",
         "suiteBots": "账号数据 · 同步给 Bot",
         "mysekaiPublicApi": "烤森数据 · 公开查询",
-        "mysekaiFixtureApi": "烤森数据 · 家具互助",
         "mysekaiBots": "烤森数据 · 同步给 Bot"
       }
     },
@@ -1799,15 +1757,12 @@ export default {
         "superAdmin": "超级管理员"
       },
       "selectAll": "全选",
-      "selectRow": "选择该行",
       "selectedCount": "已选 {count} 条",
       "batchUnbind": "批量解绑",
       "openMenu": "打开菜单",
       "total": "共 {total} 条记录",
       "empty": "暂无游戏账号绑定记录",
       "columns": {
-        "server": "区服",
-        "gameId": "游戏ID",
         "account": "游戏账号",
         "verified": "验证",
         "sharing": "已开启的共享",
@@ -1847,8 +1802,7 @@ export default {
           "allowPublicApi": "开启后，任何知道这个 UID 的人都能通过工具箱接口查看该用户上传的账号数据"
         },
         "mysekai": {
-          "allowPublicApi": "开启后，任何知道这个 UID 的人都能通过工具箱接口查看该用户上传的烤森数据",
-          "allowFixtureApi": "开启后，这个 UID 会出现在烤森家具互助列表，其他玩家可以来访"
+          "allowPublicApi": "开启后，任何知道这个 UID 的人都能通过工具箱接口查看该用户上传的烤森数据"
         }
       }
     },
@@ -1863,6 +1817,13 @@ export default {
       "title": "确认解绑",
       "description": "此操作将解除 {server} 游戏账号 {gameUserId} 的绑定关系",
       "confirm": "确认解绑"
+    },
+    "batchReport": {
+      "title": "批量解绑没有全部完成",
+      "notFound": "该绑定已不存在",
+      "permissionDenied": "你没有管理所属用户的权限",
+      "failed": "解绑失败",
+      "failedWithDetail": "解绑失败：{detail}"
     },
     "toast": {
       "loadFailedTitle": "加载游戏绑定失败",
@@ -1891,24 +1852,42 @@ export default {
       "deleted": "已删除（旧版）"
     },
     "common": {
-      "actions": "操作",
       "allowed": "允许",
       "denied": "禁止",
       "verified": "已验证",
       "unverified": "未验证",
       "success": "成功",
       "failed": "失败",
-      "edit": "编辑",
       "save": "保存",
       "cancel": "取消",
       "confirm": "确认",
-      "unbound": "未绑定",
-      "openMenu": "打开菜单",
       "fallback": "—",
       "delete": "删除",
       "copyId": "复制用户 ID",
       "idCopied": "用户 ID 已复制",
       "copyFailed": "复制失败"
+    },
+    "outcome": {
+      "batchTitle": {
+        "ban": "批量封禁没有全部完成",
+        "unban": "批量解封没有全部完成",
+        "forceLogout": "批量登出没有全部完成",
+        "role": "批量修改角色没有全部完成",
+        "allowCN": "批量修改国服权限没有全部完成"
+      },
+      "userNotFound": "用户不存在，可能已被删除",
+      "permissionDenied": "你没有管理该用户的权限",
+      "failed": "操作失败",
+      "failedWithDetail": "操作失败：{detail}",
+      "sessionsMaybeLeft": "没能确认登录会话已注销，请再试一次。用户本来就没有登录时也会出现此提示。",
+      "banSessionsLeft": "已封禁，但登录会话没有注销。被封禁的用户仍然无法使用账号。",
+      "banTokensLeft": "已封禁，但第三方应用的授权没有撤销。被封禁的用户仍然无法使用账号。",
+      "banSessionsAndTokensLeft": "已封禁，但登录会话没有注销，第三方应用的授权也没有撤销。被封禁的用户仍然无法使用账号。",
+      "retryBan": "再试一次（{count} 个用户）",
+      "emailTaken": "该邮箱已被其他账号使用",
+      "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。",
+      "temporaryPasswordGoneTitle": "密码已重置，但临时密码不再显示",
+      "temporaryPasswordGone": "如果没有记下，请再重置一次"
     },
     "management": {
       "title": "用户管理",
@@ -1950,9 +1929,7 @@ export default {
         "sortCreatedAtDesc": "注册时间 ↓",
         "sortCreatedAtAsc": "注册时间 ↑",
         "createdFromLabel": "注册时间起",
-        "createdFromPlaceholder": "按起始时间过滤",
         "createdToLabel": "注册时间止",
-        "createdToPlaceholder": "按结束时间过滤",
         "allowCNShort": "国服 MySekai",
         "toggle": "筛选条件"
       },
@@ -1982,17 +1959,10 @@ export default {
         "roleDialogConfirm": "确认变更"
       },
       "pagination": {
-        "prevPage": "上一页",
-        "nextPage": "下一页",
-        "totalUsers": "共 {total} 个用户",
-        "pageSize": "每页显示",
-        "jumpToPage": "跳转到页",
-        "firstPage": "第一页",
-        "lastPage": "最后一页"
+        "totalUsers": "共 {total} 个用户"
       },
       "table": {
         "columns": {
-          "username": "用户名",
           "email": "邮箱",
           "role": "角色",
           "allowCN": "国服 MySekai 权限",
@@ -2054,22 +2024,10 @@ export default {
         "roleHelp": "新角色的权限立即生效",
         "iosHelp": "用户在 iOS 快捷指令中上传数据时使用"
       },
-      "tabs": {
-        "info": "基本信息",
-        "activity": "活动记录",
-        "oauth": "OAuth 授权",
-        "game": "游戏绑定",
-        "social": "社交平台",
-        "authSocial": "授权社交",
-        "ios": "iOS 上传码"
-      },
       "info": {
         "role": "角色",
-        "accountStatus": "账号状态",
         "email": "邮箱",
         "registeredAt": "注册时间",
-        "comingSoon": "开发中...",
-        "changeRole": "修改角色：",
         "allowCNFeature": "允许使用国服 MySekai 功能",
         "unban": "解封",
         "ban": "封禁",
@@ -2088,7 +2046,7 @@ export default {
         "forceLogoutDialogDescription": "确定要强制登出用户 {name} 吗？该用户的所有活跃会话都将被注销，需要重新登录。",
         "forceLogoutDialogConfirm": "确认登出",
         "resetPasswordDialogTitle": "确认重置密码",
-        "resetPasswordDialogDescription": "确定要重置用户 {name} 的密码吗？当前密码将立即失效，该用户需要重新设置密码后才能登录。",
+        "resetPasswordDialogDescription": "确定要重置用户 {name} 的密码吗？当前密码立即失效，所有登录会话都会注销。通行密钥和已关联的第三方登录不受影响。",
         "resetPasswordDialogConfirm": "确认重置",
         "roleDialogTitle": "确认修改角色",
         "roleDialogDescription": "确定要将用户 {name} 的角色修改为 {role} 吗？新的权限将立即生效。",
@@ -2122,10 +2080,7 @@ export default {
         "revokeAllDialogTitle": "撤销全部授权",
         "revokeAllDialogDescription": "此操作将撤销该用户的全部 {count} 个 OAuth 授权，并使其从所有已连接的第三方应用登出。是否继续？",
         "columns": {
-          "client": "应用",
-          "scopes": "权限范围",
-          "createdAt": "授权时间",
-          "status": "状态"
+          "createdAt": "授权时间"
         },
         "status": {
           "active": "有效",
@@ -2136,10 +2091,6 @@ export default {
       "game": {
         "title": "游戏账号绑定",
         "add": "添加绑定",
-        "columns": {
-          "server": "服务器",
-          "gameId": "游戏 ID"
-        },
         "edit": "编辑游戏绑定",
         "unbind": "解绑游戏账号",
         "empty": "暂无游戏绑定",
@@ -2160,11 +2111,6 @@ export default {
       "authSocial": {
         "title": "授权社交平台",
         "add": "添加授权",
-        "columns": {
-          "platform": "平台",
-          "userId": "用户 ID",
-          "comment": "备注"
-        },
         "empty": "暂无授权社交平台",
         "total": "共 {count} 个账号",
         "delete": "删除授权社交平台",
@@ -2187,10 +2133,23 @@ export default {
         "email": {
           "title": "修改邮箱",
           "description": "修改用户 {name} 的邮箱地址",
+          "currentEmail": "当前邮箱",
           "newEmail": "新邮箱地址",
           "placeholder": "请输入邮箱地址",
           "invalid": "请输入有效的邮箱地址，例如 name{'@'}example.com",
+          "unchanged": "新地址与当前邮箱相同",
+          "confirmTitle": "确认修改登录邮箱？",
+          "confirmDescription": "用户 {name} 会被登出，之后要用新地址登录",
+          "from": "原邮箱",
+          "to": "新邮箱",
           "confirm": "确认修改"
+        },
+        "temporaryPassword": {
+          "title": "密码已重置",
+          "description": "这是用户 {name} 的临时密码，只显示这一次。请用安全的方式交给对方，并提醒登录后立即修改。",
+          "copy": "复制",
+          "copied": "临时密码已复制",
+          "confirm": "我已保存"
         },
         "gameBinding": {
           "title": "添加游戏绑定",
@@ -2223,6 +2182,7 @@ export default {
         }
       },
       "toast": {
+        "aboutUser": "{user}：{message}",
         "actionFailedFallback": "操作失败",
         "loadUserFailedTitle": "加载用户详情失败",
         "loadActivityFailedTitle": "加载活动记录失败",
@@ -2232,20 +2192,25 @@ export default {
         "loadAuthSocialFailedTitle": "加载授权社交平台失败",
         "banFailedTitle": "封禁失败",
         "banSuccess": "已封禁用户",
+        "banIncompleteTitle": "已封禁，但清理没有完成",
         "unbanFailedTitle": "解封失败",
         "unbanSuccess": "已解封用户",
         "forceLogoutFailedTitle": "强制登出失败",
         "forceLogoutSuccess": "已强制登出",
+        "forceLogoutIncompleteTitle": "强制登出可能没有完成",
         "deleteFailedTitle": "删除失败",
         "deleteSuccess": "账号及其绑定已永久删除",
         "restoreFailedTitle": "恢复失败",
         "restoreSuccess": "已恢复用户",
         "resetPasswordFailedTitle": "重置密码失败",
         "resetPasswordSuccess": "已重置密码",
+        "resetPasswordNextStep": "用户需要通过邮箱找回来设置新密码",
+        "resetPasswordIncompleteTitle": "密码已重置，但用户可能仍处于登录状态",
         "updateRoleFailedTitle": "更新角色失败",
         "updateRoleSuccess": "已更新角色为 {role}",
         "updateEmailFailedTitle": "更新邮箱失败",
         "updateEmailSuccess": "邮箱已更新",
+        "updateEmailIncompleteTitle": "邮箱已更新，但用户可能仍处于登录状态",
         "revokeOAuthFailedTitle": "撤销失败",
         "revokeOAuthSuccess": "已撤销 OAuth 授权",
         "deleteGameBindingFailedTitle": "删除失败",
@@ -2267,7 +2232,10 @@ export default {
         "deleteAuthSocialFailedTitle": "删除失败",
         "deleteAuthSocialSuccess": "已删除授权社交平台",
         "saveAuthSocialFailedTitle": "保存失败",
-        "saveAuthSocialSuccess": "授权社交平台已保存"
+        "saveAuthSocialSuccess": "授权社交平台已保存",
+        "authSocialFull": "该用户的授权社交账号已达上限（{max} 个），请先删除不用的",
+        "authSocialReplacedTitle": "已保存，但替换了一条已有的授权",
+        "authSocialReplaced": "被替换的可能是别人刚添加的，也可能是列表没有显示的旧授权。请删除这条授权再添加一次，以免它沿用旧授权的权限。"
       }
     }
   }

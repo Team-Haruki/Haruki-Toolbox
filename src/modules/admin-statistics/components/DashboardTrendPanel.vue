@@ -7,10 +7,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatLocalizedDate } from "@/lib/date-time"
 import type { ErrorDescription } from "@/lib/error-utils"
+import { html, type Html } from "@/lib/html"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
-import AdminAnimatedNumber from "@/modules/admin/components/AdminAnimatedNumber.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
-import { percentChange } from "@/modules/admin/lib/stat-visuals"
+import AdminAnimatedNumber from "@/shared/components/admin/AdminAnimatedNumber.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
+import { percentChange } from "@/shared/lib/admin/stat-visuals"
 import type { DashboardTrend } from "@/modules/admin-statistics/composables/useDashboardStats"
 import {
   compareHalves,
@@ -160,22 +161,22 @@ function chipClass(chip: TrendChip): string {
 
 // --- Tooltip: one readout with every measure of the hovered bucket ---------
 // Content only: the unovis tooltip wrapper (themed via --vis-tooltip-* CSS
-// vars) provides the box. Labels are app strings, values are numbers.
-function tooltipRow(color: string | null, label: string, value: string): string {
+// vars) provides the box.
+function tooltipRow(color: string | null, label: string, value: string): Html {
   const key = color
-    ? `<span style="width:10px;height:2px;border-radius:1px;background:${color}"></span>`
-    : `<span style="width:10px"></span>`
-  return `<div style="display:flex;align-items:center;gap:6px">${key}<span style="opacity:0.75">${label}</span><b style="margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums">${value}</b></div>`
+    ? html`<span style="width:10px;height:2px;border-radius:1px;background:${color}"></span>`
+    : html`<span style="width:10px"></span>`
+  return html`<div style="display:flex;align-items:center;gap:6px">${key}<span style="opacity:0.75">${label}</span><b style="margin-left:auto;padding-left:12px;font-variant-numeric:tabular-nums">${value}</b></div>`
 }
 
 function tooltip(point: TimeseriesPoint): string {
-  return `<div style="font-size:12px;line-height:1.6;min-width:9.5rem">
+  return html`<div style="font-size:12px;line-height:1.6;min-width:9.5rem">
     <div style="font-weight:600;margin-bottom:2px">${formatBucket(point)}</div>
     ${tooltipRow("var(--dash-uploads)", t("adminStatistics.dashboard.chart.uploads"), formatNumberCN(point.uploads))}
     ${tooltipRow("var(--dash-failures)", t("adminStatistics.dashboard.chart.failures"), formatNumberCN(point.uploadFailures))}
     ${tooltipRow(null, t("adminStatistics.dashboard.chart.successRate"), formatRate(ratio(point.uploadSuccesses, point.uploads)))}
     ${tooltipRow("var(--dash-registrations)", t("adminStatistics.dashboard.chart.registrations"), formatNumberCN(point.registrations))}
-  </div>`
+  </div>`.toString()
 }
 
 // The crosshair of the chart under the pointer is mirrored in the other two.

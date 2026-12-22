@@ -1,28 +1,25 @@
-import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from "axios"
-import { toast } from "vue-sonner"
-import { useUserStore } from "@/shared/stores/user"
-import { useSettingsStore } from "@/shared/stores/settings"
-import { redirectToLogin } from "@/core/router/navigation"
-import { extractErrorMessage, getApiErrorMessage } from "@/lib/error-utils"
-import { isAccountBannedMessage, readAccountBanReason } from "@/lib/account-status"
-import { createRequestId } from "@/lib/request-id"
-import type { Router } from "vue-router"
+import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse } from "axios"
 import type { APIResponse } from "@/types/response"
 import { translate } from "@/shared/i18n"
-import { isAdminReauthRequiredError, withAdminReauthRetry } from "@/lib/admin-reauth"
-import { isAdminSecondFactorRequiredError } from "@/lib/admin-second-factor"
+import { withAdminReauthRetry } from "@/lib/admin-reauth"
+import { readRetryAfter } from "@/lib/retry-after"
+import { TranslatedError } from "@/lib/translated-error"
 import { requestAdminReauth } from "@/core/http/admin-reauth"
-import { resolveRequestBaseURL } from "@/core/http/url"
 
 declare module 'axios' {
     export interface AxiosRequestConfig {
         skipErrorToast?: boolean
         skipAuthRedirect?: boolean
+        /** How often to send the request again after a transient failure; see `request()` for the default. */
         retry?: number
-        retryAttempt?: number
-        retryMax?: number
         /** Do not open the admin re-authentication prompt for this request. */
         skipAdminReauth?: boolean
+    }
+
+    export interface InternalAxiosRequestConfig {
+        /** Set by `request()` for its own bookkeeping: the response interceptor stays quiet while a retry follows. */
+        retryAttempt?: number
+        retryMax?: number
     }
 }
 
@@ -34,29 +31,13 @@ export const apiClient: AxiosInstance = axios.create({
     },
 })
 
-let authRedirectInProgress = false
-let sessionExpiredHandled = false
-let kratosSessionCheckInProgress: Promise<boolean | null> | null = null
-let secondFactorRedirectInProgress = false
-
-function isCrossOriginBrowserRequest(baseURL: string | undefined): boolean {
-    if (typeof window === "undefined" || !baseURL) {
-        return false
-    }
-
-    try {
-        return new URL(baseURL, window.location.href).origin !== window.location.origin
-    } catch {
-        return false
-    }
-}
-
 function isIdempotentMethod(method?: string): boolean {
     const normalizedMethod = (method ?? "GET").toUpperCase()
     return normalizedMethod === "GET" || normalizedMethod === "HEAD" || normalizedMethod === "OPTIONS"
 }
 
-function shouldRetry(error: unknown): error is AxiosError {
+/** A failure that sending the same request again may cure. */
+function isTransientRequestError(error: unknown): boolean {
     if (!axios.isAxiosError(error)) {
         return false
     }
@@ -69,204 +50,22 @@ function shouldRetry(error: unknown): error is AxiosError {
     return error.code === "ECONNABORTED" || error.code === "ERR_NETWORK"
 }
 
-async function retryDelay(attempt: number) {
-    const delayMs = 150 * 2 ** Math.max(attempt - 1, 0)
-    await new Promise((resolve) => setTimeout(resolve, delayMs))
-}
-
-async function hasActiveKratosSession(): Promise<boolean | null> {
-    if (!kratosSessionCheckInProgress) {
-        kratosSessionCheckInProgress = import("@/modules/auth/lib/kratos")
-            .then(({ fetchKratosWhoAmI }) => fetchKratosWhoAmI())
-            .then((session) => session !== null)
-            .catch(() => null)
-            .finally(() => {
-                kratosSessionCheckInProgress = null
-            })
-    }
-
-    return await kratosSessionCheckInProgress
-}
-
-type UserStore = ReturnType<typeof useUserStore>
-
-function resetAuthTracking(response: AxiosResponse): void {
-    const userStore = useUserStore()
-    if (response.config?.skipAuthRedirect !== true || userStore.isLoggedIn) {
-        authRedirectInProgress = false
-        sessionExpiredHandled = false
-    }
-}
-
-function shouldHandleSessionExpiration(error: AxiosError): boolean {
-    return !error.config?.skipAuthRedirect && !authRedirectInProgress && !sessionExpiredHandled
-}
-
-async function handleUnauthorized(error: AxiosError, userStore: UserStore, router: Router): Promise<void> {
-    if (!userStore.isLoggedIn) {
-        authRedirectInProgress = false
-        return
-    }
-    if (!shouldHandleSessionExpiration(error)) {
-        return
-    }
-
-    const kratosSessionActive = await hasActiveKratosSession()
-    if (kratosSessionActive !== false) {
-        if (kratosSessionActive) {
-            userStore.setSessionActive(true)
-        }
-        return
-    }
-
-    authRedirectInProgress = true
-    sessionExpiredHandled = true
-    toast.error(translate("core.auth.sessionExpiredTitle"), {
-        description: translate("core.auth.sessionExpiredDescription"),
-    })
-    userStore.clearUser()
-    await redirectToLogin(router, {
-        redirect: router.currentRoute.value.fullPath,
-        reason: "session-expired",
-    })
-}
+/** The longest wait a caller sits through; a longer one is for the person to decide. */
+const MAX_RETRY_WAIT_SECONDS = 2
 
 /**
- * An admin route refused the session for lack of a second factor. The route
- * guard normally sends the admin to it before the page opens; this covers a
- * page that opened anyway (Kratos did not answer the guard). The admin is
- * taken to the verification or the setup, which say why they opened; the
- * refused request is not sent again, they repeat the action on their return.
- * When Kratos sees nothing to verify or set up, a toast is all there is.
+ * The pause before `request()` sends a failed request again, or null when it
+ * does not. A refusal that names its wait is never repeated earlier.
  */
-async function handleAdminSecondFactorRequired(router: Router): Promise<void> {
-    if (secondFactorRedirectInProgress) {
-        return
+export function transientRetryDelayMs(error: unknown, retriesDone: number, maxRetries: number): number | null {
+    if (retriesDone >= maxRetries || !isTransientRequestError(error)) {
+        return null
     }
-
-    secondFactorRedirectInProgress = true
-    // The page whose request was refused: the one to return to, and the one
-    // the person must still be on for any of this to concern them.
-    const refusedOn = router.currentRoute.value.fullPath
-    try {
-        const {
-            decideSecondFactor,
-            forgetKratosSessionState,
-            loadKratosSessionState,
-            resolveSecondFactorGate,
-        } = await import("@/modules/auth/lib/session-assurance")
-        // What the guard was told no longer holds.
-        forgetKratosSessionState()
-        const decision = decideSecondFactor({
-            gate: resolveSecondFactorGate(await loadKratosSessionState()),
-            returned: false,
-            target: refusedOn,
-        })
-        // They went elsewhere while Kratos was asked: leave them there.
-        if (router.currentRoute.value.fullPath !== refusedOn) {
-            return
-        }
-        if (decision.kind === "redirect") {
-            await router.push(decision.location)
-            return
-        }
-        // One toast however many requests of the page were refused.
-        toast.error(translate("core.auth.secondFactorRequiredTitle"), {
-            id: "admin-second-factor-required",
-            description: translate("core.auth.secondFactorRequiredDescription"),
-        })
-    } finally {
-        secondFactorRedirectInProgress = false
+    const wait = readRetryAfter(error)
+    if (wait === null) {
+        return 150 * 2 ** retriesDone
     }
-}
-
-async function handleForbidden(error: AxiosError, userStore: UserStore, router: Router): Promise<void> {
-    // `request()` turns this one into the re-authentication prompt; the caller
-    // reports it if the admin cancels.
-    if (!error.config?.skipAdminReauth && isAdminReauthRequiredError(error)) {
-        return
-    }
-    if (isAdminSecondFactorRequiredError(error)) {
-        await handleAdminSecondFactorRequired(router)
-        return
-    }
-    // Only the backend's own-account ban message ("Your account has been
-    // banned…") ends the session; 403s about other users ("grantee user is
-    // banned", "this account is bound by a banned user") are ordinary denials.
-    const rawMessage = getApiErrorMessage(error.response?.data)
-    if (!isAccountBannedMessage(rawMessage)) {
-        if (!error.config?.skipErrorToast) {
-            toast.error(translate("core.auth.permissionDeniedTitle"), {
-                description: extractErrorMessage(error, translate("core.auth.permissionDeniedDescription")),
-            })
-        }
-        return
-    }
-
-    // Always surface banned reason before forcing logout redirect.
-    // This should not be suppressed by local skipErrorToast defaults.
-    const reason = readAccountBanReason(rawMessage)
-    toast.error(translate("core.auth.accountBannedTitle"), {
-        description: reason
-            ? translate("core.auth.accountBannedWithReason", { reason })
-            : translate("core.auth.accountBannedDescription"),
-    })
-    if (userStore.isLoggedIn) {
-        userStore.clearUser()
-        await redirectToLogin(router)
-    }
-}
-
-function handleOtherResponseError(error: AxiosError): void {
-    if (!error.response || error.config?.skipErrorToast) {
-        return
-    }
-
-    toast.error(translate("core.auth.apiRequestFailedTitle"), {
-        description: extractErrorMessage(error, translate("core.auth.apiRequestFailedDescription")),
-    })
-}
-
-async function handleResponseError(error: AxiosError, router: Router): Promise<void> {
-    const userStore = useUserStore()
-    const status = error.response?.status
-    if (status === 401) {
-        await handleUnauthorized(error, userStore, router)
-        return
-    }
-    if (status === 403) {
-        await handleForbidden(error, userStore, router)
-        return
-    }
-    handleOtherResponseError(error)
-}
-
-export function setupInterceptors(router: Router) {
-    apiClient.interceptors.request.use((config) => {
-        const settingsStore = useSettingsStore()
-        config.baseURL = resolveRequestBaseURL(config.baseURL, settingsStore.currentEndpoint)
-        if (!isCrossOriginBrowserRequest(config.baseURL) && !config.headers.get("X-Request-ID")) {
-            config.headers.set("X-Request-ID", createRequestId())
-        }
-        return config
-    })
-    apiClient.interceptors.response.use(
-        (response) => {
-            resetAuthTracking(response)
-            return response
-        },
-        async (error: AxiosError) => {
-            const retryAttempt = Number(error.config?.retryAttempt ?? 0)
-            const retryMax = Number(error.config?.retryMax ?? 0)
-            const willRetry = shouldRetry(error) && retryAttempt < retryMax
-            if (willRetry) {
-                throw error
-            }
-
-            await handleResponseError(error, router)
-            throw error
-        }
-    )
+    return wait <= MAX_RETRY_WAIT_SECONDS ? wait * 1000 : null
 }
 
 export async function request<T = unknown>(
@@ -308,20 +107,17 @@ async function sendWithTransientRetry<T>(
 
     while (true) {
         try {
-            const response = await apiClient.request<T>({
-                url,
-                retryAttempt: attempt,
-                retryMax: maxRetries,
-                ...requestOptions,
-            })
-            return response
+            // The url and the retry count are this function's own: a caller's options must not replace them.
+            const config = { ...requestOptions, url, retryAttempt: attempt, retryMax: maxRetries }
+            return await apiClient.request<T>(config)
         } catch (error) {
-            if (!shouldRetry(error) || attempt >= maxRetries) {
+            const delayMs = transientRetryDelayMs(error, attempt, maxRetries)
+            if (delayMs === null) {
                 throw error
             }
 
             attempt += 1
-            await retryDelay(attempt)
+            await new Promise((resolve) => setTimeout(resolve, delayMs))
         }
     }
 }
@@ -337,7 +133,7 @@ export function unwrapUpdatedData<T>(
     context: string | (() => string) = () => translate("common.apiResponse")
 ): T {
     if (response.updatedData == null) {
-        throw new Error(translate("common.missingUpdatedData", { context: typeof context === "function" ? context() : context }))
+        throw new TranslatedError(translate("common.missingUpdatedData", { context: typeof context === "function" ? context() : context }))
     }
     return response.updatedData
 }

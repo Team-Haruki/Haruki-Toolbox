@@ -1,15 +1,16 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import type { SekaiEventItem } from "@/modules/events"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { EventBoxInfo } from "@/modules/music-library/lib/event-box"
 import { resolveMusicEvents } from "@/modules/music-library/lib/event-musics"
-import type { MusicLibraryEntry, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicLibraryEntry, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import type { MusicReleaseCondition } from "@/modules/music-library/lib/music-extras"
 import { useMusicDetailExtras } from "./useMusicDetailExtras"
 import { useMusicDuration } from "./useMusicDuration"
 import { useMusicEventContext } from "./useMusicEventContext"
-import { useMusicsIndex } from "./useMusicsIndex"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
 import { useMusicVocalsResource } from "./useMusicVocalsResource"
 
 export type MusicRelatedEvent = {
@@ -31,10 +32,8 @@ export type MusicCatalogDetail = {
   refreshing: ComputedRef<boolean>
   error: Ref<string | null>
   notFound: ComputedRef<boolean>
-  /** Optional detail files still loading (unlock / original MV sections). */
-  extrasLoading: ComputedRef<boolean>
-  vocalsLoading: ComputedRef<boolean>
-  eventsLoading: ComputedRef<boolean>
+  vocalsSection: CatalogSectionState
+  eventsSection: CatalogSectionState
   reload: () => Promise<void>
 }
 
@@ -46,7 +45,7 @@ export type MusicCatalogDetail = {
 export function useMusicCatalogDetail(region: Ref<SekaiRegion>, musicId: Ref<number | null>): MusicCatalogDetail {
   const musics = useMusicsIndex(region)
   const vocals = useMusicVocalsResource(region)
-  const context = useMusicEventContext(region)
+  const context = useMusicEventContext(region, [musics, vocals])
   const { events, characters, eventMusics } = context
   const enabled = computed(() => musicId.value != null)
   const extras = useMusicDetailExtras(region, enabled)
@@ -94,9 +93,8 @@ export function useMusicCatalogDetail(region: Ref<SekaiRegion>, musicId: Ref<num
     refreshing: computed(() => resources.some((resource) => resource.refreshing.value)),
     error: musics.error,
     notFound: computed(() => musicId.value == null || (musics.ready.value && baseEntry.value == null)),
-    extrasLoading: computed(() => extras.loading.value),
-    vocalsLoading: computed(() => vocals.loading.value),
-    eventsLoading: computed(() => events.loading.value || eventMusics.loading.value),
+    vocalsSection: combineSectionState([vocals]),
+    eventsSection: combineSectionState([events, eventMusics]),
     reload: async () => {
       await Promise.all(resources.map((resource) => resource.reload()))
     },

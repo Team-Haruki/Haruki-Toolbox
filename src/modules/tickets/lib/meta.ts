@@ -18,7 +18,6 @@ const TICKET_STATUS_VALUES: readonly TicketStatus[] = ["open", "pending_admin", 
 const TICKET_PRIORITY_VALUES: readonly TicketPriority[] = ["low", "normal", "high", "urgent"]
 const TICKET_CATEGORY_VALUES: readonly TicketCategory[] = ["upload", "account", "bug", "feature", "other"]
 export const TICKET_STATUS_FILTER_VALUES: readonly TicketStatusFilter[] = ["all", ...TICKET_STATUS_VALUES]
-const TICKET_PRIORITY_FILTER_VALUES: readonly TicketPriorityFilter[] = ["all", ...TICKET_PRIORITY_VALUES]
 export const ADMIN_TICKET_PRIORITY_FILTER_VALUES: readonly TicketPriorityFilter[] = ["all", "urgent", "high", "normal", "low"]
 export const ADMIN_TICKET_QUICK_FILTER_VALUES: readonly AdminTicketQuickFilter[] = [
   "all",
@@ -123,12 +122,6 @@ export function getTicketPriorityOptions(
   localizer: TicketLocalizer = defaultLocalizer
 ): ReadonlyArray<TicketOption<TicketPriority>> {
   return toOptions(TICKET_PRIORITY_VALUES, (value) => ticketPriorityOptionLabel(value, localizer))
-}
-
-export function getTicketPriorityFilterOptions(
-  localizer: TicketLocalizer = defaultLocalizer
-): ReadonlyArray<TicketOption<TicketPriorityFilter>> {
-  return toOptions(TICKET_PRIORITY_FILTER_VALUES, (value) => ticketPriorityOptionLabel(value, localizer))
 }
 
 export function getAdminTicketPriorityFilterOptions(

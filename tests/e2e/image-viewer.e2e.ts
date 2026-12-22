@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { deflateSync } from "node:zlib"
-import { expect, test, type Download, type Page } from "@playwright/test"
+import { isUpdateHeld } from "./app-update"
+import { expect, test, type Download, type Page } from "./test"
 
 // The full-screen image viewer over one mocked song: its jacket is a small
 // generated PNG served with cross-origin access, so the viewer can read it
@@ -250,9 +251,11 @@ test("the selection and a drawn line follow the pointer while zoomed in", async 
 
 test("an adjustment is previewed, confirmed, undone and redone", async ({ page }) => {
   const viewer = await openViewer(page)
+  expect(await isUpdateHeld(page)).toBe(false)
 
   await page.getByTestId("image-viewer-adjust-start").click()
   await expect(viewer.confirm).toBeDisabled()
+  expect(await isUpdateHeld(page)).toBe(true)
   await page.locator('[data-adjust="brightness"] input').fill("100")
   // Previewed at once: twice as bright.
   await expect.poll(() => viewer.pixel({ x: 0.1, y: 0.5 })).toEqual([102, 255, 255])
@@ -268,6 +271,7 @@ test("an adjustment is previewed, confirmed, undone and redone", async ({ page }
   await viewer.confirm.click()
   // The tone and the look are one step each.
   await expect(viewer.viewer).toHaveAttribute("data-ops", "2")
+  expect(await isUpdateHeld(page)).toBe(true)
   await expect(viewer.undo).toBeEnabled()
   await expect(viewer.redo).toBeDisabled()
   const [red, green, blue] = await viewer.pixel({ x: 0.1, y: 0.5 })
@@ -294,6 +298,22 @@ test("an adjustment is previewed, confirmed, undone and redone", async ({ page }
   await page.getByTestId("image-viewer-reset").click()
   await expect(viewer.viewer).toHaveAttribute("data-ops", "0")
   await expect(viewer.redo).toBeEnabled()
+  expect(await isUpdateHeld(page)).toBe(false)
+})
+
+test("an edit the browser has no memory for shows the load error instead of a frozen picture", async ({ page }) => {
+  const viewer = await openViewer(page)
+  await page.getByTestId("image-viewer-adjust-start").click()
+  await page.evaluate(() => {
+    CanvasRenderingContext2D.prototype.getImageData = () => {
+      throw new RangeError("Out of memory")
+    }
+  })
+  await page.locator('[data-adjust="brightness"] input').fill("100")
+  await expect(viewer.viewer).toHaveAttribute("data-state", "error")
+  await expect(viewer.viewer.getByRole("alert")).toBeVisible()
+  await page.getByTestId("image-viewer-close").click()
+  await expect(viewer.viewer).toHaveCount(0)
 })
 
 test("straightening trims the picture and is off at zero", async ({ page }) => {
@@ -739,4 +759,71 @@ test("export offers a quality for lossy formats and a smaller size", async ({ pa
   const download = page.waitForEvent("download")
   await page.getByTestId("image-viewer-export-save").click()
   expect((await download).suggestedFilename()).toBe("jacket_s_001-edited.jpg")
+})
+
+test("game pictures are asked for without the login cookie", async ({ page }) => {
+  const asked: { host: string; origin: string | undefined }[] = []
+  page.on("request", (request) => {
+    const { host } = new URL(request.url())
+    if (request.resourceType() === "image" && host.includes("sekai-assets")) {
+      asked.push({ host, origin: request.headers().origin })
+    }
+  })
+  await openViewer(page)
+
+  // Only a request made with crossorigin="anonymous" names its origin.
+  expect(asked.length).toBeGreaterThan(0)
+  expect(asked.filter(({ origin }) => origin === undefined)).toEqual([])
+})
+
+test("while the viewer is loading, its dark layer is the dialog", async ({ page }) => {
+  await mockSong(page)
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  await page.route("**/shared/components/ImageLightbox.vue*", async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto("/music/1")
+  const button = page.getByTestId("music-detail-jacket").getByRole("button", { name: "查看大图" })
+  const dialog = page.getByRole("dialog", { name: "Tell Your World" })
+  const viewer = page.getByTestId("image-viewer")
+
+  await button.click({ timeout: 30_000 })
+  await expect(dialog).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(dialog).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(dialog).toHaveCount(0)
+  await expect(button).toBeFocused()
+
+  // Closed before it was there, so it does not come up on its own.
+  answer()
+  await page.waitForLoadState("networkidle")
+  await expect(viewer).toHaveCount(0)
+
+  await button.click()
+  await expect(viewer).toHaveAttribute("data-state", "ready")
+  await page.keyboard.press("Escape")
+  await expect(viewer).toHaveCount(0)
+  await expect(button).toBeFocused()
+})
+
+test("the viewer that took over from its loading layer gives the focus back", async ({ page }) => {
+  await mockSong(page)
+  await page.route("**/shared/components/ImageLightbox.vue*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    await route.continue()
+  })
+  await page.goto("/music/1")
+  const button = page.getByTestId("music-detail-jacket").getByRole("button", { name: "查看大图" })
+  await button.click({ timeout: 30_000 })
+  await expect(page.getByTestId("image-viewer-loading")).toBeVisible()
+  await expect(page.getByTestId("image-viewer")).toHaveAttribute("data-state", "ready")
+  await expect(page.getByTestId("image-viewer-loading")).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(page.getByTestId("image-viewer")).toHaveCount(0)
+  await expect(button).toBeFocused()
 })

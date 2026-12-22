@@ -275,8 +275,7 @@ export default {
       },
       "sections": {
         "software": {
-          "title": "選擇軟體",
-          "placeholder": "請選擇軟體"
+          "title": "選擇軟體"
         },
         "endpoint": {
           "title": "伺服器線路",
@@ -284,8 +283,7 @@ export default {
           "placeholder": "請選擇線路"
         },
         "mode": {
-          "title": "選擇上傳資料方式",
-          "placeholder": "請選擇上傳方式"
+          "title": "選擇上傳資料方式"
         },
         "chunk": {
           "title": "檔案分片大小",
@@ -306,20 +304,21 @@ export default {
       },
       "uploadCode": {
         "title": "上傳碼",
-        "description": "洩露後請重新生成",
+        "description": "拿到它的人可以替你上傳資料，洩露後請重新生成",
         "regenerate": "重新生成",
         "generate": "生成上傳碼",
+        "loadFailed": "沒能讀取你的上傳碼",
         "loginRequired": "請先登入",
         "loginAction": "去登入",
         "regenerateDialog": {
           "title": "重新生成上傳碼？",
-          "description": "舊的上傳碼會立即失效，已安裝的模組需要用新 URL 重新安裝才能繼續上傳",
+          "description": "舊的上傳碼會立即失效，腳本上傳的模組需要用新 URL 重新安裝。代理上傳的模組不受影響，要停止上傳請在代理軟體裡刪除模組。",
           "confirm": "重新生成"
         }
       },
       "generatedUrls": {
         "title": "手動安裝",
-        "description": "快速安裝打不開代理軟體時，把 URL 複製到代理軟體裡新增",
+        "description": "快速安裝打不開代理軟體時，把 URL 複製到代理軟體裡新增。URL 含有你的上傳碼，不要發給別人。",
         "moduleUrl": "模組 URL",
         "scriptUrl": "腳本 URL"
       },
@@ -339,7 +338,7 @@ export default {
         "script": "腳本上傳"
       },
       "modeHints": {
-        "proxy": "更穩定，但同時只能裝一個工具箱模組。不確定就選這個。",
+        "proxy": "更穩定，但同時只能裝一個工具箱模組。不確定就選這個。獲取資料的遊戲請求會經工具箱伺服器轉發，其中帶有遊戲登入令牌。",
         "script": "可與其他 Bot 的模組同時使用，但偶爾不穩定。小火箭（Shadowrocket）請勿使用。"
       },
       "advanced": {
@@ -500,6 +499,7 @@ export default {
         "operationForbiddenDescription": "由於相關法律法規限制，不允許進行此操作",
         "uploadSuccessTitle": "上傳成功",
         "uploadFailedTitle": "上傳失敗",
+        "largeUploadCutOff": "上傳中斷。檔案較大（{size} MB），可能超出伺服器限制，也可能是網路問題。",
         "uploadFailedFallback": "請檢查檔案和帳號後重試；多次失敗請提交工單",
         "inheritIdRequired": "請輸入引繼 ID",
         "inheritPasswordRequired": "請輸入引繼密碼",
@@ -527,6 +527,7 @@ export default {
           "goBind": "去綁定帳號"
         },
         "refreshTargets": "重新整理帳號",
+        "fileTooLarge": "檔案超過 {limit} MB，請確認選擇的是抓包資料檔案",
         "targetsLoading": "正在載入可上傳帳號...",
         "targetsFailedTitle": "無法獲取可上傳帳號列表",
         "targetsFailedDescription": "先顯示你本人的已驗證帳號；他人授權的帳號重新整理後才會出現",
@@ -551,7 +552,7 @@ export default {
           "timeout": "長時間沒有操作，這次驗證已結束。",
           "verificationLost": "驗證結果未能確認，重新驗證後可繼續引繼",
           "retry": "重新驗證",
-          "hint": "畫面來自伺服器上的瀏覽器，點擊後稍等片刻才會更新。",
+          "hint": "畫面來自伺服器上的瀏覽器，點選後稍等片刻才會更新。",
           "canvasLabel": "驗證碼畫面",
           "close": "稍後再驗證",
           "pendingTitle": "需要完成人機驗證",
@@ -746,18 +747,22 @@ export default {
         "expired": "這次引繼的進度記錄已過期（只保留 1 小時）。新引繼碼仍可在下方保險庫中檢視。",
         "errors": {
           "inherit_invalid": "引繼碼無效、已使用或已過期。請在遊戲中重新生成引繼碼後再試。",
-          "inherit_restricted": "遊戲目前不允許這個帳號引繼。沒有執行引繼，引繼碼仍然有效。",
-          "transfer_restricted": "活動期間這個帳號的引繼次數已用完。沒有執行引繼，引繼碼仍然有效。",
-          "confirm_timeout": "5 分鐘內沒有確認，已自動取消。沒有執行引繼，引繼碼仍然有效，可以重新提交。",
+          "inherit_restricted": "遊戲目前不允許這個帳號引繼，沒有執行引繼",
+          "transfer_restricted": "活動期間這個帳號的引繼次數已用完，沒有執行引繼",
+          "confirm_timeout": "5 分鐘內沒有確認，已自動取消，沒有執行引繼",
           "cancelled": "已取消，沒有執行引繼",
           "game_degraded": "遊戲伺服器暫時不穩定，沒有執行引繼，請稍後再試",
           "server_busy": "現在使用的人太多，沒有執行引繼，請稍後再試",
+          "captcha_required": "沒有完成人機驗證，沒有執行引繼。請重新提交，並在彈出時完成驗證。",
+          "store_unavailable": "工具箱暫時無法儲存進度，沒有執行引繼，請稍後再試",
           "game_maintenance": "遊戲伺服器正在維護，請維護結束後再試",
           "game_unavailable": "暫時無法連線遊戲伺服器，請稍後再試",
           "game_error": "遊戲伺服器返回了錯誤，請稍後再試",
           "game_version_outdated": "遊戲剛更新了資料版本，工具箱還沒同步上，請稍後再試",
           "game_version_outdated_after_transfer": "遊戲剛更新了資料版本，工具箱還沒同步上，沒能獲取遊戲資料。新引繼碼（如已簽發）顯示在本頁，稍後可以用新引繼碼重新上傳。",
           "execute_uncertain": "執行引繼時網路中斷，無法確定引繼碼是否已被使用。請先不要在其他裝置上使用這組引繼碼，並檢視下方保險庫：如果裡面出現了這個帳號，說明引繼已完成，可以在那裡檢視或重新簽發引繼碼。",
+          "execute_uncertain_after_transfer": "引繼已完成，但無法確定登入資訊是否已儲存。請檢視下方保險庫：如果裡面出現了這個帳號，可以在那裡重新簽發引繼碼；如果沒有，請馬上聯絡工具箱管理員。",
+          "credential_lost": "引繼已完成，但登入資訊沒能儲存，也沒有簽發新的引繼碼。請馬上聯絡工具箱管理員，並嘗試通過遊戲官方找回帳號。",
           "login_failed": "引繼已完成，登入資訊已存入保險庫，但登入遊戲失敗。請稍後在下方保險庫中點「重新簽發」，獲取新的引繼碼。",
           "fetch_failed": "獲取遊戲資料失敗。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
           "mysekai_unavailable": "獲取烤森資料失敗，可能還沒有完成烤森教程。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
@@ -928,7 +933,7 @@ export default {
         "game_degraded": "遊戲伺服器暫時不穩定，請稍後再試",
         "jp_inherit_paused": "由於日服引入圖形驗證碼，引繼功能暫時無法使用",
         "captcha_required": "遊戲要求完成人機驗證，請完成後重試",
-        "vault_unavailable": "引繼碼上傳暫時不可用，請稍後再試",
+        "vault_unavailable": "引繼功能暫時不可用，請稍後再試",
         "identity_unavailable": "暫時無法核對你的帳號資訊，請稍後再試",
         "store_unavailable": "服務暫時不可用，請稍後再試",
         "job_not_found": "這次引繼的記錄不存在或已過期",
@@ -955,7 +960,7 @@ export default {
         "reissue_login_failed": "儲存的登入資訊已無法登入遊戲，可能已經失效",
         "reissue_rejected": "遊戲伺服器拒絕了這次請求，請稍後再試",
         "client_update_required": "頁面版本過舊，請重新整理頁面",
-        "retryAfter": "{message}（{seconds} 秒後可重試）",
+        "retryAfter": "{message}（{wait}後可重試）",
         "network": "無法連線到伺服器，請檢查網路後重試",
         "unknown": "請求失敗（HTTP {status}），請稍後再試"
       }
@@ -1084,7 +1089,7 @@ export default {
       "mailHint": "驗證碼會發到 {mail}",
       "hintQqPlaceholder": "你的QQ號",
       "sendButton": "傳送驗證碼",
-      "cooldownButton": "{seconds} 秒後可重試"
+      "cooldownButton": "{wait}後可重試"
     },
     "verify": {
       "sentTo": "驗證碼已發到 {mail}，10 分鐘內有效",
@@ -1093,7 +1098,7 @@ export default {
       "changeNumber": "換一個 QQ 號",
       "submit": "完成註冊",
       "resend": "重新發送",
-      "resendCooldown": "{seconds} 秒後可重新發送"
+      "resendCooldown": "{wait}後可重新發送"
     },
     "result": {
       "successTitle": "註冊成功",
@@ -1118,7 +1123,8 @@ export default {
       "missingQQNumber": "請輸入 QQ 號",
       "invalidQQNumber": "請輸入有效的 QQ 號（5–12 位數字）",
       "rateLimitedTitle": "請求過於頻繁",
-      "rateLimitedDescription": "請求次數過多，請在 {seconds} 秒後重試",
+      "rateLimitedDescription": "請求次數過多，請在 {wait}後重試",
+      "numberLimited": "發到這個 QQ 號的驗證碼太多，請核對號碼或稍後再試",
       "alreadyRegisteredTitle": "已註冊",
       "alreadyRegisteredDescription": "該 QQ 號已有註冊的 Bot",
       "registrationDisabledTitle": "註冊已關閉",

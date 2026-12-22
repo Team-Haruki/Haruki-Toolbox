@@ -1,10 +1,11 @@
 import { defineStore } from "pinia"
-import { ref, computed } from "vue"
-import { DEFAULT_LOCALE, type AppLocale } from "@/shared/i18n"
+import { ref, computed, watch } from "vue"
+import { DEFAULT_LOCALE, isAppLocale, type AppLocale } from "@/shared/i18n"
 import { DEFAULT_SEKAI_ASSET_ENDPOINT, SEKAI_ASSET_ENDPOINT_ROOTS } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { SekaiRegion } from "@/types"
 import { normalizeSekaiRegion } from "@/lib/sekai-region"
+import { isDirectOnlyPath } from "@/core/http/url"
 
 export type SekaiCatalogRegionMode = 'follow' | 'manual'
 
@@ -19,6 +20,7 @@ export type EndpointLatencyResult = {
 export type AssetEndpointLatencyStatus = EndpointLatencyStatus
 export type AssetEndpointLatencyResult = EndpointLatencyResult
 
+const THEMES: readonly ThemeType[] = ['light', 'dark', 'system']
 const SYSTEM_THEME_MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 export const TIME_ZONE_DISPLAYS = ["local", "server"] as const
@@ -94,6 +96,25 @@ function isAssetEndpointLatencyResult(value: unknown): value is AssetEndpointLat
         && (checkedAt === null || typeof checkedAt === 'number')
 }
 
+/** Another host must be this much faster before pictures move to it. */
+const ASSET_ENDPOINT_SWITCH_GAIN_MS = 100
+
+/**
+ * The fastest host, except that `current`, the one already in use, is kept
+ * while it answers and is about as fast: every picture a visitor has cached
+ * comes from there, and changing over loads them all again.
+ */
+export function chooseAssetEndpoint(
+    results: Readonly<Record<SekaiAssetEndpointPreference, AssetEndpointLatencyResult>>,
+    current: SekaiAssetEndpointPreference | null,
+): SekaiAssetEndpointPreference {
+    const elapsedOf = (type: SekaiAssetEndpointPreference) =>
+        results[type].status === 'ok' ? results[type].elapsedMs ?? Infinity : Infinity
+    const kept = current ?? DEFAULT_SEKAI_ASSET_ENDPOINT
+    const margin = current ? ASSET_ENDPOINT_SWITCH_GAIN_MS : 0
+    return ASSET_ENDPOINT_TYPES.find((type) => type !== kept && elapsedOf(type) + margin < elapsedOf(kept)) ?? kept
+}
+
 /** Saved latency results for today's routes only (drops a retired route's entry). */
 export function normalizeAssetEndpointLatencyResults(
     value: unknown,
@@ -154,6 +175,12 @@ export const useSettingsStore = defineStore("settings", () => {
     // use sekaiCatalogRegion.
     const sekaiCatalogRegionMode = ref<SekaiCatalogRegionMode>('follow')
     const selectedGameAccountKey = ref<string | null>(null)
+    // The server "follow" last resolved to. A new tab opens its page before it
+    // knows the account, and would otherwise load the wrong server first.
+    const followedAccountRegion = ref<SekaiRegion | null>(null)
+    /** The server catalog pages most likely open with, for a start-up that does not know the account yet. */
+    const expectedCatalogRegion = computed(() =>
+        (sekaiCatalogRegionMode.value === 'follow' ? followedAccountRegion.value : null) ?? sekaiCatalogRegion.value)
     const hasDirectEndpoint = computed(() => directEndpoint.value !== '')
     const hasCdnEndpoint = computed(() => cdnEndpoint.value !== '')
 
@@ -184,6 +211,11 @@ export const useSettingsStore = defineStore("settings", () => {
     const currentEndpoint = computed(() => {
         return getEndpointUrl(resolvedPreferredEndpoint.value)
     })
+    /** The API host of one request: the selected endpoint, or the direct one for paths that must not pass the CDN. */
+    function resolveApiBaseUrl(path: string): string {
+        return isDirectOnlyPath(path) && hasDirectEndpoint.value ? directEndpoint.value : currentEndpoint.value
+    }
+
     const currentAssetEndpoint = computed(() => normalizeAssetEndpointPreference(preferredAssetEndpoint.value))
 
     function setPreferredEndpoint(type: EndpointType) {
@@ -250,6 +282,14 @@ export const useSettingsStore = defineStore("settings", () => {
     function setSelectedGameAccountKey(key: string | null) {
         selectedGameAccountKey.value = key
     }
+    function setFollowedAccountRegion(region: SekaiRegion | null) {
+        followedAccountRegion.value = region
+    }
+    /** Drops what names the account that was signed in; part of ending a session. */
+    function forgetAccount() {
+        selectedGameAccountKey.value = null
+        followedAccountRegion.value = null
+    }
     function applyTheme(themeValue: ThemeType) {
         const root = document.documentElement
         if (themeValue === 'system') {
@@ -263,6 +303,7 @@ export const useSettingsStore = defineStore("settings", () => {
         document.documentElement.classList.toggle('reduced-visual-effects', enabled)
     }
     let themeListenerInitialized = false
+    let visualEffectsWatched = false
     let themeMediaQuery: MediaQueryList | null = null
     let assetEndpointPreferenceInitialized = false
     const handleThemeChange = () => {
@@ -274,6 +315,8 @@ export const useSettingsStore = defineStore("settings", () => {
         applyTheme(theme.value)
         if (!themeListenerInitialized) {
             themeListenerInitialized = true
+            // Another tab can change it too (sync-tabs.ts).
+            watch(theme, applyTheme)
             themeMediaQuery = window.matchMedia(SYSTEM_THEME_MEDIA_QUERY)
             themeMediaQuery.removeEventListener('change', handleThemeChange)
             themeMediaQuery.addEventListener('change', handleThemeChange)
@@ -286,12 +329,22 @@ export const useSettingsStore = defineStore("settings", () => {
             reducedVisualEffects.value = true
         }
         applyReducedVisualEffects(reducedVisualEffects.value)
-    }
-    async function initAssetEndpointPreference() {
-        if (assetEndpointPreferenceInitialized) {
-            return
+        if (!visualEffectsWatched) {
+            visualEffectsWatched = true
+            watch(reducedVisualEffects, applyReducedVisualEffects)
         }
-        assetEndpointPreferenceInitialized = true
+    }
+    /** Repairs values restored from storage (older versions, hand edits) or saved by another tab. */
+    function normalize() {
+        theme.value = THEMES.includes(theme.value) ? theme.value : 'system'
+        locale.value = isAppLocale(locale.value) ? locale.value : DEFAULT_LOCALE
+        preferredEndpoint.value = preferredEndpoint.value === 'cdn' ? 'cdn' : 'direct'
+        preferredVocalType.value = isPreferredVocalType(preferredVocalType.value) ? preferredVocalType.value : DEFAULT_PREFERRED_VOCAL_TYPE
+        timeZoneDisplay.value = isTimeZoneDisplay(timeZoneDisplay.value) ? timeZoneDisplay.value : DEFAULT_TIME_ZONE_DISPLAY
+        sekaiCatalogRegion.value = normalizeSekaiRegion(sekaiCatalogRegion.value) ?? 'jp'
+        sekaiCatalogRegionMode.value = sekaiCatalogRegionMode.value === 'manual' ? 'manual' : 'follow'
+        followedAccountRegion.value = normalizeSekaiRegion(followedAccountRegion.value)
+        selectedGameAccountKey.value = typeof selectedGameAccountKey.value === 'string' ? selectedGameAccountKey.value : null
 
         // Saved settings may name a retired route (`'china'`): move them to
         // today's routes. The manual-choice flag is kept as it is.
@@ -304,6 +357,12 @@ export const useSettingsStore = defineStore("settings", () => {
             assetEndpointLatencyResults.value = normalizeAssetEndpointLatencyResults(assetEndpointLatencyResults.value)
             assetEndpointLatencyMeasuredAt.value = null
         }
+    }
+    async function initAssetEndpointPreference() {
+        if (assetEndpointPreferenceInitialized) {
+            return
+        }
+        assetEndpointPreferenceInitialized = true
 
         // Re-test once per full page load; the fastest endpoint is applied
         // only while the user has never made a manual choice — a persisted
@@ -342,6 +401,7 @@ export const useSettingsStore = defineStore("settings", () => {
         }
 
         assetEndpointLatencyChecking.value = true
+        const measuredBefore = assetEndpointLatencyMeasuredAt.value != null
         assetEndpointLatencyResults.value = createEmptyAssetEndpointLatencyResults()
         try {
             const results = await Promise.all(ASSET_ENDPOINT_TYPES.map(async (type) => ({
@@ -354,12 +414,8 @@ export const useSettingsStore = defineStore("settings", () => {
             }, createEmptyAssetEndpointLatencyResults())
             assetEndpointLatencyMeasuredAt.value = Date.now()
             if (applyFastest && !assetEndpointManuallySelected.value) {
-                const fastest = results
-                    .filter((item) => item.result.status === 'ok' && item.result.elapsedMs != null)
-                    .sort((left, right) => (left.result.elapsedMs ?? Infinity) - (right.result.elapsedMs ?? Infinity))[0]
-                if (fastest) {
-                    setPreferredAssetEndpoint(fastest.type, false)
-                }
+                const current = measuredBefore ? preferredAssetEndpoint.value : null
+                setPreferredAssetEndpoint(chooseAssetEndpoint(assetEndpointLatencyResults.value, current), false)
             }
         } finally {
             assetEndpointLatencyChecking.value = false
@@ -373,6 +429,7 @@ export const useSettingsStore = defineStore("settings", () => {
         preferredEndpoint,
         resolvedPreferredEndpoint,
         currentEndpoint,
+        resolveApiBaseUrl,
         endpointLatencyMeasuredAt,
         endpointLatencyChecking,
         endpointLatencyResults,
@@ -394,6 +451,8 @@ export const useSettingsStore = defineStore("settings", () => {
         sekaiCatalogRegion,
         sekaiCatalogRegionMode,
         selectedGameAccountKey,
+        followedAccountRegion,
+        expectedCatalogRegion,
         getEndpointUrl,
         getAssetEndpointUrl,
         setPreferredEndpoint,
@@ -410,8 +469,11 @@ export const useSettingsStore = defineStore("settings", () => {
         setSekaiCatalogRegion,
         setSekaiCatalogRegionFollowAccount,
         setSelectedGameAccountKey,
+        setFollowedAccountRegion,
+        forgetAccount,
         initTheme,
         initVisualEffects,
+        normalize,
         initAssetEndpointPreference,
         measureEndpointLatencies,
         measureAssetEndpointLatencies,
@@ -438,21 +500,23 @@ export const useSettingsStore = defineStore("settings", () => {
             'sekaiCatalogRegion',
             'sekaiCatalogRegionMode',
             'selectedGameAccountKey',
-        ]
+            'followedAccountRegion',
+        ],
+        afterHydrate: ({ store }) => {
+            store.normalize()
+        },
     }
 })
 
 async function measureEndpointLatency(rootUrl: string): Promise<EndpointLatencyResult> {
     const startedAt = performance.now()
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), ENDPOINT_TIMEOUT_MS)
     try {
         const response = await fetch(`${trimTrailingSlashes(rootUrl)}${SERVER_ENDPOINT_HEALTH_PATH}`, {
             method: 'GET',
             mode: 'no-cors',
             cache: 'no-store',
             credentials: 'omit',
-            signal: controller.signal,
+            signal: AbortSignal.timeout(ENDPOINT_TIMEOUT_MS),
         })
         if (response.type !== 'opaque' && !response.ok) {
             throw new Error(`Health check failed with HTTP ${response.status}`)
@@ -468,22 +532,18 @@ async function measureEndpointLatency(rootUrl: string): Promise<EndpointLatencyR
             elapsedMs: null,
             checkedAt: Date.now(),
         }
-    } finally {
-        clearTimeout(timeout)
     }
 }
 
 async function measureAssetEndpointLatency(rootUrl: string): Promise<AssetEndpointLatencyResult> {
     const startedAt = performance.now()
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), ASSET_ENDPOINT_TIMEOUT_MS)
     try {
         await fetch(buildAssetEndpointProbeUrl(rootUrl), {
             method: 'GET',
             mode: 'no-cors',
             cache: 'no-store',
             credentials: 'omit',
-            signal: controller.signal,
+            signal: AbortSignal.timeout(ASSET_ENDPOINT_TIMEOUT_MS),
         })
         return {
             status: 'ok',
@@ -496,8 +556,6 @@ async function measureAssetEndpointLatency(rootUrl: string): Promise<AssetEndpoi
             elapsedMs: null,
             checkedAt: Date.now(),
         }
-    } finally {
-        clearTimeout(timeout)
     }
 }
 

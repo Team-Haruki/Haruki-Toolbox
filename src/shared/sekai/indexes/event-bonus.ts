@@ -1,0 +1,143 @@
+import { normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
+
+export type EventBonusCharacter = {
+  gameCharacterId: number
+  /** Unit the bonus applies to, or null when it covers every unit variant of the character. */
+  unit: string | null
+}
+
+export type EventBonusGroup = {
+  /** Bonus card attribute, or null for character-only rows. */
+  cardAttr: string | null
+  bonusRate: number
+  /** Deduplicated bonus characters; empty for attribute-only rows. */
+  characters: EventBonusCharacter[]
+}
+
+/** One normalized `eventDeckBonuses` row (kept per event by the events index). */
+export type EventDeckBonusRow = {
+  gameCharacterUnitId: number | null
+  cardAttr: string | null
+  bonusRate: number
+}
+
+type NormalizedDeckBonus = EventDeckBonusRow & {
+  eventId: number
+}
+
+export type CharacterUnitEntry = {
+  gameCharacterId: number
+  unit: string | null
+}
+
+export function normalizeEventDeckBonus(record: Record<string, unknown>): NormalizedDeckBonus | null {
+  const eventId = normalizeCatalogNumber(record.eventId)
+  const bonusRate = normalizeCatalogNumber(record.bonusRate)
+  if (!eventId || eventId <= 0 || bonusRate == null || bonusRate <= 0) {
+    return null
+  }
+
+  const gameCharacterUnitId = normalizeCatalogNumber(record.gameCharacterUnitId)
+  const cardAttr = normalizeCatalogString(record.cardAttr).toLowerCase() || null
+  if (gameCharacterUnitId == null && cardAttr == null) {
+    return null
+  }
+
+  return {
+    eventId,
+    gameCharacterUnitId: gameCharacterUnitId != null && gameCharacterUnitId > 0 ? gameCharacterUnitId : null,
+    cardAttr,
+    bonusRate,
+  }
+}
+
+/**
+ * Same aggregation over rows already scoped to one event (the events index
+ * keeps them per event) and a character-unit lookup such as
+ * `CharactersIndex.characterUnitById`.
+ */
+export function aggregateEventDeckBonusRows(
+  rows: readonly EventDeckBonusRow[],
+  characterUnits: ReadonlyMap<number, CharacterUnitEntry>,
+): EventBonusGroup[] {
+  const groups = new Map<string, {
+    cardAttr: string | null
+    bonusRate: number
+    characters: Map<number, EventBonusCharacter>
+    hasAttrOnlyRow: boolean
+  }>()
+
+  for (const bonus of rows) {
+    const key = `${bonus.cardAttr ?? ""}|${bonus.bonusRate}`
+    let group = groups.get(key)
+    if (!group) {
+      group = {
+        cardAttr: bonus.cardAttr,
+        bonusRate: bonus.bonusRate,
+        characters: new Map(),
+        hasAttrOnlyRow: false,
+      }
+      groups.set(key, group)
+    }
+
+    if (bonus.gameCharacterUnitId == null) {
+      group.hasAttrOnlyRow = true
+      continue
+    }
+
+    const entry = characterUnits.get(bonus.gameCharacterUnitId)
+    if (!entry) {
+      continue
+    }
+
+    const existing = group.characters.get(entry.gameCharacterId)
+    if (existing) {
+      if (existing.unit !== entry.unit) {
+        existing.unit = null
+      }
+      continue
+    }
+
+    group.characters.set(entry.gameCharacterId, {
+      gameCharacterId: entry.gameCharacterId,
+      unit: entry.unit,
+    })
+  }
+
+  return [...groups.values()]
+    .map((group) => ({
+      cardAttr: group.cardAttr,
+      bonusRate: group.bonusRate,
+      characters: [...group.characters.values()].sort((a, b) => a.gameCharacterId - b.gameCharacterId),
+    }))
+    .filter((group) => group.characters.length > 0 || group.cardAttr != null)
+    .sort((a, b) =>
+      b.bonusRate - a.bonusRate
+      || Number(b.characters.length > 0) - Number(a.characters.length > 0)
+      || (a.cardAttr ?? "").localeCompare(b.cardAttr ?? ""))
+}
+
+/** Maps eventId -> set of bonus card attributes, for the list page attribute filter. */
+export function buildEventBonusAttrMap(rawEventDeckBonuses: unknown): Map<number, Set<string>> {
+  const map = new Map<number, Set<string>>()
+  for (const record of normalizeCatalogRecords(rawEventDeckBonuses)) {
+    const bonus = normalizeEventDeckBonus(record)
+    if (!bonus || bonus.cardAttr == null) {
+      continue
+    }
+
+    let attrs = map.get(bonus.eventId)
+    if (!attrs) {
+      attrs = new Set()
+      map.set(bonus.eventId, attrs)
+    }
+    attrs.add(bonus.cardAttr)
+  }
+
+  return map
+}
+
+export function formatBonusRate(bonusRate: number): string {
+  const rounded = Math.round(bonusRate * 10) / 10
+  return `+${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded}%`
+}

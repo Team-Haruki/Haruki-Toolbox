@@ -37,7 +37,7 @@ test("player tracking keeps the selected player when the seat changes occupants"
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 987654, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "rank", rank: 1 } })),
-    ref("https://tracking-test.example"),
+    "https://tracking-test.example",
   ))!
   try {
     await page.refresh()
@@ -71,7 +71,7 @@ for (const status of [404, 503]) {
     const scope = effectScope()
     const page = scope.run(() => useRankBorderDetailPage(
       computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 987000 + status, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "user", userId: "123456789012345678" } })),
-      ref("https://missing-player-test.example"),
+      "https://missing-player-test.example",
     ))!
     try {
       await page.refresh(false)
@@ -115,7 +115,7 @@ for (const mode of ["normal", "world_bloom"] as const) {
           worldBloomCharacterId: mode === "world_bloom" ? 21 : null,
           intervalSeconds: 3600, target: { kind: "line", rank },
         })),
-        ref("https://line-neighbours-test.example"),
+        "https://line-neighbours-test.example",
       ))!
       try {
         await page.refresh()
@@ -151,7 +151,7 @@ test("push refreshes read the target on the versioned GET and leave the overview
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "cn", eventId: 989001, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "user", userId: "u1" } })),
-    ref("https://push-refresh-test.example"),
+    "https://push-refresh-test.example",
   ))!
   try {
     await page.refresh(false)
@@ -185,7 +185,7 @@ test("overview and comparison failures surface as retryable issues", async () =>
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "cn", eventId: 989002, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "user", userId: "u2" } })),
-    ref("https://issues-test.example"),
+    "https://issues-test.example",
   ))!
   try {
     page.addComparisonPlayer("cmp")
@@ -224,7 +224,7 @@ test("a followed player who leaves the ranks keeps their history and shows as no
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "cn", eventId: 989101, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "rank", rank: 200 } })),
-    ref("https://not-ranked-test.example"),
+    "https://not-ranked-test.example",
   ))!
   try {
     await page.refresh()
@@ -253,7 +253,7 @@ test("a user target that is no longer ranked loads its history without an error"
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "cn", eventId: 989102, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "user", userId: "gone" } })),
-    ref("https://not-ranked-user-test.example"),
+    "https://not-ranked-user-test.example",
   ))!
   try {
     await page.refresh(false)
@@ -295,7 +295,7 @@ for (const kind of ["rank", "user"] as const) {
         region: "cn", eventId: kind === "rank" ? 989103 : 989104, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600,
         target: kind === "rank" ? { kind: "rank", rank: 200 } : { kind: "user", userId: "p1" },
       })),
-      ref(`https://cursor-404-${kind}-test.example`),
+      `https://cursor-404-${kind}-test.example`,
     ))!
     try {
       page.addComparisonTarget("rank", "500", "T500")
@@ -371,7 +371,7 @@ test("a rank seat loads the occupant first and fetches the seat trace only for t
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 989201, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "rank", rank: 7 } })),
-    ref("https://lazy-border-test.example"),
+    "https://lazy-border-test.example",
   ))!
   try {
     await settleInitialLoad(page)
@@ -445,7 +445,7 @@ test("an empty seat keeps reading the rank detail until an occupant appears", as
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 989202, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "rank", rank: 3 } })),
-    ref("https://empty-seat-test.example"),
+    "https://empty-seat-test.example",
   ))!
   try {
     await settleInitialLoad(page)
@@ -487,7 +487,7 @@ test("the seat holder's history starts loading after the first seat page, before
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 989203, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "rank", rank: 1 } })),
-    ref("https://parallel-player-test.example"),
+    "https://parallel-player-test.example",
   ))!
   try {
     await settleInitialLoad(page)
@@ -526,7 +526,7 @@ test("switching back to the player while the seat trace loads clears its indicat
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 989208, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "rank", rank: 2 } })),
-    ref("https://border-loading-test.example"),
+    "https://border-loading-test.example",
   ))!
   try {
     await settleInitialLoad(page)
@@ -567,7 +567,7 @@ test("a cached border view requests the seat trace it never loaded", async () =>
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 989204, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: targets[selected.value] })),
-    ref("https://cached-border-test.example"),
+    "https://cached-border-test.example",
   ))!
   try {
     // Seat 8 is cached from the player view, without its trace.
@@ -616,7 +616,7 @@ test("a rank comparison draws the seat's series and never appends the occupant's
   const scope = effectScope()
   const page = scope.run(() => useRankBorderDetailPage(
     computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: 989205, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "user", userId: "me" } })),
-    ref("https://rank-comparison-test.example"),
+    "https://rank-comparison-test.example",
   ))!
   try {
     expect(page.addComparisonTarget("rank", "5", "#5")).toBe("added")
@@ -675,7 +675,8 @@ for (const server of ["new", "old"] as const) {
   test(`own-account pushes poll by cursor and merge what a ${server} tracker answers`, async () => {
     setActivePinia(createPinia())
     const { useUserStore } = await import("@/shared/stores/user")
-    useUserStore().setUser({ kratosIdentityId: "kratos-1", sessionToken: "session-token" })
+    useUserStore().setUser({ kratosIdentityId: "kratos-1" })
+    useUserStore().setSessionStatus("signed-in")
     const row = (timestamp: number) => ({ userId: "mine", rank: 42, score: timestamp * 10, timestamp })
     let history = [row(10), row(20)]
     const socket = installMockTrackerSocket((path) => {
@@ -703,7 +704,7 @@ for (const server of ["new", "old"] as const) {
     const scope = effectScope()
     const page = scope.run(() => useRankBorderDetailPage(
       computed<RankBorderDetailParams>(() => ({ region: "jp", eventId: server === "new" ? 989206 : 989207, mode: "normal", worldBloomCharacterId: null, intervalSeconds: 3600, target: { kind: "user", userId: "mine", own: true } })),
-      ref(`https://private-cursor-${server}-test.example`),
+      `https://private-cursor-${server}-test.example`,
     ))!
     try {
       await settleInitialLoad(page)

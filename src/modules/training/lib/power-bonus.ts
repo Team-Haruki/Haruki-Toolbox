@@ -1,44 +1,8 @@
-import {
-  normalizeCatalogNumber,
-  normalizeCatalogRecords,
-  normalizeCatalogString,
-} from "@/shared/sekai/catalog"
-
-/** Character roster size mirrored from the Go implementation (IDs 1..26). */
-export const POWER_BONUS_CHARACTER_COUNT = 26
-
-/** Fixed unit render order ported from `powerBonusUnitOrder`. */
-export const POWER_BONUS_UNIT_ORDER = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-  "piapro",
-] as const
-
-export type PowerBonusUnit = (typeof POWER_BONUS_UNIT_ORDER)[number]
-
-/** Fixed attribute render order ported from `powerBonusAttrOrder`. */
-export const POWER_BONUS_ATTR_ORDER = [
-  "cute",
-  "cool",
-  "pure",
-  "happy",
-  "mysterious",
-] as const
-
-export type PowerBonusAttr = (typeof POWER_BONUS_ATTR_ORDER)[number]
-
-/** Row from the `areaItemLevels` masterdata file. */
-export type AreaItemLevelMaster = {
-  areaItemId: number
-  level: number
-  targetUnit: string
-  targetCardAttr: string
-  targetGameCharacterId: number
-  power1BonusRate: number
-}
+import { normalizeCatalogNumber, normalizeCatalogRecords } from "@/shared/sekai/catalog"
+import { classifyAreaItemTarget, type AreaItemLevel } from "@/shared/sekai/rules/area-items"
+import { SEKAI_CARD_ATTRS, type SekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { listRosterIds } from "@/shared/sekai/rules/roster"
+import { compareUnits, SEKAI_UNITS, VIRTUAL_SINGER_UNIT } from "@/shared/sekai/rules/units"
 
 /** Row from the `characterRanks` masterdata file. */
 export type CharacterRankBonusMaster = {
@@ -66,15 +30,6 @@ export type UserMysekaiFixtureBonus = {
   totalBonusRate: number
 }
 
-/** MYSEKAI gate id → boosted unit, mirrored from the Go `gateUnitByID` map. */
-export const MYSEKAI_GATE_UNITS: Record<number, PowerBonusUnit> = {
-  1: "light_sound",
-  2: "idol",
-  3: "street",
-  4: "theme_park",
-  5: "school_refusal",
-}
-
 /** Normalized entry from the suite `userCharacters` list. */
 export type UserCharacterRank = {
   characterId: number
@@ -90,70 +45,17 @@ export type CharacterPowerBonus = {
 }
 
 export type UnitPowerBonus = {
-  unit: PowerBonusUnit
+  /** Raw name for a unit this build does not know. */
+  unit: string
   areaItem: number
   gate: number
   total: number
 }
 
 export type AttrPowerBonus = {
-  attr: PowerBonusAttr
+  attr: SekaiCardAttr
   areaItem: number
   total: number
-}
-
-/**
- * Ports `normalizeUnit`: trims/lowercases and collapses masterdata unit
- * aliases (e.g. `light_sound_club` → `light_sound`); "any"/"" become "".
- */
-export function normalizeUnitName(value: unknown): string {
-  const unit = normalizeCatalogString(value).toLowerCase()
-  switch (unit) {
-    case "":
-    case "any":
-      return ""
-    case "light_sound_club":
-      return "light_sound"
-    case "more_more_jump":
-      return "idol"
-    case "vivid_bad_squad":
-      return "street"
-    case "wonderlands_x_showtime":
-      return "theme_park"
-    case "25_ji_night_cord_de":
-      return "school_refusal"
-    default:
-      return unit
-  }
-}
-
-/** Ports `normalizeAttr`: trims/lowercases; "any"/"" become "". */
-export function normalizeAttrName(value: unknown): string {
-  const attr = normalizeCatalogString(value).toLowerCase()
-  return attr === "any" ? "" : attr
-}
-
-/** Tolerantly parses the `areaItemLevels` masterdata list. */
-export function normalizeAreaItemLevels(raw: unknown): AreaItemLevelMaster[] {
-  const levels: AreaItemLevelMaster[] = []
-  for (const record of normalizeCatalogRecords(raw)) {
-    const areaItemId = normalizeCatalogNumber(record.areaItemId)
-    const level = normalizeCatalogNumber(record.level)
-    if (areaItemId == null || level == null) {
-      continue
-    }
-
-    levels.push({
-      areaItemId,
-      level,
-      targetUnit: normalizeCatalogString(record.targetUnit),
-      targetCardAttr: normalizeCatalogString(record.targetCardAttr),
-      targetGameCharacterId: normalizeCatalogNumber(record.targetGameCharacterId) ?? 0,
-      power1BonusRate: normalizeCatalogNumber(record.power1BonusRate) ?? 0,
-    })
-  }
-
-  return levels
 }
 
 /** Tolerantly parses the `characterRanks` masterdata list. */
@@ -250,37 +152,25 @@ export function normalizeUserCharacterRanks(raw: unknown): UserCharacterRank[] {
   return characters
 }
 
-/**
- * Ports `collectUserAreaItemLevels`: highest owned level per area item across
- * every entry of the suite `userAreas[].areaItems[]` lists.
- */
-export function collectUserAreaItemLevels(rawUserAreas: unknown): Map<number, number> {
-  const levels = new Map<number, number>()
-  for (const area of normalizeCatalogRecords(rawUserAreas)) {
-    for (const item of normalizeCatalogRecords(area.areaItems)) {
-      const areaItemId = normalizeCatalogNumber(item.areaItemId)
-      const level = normalizeCatalogNumber(item.level) ?? 0
-      if (areaItemId == null || areaItemId <= 0) {
-        continue
-      }
-      if (level > (levels.get(areaItemId) ?? 0)) {
-        levels.set(areaItemId, level)
-      }
-    }
-  }
-
-  return levels
-}
-
 export type BuildPowerBonusesInput = {
-  /** Highest owned level per area item (see {@link collectUserAreaItemLevels}). */
+  /** The server's characters; the known ones without a unit of their own while the master data is not loaded. */
+  characters?: Iterable<{ id: number; unit: string | null }>
+  /** Highest owned level per area item (see `collectUserAreaItemLevels`). */
   userAreaItemLevels: ReadonlyMap<number, number>
-  areaItemLevels: readonly AreaItemLevelMaster[]
+  areaItemLevels: readonly AreaItemLevel[]
   userCharacters: readonly UserCharacterRank[]
   characterRanks: readonly CharacterRankBonusMaster[]
   mysekaiGateLevels?: readonly MysekaiGateLevelMaster[]
+  /** Gate id → boosted unit (see `readMysekaiGateUnits`). */
+  mysekaiGateUnits?: ReadonlyMap<number, string>
   userMysekaiGates?: readonly UserMysekaiGate[]
   userMysekaiFixtureBonuses?: readonly UserMysekaiFixtureBonus[]
+}
+
+/** A bonus the player owns for a target that has no row on the page. */
+export type UnresolvedPowerBonus = {
+  target: string
+  rate: number
 }
 
 export type PowerBonusResult = {
@@ -291,37 +181,71 @@ export type PowerBonusResult = {
   allCharacterAreaItem: number
   /** Available conditional rate only; requires a deck to resolve stacking. */
   multiUnitAreaItem: number
+  /** What the game added and this build cannot place; missing from every total above. */
+  unresolved: UnresolvedPowerBonus[]
 }
 
 type MutablePowerBonuses = {
   characters: Map<number, CharacterPowerBonus>
-  units: Map<PowerBonusUnit, UnitPowerBonus>
-  attrs: Map<PowerBonusAttr, AttrPowerBonus>
+  units: Map<string, UnitPowerBonus>
+  attrs: Map<SekaiCardAttr, AttrPowerBonus>
   allCharacterAreaItem: number
   multiUnitAreaItem: number
+  unresolved: Map<string, number>
 }
 
-function createMutablePowerBonuses(): MutablePowerBonuses {
+function createMutablePowerBonuses(input: BuildPowerBonusesInput): MutablePowerBonuses {
+  const roster = [...input.characters ?? []]
   const characters = new Map<number, CharacterPowerBonus>()
-  for (let characterId = 1; characterId <= POWER_BONUS_CHARACTER_COUNT; characterId += 1) {
+  for (const characterId of listRosterIds(roster.map((character) => character.id))) {
     characters.set(characterId, { characterId, areaItem: 0, rank: 0, fixture: 0, total: 0 })
   }
 
-  const units = new Map<PowerBonusUnit, UnitPowerBonus>()
-  for (const unit of POWER_BONUS_UNIT_ORDER) {
+  const units = new Map<string, UnitPowerBonus>()
+  const rosterUnits = roster.flatMap((character) => character.unit ?? [])
+  for (const unit of [...new Set([...SEKAI_UNITS, ...rosterUnits])].sort(compareUnits)) {
     units.set(unit, { unit, areaItem: 0, gate: 0, total: 0 })
   }
 
-  const attrs = new Map<PowerBonusAttr, AttrPowerBonus>()
-  for (const attr of POWER_BONUS_ATTR_ORDER) {
+  const attrs = new Map<SekaiCardAttr, AttrPowerBonus>()
+  for (const attr of SEKAI_CARD_ATTRS) {
     attrs.set(attr, { attr, areaItem: 0, total: 0 })
   }
 
-  return { characters, units, attrs, allCharacterAreaItem: 0, multiUnitAreaItem: 0 }
+  return { characters, units, attrs, allCharacterAreaItem: 0, multiUnitAreaItem: 0, unresolved: new Map() }
 }
 
-function buildAreaItemLevelIndex(levels: readonly AreaItemLevelMaster[]): Map<string, AreaItemLevelMaster[]> {
-  const index = new Map<string, AreaItemLevelMaster[]>()
+function addUnresolved(bonuses: MutablePowerBonuses, target: string, rate: number): void {
+  if (rate > 0) {
+    bonuses.unresolved.set(target, (bonuses.unresolved.get(target) ?? 0) + rate)
+  }
+}
+
+function addCharacterBonus(
+  bonuses: MutablePowerBonuses,
+  characterId: number,
+  source: "areaItem" | "rank" | "fixture",
+  rate: number,
+): void {
+  const bonus = bonuses.characters.get(characterId)
+  if (bonus) {
+    bonus[source] += rate
+  } else {
+    addUnresolved(bonuses, `#${characterId}`, rate)
+  }
+}
+
+function addUnitBonus(bonuses: MutablePowerBonuses, unit: string, source: "areaItem" | "gate", rate: number): void {
+  const bonus = bonuses.units.get(unit)
+  if (bonus) {
+    bonus[source] += rate
+  } else {
+    addUnresolved(bonuses, unit, rate)
+  }
+}
+
+function buildAreaItemLevelIndex(levels: readonly AreaItemLevel[]): Map<string, AreaItemLevel[]> {
+  const index = new Map<string, AreaItemLevel[]>()
   for (const level of levels) {
     const key = `${level.areaItemId}:${level.level}`
     const effects = index.get(key) ?? []
@@ -331,37 +255,33 @@ function buildAreaItemLevelIndex(levels: readonly AreaItemLevelMaster[]): Map<st
   return index
 }
 
-function addAreaItemBonus(level: AreaItemLevelMaster, bonuses: MutablePowerBonuses): void {
-  const unit = normalizeUnitName(level.targetUnit)
-  const attr = normalizeAttrName(level.targetCardAttr)
-  // `multi_unit` is a deck condition, not a seventh unit. This overview has
-  // no deck and cannot decide its interaction with same-unit bonuses.
-  if (unit === "multi_unit") {
-    bonuses.multiUnitAreaItem += level.power1BonusRate
-    return
-  }
-  if (level.targetUnit.trim().toLowerCase() === "any"
-    && level.targetCardAttr.trim().toLowerCase() === "any"
-    && level.targetGameCharacterId <= 0) {
-    bonuses.allCharacterAreaItem += level.power1BonusRate
-    for (const bonus of bonuses.characters.values()) {
-      bonus.areaItem += level.power1BonusRate
-    }
-    return
-  }
-  const characterBonus = bonuses.characters.get(level.targetGameCharacterId)
-  if (level.targetGameCharacterId > 0 && characterBonus) {
-    characterBonus.areaItem += level.power1BonusRate
-  }
-
-  const unitBonus = bonuses.units.get(unit as PowerBonusUnit)
-  if (unitBonus) {
-    unitBonus.areaItem += level.power1BonusRate
-  }
-
-  const attrBonus = bonuses.attrs.get(attr as PowerBonusAttr)
-  if (attrBonus) {
-    attrBonus.areaItem += level.power1BonusRate
+function addAreaItemBonus(level: AreaItemLevel, bonuses: MutablePowerBonuses): void {
+  const rate = level.power1BonusRate
+  const target = classifyAreaItemTarget(level)
+  switch (target.type) {
+    case "character":
+      addCharacterBonus(bonuses, target.characterId, "areaItem", rate)
+      return
+    case "unit":
+      addUnitBonus(bonuses, target.unit, "areaItem", rate)
+      return
+    case "attr":
+      bonuses.attrs.get(target.attr)!.areaItem += rate
+      return
+    case "all":
+      bonuses.allCharacterAreaItem += rate
+      for (const bonus of bonuses.characters.values()) {
+        bonus.areaItem += rate
+      }
+      return
+    // A deck condition, not a seventh unit. This overview has no deck and
+    // cannot decide its interaction with same-unit bonuses.
+    case "multi_unit":
+      bonuses.multiUnitAreaItem += rate
+      return
+    case "unknown":
+      // Possibly a unit only the server's own tables know.
+      addUnitBonus(bonuses, target.value || `areaItem ${level.areaItemId}`, "areaItem", rate)
   }
 }
 
@@ -390,19 +310,15 @@ function applyCharacterRankBonuses(input: BuildPowerBonusesInput, bonuses: Mutab
   const rankIndex = buildCharacterRankIndex(input.characterRanks)
   for (const character of input.userCharacters) {
     const rank = rankIndex.get(`${character.characterId}:${character.characterRank}`)
-    const characterBonus = bonuses.characters.get(character.characterId)
-    if (rank && characterBonus) {
-      characterBonus.rank += rank.power1BonusRate
+    if (rank) {
+      addCharacterBonus(bonuses, character.characterId, "rank", rank.power1BonusRate)
     }
   }
 }
 
 function applyFixtureBonuses(input: BuildPowerBonusesInput, bonuses: MutablePowerBonuses): void {
   for (const fixture of input.userMysekaiFixtureBonuses ?? []) {
-    const characterBonus = bonuses.characters.get(fixture.gameCharacterId)
-    if (characterBonus) {
-      characterBonus.fixture += fixture.totalBonusRate * 0.1
-    }
+    addCharacterBonus(bonuses, fixture.gameCharacterId, "fixture", fixture.totalBonusRate * 0.1)
   }
 }
 
@@ -430,41 +346,25 @@ function applyGateBonuses(input: BuildPowerBonusesInput, bonuses: MutablePowerBo
       continue
     }
 
-    const unit = MYSEKAI_GATE_UNITS[gate.mysekaiGateId]
-    const unitBonus = unit ? bonuses.units.get(unit) : null
-    if (unitBonus) {
-      unitBonus.gate += level.powerBonusRate
+    // "" is a gate of no single unit: it only takes part in the rule above.
+    const unit = input.mysekaiGateUnits?.get(gate.mysekaiGateId) ?? `mysekaiGate ${gate.mysekaiGateId}`
+    if (unit) {
+      addUnitBonus(bonuses, unit, "gate", level.powerBonusRate)
     }
   }
 
-  const piaproBonus = bonuses.units.get("piapro")
-  if (piaproBonus) {
-    piaproBonus.gate += highestGateBonus
-  }
+  addUnitBonus(bonuses, VIRTUAL_SINGER_UNIT, "gate", highestGateBonus)
 }
 
 function finalizePowerBonuses(bonuses: MutablePowerBonuses): PowerBonusResult {
-  const characters = Array.from({ length: POWER_BONUS_CHARACTER_COUNT }, (_, index) => {
-    const bonus = bonuses.characters.get(index + 1)!
-    bonus.total = bonus.areaItem + bonus.rank + bonus.fixture
-    return bonus
-  })
-  const units = POWER_BONUS_UNIT_ORDER.map((unit) => {
-    const bonus = bonuses.units.get(unit)!
-    bonus.total = bonus.areaItem + bonus.gate
-    return bonus
-  })
-  const attrs = POWER_BONUS_ATTR_ORDER.map((attr) => {
-    const bonus = bonuses.attrs.get(attr)!
-    bonus.total = bonus.areaItem
-    return bonus
-  })
   return {
-    characters,
-    units,
-    attrs,
+    characters: [...bonuses.characters.values()]
+      .map((bonus) => ({ ...bonus, total: bonus.areaItem + bonus.rank + bonus.fixture })),
+    units: [...bonuses.units.values()].map((bonus) => ({ ...bonus, total: bonus.areaItem + bonus.gate })),
+    attrs: [...bonuses.attrs.values()].map((bonus) => ({ ...bonus, total: bonus.areaItem })),
     allCharacterAreaItem: bonuses.allCharacterAreaItem,
     multiUnitAreaItem: bonuses.multiUnitAreaItem,
+    unresolved: [...bonuses.unresolved].map(([target, rate]) => ({ target, rate })),
   }
 }
 
@@ -480,9 +380,10 @@ function finalizePowerBonuses(bonuses: MutablePowerBonuses): PowerBonusResult {
  * - per-attribute: area-item bonus from rows targeting `targetCardAttr`;
  *   total = areaItem.
  * - multi-unit: reported separately without assuming any deck composition.
+ * - unresolved: a target that is in none of the lists, by its raw name.
  */
 export function buildPowerBonuses(input: BuildPowerBonusesInput): PowerBonusResult {
-  const bonuses = createMutablePowerBonuses()
+  const bonuses = createMutablePowerBonuses(input)
   applyAreaItemBonuses(input, bonuses)
   applyCharacterRankBonuses(input, bonuses)
   applyFixtureBonuses(input, bonuses)

@@ -1,7 +1,7 @@
-import type { SekaiUnit } from "./catalog"
+import type { SekaiUnit } from "@/shared/sekai/rules/units"
 import { SEKAI_UNIT_EMBLEM_SVGS } from "./unit-emblems.data"
 
-/**
+/*
  * Opt-in inline-SVG unit emblems.
  *
  * This is a hook, not a feature: the table is empty until someone drops emblem
@@ -20,11 +20,6 @@ import { SEKAI_UNIT_EMBLEM_SVGS } from "./unit-emblems.data"
  * self-contained — no `<script>`, no external references, ids and class names
  * scoped per unit — since the markup is inlined into `data:` URLs.
  */
-export const SEKAI_UNIT_EMBLEMS: Partial<Record<SekaiUnit, string>> = SEKAI_UNIT_EMBLEM_SVGS
-
-export function isSekaiUnitWithEmblem(unit: string): unit is SekaiUnit {
-  return Object.hasOwn(SEKAI_UNIT_EMBLEM_SVGS, unit)
-}
 
 /** The emblem's markup, or `null` for a unit that has none yet. */
 export function buildSekaiUnitEmblemSvg(unit: string): string | null {

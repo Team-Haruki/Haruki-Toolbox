@@ -6,17 +6,6 @@ type Option = { value: string; label: string }
 
 export const DEFAULT_UPLOAD_LOG_SORT = "upload_time_desc"
 
-export const CHART_COLORS = [
-  "#3b82f6",
-  "#22c55e",
-  "#f59e0b",
-  "#8b5cf6",
-  "#ec4899",
-  "#06b6d4",
-  "#ef4444",
-  "#84cc16",
-] as const
-
 const UPLOAD_METHOD_VALUES = [
   "all",
   "manual",
@@ -164,7 +153,6 @@ export const UPLOAD_METHOD_FILTER_VALUES: readonly string[] = UPLOAD_METHOD_VALU
 export const UPLOAD_DATA_TYPE_FILTER_VALUES: readonly string[] = UPLOAD_DATA_TYPE_VALUES.filter((value) => value !== "all")
 export const UPLOAD_SERVER_FILTER_VALUES: readonly string[] = UPLOAD_SERVER_VALUES.filter((value) => value !== "all")
 export const UPLOAD_SORT_FILTER_VALUES: readonly string[] = UPLOAD_SORT_VALUES
-export const UPLOAD_SUCCESS_FILTER_VALUES: readonly string[] = UPLOAD_SUCCESS_VALUES
 
 /**
  * Summary of a multi-select: the single pick's label, or the first pick plus

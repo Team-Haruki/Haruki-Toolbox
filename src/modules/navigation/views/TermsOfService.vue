@@ -21,7 +21,7 @@ const sections = [
   {
     key: "dataUse",
     paragraphKeys: ["summary"],
-    bulletKeys: ["harukiServices", "thirdParty", "oauth"],
+    bulletKeys: ["harukiServices", "botSync", "thirdParty", "oauth"],
   },
   {
     key: "betaFeatures",

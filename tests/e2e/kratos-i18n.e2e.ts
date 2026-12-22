@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 // Every Kratos-driven page, in every state the fixtures capture, must render
 // in the user's language. The fixtures under fixtures/kratos are real
@@ -124,8 +125,6 @@ const SIGNED_IN_USER = {
   name: "Kanade",
   userId: "toolbox-e2e",
   gameAccountBindings: [],
-  sessionToken: "e2e-token",
-  tokenExpiration: 4_102_444_800,
 }
 
 function kratosJson(appOrigin: string, body: string) {
@@ -142,11 +141,6 @@ function kratosJson(appOrigin: string, body: string) {
 
 async function openState(page: Page, state: KratosState) {
   const appOrigin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
-  if (state.signedIn) {
-    await page.addInitScript((user) => {
-      sessionStorage.setItem("user", JSON.stringify(user))
-    }, SIGNED_IN_USER)
-  }
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
     if (url.origin === appOrigin) {
@@ -162,6 +156,9 @@ async function openState(page: Page, state: KratosState) {
     }
     return route.abort()
   })
+  if (state.signedIn) {
+    await signIn(page, SIGNED_IN_USER)
+  }
   await page.goto(state.path)
   if (process.env.KRATOS_I18N_AUDIT_OUT) {
     // Audit mode also runs against older builds, whose wording differs.

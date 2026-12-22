@@ -1,15 +1,16 @@
 import { computed, ref, shallowRef, watch } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
-import { buildCatalogCharacterMap, buildCatalogUnitColorMap } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { buildCatalogCharacterMap } from "@/shared/sekai/catalog"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
 import type { SekaiRegion } from "@/types"
+import { parseAreaItemLevels, type AreaItemLevel } from "@/shared/sekai/rules/area-items"
+import { readMysekaiGateUnits } from "@/shared/sekai/rules/gates"
 import {
-  normalizeAreaItemLevels,
   normalizeCharacterRankBonuses,
   normalizeMysekaiGateLevels,
-  type AreaItemLevelMaster,
   type CharacterRankBonusMaster,
   type MysekaiGateLevelMaster,
 } from "@/modules/training/lib/power-bonus"
@@ -26,7 +27,7 @@ export const TRAINING_POWER_MASTER_FILES = [
   "areaItemLevels",
   "characterRanks",
   "gameCharacters",
-  "gameCharacterUnits",
+  "mysekaiGates",
   "mysekaiGateLevels",
 ] as const
 
@@ -46,9 +47,9 @@ export function useTrainingPower() {
   const masterLoading = ref(false)
   const masterError = ref<string | null>(null)
   const characterMap = shallowRef<Map<number, CatalogCharacter>>(new Map())
-  const unitColorMap = shallowRef<Map<SekaiUnit, string>>(new Map())
-  const areaItemLevels = shallowRef<AreaItemLevelMaster[]>([])
+  const areaItemLevels = shallowRef<AreaItemLevel[]>([])
   const characterRanks = shallowRef<CharacterRankBonusMaster[]>([])
+  const mysekaiGateUnits = shallowRef<Map<number, string>>(new Map())
   const mysekaiGateLevels = shallowRef<MysekaiGateLevelMaster[]>([])
 
   let loadToken = 0
@@ -59,9 +60,9 @@ export function useTrainingPower() {
       masterLoading.value = false
       masterError.value = null
       characterMap.value = new Map()
-      unitColorMap.value = new Map()
       areaItemLevels.value = []
       characterRanks.value = []
+      mysekaiGateUnits.value = new Map()
       mysekaiGateLevels.value = []
       return
     }
@@ -79,16 +80,16 @@ export function useTrainingPower() {
         isCurrent: () => token === loadToken,
         apply: (files) => {
           characterMap.value = buildCatalogCharacterMap(files.gameCharacters)
-          unitColorMap.value = buildCatalogUnitColorMap(files.gameCharacterUnits)
-          areaItemLevels.value = normalizeAreaItemLevels(files.areaItemLevels)
+          areaItemLevels.value = parseAreaItemLevels(files.areaItemLevels)
           characterRanks.value = normalizeCharacterRankBonuses(files.characterRanks)
+          mysekaiGateUnits.value = readMysekaiGateUnits(files.mysekaiGates)
           mysekaiGateLevels.value = normalizeMysekaiGateLevels(files.mysekaiGateLevels)
           masterLoading.value = false
         },
       })
     } catch (loadError) {
       if (token === loadToken) {
-        masterError.value = loadError instanceof Error ? loadError.message : String(loadError)
+        masterError.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {
@@ -116,9 +117,9 @@ export function useTrainingPower() {
     masterLoading,
     masterError,
     characterMap,
-    unitColorMap,
     areaItemLevels,
     characterRanks,
+    mysekaiGateUnits,
     mysekaiGateLevels,
     reloadMaster,
   }

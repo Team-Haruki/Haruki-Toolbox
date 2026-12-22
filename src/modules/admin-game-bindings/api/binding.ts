@@ -13,6 +13,7 @@ import {
 import { normalizeSekaiRegion } from "@/lib/sekai-region"
 import { normalizeMysekaiPermissions, normalizeSuitePermissions } from "@/lib/game-binding-permissions"
 import { type GameBindingStats, normalizeGameBindingStats } from "@/modules/admin-game-bindings/lib/binding-stats"
+import { readBatchOutcome } from "@/shared/lib/admin/batch-result"
 import type { EntityId } from "@/types/common"
 import type {
     MysekaiDataPrivacySettings,
@@ -112,9 +113,18 @@ export function reassignGlobalGameBinding(server: SekaiRegion, gameUserId: strin
 
 // Batch actions
 
-export function batchDeleteGameBindings(items: Array<{ server: SekaiRegion; gameUserId: string }>) {
-    return request(`${BASE}/batch-delete`, {
-        method: "POST",
-        data: { items },
-    })
+/** One binding's outcome in a batch deletion. */
+export interface GameBindingBatchItem {
+    server: string
+    gameUserId: string
+    success: boolean
+    code?: string
+    message?: string
+}
+
+/** Answers 200 with one outcome per binding, whatever happened to them. */
+export async function batchDeleteGameBindings(items: Array<{ server: SekaiRegion; gameUserId: string }>) {
+    const path = `${BASE}/batch-delete`
+    const res = await request<APIResponse<unknown>>(path, { method: "POST", data: { items } })
+    return readBatchOutcome<GameBindingBatchItem>(res.updatedData, path)
 }

@@ -11,7 +11,7 @@ function goBack() {
   if (window.history.length > 1) {
     router.back()
   } else {
-    router.push("/")
+    void router.push("/")
   }
 }
 </script>

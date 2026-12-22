@@ -2,9 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test"
 import { setI18nLocale } from "@/shared/i18n"
 import {
   DATE_FORMAT_PRESETS,
-  formatDateCN,
   formatDateKey,
-  formatDateTimeCN,
   formatLocalizedDate,
   formatLocalizedDateRange,
   formatLocalizedDateTime,
@@ -66,14 +64,6 @@ describe("date-time helpers", () => {
     expect(toValidDate(null)).toBeNull()
     expect(toValidDate(undefined)).toBeNull()
     expect(toValidDate("not-a-date")).toBeNull()
-  })
-
-  it("formatDateTimeCN returns fallback for invalid input", () => {
-    expect(formatDateTimeCN("not-a-date", "N/A")).toBe("N/A")
-  })
-
-  it("formatDateCN returns fallback for invalid input", () => {
-    expect(formatDateCN(undefined, { year: "numeric" }, "N/A")).toBe("N/A")
   })
 
   it("formatDateKey returns local date key", () => {

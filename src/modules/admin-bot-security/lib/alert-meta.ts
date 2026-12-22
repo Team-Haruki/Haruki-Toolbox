@@ -17,7 +17,6 @@ import type {
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string
 type Option = { value: string; label: string }
 
-export const BOT_SECURITY_PAGE_SIZE = 20
 export const BOT_SECURITY_NOTE_MAX_LENGTH = 1000
 /** Select value for "no filter"; never sent to the backend. */
 export const BOT_SECURITY_FILTER_ALL = "all"

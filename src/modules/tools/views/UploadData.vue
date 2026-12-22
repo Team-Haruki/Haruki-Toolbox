@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { FileUp, KeyRound, LifeBuoy, MonitorSmartphone, TabletSmartphone, Ticket } from "lucide-vue-next"
 import PageHeader from "@/shared/components/PageHeader.vue"
-import { UploadDataFileTab, UploadDataInheritTab, UploadDataIOSTab, UploadDataProxyTab } from "@/modules/tools/components"
+import UploadDataFileTab from "@/modules/tools/components/UploadDataFileTab.vue"
+import UploadDataInheritTab from "@/modules/tools/components/UploadDataInheritTab.vue"
+import UploadDataIOSTab from "@/modules/tools/components/UploadDataIOSTab.vue"
+import UploadDataProxyTab from "@/modules/tools/components/UploadDataProxyTab.vue"
 import { useUploadDataTool } from "@/modules/tools/composables/useUploadDataTool"
 import { loadActiveInheritJob } from "@/modules/tools/lib/inherit-job-storage"
 import { useUserStore } from "@/shared/stores/user"
@@ -22,6 +25,8 @@ const {
   uploadProgress,
   uploadStatus,
   selectedFileName,
+  fileError,
+  retryWaitSeconds,
   uploadAccounts,
   selectedAccount,
   selectedAccountKey,
@@ -172,6 +177,8 @@ const QQ_GROUPS = [
             :upload-accounts="uploadAccounts"
             :selected-account="selectedAccount"
             :selected-file-name="selectedFileName"
+            :file-error="fileError"
+            :retry-wait-seconds="retryWaitSeconds"
             :targets-loading="targetsLoading"
             :targets-failed="targetsFailed"
             :can-show-my-sekai-data-type="hasVerifiedQQ"

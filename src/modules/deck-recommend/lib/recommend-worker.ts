@@ -12,7 +12,7 @@ import {
   type DeckRecommendWorkerEvent,
   type DeckRecommendWorkerRequest,
 } from "./worker-protocol"
-import { normalizeDeckRecommendWorkerError } from "./worker-error"
+import { isFatalDeckRecommendEngineError, normalizeDeckRecommendWorkerError } from "./worker-error"
 import type { DedicatedWorkerScope } from "@/lib/worker-scope"
 
 const workerScope = globalThis as unknown as DedicatedWorkerScope<DeckRecommendWorkerRequest, DeckRecommendWorkerEvent>
@@ -116,6 +116,7 @@ async function handleRequest(request: DeckRecommendWorkerRequest) {
       type: "error",
       requestId: request.requestId,
       message: normalizeDeckRecommendWorkerError(error),
+      fatal: isFatalDeckRecommendEngineError(error),
     })
   }
 }

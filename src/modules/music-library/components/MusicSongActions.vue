@@ -24,8 +24,8 @@ const signedIn = usePlaylistLoginGate()
 
 const item = () => ({ region: props.region, musicId: props.musicId, vocalId: null })
 
-function addToPlaylist() {
-  if (signedIn()) playlists.requestAdd([item()], props.title)
+async function addToPlaylist() {
+  if (await signedIn()) playlists.requestAdd([item()], props.title)
 }
 
 function playNext() {

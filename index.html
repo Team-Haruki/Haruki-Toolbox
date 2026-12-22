@@ -2,17 +2,38 @@
 <html lang="zh-CN" class="">
   <head>
     <meta charset="UTF-8" />
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-3VHNZT3G3P"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag() {
-        dataLayer.push(arguments);
-      }
-      gtag('js', new Date());
-      // gtag('config', …) runs from src/lib/analytics.ts so the first page view
-      // never records a device user code or an OAuth challenge.
+      // The boot skeleton below paints before any module runs, so the saved
+      // theme and sidebar state are applied here; keep in step with
+      // src/lib/pre-mount-preferences.ts and the sidebar cookie.
+      (function () {
+        var root = document.documentElement;
+        var settings = {};
+        try { settings = JSON.parse(localStorage.getItem('settings')) || {}; } catch (e) {}
+        var theme = settings.theme;
+        if (theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) root.classList.add('dark');
+        if (document.cookie.indexOf('sidebar_state=false') !== -1) root.setAttribute('data-boot-sidebar', 'collapsed');
+        function showFailure() {
+          // The boot screen goes with the first page. Still there: the app did not start.
+          var failed = document.querySelector('[data-boot-failed]');
+          if (!failed) return;
+          var lang = settings.locale || navigator.language || '';
+          failed.textContent = /^en/i.test(lang) ? 'The page did not load. Tap to try again'
+            : /^zh-(tw|hk|mo|hant)/i.test(lang) ? '頁面載入失敗，點此重試' : '页面加载失败，点此重试';
+          failed.onclick = function () { location.reload(); };
+          failed.hidden = false;
+        }
+        // At once when the entry script or one it imports is missing, or when
+        // src/main.ts gives up; and when nothing has come of it for long.
+        addEventListener('error', function (event) {
+          if (event.target && event.target.type === 'module') showFailure();
+        }, true);
+        addEventListener('haruki:boot-failed', showFailure);
+        setTimeout(showFailure, 20000);
+      })();
     </script>
+    <link rel="preconnect" href="%VITE_HARUKI_TOOLBOX_AUTH_URL%" crossorigin="use-credentials" />
+    <link rel="preconnect" href="https://sekai-api-cdn.haruki.seiunx.com" crossorigin />
     <link rel="icon" type="image/x-icon" href="/assets/haruki.ico" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
@@ -31,7 +52,32 @@
       <a href="/privacy">Privacy Policy</a>
       <a href="/tos">Terms of Service</a>
     </div>
-    <div id="app"></div>
+    <!-- Shown until the first page is there: the layout's frame, no text. -->
+    <div id="app"><div data-boot-screen>
+      <button data-boot-failed type="button" hidden class="fixed inset-x-4 top-1/2 z-10 mx-auto max-w-xs rounded-lg border bg-background px-4 py-3 text-sm text-foreground shadow-lg"></button>
+      <div data-boot-skeleton aria-hidden="true" class="flex min-h-svh w-full">
+        <div class="hidden w-64 shrink-0 border-r bg-sidebar md:block in-data-[boot-sidebar=collapsed]:hidden">
+          <div class="flex h-13 items-center gap-3 border-b px-3">
+            <div class="size-9 rounded-full bg-muted"></div>
+            <div class="h-4 w-28 rounded bg-muted"></div>
+          </div>
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col">
+          <div class="h-13 border-b"></div>
+          <div class="mx-auto flex w-full max-w-6xl animate-pulse flex-col gap-4 px-4 py-6 motion-reduce:animate-none sm:px-6">
+            <div class="h-7 w-40 rounded bg-muted"></div>
+            <div class="h-4 w-64 max-w-full rounded bg-muted"></div>
+            <div class="mt-2 h-36 rounded-xl bg-muted"></div>
+            <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div class="h-24 rounded-xl bg-muted"></div>
+              <div class="h-24 rounded-xl bg-muted"></div>
+              <div class="h-24 rounded-xl bg-muted"></div>
+              <div class="h-24 rounded-xl bg-muted"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

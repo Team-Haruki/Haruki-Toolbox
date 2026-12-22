@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // The public friend links and recommended groups pages, against a mocked
 // /api/misc backend. Images are not served: the tiles must hold up without
@@ -22,7 +22,7 @@ const GROUPS = [
   { group: "星云友链", groupList: [{ name: "MMJ推们的摸摸豪斯", avatar: "", bg: "", groupInfo: "QQ 954385726", detail: "" }] },
 ]
 
-type Reply = { status: number; body: unknown }
+type Reply = { status: number; body: unknown; headers?: Record<string, string> }
 
 async function mockMisc(page: Page, replies: { links?: Reply[]; groups?: Reply[] } = {}) {
   await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" })))
@@ -34,8 +34,8 @@ async function mockMisc(page: Page, replies: { links?: Reply[]; groups?: Reply[]
     const name = url.pathname.replace("/api/misc/", "") as keyof typeof queues
     if (name in queues) {
       const queued = queues[name].shift()
-      const reply = queued ?? { status: 200, body: { status: 200, message: "ok", updatedData: defaults[name] } }
-      return route.fulfill({ status: reply.status, contentType: "application/json", body: JSON.stringify(reply.body) })
+      const reply: Reply = queued ?? { status: 200, body: { status: 200, message: "ok", updatedData: defaults[name] } }
+      return route.fulfill({ status: reply.status, contentType: "application/json", headers: reply.headers, body: JSON.stringify(reply.body) })
     }
     return route.abort()
   })
@@ -65,6 +65,24 @@ test("friend links are one link per site with its host, description and tags", a
 
   await page.setViewportSize({ width: 320, height: 700 })
   await expectNoHorizontalOverflow(page)
+})
+
+test("friend links are read page by page until the backend names no next one", async ({ page }) => {
+  const answer = (items: unknown[], nextPage?: string): Reply => ({
+    status: 200,
+    body: { status: 200, message: "ok", updatedData: items },
+    headers: nextPage ? {
+      "X-Next-Page": nextPage,
+      "Access-Control-Expose-Headers": "X-Next-Page",
+      "Access-Control-Allow-Origin": `http://${APP_HOST}`,
+      "Access-Control-Allow-Credentials": "true",
+    } : undefined,
+  })
+  await mockMisc(page, { links: [answer(LINKS, "2"), answer([{ id: 101, name: "Page two", url: "https://second.example/", tags: [] }])] })
+  await page.goto("/friend-links")
+  const cards = page.locator("[data-slot='friend-link-card']")
+  await expect(cards).toHaveCount(3)
+  await expect(cards.nth(2)).toContainText("Page two")
 })
 
 test("recommended groups list each category with its count and copy the group number", async ({ page, context }) => {

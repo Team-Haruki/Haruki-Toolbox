@@ -1,7 +1,8 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
-import { useEventsIndex } from "@/modules/events/composables/useEventsIndex"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 
 const EMPTY_ATTR_MAP: ReadonlyMap<number, Set<string>> = new Map()
 
@@ -10,9 +11,8 @@ export type UseEventCatalogResult = {
   events: ComputedRef<SekaiEventItem[]>
   /** eventId → bonus card attributes. */
   bonusAttrMap: ComputedRef<ReadonlyMap<number, Set<string>>>
-  loading: Ref<boolean>
-  error: Ref<string | null>
-  reload: () => Promise<void>
+  /** Loading, a failed download and its retry. */
+  state: CatalogSectionState
 }
 
 /**
@@ -26,8 +26,6 @@ export function useEventCatalog(region: Ref<SekaiRegion>): UseEventCatalogResult
   return {
     events: computed(() => index.data.value?.list ?? []),
     bonusAttrMap: computed(() => index.data.value?.bonusAttrMap ?? EMPTY_ATTR_MAP),
-    loading: index.loading,
-    error: index.error,
-    reload: index.reload,
+    state: combineSectionState([index]),
   }
 }

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 // The authorized-apps list with device grants (backend design §6.6 / §6.8)
 // against a mocked backend: list items carry flowType ("device" | "browser")
@@ -76,15 +77,6 @@ async function mockAuthorizations(page: Page, options: { list: Authorization[]; 
       duplicateKeyWarnings.push(message.text())
     }
   })
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Authorizations test",
-      userId,
-      gameAccountBindings: [],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, USER_ID)
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -119,6 +111,11 @@ async function mockAuthorizations(page: Page, options: { list: Authorization[]; 
       return fulfill(envelope(200, "authorization revoked"))
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Authorizations test",
+    userId: USER_ID,
+    gameAccountBindings: [],
   })
   return { state, calls, duplicateKeyWarnings }
 }

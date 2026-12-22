@@ -4,12 +4,14 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
-import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
-import { useEventsIndex } from "@/modules/events"
-import { useCardsIndex } from "@/modules/cards/composables/useCardsIndex"
+import { combineSectionState, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useCardSkills } from "@/modules/cards/composables/useCardSkills"
 import { collectWorldBloomCardIds } from "@/modules/cards/lib/card-filter"
 import { buildCardMaxPowerMap } from "@/modules/cards/lib/card-power"
+import type { CardDataFilter } from "@/modules/cards/lib/card-query"
 
 const EMPTY_CARDS: CatalogMasterCard[] = []
 const EMPTY_CHARACTERS: CatalogCharacter[] = []
@@ -31,7 +33,6 @@ export type UseCardsListResult = {
   cards: ComputedRef<CatalogMasterCard[]>
   characters: ComputedRef<CatalogCharacter[]>
   characterMap: ComputedRef<Map<number, CatalogCharacter>>
-  unitColorMap: ComputedRef<Map<SekaiUnit, string>>
   supplyTypeMap: ComputedRef<Map<number, string>>
   /** Cards featured in a World Link event (supply-type reclassification). */
   worldBloomCardIds: ComputedRef<ReadonlySet<number>>
@@ -39,6 +40,10 @@ export type UseCardsListResult = {
   skillTypeBySkillId: ComputedRef<ReadonlyMap<number, string>>
   /** cardId → total base power at max level (the "power" sort). */
   maxPowerById: ComputedRef<ReadonlyMap<number, number>>
+  /** The data behind the supply and skill filters. */
+  filterData: CatalogSectionState
+  /** Filters whose data did not load. */
+  failedFilters: ComputedRef<ReadonlySet<CardDataFilter>>
   reload: () => void
 }
 
@@ -72,7 +77,6 @@ export function useCardsList(): UseCardsListResult {
   const cards = computed(() => cardsIndex.data.value?.list ?? EMPTY_CARDS)
   const characters = computed(() => charactersIndex.data.value?.characters ?? EMPTY_CHARACTERS)
   const characterMap = computed(() => charactersIndex.data.value?.characterMap ?? new Map<number, CatalogCharacter>())
-  const unitColorMap = computed(() => charactersIndex.data.value?.unitColorMap ?? new Map<SekaiUnit, string>())
   const supplyTypeMap = computed(() => cardsIndex.data.value?.supplyTypeMap ?? new Map<number, string>())
 
   const worldBloomCardIds = computed<ReadonlySet<number>>(() => {
@@ -87,6 +91,9 @@ export function useCardsList(): UseCardsListResult {
   const maxPowerById = computed<ReadonlyMap<number, number>>(
     () => buildCardMaxPowerMap(cardsIndex.data.value?.powerTables ?? new Map()),
   )
+
+  const eventsData = combineSectionState([eventsIndex])
+  const skillsData = combineSectionState([skills])
 
   function reload() {
     void Promise.all([
@@ -109,11 +116,15 @@ export function useCardsList(): UseCardsListResult {
     cards,
     characters,
     characterMap,
-    unitColorMap,
     supplyTypeMap,
     worldBloomCardIds,
     skillTypeBySkillId,
     maxPowerById,
+    filterData: combineSectionState([eventsIndex, skills]),
+    failedFilters: computed(() => new Set([
+      ...(eventsData.error.value != null ? ["supply"] as const : []),
+      ...(skillsData.error.value != null ? ["skill"] as const : []),
+    ])),
     reload,
   }
 }

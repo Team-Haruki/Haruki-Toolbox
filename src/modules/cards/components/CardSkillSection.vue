@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Slider } from "@/components/ui/slider"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { resolveSekaiEnumLabel } from "@/shared/sekai/labels"
 import { buildCardSkillView, formatCardSkillAtLevel, type CardSkillRecord } from "@/modules/cards/lib/card-skill"
 
@@ -23,7 +24,7 @@ const props = defineProps<{
   skillName: string | null
   trainedSkillName: string | null
   characterName: string | null
-  loading: boolean
+  state: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -74,8 +75,8 @@ function handleVariant(value: string | number) {
   <CatalogDetailSection
     :title="t('cardCatalog.detail.skill.title')"
     :icon="LucideSparkles"
-    :loading="loading && !skill"
-    :empty="!loading && !skill"
+    :state="state"
+    :empty="!skill"
     :empty-message="t('cardCatalog.detail.skill.empty')"
     content-class="flex flex-col gap-4"
   >

@@ -24,6 +24,8 @@ import {
   type ImageEditOp,
   type ImageRect,
 } from "image-edit-kit"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import { initialMaskRect, resolveHistoryShortcut, type ImageLightboxMode } from "@/lib/image-lightbox"
 import { useImageEditCanvas } from "./image-lightbox/composables/useImageEditCanvas"
 import { useImageStageView } from "./image-lightbox/composables/useImageStageView"
@@ -106,10 +108,22 @@ const region = ref<ImageRect | null>(null)
 const regionRatio = ref<number | null>(null)
 let loading: AbortController | null = null
 
-const { base, baseSize, displaySize, draft } = useImageEditCanvas({ canvas, source, ops: () => history.value.ops })
+const { base, baseSize, displaySize, draft } = useImageEditCanvas({
+  canvas,
+  source,
+  ops: () => history.value.ops,
+  onError: (error) => {
+    console.error("the picture could not be drawn", error)
+    leaveMode()
+    history.value = EMPTY_IMAGE_EDIT_HISTORY
+    releaseSource()
+    state.value = "error"
+  },
+})
 
 const ready = computed(() => state.value === "ready")
 const edited = computed(() => history.value.ops.length > 0)
+useAppUpdateHold(() => open.value && (edited.value || (mode.value !== "none" && mode.value !== "export")))
 const originalName = computed(() => resolveImageFileName(originalUrl.value))
 
 function releaseSource() {
@@ -455,6 +469,7 @@ const stageCursor = computed(() => {
           :style="{ transform: stageView.viewTransform.value }"
         >
           <img
+            :crossorigin="imageCrossOrigin(candidates[0])"
             :src="candidates[0]"
             :alt="pictureLabel"
             class="max-w-full object-contain"

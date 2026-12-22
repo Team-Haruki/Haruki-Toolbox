@@ -12,16 +12,12 @@ import {
   isCatalogStatus,
   type CatalogFieldOption,
 } from "@/shared/components/catalog/types"
-import {
-  SEKAI_CARD_ATTRS,
-  SEKAI_UNITS,
-  type CatalogCharacter,
-  type SekaiCardAttr,
-  type SekaiUnit,
-} from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { isSekaiCardAttr, SEKAI_CARD_ATTRS } from "@/shared/sekai/rules/attributes"
+import { isSekaiUnit, resolveUnitColor, SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { resolveCardAttrRoundIconUrl, resolveUnitLogoUrl } from "@/shared/sekai/data-sources"
 import { resolveSekaiAttrLabel, resolveSekaiEventTypeLabel, resolveSekaiUnitLabel } from "@/shared/sekai/labels"
-import { isSekaiEventType, SEKAI_EVENT_TYPES } from "@/modules/events/lib/event-filter"
+import { isSekaiEventType, SEKAI_EVENT_TYPES } from "@/shared/sekai/indexes/event-filter"
 import type { EventsQueryState } from "@/modules/events/lib/event-query"
 
 /**
@@ -29,14 +25,11 @@ import type { EventsQueryState } from "@/modules/events/lib/event-query"
  * route query state so a stray value can never enter the URL; the page
  * applies the patch.
  */
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   state: EventsQueryState
   characters: readonly CatalogCharacter[]
-  unitColorMap?: ReadonlyMap<SekaiUnit, string> | null
   years: readonly number[]
-}>(), {
-  unitColorMap: null,
-})
+}>()
 
 const emit = defineEmits<{
   patch: [next: Partial<EventsQueryState>]
@@ -47,14 +40,6 @@ const id = useId()
 
 /** Toggle-group value standing in for "no year filter". */
 const ANY_YEAR = "__any__"
-
-function isUnit(value: string): value is SekaiUnit {
-  return (SEKAI_UNITS as readonly string[]).includes(value)
-}
-
-function isAttr(value: string): value is SekaiCardAttr {
-  return (SEKAI_CARD_ATTRS as readonly string[]).includes(value)
-}
 
 const typeModel = computed<string[]>({
   get: () => props.state.type,
@@ -73,14 +58,14 @@ const statusModel = computed<string[]>({
 const unitModel = computed<string[]>({
   get: () => props.state.units,
   set: (value) => {
-    emit("patch", { units: value.filter(isUnit) })
+    emit("patch", { units: value.filter(isSekaiUnit) })
   },
 })
 
 const attrModel = computed<string[]>({
   get: () => props.state.attrs,
   set: (value) => {
-    emit("patch", { attrs: value.filter(isAttr) })
+    emit("patch", { attrs: value.filter(isSekaiCardAttr) })
   },
 })
 
@@ -112,7 +97,7 @@ const unitOptions = computed<CatalogFieldOption[]>(() =>
     value: unit,
     label: resolveSekaiUnitLabel({ t, te }, unit),
     iconUrl: resolveUnitLogoUrl(unit),
-    color: props.unitColorMap?.get(unit) ?? null,
+    color: resolveUnitColor(unit),
   })),
 )
 
@@ -171,7 +156,6 @@ const yearPlaceholders = computed(() => (props.years.length === 0 ? CATALOG_YEAR
   <CatalogCharacterPicker
     v-model="charsModel"
     :characters="characters"
-    :unit-color-map="unitColorMap"
     :label="t('eventCatalog.filters.bonusCharacters')"
   />
 </template>

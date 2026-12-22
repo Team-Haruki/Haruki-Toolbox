@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KratosSettingsFlow } from "@/modules/user-settings/components/settings"
+import KratosSettingsFlow from "@/modules/user-settings/components/settings/KratosSettingsFlow.vue"
 </script>
 
 <template>

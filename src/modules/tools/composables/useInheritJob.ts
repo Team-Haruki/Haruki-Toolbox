@@ -2,7 +2,8 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { resetDeckRecommendUserDataAvailability } from "@/modules/deck-recommend/lib/user-data-availability"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
+import { resetUploadedDataAvailability } from "@/shared/sekai/user-snapshot/upload-availability"
 import {
   cancelInheritJob,
   confirmInheritJob,
@@ -22,6 +23,7 @@ import {
   type InheritNewCode,
 } from "@/modules/tools/lib/inherit-job"
 import {
+  INHERIT_JOBS_PATH,
   InheritCommandLostError,
   InheritJobConnection,
   InheritSocketUnavailableError,
@@ -32,7 +34,6 @@ import {
 } from "@/modules/tools/lib/inherit-job-connection"
 import {
   clearActiveInheritJob,
-  clearLegacyInheritStorage,
   loadActiveInheritJob,
   saveActiveInheritJob,
 } from "@/modules/tools/lib/inherit-job-storage"
@@ -79,6 +80,7 @@ export function useInheritJob(userId: () => string | null | undefined) {
    */
   const newCode = shallowRef<InheritNewCode | null>(null)
   const codeAcknowledged = ref(false)
+  useAppUpdateHold(() => newCode.value !== null && !codeAcknowledged.value)
   /**
    * The latest turn of the followed job worth bringing into view (the panel
    * replacing the form, the preview waiting for the owner, the new code).
@@ -99,9 +101,6 @@ export function useInheritJob(userId: () => string | null | undefined) {
   function mark(kind: InheritJobMoment) {
     moment.value = { kind, seq: ++momentSeq }
   }
-
-  // The retired "remember" option kept the code in plaintext; drop any copy.
-  clearLegacyInheritStorage()
 
   function persist() {
     const owner = userId()
@@ -126,7 +125,7 @@ export function useInheritJob(userId: () => string | null | undefined) {
       celebratedJobId = next.id
       // The uid is resolved server-side: the deck page's "no data uploaded"
       // flags for this server must re-probe.
-      resetDeckRecommendUserDataAvailability(next.server)
+      resetUploadedDataAvailability(next.server)
       if (previous) {
         toast.success(t("tools.uploadData.inheritJob.toast.succeeded"))
       }
@@ -141,13 +140,14 @@ export function useInheritJob(userId: () => string | null | undefined) {
         fetchTicket: fetchInheritJobWsTicket,
         fetchSnapshot: fetchInheritJob,
         socketUrl: (id, ticket) => resolveInheritJobSocketUrl(
-          settingsStore.currentEndpoint,
+          settingsStore.resolveApiBaseUrl(INHERIT_JOBS_PATH),
           id,
           ticket,
           typeof window !== "undefined" ? window.location.origin : undefined,
         ),
         createSocket: createBrowserSocket,
         errorCode: (error) => toInheritApiError(error).code,
+        retryAfter: (error) => toInheritApiError(error).retryAfter,
         commandError: ({ code, message }) => new InheritApiError(code, message),
       },
       {
@@ -402,5 +402,3 @@ export function useInheritJob(userId: () => string | null | undefined) {
     dismiss,
   }
 }
-
-export type InheritJobController = ReturnType<typeof useInheritJob>

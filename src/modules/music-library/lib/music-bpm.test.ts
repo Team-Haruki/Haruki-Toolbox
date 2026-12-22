@@ -1,7 +1,9 @@
-import { describe, expect, it } from "bun:test"
+import { afterEach, describe, expect, it } from "bun:test"
+import { AssetHttpError } from "@/shared/sekai/asset-fallback"
+import { isAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import {
   buildMusicScoreAssetPath,
-  collectBpmRange,
+  fetchMusicScore,
   formatBpmValue,
   parseChartBpm,
   resolveMusicScoreUrl,
@@ -48,7 +50,6 @@ describe("parseChartBpm", () => {
     // 120 for bars 0-4 and 8-16, 240 for bars 4-8.
     expect(info?.events.map((event) => event.bpm)).toEqual([120, 240, 120])
     expect(info?.mainBpm).toBe(120)
-    expect(collectBpmRange(info!)).toEqual([120, 240])
   })
 
   it("returns null when the chart has no BPM data", () => {
@@ -67,6 +68,37 @@ describe("music score asset paths", () => {
 
   it("resolves a full URL for the region with a cache-busting version", () => {
     expect(resolveMusicScoreUrl("jp", 1, "expert")).toContain("/jp-assets/startapp/music/music_score/0001_01/expert.txt?v=")
+  })
+})
+
+describe("fetchMusicScore", () => {
+  afterEach(() => resetAssetHostState())
+
+  const url = resolveMusicScoreUrl("jp", 1, "master", "china_cdn")!
+  const twin = resolveMusicScoreUrl("jp", 1, "master", "global")!
+
+  it("reads the chart from the global host while the chosen one fails", async () => {
+    const asked: string[] = []
+    const fetchFile = async (address: string) => {
+      asked.push(address)
+      if (address === url) {
+        throw new TypeError("Failed to fetch")
+      }
+      return SIMPLE_CHART
+    }
+    expect(await fetchMusicScore(url, fetchFile)).toBe(SIMPLE_CHART)
+    expect(await fetchMusicScore(url, fetchFile)).toBe(SIMPLE_CHART)
+    expect(asked).toEqual([url, twin, twin])
+  })
+
+  it("takes a 404 for an answer", async () => {
+    const asked: string[] = []
+    await expect(fetchMusicScore(url, async (address) => {
+      asked.push(address)
+      throw new AssetHttpError(address, 404)
+    })).rejects.toThrow("HTTP 404")
+    expect(asked).toEqual([url])
+    expect(isAssetHostDown(url)).toBe(false)
   })
 })
 

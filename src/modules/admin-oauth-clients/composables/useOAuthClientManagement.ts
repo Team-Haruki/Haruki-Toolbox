@@ -1,7 +1,8 @@
 import { computed, onMounted } from "vue"
 import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
-import { AVAILABLE_SCOPE_IDS, WRITE_SCOPE_IDS } from "@/modules/admin-oauth-clients/lib/form"
+import { AVAILABLE_SCOPE_IDS } from "@/modules/admin-oauth-clients/lib/form"
+import { getScopeRisk } from "@/modules/user-settings/lib/oauth-scopes"
 import {
   AVAILABLE_GRANT_TYPES,
   GRANT_TYPE_AUTHORIZATION_CODE,
@@ -41,7 +42,7 @@ export function useOAuthClientManagement() {
     AVAILABLE_SCOPE_IDS.map((id) => ({
       id,
       label: t(SCOPE_LABEL_KEY[id]),
-      write: WRITE_SCOPE_IDS.has(id),
+      write: getScopeRisk(id) === "write",
     }))
   )
   const AVAILABLE_GRANT_TYPE_OPTIONS = computed(() =>
@@ -164,6 +165,8 @@ export function useOAuthClientManagement() {
     bearer,
     enabled,
     clearBearer,
+    bearerRequired,
+    bearerMissing,
     webhookDeleteConfirmOpen,
     webhookToDelete,
     loadWebhooks,
@@ -240,6 +243,8 @@ export function useOAuthClientManagement() {
     bearer,
     enabled,
     clearBearer,
+    bearerRequired,
+    bearerMissing,
     webhookDeleteConfirmOpen,
     webhookToDelete,
     AVAILABLE_SCOPES,

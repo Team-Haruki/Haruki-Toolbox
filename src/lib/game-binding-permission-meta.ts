@@ -23,7 +23,6 @@ const SUITE_PERMISSION_KEYS = [
 
 const MYSEKAI_PERMISSION_KEYS = [
   "allowPublicApi",
-  "allowFixtureApi",
   "allow8823",
   "allowResona",
   "allowLuna",
@@ -47,7 +46,6 @@ export const SUITE_PERMISSION_DESCRIPTION_KEYS: Record<SuitePermissionKey, strin
 
 export const MYSEKAI_PERMISSION_TITLE_KEYS: Record<MysekaiPermissionKey, string> = {
   allowPublicApi: "userSettings.gameBinding.permissions.mysekai.allowPublicApi.title",
-  allowFixtureApi: "userSettings.gameBinding.permissions.mysekai.allowFixtureApi.title",
   allow8823: "userSettings.gameBinding.permissions.mysekai.allow8823.title",
   allowResona: "userSettings.gameBinding.permissions.mysekai.allowResona.title",
   allowLuna: "userSettings.gameBinding.permissions.mysekai.allowLuna.title",
@@ -55,7 +53,6 @@ export const MYSEKAI_PERMISSION_TITLE_KEYS: Record<MysekaiPermissionKey, string>
 
 export const MYSEKAI_PERMISSION_DESCRIPTION_KEYS: Record<MysekaiPermissionKey, string> = {
   allowPublicApi: "userSettings.gameBinding.permissions.mysekai.allowPublicApi.description",
-  allowFixtureApi: "userSettings.gameBinding.permissions.mysekai.allowFixtureApi.description",
   allow8823: "userSettings.gameBinding.permissions.mysekai.allow8823.description",
   allowResona: "userSettings.gameBinding.permissions.mysekai.allowResona.description",
   allowLuna: "userSettings.gameBinding.permissions.mysekai.allowLuna.description",

@@ -5,7 +5,6 @@ import {
   formatCountdown,
   formatDeviceUserCode,
   formatDeviceUserCodeInput,
-  isFramedWindow,
   isInAppBrowser,
   normalizeDeviceUserCode,
   readUserCodeQuery,
@@ -105,15 +104,6 @@ describe("browser context", () => {
     expect(isInAppBrowser("Mozilla/5.0 (iPhone) Mobile/15E148 QQ/9.3.0.612")).toBe(true)
     expect(isInAppBrowser("Mozilla/5.0 (Linux; Android 16) Telegram-Android/11.0")).toBe(true)
     expect(isInAppBrowser("Mozilla/5.0 (iPhone) Version/26.0 Mobile/15E148 Safari/604.1")).toBe(false)
-  })
-
-  it("detects frames, including ones that refuse the comparison", () => {
-    const self = {} as Window & typeof globalThis
-    expect(isFramedWindow({ top: self, self })).toBe(false)
-    expect(isFramedWindow({ top: {} as Window & typeof globalThis, self })).toBe(true)
-    const hostile = { self } as Pick<Window, "top" | "self">
-    Object.defineProperty(hostile, "top", { get: () => { throw new Error("SecurityError") } })
-    expect(isFramedWindow(hostile)).toBe(true)
   })
 })
 

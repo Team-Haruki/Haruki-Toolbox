@@ -2,41 +2,20 @@ import { describe, expect, it } from "bun:test"
 import {
   buildRankBorderTraceHeatmapBuckets,
   normalizeRankBorderLatest,
-  normalizeProfileHonors,
-  rankBorderProfileHonorSignature,
   normalizeRankBorderWebUserDetail,
   normalizeRankBorderLines,
   normalizeRankBorderOverview,
   normalizeRankBorderStatus,
   normalizeRankBorderTrace,
   normalizeRankBorderTraceTimeline,
-  normalizeRankBorderUserProfiles,
   normalizeRankBorderWebRankings,
   normalizeTrackerEndpoint,
-  parseRankBorderRankQuery,
-  resolveRankBorderDetailTraceKey,
   resolveRankBorderTraceRoundCount,
   resolveRankBorderTraceGrowth,
-  shouldCacheRankBorderDetailTraceByRank,
-  isSameRankBorderTraceTimeline,
 } from "./rank-border"
 import { numericExtent } from "./rank-border-chart"
 
 describe("rank border helpers", () => {
-  it("refreshes live honor visuals when only a customization choice changes", () => {
-    const profile = (honorBackgroundId: unknown, honorWordId: unknown) => ({
-      profileHonors: normalizeProfileHonors([
-        { seq: 1, honorId: 1, honorLevel: 5, honorBackgroundId, honorWordId },
-      ]),
-    })
-    const original = rankBorderProfileHonorSignature(profile(10101, 10101))
-    expect(rankBorderProfileHonorSignature(profile(10102, 10101))).not.toBe(original)
-    expect(rankBorderProfileHonorSignature(profile(10101, 10102))).not.toBe(original)
-    expect(rankBorderProfileHonorSignature(profile("10101", "10101"))).toBe(original)
-    expect(rankBorderProfileHonorSignature(profile(undefined, undefined)))
-      .toBe(rankBorderProfileHonorSignature(profile(null, null)))
-  })
-
   it("normalizes and sorts ranking line payloads", () => {
     expect(normalizeRankBorderLines([
       { rank: 100, score: 1234567, timestamp: 1710000000 },
@@ -212,61 +191,56 @@ describe("rank border helpers", () => {
     })
   })
 
-  it("normalizes public web user profile search responses", () => {
-    expect(normalizeRankBorderUserProfiles({
-      items: [
-        {
-          userId: "public-user-id",
-          name: "Codex T001",
-          cardId: "1404",
-          profileHonors: [
-            { seq: 3, honorId: 8104, honorLevel: 1 },
-            { seq: 1, honorId: 8071, honorLevel: 1 },
-          ],
-          userPlayerFrames: [{ playerFrameId: 10050, playerFrameAttachStatus: "first" }],
-        },
-        { name: "Missing public id" },
-      ],
-    })).toEqual([
-      {
+  it("normalizes the profile of a web user detail", () => {
+    expect(normalizeRankBorderWebUserDetail({
+      profile: {
         userId: "public-user-id",
         name: "Codex T001",
-        cheerfulTeamId: null,
-        cardId: 1404,
-        cardLevel: null,
-        cardMasterRank: null,
-        cardSpecialTrainingStatus: null,
-        cardDefaultImage: null,
-        profileWord: null,
+        cardId: "1404",
         profileHonors: [
-          {
-            seq: 1,
-            profileHonorType: null,
-            honorId: 8071,
-            honorId2: null,
-            honorBackgroundId: null,
-            honorWordId: null,
-            honorLevel: 1,
-            honorCount: null,
-            bondsHonorViewType: null,
-            bondsHonorWordId: null,
-          },
-          {
-            seq: 3,
-            profileHonorType: null,
-            honorId: 8104,
-            honorId2: null,
-            honorBackgroundId: null,
-            honorWordId: null,
-            honorLevel: 1,
-            honorCount: null,
-            bondsHonorViewType: null,
-            bondsHonorWordId: null,
-          },
+          { seq: 3, honorId: 8104, honorLevel: 1 },
+          { seq: 1, honorId: 8071, honorLevel: 1 },
         ],
         userPlayerFrames: [{ playerFrameId: 10050, playerFrameAttachStatus: "first" }],
       },
-    ])
+    }).profile).toEqual({
+      userId: "public-user-id",
+      name: "Codex T001",
+      cheerfulTeamId: null,
+      cardId: 1404,
+      cardLevel: null,
+      cardMasterRank: null,
+      cardSpecialTrainingStatus: null,
+      cardDefaultImage: null,
+      profileWord: null,
+      profileHonors: [
+        {
+          seq: 1,
+          profileHonorType: null,
+          honorId: 8071,
+          honorId2: null,
+          honorBackgroundId: null,
+          honorWordId: null,
+          honorLevel: 1,
+          honorCount: null,
+          bondsHonorViewType: null,
+          bondsHonorWordId: null,
+        },
+        {
+          seq: 3,
+          profileHonorType: null,
+          honorId: 8104,
+          honorId2: null,
+          honorBackgroundId: null,
+          honorWordId: null,
+          honorLevel: 1,
+          honorCount: null,
+          bondsHonorViewType: null,
+          bondsHonorWordId: null,
+        },
+      ],
+      userPlayerFrames: [{ playerFrameId: 10050, playerFrameAttachStatus: "first" }],
+    })
   })
 
   it("normalizes public web ranking pages", () => {
@@ -649,66 +623,6 @@ describe("rank border helpers", () => {
     expect(resolveRankBorderTraceRoundCount(records, hourStart, hourStart + 7200)).toBe(2)
   })
 
-  it("keys detail traces by player identity when available", () => {
-    const latest = normalizeRankBorderLatest({
-      rankData: { rank: 42, score: 1234, timestamp: 1710000000, userId: "public-user" },
-      userData: { userId: "public-user", name: "Haruki" },
-    })
-    expect(latest).not.toBeNull()
-
-    expect(resolveRankBorderDetailTraceKey({
-      source: "rank",
-      query: "42",
-      result: latest!,
-    })).toBe("rank:user:public-user:42")
-    expect(shouldCacheRankBorderDetailTraceByRank({
-      source: "rank",
-      query: "42",
-      result: latest!,
-    })).toBe(false)
-  })
-
-  it("keeps line and anonymous rank traces cacheable by rank", () => {
-    const line = { rank: 1000, score: 9876543, timestamp: 1710000000 }
-    const anonymousLatest = normalizeRankBorderLatest({
-      rankData: { rank: 42, score: 1234, timestamp: 1710000000 },
-    })
-    expect(anonymousLatest).not.toBeNull()
-
-    expect(resolveRankBorderDetailTraceKey({
-      source: "line",
-      query: "1000",
-      result: line,
-    })).toBe("line:rank:1000:1000")
-    expect(shouldCacheRankBorderDetailTraceByRank({
-      source: "line",
-      query: "1000",
-      result: line,
-    })).toBe(true)
-    expect(resolveRankBorderDetailTraceKey({
-      source: "rank",
-      query: "42",
-      result: anonymousLatest!,
-    })).toBe("rank:rank:42:42")
-    expect(shouldCacheRankBorderDetailTraceByRank({
-      source: "rank",
-      query: "42",
-      result: anonymousLatest!,
-    })).toBe(true)
-  })
-
-  it("compares trace timelines by rendered chart fields", () => {
-    const records = [
-      { rank: 1, score: 100, timestamp: 1710000000, userId: "u1", characterId: null },
-      { rank: 1, score: 120, timestamp: 1710000060, userId: "u1", characterId: null },
-    ]
-    expect(isSameRankBorderTraceTimeline(records, records.map((record) => ({ ...record })))).toBe(true)
-    expect(isSameRankBorderTraceTimeline(records, [
-      records[0],
-      { ...records[1], score: 121 },
-    ])).toBe(false)
-  })
-
   it("uses the latest trace point before the interval as growth baseline", () => {
     const records = normalizeRankBorderTrace({
       rankData: [
@@ -768,14 +682,6 @@ describe("rank border helpers", () => {
       timeAgo: 15,
     })
     expect(normalizeTrackerEndpoint(" http://127.0.0.1:8080/// ")).toBe("http://127.0.0.1:8080")
-  })
-
-  it("parses bot-style rank queries", () => {
-    expect(parseRankBorderRankQuery("T100")).toBe(100)
-    expect(parseRankBorderRankQuery("t 1,000")).toBe(1000)
-    expect(parseRankBorderRankQuery("#2000")).toBe(2000)
-    expect(parseRankBorderRankQuery("3000")).toBe(3000)
-    expect(parseRankBorderRankQuery("uid")).toBeNull()
   })
 })
 

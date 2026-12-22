@@ -1,4 +1,9 @@
+import { asPositiveInteger } from "@/lib/record-utils"
 import { resolveCardAttrRoundIconUrl, resolveSekaiCardThumbnailUrl } from "@/shared/sekai/data-sources"
+import { readSekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { readCardRarityCaps } from "@/shared/sekai/rules/rarity-caps"
+import { isCardRarityType } from "@/shared/sekai/rules/rarity"
+import { isSekaiUnit, normalizeUnitName, resolveCardUnits } from "@/shared/sekai/rules/units"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { SekaiRegion } from "@/types"
 import type { DeckRecommendEventAttr, DeckRecommendUnitType } from "./recommend-options"
@@ -12,13 +17,18 @@ export type DeckRecommendMasterCardOption = {
   characterId: number | null
   characterName: string | null
   characterColorCode: string | null
-  unit: DeckRecommendUnitType | null
+  /** The unit on the card's tag: the one a Virtual Singer's card supports, else the character's. */
+  unit: string | null
+  /** Every unit the card counts for (see `resolveCardUnits`); what a unit filter asks. */
+  units: readonly string[]
   unitProfileName: string | null
   unitColorCode: string | null
-  rarity: DeckRecommendRarity | null
+  /** The master data's name, also for a rarity this build does not know. */
+  rarity: string | null
   attr: DeckRecommendEventAttr | null
-  maxLevel: number
-  maxSkillLevel: number
+  /** Null while the server's `cardRarities` does not say. */
+  maxLevel: number | null
+  maxSkillLevel: number | null
   canSpecialTrain: boolean
   thumbnailUrl: string | null
   attrIconUrl: string | null
@@ -34,13 +44,6 @@ type RawCard = {
   supportUnit?: string
   prefix?: string
   assetbundleName?: string
-}
-
-type RawCardRarity = {
-  cardRarityType?: string
-  maxLevel?: number
-  trainingMaxLevel?: number
-  maxSkillLevel?: number
 }
 
 type RawGameCharacter = {
@@ -68,7 +71,7 @@ type RawUnitProfile = {
 
 type MasterCharacterInfo = {
   name: string | null
-  unit: DeckRecommendUnitType | null
+  unit: string
   colorCode: string | null
   keywords: string[]
 }
@@ -110,29 +113,28 @@ export function buildMasterCardOptions(
   assetEndpoint: SekaiAssetEndpointPreference,
 ): DeckRecommendMasterCardOption[] {
   const cards = Array.isArray(masterData?.cards) ? masterData.cards as RawCard[] : []
-  const rarityMap = buildRarityMap(masterData?.cardRarities)
+  const capsByRarity = readCardRarityCaps(masterData?.cardRarities)
   const characterInfoMap = buildCharacterInfoMap(masterData?.gameCharacters, masterData?.gameCharacterUnits)
   const unitProfileMap = buildUnitProfileMap(masterData?.unitProfiles)
 
   return cards
-    .map((card) => {
-      const id = normalizePositiveInteger(card.id)
+    .map((card): DeckRecommendMasterCardOption | null => {
+      const id = asPositiveInteger(card.id)
       if (!id) {
         return null
       }
 
-      const rarity = normalizeRarity(card.cardRarityType)
-      const attr = normalizeAttr(card.attr)
-      const rarityConfig = rarity ? rarityMap.get(rarity) : null
-      const canSpecialTrain = Boolean(rarityConfig?.trainingMaxLevel)
-      const maxLevel = rarityConfig?.trainingMaxLevel || rarityConfig?.maxLevel || 1
-      const maxSkillLevel = rarityConfig?.maxSkillLevel || 4
-      const seq = normalizePositiveInteger(card.seq)
-      const characterId = normalizePositiveInteger(card.characterId)
+      const rarity = normalizeText(card.cardRarityType)
+      const attr = readSekaiCardAttr(card.attr)
+      const caps = rarity ? capsByRarity.get(rarity) : undefined
+      const canSpecialTrain = caps?.trainingMaxLevel != null
+      const seq = asPositiveInteger(card.seq)
+      const characterId = asPositiveInteger(card.characterId)
       const characterInfo = characterId ? characterInfoMap.get(characterId) ?? null : null
       const characterName = characterInfo?.name ?? null
       const characterColorCode = characterInfo?.colorCode ?? null
-      const unit = resolveCardUnit(card, characterInfo?.unit ?? null)
+      const units = resolveCardUnits(characterInfo?.unit, card.supportUnit)
+      const unit = units.at(-1) ?? null
       const unitProfile = unit ? unitProfileMap.get(unit) ?? null : null
       const unitProfileName = unitProfile?.name ?? null
       const unitColorCode = unitProfile?.colorCode ?? null
@@ -154,12 +156,13 @@ export function buildMasterCardOptions(
         characterName,
         characterColorCode,
         unit,
+        units,
         unitProfileName,
         unitColorCode,
         rarity,
         attr,
-        maxLevel,
-        maxSkillLevel,
+        maxLevel: caps?.maxLevel ?? null,
+        maxSkillLevel: caps?.maxSkillLevel ?? null,
         canSpecialTrain,
         thumbnailUrl: assetbundleName
           ? resolveSekaiCardThumbnailUrl(region, assetbundleName, canSpecialTrain, assetEndpoint)
@@ -172,13 +175,10 @@ export function buildMasterCardOptions(
           prefix ?? "",
           assetbundleName ?? "",
           rarity ?? "",
-          ...(rarity ? RARITY_SEARCH_ALIASES[rarity] : []),
+          ...(isCardRarityType(rarity) ? RARITY_SEARCH_ALIASES[rarity] : []),
           attr ?? "",
           ...(attr ? ATTR_SEARCH_ALIASES[attr] : []),
-          unit ?? "",
-          ...(unit ? UNIT_SEARCH_ALIASES[unit] : []),
-          unitProfileName ?? "",
-          ...(unitProfile?.keywords ?? []),
+          ...units.flatMap((cardUnit) => unitProfileMap.get(cardUnit)?.keywords ?? unitKeywords(cardUnit)),
           characterName ?? "",
           ...(characterInfo?.keywords ?? []),
           characterId ? String(characterId) : "",
@@ -190,48 +190,30 @@ export function buildMasterCardOptions(
     .sort((a, b) => a.id - b.id)
 }
 
-function buildUnitProfileMap(rawUnitProfiles: unknown): Map<DeckRecommendUnitType, MasterUnitProfileInfo> {
-  const map = new Map<DeckRecommendUnitType, MasterUnitProfileInfo>()
+function unitKeywords(unit: string): readonly string[] {
+  return isSekaiUnit(unit) ? [unit, ...UNIT_SEARCH_ALIASES[unit]] : [unit]
+}
+
+function buildUnitProfileMap(rawUnitProfiles: unknown): Map<string, MasterUnitProfileInfo> {
+  const map = new Map<string, MasterUnitProfileInfo>()
   if (!Array.isArray(rawUnitProfiles)) {
     return map
   }
 
   for (const item of rawUnitProfiles as RawUnitProfile[]) {
-    const unit = normalizeUnit(item.unit)
+    const unit = normalizeUnitName(item.unit)
     const name = normalizeText(item.unitProfileName) ?? normalizeText(item.unitName)
     if (unit) {
       map.set(unit, {
         name,
         colorCode: normalizeColorCode(item.colorCode),
         keywords: uniqueKeywords([
-          unit,
           name,
           normalizeText(item.unitName),
-          ...UNIT_SEARCH_ALIASES[unit],
+          ...unitKeywords(unit),
         ]),
       })
     }
-  }
-  return map
-}
-
-function buildRarityMap(rawRarities: unknown): Map<DeckRecommendRarity, Required<Pick<RawCardRarity, "maxLevel" | "trainingMaxLevel" | "maxSkillLevel">>> {
-  const map = new Map<DeckRecommendRarity, Required<Pick<RawCardRarity, "maxLevel" | "trainingMaxLevel" | "maxSkillLevel">>>()
-  if (!Array.isArray(rawRarities)) {
-    return map
-  }
-
-  for (const item of rawRarities as RawCardRarity[]) {
-    const rarity = normalizeRarity(item.cardRarityType)
-    if (!rarity) {
-      continue
-    }
-
-    map.set(rarity, {
-      maxLevel: normalizePositiveInteger(item.maxLevel) ?? 1,
-      trainingMaxLevel: normalizePositiveInteger(item.trainingMaxLevel) ?? 0,
-      maxSkillLevel: normalizePositiveInteger(item.maxSkillLevel) ?? 4,
-    })
   }
   return map
 }
@@ -244,8 +226,8 @@ function buildCharacterInfoMap(rawCharacters: unknown, rawCharacterUnits: unknow
   }
 
   for (const item of rawCharacters as RawGameCharacter[]) {
-    const id = normalizePositiveInteger(item.id)
-    const unit = normalizeUnit(item.unit)
+    const id = asPositiveInteger(item.id)
+    const unit = normalizeUnitName(item.unit)
     const name = id ? resolveCharacterName(item, id) : null
     if (id) {
       map.set(id, {
@@ -266,21 +248,13 @@ function buildCharacterColorMap(rawCharacterUnits: unknown): Map<number, string>
   }
 
   for (const item of rawCharacterUnits as RawGameCharacterUnit[]) {
-    const characterId = normalizePositiveInteger(item.gameCharacterId)
+    const characterId = asPositiveInteger(item.gameCharacterId)
     const colorCode = normalizeColorCode(item.colorCode)
     if (characterId && colorCode && !map.has(characterId)) {
       map.set(characterId, colorCode)
     }
   }
   return map
-}
-
-function resolveCardUnit(card: RawCard, fallbackUnit: DeckRecommendUnitType | null): DeckRecommendUnitType | null {
-  const supportUnit = normalizeUnit(card.supportUnit)
-  if (supportUnit && supportUnit !== "piapro") {
-    return supportUnit
-  }
-  return fallbackUnit
 }
 
 function resolveCharacterName(character: RawGameCharacter, id: number): string {
@@ -330,54 +304,6 @@ function joinText(parts: readonly (string | null | undefined)[], separator: stri
 
 function uniqueKeywords(values: readonly (string | null | undefined)[]): string[] {
   return [...new Set(values.map((value) => normalizeText(value)).filter((value): value is string => Boolean(value)))]
-}
-
-function normalizeRarity(value: unknown): DeckRecommendRarity | null {
-  switch (value) {
-    case "rarity_1":
-    case "rarity_2":
-    case "rarity_3":
-    case "rarity_4":
-    case "rarity_birthday":
-      return value
-    default:
-      return null
-  }
-}
-
-function normalizeAttr(value: unknown): DeckRecommendEventAttr | null {
-  switch (value) {
-    case "happy":
-    case "cute":
-    case "cool":
-    case "pure":
-    case "mysterious":
-      return value
-    default:
-      return null
-  }
-}
-
-function normalizeUnit(value: unknown): DeckRecommendUnitType | null {
-  switch (value) {
-    case "light_sound":
-    case "idol":
-    case "street":
-    case "theme_park":
-    case "school_refusal":
-    case "piapro":
-      return value
-    default:
-      return null
-  }
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
-    return null
-  }
-
-  return value
 }
 
 function normalizeText(value: unknown): string | null {

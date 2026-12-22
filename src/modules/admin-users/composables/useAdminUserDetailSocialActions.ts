@@ -78,17 +78,8 @@ export function createAdminUserDetailSocialActions({
   }
 
   function openAddAuthSocial() {
-    const existingIds = new Set(refs.authorizedSocials.value.map((item) => String(item.id)))
-    const baseId = `new-${Date.now()}`
-    let nextId = baseId
-    let suffix = 1
-    while (existingIds.has(nextId)) {
-      nextId = `${baseId}-${suffix}`
-      suffix += 1
-    }
-
     refs.authSocialCreateMode.value = true
-    refs.editAuthSocialId.value = nextId
+    refs.editAuthSocialId.value = ""
     refs.editAuthSocialPlatform.value = DEFAULT_SOCIAL_PLATFORM
     refs.editAuthSocialUserId.value = ""
     refs.editAuthSocialComment.value = ""
@@ -116,12 +107,17 @@ export function createAdminUserDetailSocialActions({
 
     await runAction(
       translate("adminUsers.detail.toast.saveAuthSocialFailedTitle"),
-      () =>
-        refs.authSocialCreateMode.value
-          ? createAuthorizedSocialPlatform(userId(), payload)
-          : updateAuthorizedSocialPlatform(userId(), refs.editAuthSocialId.value, payload),
+      async () => {
+        if (refs.authSocialCreateMode.value) return createAuthorizedSocialPlatform(userId(), payload)
+        await updateAuthorizedSocialPlatform(userId(), refs.editAuthSocialId.value, payload)
+        return { created: true }
+      },
       {
         successMessage: translate("adminUsers.detail.toast.saveAuthSocialSuccess"),
+        warning: ({ created }) => created ? null : {
+          title: translate("adminUsers.detail.toast.authSocialReplacedTitle"),
+          description: translate("adminUsers.detail.toast.authSocialReplaced"),
+        },
         afterSuccess: async () => {
           refs.authSocialDialogOpen.value = false
           await loaders.loadAuthorizedSocials(strictRefreshOptions)

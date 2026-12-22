@@ -7,7 +7,11 @@ function resolveSessionStorage(): LoginSuccessStorage | null {
     return null
   }
 
-  return window.sessionStorage
+  try {
+    return window.sessionStorage
+  } catch {
+    return null
+  }
 }
 
 export function markLoginSuccessPending(storage = resolveSessionStorage()) {

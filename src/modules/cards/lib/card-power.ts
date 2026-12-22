@@ -3,7 +3,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-import type { CardIndexExtras, CardPowerBonus, CardPowerTable } from "@/modules/cards/composables/useCardsIndex"
+import type { CardIndexExtras, CardPowerBonus, CardPowerTable } from "@/shared/sekai/indexes/use-cards-index"
 
 /**
  * Base-power math for the card detail Power section. Everything here is a

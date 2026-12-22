@@ -14,7 +14,6 @@ import { normalizeAccessibleGameAccounts, type AccessibleGameAccount } from "./s
 
 export type {
   AccessibleGameAccount,
-  AccessibleGameAccountOwner,
   GameAccountCapabilityName,
 } from "./selectable-accounts"
 
@@ -52,6 +51,8 @@ let inflightForUserId: string | null = null
 // Bumped whenever the current state is superseded (logout, invalidate) so a
 // stale in-flight response can never commit.
 let loadGeneration = 0
+// What the list said of an account when a refused read had it fetched again.
+const recheckedAccounts = new Map<string, string>()
 
 /**
  * Idempotent lazy load; safe to call from every selector instantiation. A
@@ -65,6 +66,7 @@ export function ensureAccessibleGameAccountsLoaded(toolboxUserId: string | null 
     accessibleAccountsSettled.value = false
     loadedForUserId.value = null
     inflightForUserId = null
+    recheckedAccounts.clear()
     return
   }
   if (loadedForUserId.value === toolboxUserId || inflightForUserId === toolboxUserId) {
@@ -99,6 +101,19 @@ export function invalidateAccessibleGameAccounts(): void {
   inflightForUserId = null
   if (userId) {
     ensureAccessibleGameAccountsLoaded(userId)
+  }
+}
+
+/**
+ * Call when the backend refuses to read an account the list has. A list that
+ * answers the same again is not fetched once more: that would never end.
+ */
+export function recheckAccessibleGameAccount(account: AccessibleGameAccount): void {
+  const key = `${account.server}:${account.gameUserId}`
+  const listedAs = JSON.stringify(account.capabilities)
+  if (recheckedAccounts.get(key) !== listedAs) {
+    recheckedAccounts.set(key, listedAs)
+    invalidateAccessibleGameAccounts()
   }
 }
 

@@ -3,15 +3,16 @@ import type { SekaiRegion } from "@/types"
 import { useNowTick } from "@/composables/useNowTick"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import { useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { whenSettled } from "@/shared/sekai/catalog-section-state"
 import { isUnreleasedContent, useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { useCardsIndex } from "@/modules/cards"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { isUpcomingHiddenByFilter } from "@/modules/events/lib/event-list"
-import { useGachasIndex, type CatalogGachaSummary } from "@/modules/gachas/composables/useGachasIndex"
-import { buildGachaImageCandidates } from "@/modules/gachas/lib/gacha-catalog"
+import { useGachasIndex, type CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
+import { buildGachaImageCandidates } from "@/shared/sekai/indexes/gacha-catalog"
 import {
   buildGachaPickupCharacterMap,
   buildGachaSearchParts,
@@ -47,7 +48,6 @@ export type GachaListModel = {
   reload: () => Promise<void>
   characters: ComputedRef<CatalogCharacter[]>
   characterMap: ComputedRef<ReadonlyMap<number, CatalogCharacter>>
-  unitColorMap: ComputedRef<ReadonlyMap<SekaiUnit, string> | null>
   cardNames: ComputedRef<ReadonlyMap<number, string>>
   /** The characters / cards index has data (ids resolve, or are found missing). */
   charactersReady: ComputedRef<boolean>
@@ -69,7 +69,7 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
   const settingsStore = useSettingsStore()
   const assetEndpoint = computed(() => settingsStore.currentAssetEndpoint)
   const gachas = useGachasIndex(region)
-  const cards = useCardsIndex(region)
+  const cards = useCardsIndex(region, whenSettled(gachas))
   const charactersIndex = useCharactersIndex(region)
   const now = useNowTick(30_000)
   const { hideUnreleased, blurUnreleased } = useUnreleasedContentDisplay()
@@ -77,7 +77,6 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
   const list = computed(() => gachas.data.value?.list ?? [])
   const characterMap = computed<ReadonlyMap<number, CatalogCharacter>>(() => charactersIndex.data.value?.characterMap ?? new Map())
   const characters = computed(() => charactersIndex.data.value?.characters ?? [])
-  const unitColorMap = computed(() => charactersIndex.data.value?.unitColorMap ?? null)
 
   const cardCharacterById = computed(() => {
     const map = new Map<number, number | null>()
@@ -181,19 +180,24 @@ export function useGachaList(query: GachaListQuery): GachaListModel {
   // `upcoming` is the hidden-unreleased setting the reason for zero rows.
   const upcomingHidden = computed(() => isUpcomingHiddenByFilter(query, hideUnreleased.value, filtered.value.length))
 
+  // Characters are found through the cards: until those are there, a filter by
+  // character or a search by its name has no answer yet, not an empty one.
+  const cardsPending = computed(() => cards.data.value == null && cards.error.value == null)
+  const answerPending = computed(() => cardsPending.value
+    && (query.chars.length > 0 || (query.q !== "" && filtered.value.length === 0)))
+
   return {
     region,
-    loading: gachas.loading,
+    loading: computed(() => gachas.loading.value || (gachas.ready.value && answerPending.value)),
     error: gachas.error,
     warning: gachas.warning,
     refreshing: gachas.refreshing,
-    ready: gachas.ready,
+    ready: computed(() => gachas.ready.value && !answerPending.value),
     reload: async () => {
       await Promise.all([gachas.reload(), cards.reload(), charactersIndex.reload()])
     },
     characters,
     characterMap,
-    unitColorMap,
     cardNames,
     charactersReady: computed(() => charactersIndex.data.value != null),
     cardsReady: computed(() => cards.data.value != null),

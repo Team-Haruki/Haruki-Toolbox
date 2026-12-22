@@ -272,6 +272,30 @@ describe("deck recommend user data preparation", () => {
     expect(userData.userCards.map((card) => card.cardId)).toEqual([101, 102])
   })
 
+  it("keeps a Virtual Singer's support card under both of its units", () => {
+    const cardIdsFor = (unitFilters: ("piapro" | "idol" | "street")[]) => {
+      const prepared = createPreparedDeckRecommendUserDataString({
+        masterData: {
+          ...masterData,
+          cards: [
+            ...masterData.cards,
+            { id: 104, characterId: 21, cardRarityType: "rarity_4", attr: "cool", supportUnit: "idol" },
+            { id: 105, characterId: 21, cardRarityType: "rarity_4", attr: "cool", supportUnit: "none" },
+          ],
+          gameCharacters: [...masterData.gameCharacters, { id: 21, unit: "piapro" }],
+        },
+        userData: { userCards: [100, 101, 102, 103, 104, 105].map((cardId) => ({ cardId })) },
+        unitFilters,
+      })
+      const userData = JSON.parse(prepared.userDataString) as { userCards: Array<{ cardId: number }> }
+      return userData.userCards.map((card) => card.cardId)
+    }
+
+    expect(cardIdsFor(["piapro"])).toEqual([104, 105])
+    expect(cardIdsFor(["idol"])).toEqual([100, 101, 104])
+    expect(cardIdsFor(["street"])).toEqual([102])
+  })
+
   it("filters user cards by selected characters", () => {
     const prepared = createPreparedDeckRecommendUserDataString({
       masterData,

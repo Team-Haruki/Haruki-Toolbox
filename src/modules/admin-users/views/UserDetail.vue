@@ -5,22 +5,24 @@ import { useI18n } from "vue-i18n"
 import { LucideArrowLeft, LucideUserX } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { confirmedEmail, describeEmail } from "@/lib/email"
 import { useUserStore } from "@/shared/stores/user"
+import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import {
-  UserDetailDialogs,
-  UserDetailHeader,
-  UserDetailSectionAccount,
-  UserDetailSectionActivity,
-  UserDetailSectionAuthorizedSocial,
-  UserDetailSectionGameBindings,
-  UserDetailSectionOAuth,
-  UserDetailSectionSocial,
-  UserDetailStats,
-} from "@/modules/admin-users/components"
+import UserDetailDialogTemporaryPassword from "@/modules/admin-users/components/UserDetailDialogTemporaryPassword.vue"
+import UserDetailDialogs from "@/modules/admin-users/components/UserDetailDialogs.vue"
+import UserDetailHeader from "@/modules/admin-users/components/UserDetailHeader.vue"
+import UserDetailSectionAccount from "@/modules/admin-users/components/UserDetailSectionAccount.vue"
+import UserDetailSectionActivity from "@/modules/admin-users/components/UserDetailSectionActivity.vue"
+import UserDetailSectionAuthorizedSocial from "@/modules/admin-users/components/UserDetailSectionAuthorizedSocial.vue"
+import UserDetailSectionGameBindings from "@/modules/admin-users/components/UserDetailSectionGameBindings.vue"
+import UserDetailSectionOAuth from "@/modules/admin-users/components/UserDetailSectionOAuth.vue"
+import UserDetailSectionSocial from "@/modules/admin-users/components/UserDetailSectionSocial.vue"
+import UserDetailStats from "@/modules/admin-users/components/UserDetailStats.vue"
 import type { UserDetailHeaderActions } from "@/modules/admin-users/components/UserDetailHeader.vue"
 import type { UserDetailAccountActions } from "@/modules/admin-users/components/UserDetailSectionAccount.vue"
 import { useAdminUserDetail } from "@/modules/admin-users/composables/useAdminUserDetail"
+import { describeEmailUpdateError } from "@/modules/admin-users/lib/action-outcome"
 import {
   mergeUserDetailCounts,
   readUserActivityWindow,
@@ -71,6 +73,9 @@ const {
   emailDialogOpen,
   editEmail,
   editEmailError,
+  emailConfirmOpen,
+  emailChange,
+  temporaryPassword,
   gameBindingDialogOpen,
   editGameIsEditMode,
   editGameServer,
@@ -95,6 +100,7 @@ const {
   reloadAuthorizedSocials,
   openEmailEdit,
   updateEditEmail,
+  requestEmailUpdate,
   openAddGameBinding,
   openEditGameBinding,
   openEditSocial,
@@ -124,10 +130,9 @@ const {
 // dialog instead of dropping the admin back with a toast.
 const headerActions: UserDetailHeaderActions = {
   ban: handleBan,
-  delete: async (confirmUserId) => {
-    await handleDelete(confirmUserId)
+  delete: (confirmUserId) => handleDelete(confirmUserId, async () => {
     await router.push({ name: "admin.users" })
-  },
+  }),
   forceLogout: handleForceLogout,
   resetPassword: handleResetPassword,
 }
@@ -144,6 +149,7 @@ const counts = computed(() => mergeUserDetailCounts(readUserDetailCounts(user.va
   authorizedSocials: sectionLoaded.value["auth-social"] ? authorizedSocials.value : null,
   socialPlatform: sectionLoaded.value.social ? socialPlatform.value : undefined,
 }))
+const currentEmail = computed(() => confirmedEmail(user.value?.userData.emailInfo?.email))
 const activityWindow = computed(() => readUserActivityWindow(user.value))
 </script>
 
@@ -271,6 +277,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
 
     <UserDetailDialogs
       :user-name="user?.userData.name"
+      :current-email="currentEmail"
       :has-social="!!socialPlatform"
       :action-loading="actionLoading"
       :auth-social-create-mode="authSocialCreateMode"
@@ -293,10 +300,33 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
       v-model:edit-auth-social-user-id="editAuthSocialUserId"
       v-model:edit-auth-social-comment="editAuthSocialComment"
       @update:edit-email="updateEditEmail"
-      @save-email="handleEmailUpdate"
+      @save-email="requestEmailUpdate"
       @save-game-binding="handleSaveGameBinding"
       @save-social="handleSaveSocial"
       @save-auth-social="handleSaveAuthSocial"
+    />
+
+    <!-- Opens on top of the e-mail dialog, so cancelling goes back to the address. -->
+    <ConfirmDialog
+      v-model:open="emailConfirmOpen"
+      :title="t('adminUsers.detail.dialog.email.confirmTitle')"
+      :description="t('adminUsers.detail.dialog.email.confirmDescription', { name: user?.userData.name })"
+      :confirm-label="t('adminUsers.detail.dialog.email.confirm')"
+      :on-confirm="handleEmailUpdate"
+      :describe-error="(error) => describeEmailUpdateError(error, t)"
+    >
+      <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 rounded-xl border bg-muted/40 px-3 py-2.5 text-sm" data-testid="admin-user-email-change">
+        <dt class="text-muted-foreground">{{ t("adminUsers.detail.dialog.email.from") }}</dt>
+        <dd class="[overflow-wrap:anywhere]">{{ describeEmail(emailChange.from, t) }}</dd>
+        <dt class="text-muted-foreground">{{ t("adminUsers.detail.dialog.email.to") }}</dt>
+        <dd class="font-medium [overflow-wrap:anywhere]">{{ emailChange.to }}</dd>
+      </dl>
+    </ConfirmDialog>
+
+    <UserDetailDialogTemporaryPassword
+      :password="temporaryPassword"
+      :user-name="user?.userData.name"
+      @close="temporaryPassword = ''"
     />
   </div>
 </template>

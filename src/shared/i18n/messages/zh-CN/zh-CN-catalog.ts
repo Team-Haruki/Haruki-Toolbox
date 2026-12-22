@@ -53,13 +53,9 @@ export default {
         "trained": "特训后"
       },
       "info": {
-        "title": "卡牌信息",
         "character": "角色",
         "unit": "团体",
         "supportUnit": "支援团体",
-        "attr": "属性",
-        "rarity": "稀有度",
-        "supply": "供给类型",
         "releaseAt": "上线时间",
         "gachaPhrase": "招募语音",
         "flavorText": "卡牌文案"
@@ -84,10 +80,6 @@ export default {
         "duration": "持续时间"
       },
       "episodes": {
-        "title": "卡牌剧情",
-        "empty": "暂无卡牌剧情",
-        "count": "{count} 话",
-        "powerBonus": "综合力 +{value}",
         "costs": "解锁消耗",
         "cost": "{resource} ×{quantity}",
         "material": "素材 #{id}",
@@ -99,14 +91,12 @@ export default {
       },
       "relatedEvents": {
         "title": "关联活动",
-        "empty": "没有关联活动",
         "cardBonus": "卡牌 +{value}%",
         "leaderBonus": "队长 +{value}%",
         "story": "有卡牌剧情"
       },
       "relatedGachas": {
-        "title": "关联卡池",
-        "empty": "没有关联卡池"
+        "title": "关联卡池"
       },
       "sameCharacter": {
         "title": "该角色的其他卡牌",
@@ -171,8 +161,6 @@ export default {
     },
     "gachas": {
       "title": "相关卡池",
-      "empty": "没有找到相关卡池",
-      "count": "{count} 个卡池",
       "showMore": "还有 {count} 个",
       "showLess": "收起",
       "byPickup": "PICK UP 含本活动卡牌的卡池",
@@ -255,9 +243,6 @@ export default {
         "logo": "标志"
       }
     },
-    "pickups": {
-      "empty": "该卡池没有 PICK UP 成员"
-    },
     "rates": {
       "bar": "稀有度概率分布",
       "perCard": "单卡概率",
@@ -328,7 +313,6 @@ export default {
     },
     "related": {
       "title": "关联活动",
-      "empty": "未找到关联活动",
       "pickup": "共享 {count} 张 PICK UP 卡牌",
       "period": "同期开催"
     },
@@ -355,17 +339,10 @@ export default {
       "levelAny": "不限",
       "appendOnly": "仅显示有 APPEND 谱面的歌曲",
       "mvType": "MV 类型",
-      "scope": "关联方式",
-      "aliasUnavailable": "别名搜索暂不可用"
+      "scope": "关联方式"
     },
     "detail": {
       "jacket": "封面",
-      "sections": {
-        "info": "基本信息"
-      },
-      "difficulties": {
-        "empty": "暂无谱面信息"
-      },
       "player": {
         "seek": "播放进度",
         "error": "音频加载失败，请稍后重试"
@@ -374,11 +351,7 @@ export default {
         "title": "解锁条件"
       },
       "original": {
-        "title": "原版 MV",
-        "open": "在 {host} 打开"
-      },
-      "events": {
-        "empty": "这首歌曲没有关联的活动"
+        "title": "原版 MV"
       }
     }
   },

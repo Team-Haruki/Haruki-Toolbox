@@ -1,4 +1,6 @@
-import { computed, reactive, readonly, type ComputedRef, type DeepReadonly } from "vue"
+import { computed, reactive, readonly, watch, type ComputedRef, type DeepReadonly } from "vue"
+import { useAudioExclusive } from "@/composables/useAudioExclusive"
+import { musicDock } from "@/modules/music-library/lib/music-dock"
 import {
   toDisplayDuration,
   toDisplayTime,
@@ -14,7 +16,6 @@ import {
   type PlayerTrack,
   type PlayerVocal,
 } from "@/modules/music-library/player/player-track"
-import { useAudioExclusive } from "./useAudioExclusive"
 
 export type GlobalPlayerStatus = "idle" | "loading" | "playing" | "paused" | "error"
 
@@ -92,6 +93,9 @@ const state = reactive<GlobalPlayerState>({
   muted: false,
   switchingTo: null,
 })
+watch(() => state.track !== null, (hasTrack) => {
+  musicDock.hasTrack = hasTrack
+}, { flush: "sync" })
 
 // Two elements: the one heard, and a spare that a vocal switch loads the
 // next version into. They trade places when the crossfade ends.
@@ -163,6 +167,8 @@ function bind(element: HTMLAudioElement) {
 
 function createElement(): HTMLAudioElement {
   const element = new Audio()
+  // Songs come from the asset hosts, which get no login cookie.
+  element.crossOrigin = "anonymous"
   element.preload = "auto"
   bind(element)
   return element

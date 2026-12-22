@@ -65,9 +65,11 @@ const roleOpen = ref(false)
 const confirmOpen = ref(false)
 // Kept after the dialog closes so its text does not change mid fade-out.
 const pending = ref<PendingAction | null>(null)
+const pendingCount = ref(0)
 
 function requestConfirm(action: PendingAction) {
   pending.value = action
+  pendingCount.value = props.selectedCount
   confirmOpen.value = true
 }
 
@@ -82,7 +84,7 @@ function confirmAllowCN() {
 }
 
 const confirmDialog = computed(() => {
-  const count = props.selectedCount
+  const count = pendingCount.value
   switch (pending.value) {
     case "ban":
       return {

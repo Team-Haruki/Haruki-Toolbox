@@ -123,6 +123,11 @@ async function loadBundle(locale: AppLocale, bundle: I18nBundle): Promise<void> 
   return promise
 }
 
+/** Only a key that the active locale lacks shows these: the page works without them. */
+function loadFallbackBundles(bundles: readonly I18nBundle[]) {
+  bundles.forEach((bundle) => void loadBundle(DEFAULT_LOCALE, bundle).catch(() => undefined))
+}
+
 /**
  * Loads the given bundles for the active locale (and, in the background, for
  * the fallback locale so missing-key lookups can resolve).
@@ -132,14 +137,28 @@ export async function ensureI18nBundles(bundles: readonly I18nBundle[]): Promise
   await Promise.all(bundles.map((bundle) => loadBundle(locale, bundle)))
 
   if (locale !== DEFAULT_LOCALE) {
-    void Promise.all(bundles.map((bundle) => loadBundle(DEFAULT_LOCALE, bundle)))
+    loadFallbackBundles(bundles)
   }
 }
 
-export async function setI18nLocale(locale: AppLocale) {
+let localeLoad: Promise<void> = Promise.resolve()
+
+/** Settles once the locale being loaded is in (or failed), so `translate` never yields a raw key at boot. */
+export function whenI18nSettled(): Promise<void> {
+  return localeLoad
+}
+
+/** `bundles` load in the same wait as the locale, for a caller that knows which page comes next. */
+export function setI18nLocale(locale: AppLocale, bundles: readonly I18nBundle[] = []): Promise<void> {
+  const load = loadI18nLocale(locale, bundles)
+  localeLoad = load.catch(() => undefined)
+  return load
+}
+
+async function loadI18nLocale(locale: AppLocale, bundles: readonly I18nBundle[]) {
   // Carry over every bundle any locale has loaded so the switched-to locale
   // renders all currently visible strings.
-  const needed = new Set<I18nBundle>(["core"])
+  const needed = new Set<I18nBundle>(["core", ...bundles])
   for (const supported of SUPPORTED_LOCALES) {
     for (const bundle of loadedBundles[supported]) {
       needed.add(bundle)
@@ -150,7 +169,7 @@ export async function setI18nLocale(locale: AppLocale) {
   writeGlobalLocale(locale)
 
   if (locale !== DEFAULT_LOCALE) {
-    void Promise.all([...needed].map((bundle) => loadBundle(DEFAULT_LOCALE, bundle)))
+    loadFallbackBundles([...needed])
   }
 }
 

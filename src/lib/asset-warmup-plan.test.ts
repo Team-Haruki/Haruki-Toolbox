@@ -12,10 +12,10 @@ describe("normalizeAssetManifest", () => {
   test("keeps well-formed entries and the build commit", () => {
     expect(normalizeAssetManifest({
       gitCommit: "abc123",
-      files: [{ url: "/assets/a.js", bytes: 10 }, { url: "/assets/b.css", bytes: 0 }],
+      files: [{ url: "/assets/a.js", bytes: 10, locale: "en-US" }, { url: "/assets/b.css", bytes: 0 }],
     })).toEqual({
       gitCommit: "abc123",
-      files: [{ url: "/assets/a.js", bytes: 10 }, { url: "/assets/b.css", bytes: 0 }],
+      files: [{ url: "/assets/a.js", bytes: 10, locale: "en-US" }, { url: "/assets/b.css", bytes: 0 }],
     })
   })
 
@@ -57,48 +57,56 @@ describe("selectAssetsToWarm", () => {
 
   test("returns everything missing from the cache", () => {
     const files = [{ url: "/a.js", bytes: 10 }, { url: "/b.js", bytes: 20 }]
-    expect(selectAssetsToWarm(files, new Set())).toEqual(["/a.js", "/b.js"])
+    expect(selectAssetsToWarm(files, new Set(), [])).toEqual(["/a.js", "/b.js"])
   })
 
   test("skips what the runtime cache already holds", () => {
     const files = [{ url: "/a.js", bytes: 10 }, { url: "/b.js", bytes: 20 }, { url: "/c.js", bytes: 30 }]
-    expect(selectAssetsToWarm(files, new Set(["/b.js"]))).toEqual(["/a.js", "/c.js"])
+    expect(selectAssetsToWarm(files, new Set(["/b.js"]), [])).toEqual(["/a.js", "/c.js"])
   })
 
   test("skips oversized files but keeps going", () => {
     const files = [{ url: "/small.js", bytes: 10 }, { url: "/huge.js", bytes: 101 }, { url: "/next.js", bytes: 10 }]
-    expect(selectAssetsToWarm(files, new Set(), limits)).toEqual(["/small.js", "/next.js"])
+    expect(selectAssetsToWarm(files, new Set(), [], limits)).toEqual(["/small.js", "/next.js"])
   })
 
-  test("stops once the session budget is spent", () => {
+  test("passes over what no longer fits into the session budget", () => {
     const files = [
       { url: "/a.js", bytes: 100 },
       { url: "/b.js", bytes: 100 },
       { url: "/c.js", bytes: 100 },
       { url: "/d.js", bytes: 10 },
     ]
-    // 100 + 100 fits in 250; /c.js does not, and selection stops there rather
-    // than skipping ahead to the smaller /d.js.
-    expect(selectAssetsToWarm(files, new Set(), limits)).toEqual(["/a.js", "/b.js"])
+    expect(selectAssetsToWarm(files, new Set(), [], limits)).toEqual(["/a.js", "/b.js", "/d.js"])
+  })
+
+  test("leaves out the messages of other languages", () => {
+    const files = [
+      { url: "/en.js", bytes: 10, locale: "en-US" },
+      { url: "/tw.js", bytes: 10, locale: "zh-TW" },
+      { url: "/cn.js", bytes: 10, locale: "zh-CN" },
+      { url: "/page.js", bytes: 10 },
+    ]
+    expect(selectAssetsToWarm(files, new Set(), ["en-US", "zh-CN"])).toEqual(["/en.js", "/cn.js", "/page.js"])
   })
 
   test("spends the budget on files it skipped nothing for", () => {
     const files = [{ url: "/a.js", bytes: 250 }, { url: "/b.js", bytes: 1 }]
-    expect(selectAssetsToWarm(files, new Set(), { maxFileBytes: 250, maxTotalBytes: 250 })).toEqual(["/a.js"])
+    expect(selectAssetsToWarm(files, new Set(), [], { maxFileBytes: 250, maxTotalBytes: 250 })).toEqual(["/a.js"])
   })
 
   test("returns nothing when everything is cached", () => {
     const files = [{ url: "/a.js", bytes: 10 }]
-    expect(selectAssetsToWarm(files, new Set(["/a.js"]))).toEqual([])
+    expect(selectAssetsToWarm(files, new Set(["/a.js"]), [])).toEqual([])
   })
 
   test("handles an empty manifest", () => {
-    expect(selectAssetsToWarm([], new Set())).toEqual([])
+    expect(selectAssetsToWarm([], new Set(), [])).toEqual([])
   })
 
   test("defaults keep a whole realistic build under budget", () => {
     const files = Array.from({ length: 300 }, (_, index) => ({ url: `/assets/chunk-${index}.js`, bytes: 12 * 1024 }))
-    expect(selectAssetsToWarm(files, new Set())).toHaveLength(300)
+    expect(selectAssetsToWarm(files, new Set(), [])).toHaveLength(300)
     expect(WARMUP_MAX_FILE_BYTES).toBeLessThan(WARMUP_MAX_TOTAL_BYTES)
   })
 })

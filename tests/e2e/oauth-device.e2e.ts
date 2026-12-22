@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn, visitSignedOut } from "./session"
 
 // The /device verification page of the OAuth2 device authorization grant
 // against a mocked backend that answers lookup / approve / deny byte for byte
@@ -94,17 +95,6 @@ async function mockDeviceBackend(
     approve: [...(options.replies?.approve ?? [])],
     deny: [...(options.replies?.deny ?? [])],
   }
-  if (options.signedIn !== false) {
-    await page.addInitScript((userId) => {
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Seiun",
-        userId,
-        gameAccountBindings: [],
-        sessionToken: "test-token",
-        tokenExpiration: 4_102_444_800,
-      }))
-    }, USER_ID)
-  }
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -137,6 +127,11 @@ async function mockDeviceBackend(
       body: JSON.stringify(reply.body),
     })
   })
+  if (options.signedIn === false) {
+    await visitSignedOut(page)
+  } else {
+    await signIn(page, { name: "Seiun", userId: USER_ID, gameAccountBindings: [] })
+  }
   return calls
 }
 

@@ -187,6 +187,16 @@ describe("toMusicLibraryFilter", () => {
     expect(filter.characterScope).toBe("any")
   })
 
+  it("leaves out the filters whose data did not load, so they do not hide every song", () => {
+    const state = { ...fullState(), scope: "any" as const }
+    expect(toMusicLibraryFilter(state, { hasCategories: true, failed: new Set(["singers"]) }))
+      .toMatchObject({ characterIds: [], characterScope: "any", tags: ["vocaloid", "event_box"] })
+    expect(toMusicLibraryFilter(state, { hasCategories: true, failed: new Set(["eventTags"]) }))
+      .toMatchObject({ characterIds: [1], tags: ["vocaloid"] })
+    // The box scope reads the events, not the singers.
+    expect(toMusicLibraryFilter(fullState(), { hasCategories: true, failed: new Set(["eventTags"]) }).characterIds).toEqual([])
+  })
+
   it("maps sort values onto the filter sort keys", () => {
     expect(resolveMusicSortKey("published")).toBe("publishedAt")
     expect(resolveMusicSortKey("notes")).toBe("noteCount")

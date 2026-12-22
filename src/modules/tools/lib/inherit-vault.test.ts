@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test"
+import { formatWait } from "@/lib/retry-after"
 import {
   isVaultCodeLive,
   normalizeRevealedCode,
@@ -8,7 +9,9 @@ import {
   toUnlockBody,
 } from "@/modules/tools/lib/inherit-vault"
 import { describeInheritApiError, describeJobError, describeJobWarning, formatInheritRemaining } from "@/modules/tools/lib/inherit-messages"
-import { INHERIT_JOB_STEPS, normalizeInheritJob, type InheritJob } from "@/modules/tools/lib/inherit-job"
+import { INHERIT_JOB_STEPS, KNOWN_JOB_ERROR_CODES, normalizeInheritJob, type InheritJob } from "@/modules/tools/lib/inherit-job"
+import enUSTools from "@/shared/i18n/messages/en-US/en-US-tools"
+import zhCNTools from "@/shared/i18n/messages/zh-CN/zh-CN-tools"
 
 const t = (key: string, params?: Record<string, unknown>) => (params ? `${key} ${JSON.stringify(params)}` : key)
 
@@ -114,7 +117,7 @@ describe("inherit messages", () => {
     expect(describeInheritApiError(t, { code: "password_invalid", message: "密码错误", status: 403 })).toBe("tools.uploadData.inheritErrors.password_invalid")
     // Retry-After wraps the error text in one message (a parenthetical), not a second sentence.
     expect(describeInheritApiError(t, { code: "server_busy", message: "", status: 429, retryAfter: 30 }))
-      .toBe(`tools.uploadData.inheritErrors.retryAfter ${JSON.stringify({ message: "tools.uploadData.inheritErrors.server_busy", seconds: 30 })}`)
+      .toBe(`tools.uploadData.inheritErrors.retryAfter ${JSON.stringify({ message: "tools.uploadData.inheritErrors.server_busy", wait: formatWait(30) })}`)
     expect(describeInheritApiError(t, { code: "brand_new_code", message: "后端文案", status: 400 })).toBe("后端文案")
     expect(describeInheritApiError(t, { code: "", message: "Network Error", status: 0 })).toBe("tools.uploadData.inheritErrors.network")
   })
@@ -128,6 +131,21 @@ describe("inherit messages", () => {
     expect(describeJobError(t, outdated, inheritJobWithSteps({ execute: "done", fetch_suite: "failed" })))
       .toBe("tools.uploadData.inheritJob.errors.game_version_outdated_after_transfer")
     expect(describeJobWarning(t, { code: "game_version_outdated", message: "后端" })).toBe("tools.uploadData.inheritJob.warnings.game_version_outdated")
+  })
+
+  it("does not call a transfer uncertain that certainly happened", () => {
+    const uncertain = { code: "execute_uncertain", message: "" }
+    const base = "tools.uploadData.inheritJob.errors.execute_uncertain"
+    expect(describeJobError(t, uncertain, { ...inheritJobWithSteps({}), codeState: "unknown" })).toBe(base)
+    expect(describeJobError(t, uncertain, { ...inheritJobWithSteps({}), codeState: "used" })).toBe(`${base}_after_transfer`)
+  })
+
+  it("has a text for every job error, and leaves it to the code's own line whether the code still works", () => {
+    for (const bundle of [zhCNTools, enUSTools]) {
+      const errors: Record<string, string> = bundle.tools.uploadData.inheritJob.errors
+      expect(KNOWN_JOB_ERROR_CODES.filter((code) => !errors[code])).toEqual([])
+      expect(Object.values(errors).filter((text) => /仍然有效|still valid/.test(text))).toEqual([])
+    }
   })
 
   it("formats a countdown from the catalog strings", () => {

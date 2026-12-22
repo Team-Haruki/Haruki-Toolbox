@@ -12,7 +12,6 @@ import {
 } from "@/lib/query-codec"
 import { CATALOG_PAGE_SIZES, isCatalogSortDirection, type CatalogSortDirection } from "@/shared/components/catalog/types"
 import type { CatalogActiveChip } from "@/shared/components/catalog/CatalogFilterPanel.vue"
-import { SEKAI_CARD_ATTRS, SEKAI_UNITS, type SekaiCardAttr, type SekaiUnit } from "@/shared/sekai/catalog"
 import {
   resolveSekaiAttrLabel,
   resolveSekaiEnumLabel,
@@ -22,15 +21,16 @@ import {
   type SekaiLabelContext,
 } from "@/shared/sekai/labels"
 import {
-  CARD_RARITY_TYPES,
   CARD_SORTS,
   CARD_SUPPLY_TYPES,
   isCardSort,
   type CardListFilters,
-  type CardRarityType,
   type CardSort,
   type CardSupplyType,
 } from "@/modules/cards/lib/card-filter"
+import { SEKAI_CARD_ATTRS, type SekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { CARD_RARITY_TYPES, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units"
 import { CARD_SKILL_FILTER_TYPES, type CardSkillFilterType } from "@/modules/cards/lib/card-skill"
 
 /**
@@ -160,15 +160,19 @@ export const cardsQueryCodec: QueryCodec<CardsQueryState> = {
 }
 
 /** The URL state in the shape `filterCards` consumes. */
-export function toCardListFilters(state: CardsQueryState): CardListFilters {
+/** Filters that need more than the cards themselves: event data (World Link cards) and the skills. */
+export type CardDataFilter = "supply" | "skill"
+
+/** A filter whose data failed to load is left out: applied, it would say that no card matches. */
+export function toCardListFilters(state: CardsQueryState, failed: ReadonlySet<CardDataFilter> = new Set()): CardListFilters {
   return {
     query: state.q,
     characterIds: state.chars,
     units: state.units,
     attrs: state.attrs,
     rarities: state.rar,
-    supplyTypes: state.supply,
-    skillTypes: state.skill,
+    supplyTypes: failed.has("supply") ? [] : state.supply,
+    skillTypes: failed.has("skill") ? [] : state.skill,
     year: state.year,
   }
 }

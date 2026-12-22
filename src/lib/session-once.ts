@@ -5,7 +5,7 @@
  * every helper then behaves as if nothing was recorded.
  */
 
-type MarkStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
+type MarkStorage = Pick<Storage, "getItem" | "setItem">
 
 const KEY_PREFIX = "haruki-toolbox-once:"
 
@@ -45,16 +45,6 @@ export function writeSessionMark(key: string, options: SessionOnceOptions = {}) 
     storage.setItem(KEY_PREFIX + key, String(options.now ?? Date.now()))
   } catch {
     // Best effort: without storage the work simply repeats.
-  }
-}
-
-export function clearSessionMark(key: string, options: SessionOnceOptions = {}) {
-  const storage = options.storage === undefined ? resolveSessionStorage() : options.storage
-  if (!storage) return
-  try {
-    storage.removeItem(KEY_PREFIX + key)
-  } catch {
-    // Nothing to clear.
   }
 }
 

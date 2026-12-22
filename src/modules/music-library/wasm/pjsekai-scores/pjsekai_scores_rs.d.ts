@@ -12,8 +12,10 @@ export class Drawing {
     setNoteHost(note_host: string): void;
     setSkill(skill: boolean): void;
     setStyleSheet(style_sheet?: string | null): void;
-    svg(score: Score): string;
     svgWithLyric(score: Score, lyric: Lyric): string;
+    svg(score: Score): string;
+    comboLabels: boolean;
+    condenseSpeedTrend: boolean;
     laneWidth: number;
     noteSize: number;
     timeHeight: number;
@@ -43,19 +45,27 @@ export class Score {
     eventsJson(): string;
     static fromJson(content: string): Score;
     static fromSus(content: string): Score;
-    getBarByTime(time: number): number;
     getBarByTimeText(time: number): string;
-    getTime(bar: number): number;
+    getBarByTime(time: number): number;
     getTimeDelta(bar_from: number, bar_to: number): number;
     getTimeText(bar: number): string;
+    getTime(bar: number): number;
     static load(content: string): Score;
     metaJson(): string;
     setMetaField(name: string, value: string): boolean;
     setMetaJson(meta_json: string): void;
     svg(): string;
     readonly artist: string | undefined;
+    /**
+     * Judgeable notes, including automatic hold ticks. Throws when the count
+     * exceeds `Number.MAX_SAFE_INTEGER`, which a JavaScript number cannot hold exactly.
+     */
+    readonly comboCount: number;
     readonly difficulty: string | undefined;
     readonly eventCount: number;
+    /**
+     * Active note objects, including guides and hidden nodes, excluding automatic ticks.
+     */
     readonly noteCount: number;
     readonly playlevel: string | undefined;
     readonly title: string | undefined;
@@ -76,6 +86,8 @@ export interface InitOutput {
     readonly __wbg_rebase_free: (a: number, b: number) => void;
     readonly __wbg_score_free: (a: number, b: number) => void;
     readonly drawing_clearMusicMeta: (a: number) => void;
+    readonly drawing_comboLabels: (a: number) => number;
+    readonly drawing_condenseSpeedTrend: (a: number) => number;
     readonly drawing_laneWidth: (a: number) => number;
     readonly drawing_new: () => number;
     readonly drawing_noteSize: (a: number) => number;
@@ -85,6 +97,8 @@ export interface InitOutput {
     readonly drawing_setNoteHost: (a: number, b: number, c: number) => void;
     readonly drawing_setSkill: (a: number, b: number) => void;
     readonly drawing_setStyleSheet: (a: number, b: number, c: number) => void;
+    readonly drawing_set_comboLabels: (a: number, b: number) => void;
+    readonly drawing_set_condenseSpeedTrend: (a: number, b: number) => void;
     readonly drawing_set_laneWidth: (a: number, b: number) => void;
     readonly drawing_set_noteSize: (a: number, b: number) => void;
     readonly drawing_set_timeHeight: (a: number, b: number) => void;
@@ -98,6 +112,7 @@ export interface InitOutput {
     readonly rebase_fromJson: (a: number, b: number, c: number) => void;
     readonly scoreToSvg: (a: number, b: number, c: number) => void;
     readonly score_artist: (a: number, b: number) => void;
+    readonly score_comboCount: (a: number, b: number) => void;
     readonly score_copy: (a: number) => number;
     readonly score_difficulty: (a: number, b: number) => void;
     readonly score_eventCount: (a: number) => number;
@@ -118,10 +133,13 @@ export interface InitOutput {
     readonly score_svg: (a: number, b: number) => void;
     readonly score_title: (a: number, b: number) => void;
     readonly susToSvg: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_externrefs: WebAssembly.Table;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
-    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
     readonly __wbindgen_export3: (a: number, b: number, c: number) => void;
+    readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
+    readonly __wbindgen_export4: (a: number) => void;
+    readonly __wbindgen_start: () => void;
 }
 
 export type SyncInitInput = BufferSource | WebAssembly.Module;

@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { leavePausedSong, player } from "./song"
+import { expect, test } from "./test"
 
 const files: Record<string, unknown> = {
   musics: ["Plain", "Plus", "Higher"].map((title, i) => ({
@@ -10,9 +11,16 @@ const files: Record<string, unknown> = {
     { id: 3, musicId: 2, musicDifficulty: "append", playLevel: 32, isPlus: true, totalNoteCount: 1500 },
     { id: 4, musicId: 3, musicDifficulty: "master", playLevel: 30, isPlus: false, totalNoteCount: 1100 },
   ],
+  musicVocals: [1, 2, 3].map((id) => ({
+    id, musicId: id, musicVocalType: "sekai", caption: "SEKAI", assetbundleName: `000${id}_01`, characters: [],
+  })),
 }
 
+/** Master files the CDN refuses (403: not repeated by the worker); cleared to let a retry through. */
+const unavailable = new Set<string>()
+
 test.beforeEach(async ({ page, baseURL }) => {
+  unavailable.clear()
   await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" })))
   const hashes = Object.fromEntries(
     Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]),
@@ -22,6 +30,7 @@ test.beforeEach(async ({ page, baseURL }) => {
     if (url.origin === baseURL) return route.continue()
     if (url.host !== "sekai-api-cdn.haruki.seiunx.com") return route.abort()
     const name = hashes[url.pathname.split("/").at(-1) ?? ""]
+    if (unavailable.has(name)) return route.fulfill({ status: 403, headers: { "access-control-allow-origin": "*" }, body: "" })
     const body = url.pathname.endsWith("/current")
       ? { dataVersion: "7.2.0", contentHash: "levels", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
       : name ? files[name] : []
@@ -88,4 +97,42 @@ test("moving a single thumb preserves the other explicit bound from a shared URL
   await slider.last().press("ArrowLeft")
   await expect(page).toHaveURL(/lvmax=29(?:&|$)/)
   await expect(page).toHaveURL(/lvmin=29(?:&|$)/)
+})
+
+test("the song picker says its songs did not load and retries", async ({ page }) => {
+  unavailable.add("musics")
+  await page.goto("/pt-calculator")
+  const failure = page.locator('[data-slot="catalog-inline-error"]')
+  await expect(failure).toContainText("歌曲数据加载失败", { timeout: 20_000 })
+
+  unavailable.clear()
+  await failure.getByRole("button", { name: "重试" }).click()
+  await expect(failure).toHaveCount(0)
+  await page.getByRole("button", { name: "请选择歌曲" }).click()
+  await expect(page.getByRole("dialog", { name: "选择歌曲" }).getByTitle("Plain")).toBeVisible()
+})
+
+test("the play queue waits on a song whose data did not load instead of skipping it", async ({ page }) => {
+  unavailable.add("musicVocals")
+  await page.addInitScript(() => sessionStorage.setItem("haruki-toolbox:music-player:queue", JSON.stringify({
+    v: 1, items: [["jp", 1, 0], ["jp", 2, 0], ["jp", 3, 0]], index: 0, repeat: "off",
+  })))
+  await page.goto("/pt-calculator")
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "歌曲数据加载失败" })
+  await expect(toast).toBeVisible({ timeout: 20_000 })
+
+  unavailable.clear()
+  await toast.getByRole("button", { name: "重试" }).click()
+  await expect(page.getByTestId("global-music-player-title")).toContainText("Plain")
+})
+
+test("a queue panel that does not load leaves the player bar alone", async ({ page, pageErrors }) => {
+  await leavePausedSong(page)
+  await page.route(/MusicPlayerPanel\.vue/, (route) => route.abort())
+  await page.goto("/about")
+  await page.getByTestId("global-music-player-queue").click()
+
+  await expect(page.getByRole("alert")).toContainText("部分页面内容加载失败")
+  await expect(player(page).getByRole("button", { name: "播放", exact: true })).toBeVisible()
+  expect(pageErrors.splice(0)).toEqual([expect.stringContaining("play queue could not be shown")])
 })

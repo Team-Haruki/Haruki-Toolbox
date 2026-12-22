@@ -5,7 +5,9 @@ export default {
     "description": "用你的卡牌算活动最优卡组",
     "title": "组卡推荐",
     "select": {
-      "loading": "正在准备数据..."
+      "loading": "正在准备数据...",
+      "loadError": "角色数据加载失败",
+      "chaptersLoadError": "章节数据加载失败"
     },
     "configActions": {
       "save": "保存配置",
@@ -25,7 +27,6 @@ export default {
       "noAccount": "当前账号还没有绑定游戏账号。",
       "bindAccount": "前往绑定游戏账号",
       "dataRegion": "数据区服",
-      "mode": "组卡模式",
       "target": "组卡目标",
       "liveType": "Live 类型",
       "algorithm": "搜索算法",
@@ -33,36 +34,20 @@ export default {
       "executionMode": "执行方式",
       "executionModeLimitedHint": "设备内存有限，多个算法将逐个运行，耗时更长",
       "event": "活动",
-      "eventPlaceholder": "请选择活动",
-      "eventSearchPlaceholder": "搜索活动名、#ID、类型、拼音或罗马音...",
-      "eventEmpty": "没有找到活动",
       "character": "角色",
       "characterPlaceholder": "请选择角色",
       "bonusTargets": "目标加成",
       "bonusTargetsPlaceholder": "例如 100 120 130",
       "bonusTargetsInvalid": "目标加成需要填写正整数，可用空格或逗号分隔",
-      "customBonusAttr": "自定义加成属性",
       "customBonusAttrNone": "不指定",
-      "customBonusCharacters": "自定义加成角色",
-      "customBonusCharactersPlaceholder": "例如 1 2 21",
       "customBonusSupportUnits": "VS 支援团体",
       "customBonusSelectedCount": "已选择 {count} 个角色",
       "customBonusSupportUnitsEmpty": "先选择 Virtual Singer 角色（21-26）",
       "filterOtherUnit": "过滤其他团体",
-      "customBonusHint": "可按角色选择自定义混活加成；VS 角色可额外指定支援团体",
-      "customBonusInvalid": "自定义加成条件格式不正确",
-      "customBonusSupportUnitsTargetInvalid": "VS 支援团体的角色必须同时出现在自定义加成角色里",
-      "music": "歌曲",
-      "musicPlaceholder": "请选择歌曲",
-      "musicSearchPlaceholder": "搜索歌曲名、#ID、假名、拼音或罗马音...",
-      "musicEmpty": "没有找到歌曲",
-      "difficultyPlaceholder": "请选择难度"
+      "music": "歌曲"
     },
     "picker": {
-      "musicDialogTitle": "选择歌曲",
-      "eventDialogTitle": "选择活动",
       "cardDialogTitle": "浏览卡牌",
-      "browse": "浏览筛选",
       "done": "完成",
       "filterAll": "全部",
       "unitLabel": "团体",
@@ -133,8 +118,7 @@ export default {
       "memoryEvent": "总集篇",
       "marathon": "马拉松",
       "cheerfulCarnival": "欢乐嘉年华",
-      "worldBloom": "连接世界",
-      "unknown": "未知类型"
+      "worldBloom": "连接世界"
     },
     "eventAttrs": {
       "happy": "快乐",
@@ -170,7 +154,6 @@ export default {
       "eventSimulation": {
         "memoryEventHint": "五属性基础加成 25%，本团原生角色合计 75%（人类团不含虚拟歌手，Virtual Singer 按六位计算）；含精通加成，不含当期卡加成",
         "title": "模拟活动",
-        "description": "用自定义活动类型、属性和团体进行推荐，不依赖已发布活动",
         "unavailable": "当前模式不支持模拟活动",
         "realEventDisabled": "模拟活动开启时不使用此活动",
         "type": "活动类型",
@@ -210,7 +193,6 @@ export default {
         "areaItemLevel": "区域道具等级",
         "areaItemLevelDefault": "沿用当前数据",
         "areaItemLevelOption": "Lv.{value}",
-        "areaItemLevelPlaceholder": "沿用当前数据",
         "characterRank": "角色等级",
         "characterRankDefault": "沿用当前数据",
         "characterRankOption": "Rank {value}",
@@ -221,9 +203,7 @@ export default {
         "mysekaiFixtureBonusRateDefault": "沿用当前数据",
         "mysekaiFixtureBonusRateOption": "{value}%",
         "boost": "体力消耗",
-        "boostOption": "{value}",
-        "boostPlaceholder": "按体力消耗倍率计算 Pt",
-        "invalid": "体力消耗需要是 0-10 的整数；覆盖等级或加成需要是有效范围内的值"
+        "boostOption": "{value}"
       },
       "dataOverrides": {
         "title": "临时数据覆盖",
@@ -258,8 +238,6 @@ export default {
         "noSelectedCharacters": "暂未选择角色",
         "selectedCharactersCount": "已选择 {count}/{max} 个角色",
         "removeCharacter": "移除角色",
-        "characterListPlaceholder": "例如 1 2 21",
-        "invalid": "角色 ID 需要填写正整数，可用空格或逗号分隔",
         "challengeHint": "挑战组卡不能固定角色",
         "currentDeckHint": "此时固定上场和排除条件不生效"
       },
@@ -294,7 +272,8 @@ export default {
           "character": "角色道具",
           "unit": "团体道具",
           "attr": "属性道具",
-          "all": "全角色道具"
+          "all": "全角色道具",
+          "unknown": "未识别的道具"
         },
         "targets": {
           "all": "全角色",
@@ -366,9 +345,6 @@ export default {
       "description": "优先于按稀有度的养成设置；固定卡牌会自动加入",
       "card": "卡牌",
       "cardPlaceholder": "选择卡牌",
-      "cardSearchPlaceholder": "搜索卡牌名或 ID...",
-      "cardEmpty": "没有找到卡牌",
-      "add": "添加",
       "empty": "暂未添加单卡覆盖",
       "selectedCount": "已添加 {count} 张单卡覆盖",
       "inherit": "沿用通用配置",
@@ -390,7 +366,6 @@ export default {
       }
     },
     "runner": {
-      "ready": "选择完整参数后即可开始推荐",
       "run": "开始推荐",
       "running": "推荐中...",
       "blocked": {
@@ -418,35 +393,29 @@ export default {
         "copyFailed": "复制失败，请检查浏览器剪贴板权限",
         "songRanking": "歌曲收益"
       },
-      "elapsed": "组卡引擎合计用时 {seconds} 秒",
       "totalElapsed": "推荐总用时 {seconds} 秒",
       "secondsUnit": "秒",
       "dataElapsed": "获取数据",
       "engineDataElapsed": "组卡引擎数据准备",
       "sequentialRecommendElapsed": "顺序执行推荐（实际等待）",
       "parallelRecommendElapsed": "并行执行推荐（实际等待）",
-      "algorithmElapsed": "{algorithm} 搜索：{seconds} 秒",
       "empty": "暂无推荐结果",
       "missingUserDataTitle": "还没有可用于组卡的游戏数据",
       "missingUserDataDescription": "所选账号还未上传 Suite 数据。所有组卡模式都只需要 Suite，烤森组卡也无需上传 MySekai。",
       "uploadDataAction": "前往上传数据",
       "deckTitle": "卡组 #{index}",
-      "score": "Live分数 {score}",
-      "totalPower": "综合力 {value}",
+      "uploadedDeckWarning": "没有从游戏读到完整的当前队伍，本次使用的是上传数据里的队伍",
       "searchTimeoutWarning": "搜索在超时前未完成，结果可能不完整，可在专家配置里延长超时时间",
       "totalPowerLimitWarning": "该活动的综合力上限限制到了 {value}",
       "eventCardBonusLimitWarning": "该活动的当期活动加成仅计算 {count} 名成员",
       "eventSkillScoreUpLimitWarning": "该活动的卡牌技能分数加成最高限制为 {value}%",
       "summary": {
-        "pt": "PT",
         "power": "综合力",
         "totalBonus": "总加成",
         "effective": "实效值",
         "bonusBreakdown": "主队 {main}% + 支援 {support}%"
       },
       "sections": {
-        "basic": "基础信息",
-        "power": "综合力详情",
         "cards": "卡组信息",
         "mainCards": "主卡组信息",
         "supportCards": "支援卡组信息"
@@ -460,29 +429,11 @@ export default {
         "fixture": "烤森玩偶",
         "gate": "烤森大门"
       },
-      "eventBonus": "活动加成 {value}%",
       "bonusTag": "加成 {value}%",
-      "worldBloomEventBonus": "活动加成 主卡组 {main}% + 支援卡组 {support}% = {total}%",
-      "liveScore": "Live分数 {value}",
       "liveScoreLabel": "Live分数",
-      "mysekaiEventPoint": "烤森活动 Pt {value}",
-      "multiLiveScoreUp": "协力实效 {value}%",
-      "challengeScoreDelta": "挑战分差 {value}",
       "challengeScoreDeltaLabel": "挑战分差",
-      "unknownCard": "未知卡牌",
-      "cardTotalPower": "综合力 {value}",
-      "cardTotalPowerShort": "总综合力 {value}",
-      "cardBasePower": "基础 {value}",
-      "cardBasePowerShort": "基础综合力 {value}",
       "cardLevel": "Lv.{value}",
-      "masterRank": "突破 {value}",
-      "skillLevel": "技能 Lv.{value}",
-      "skillScoreUp": "技能 {value}%",
-      "skillScoreUpShort": "分数加成{value}%",
-      "skillLifeRecovery": "回复 {value}",
       "skillLifeRecoveryShort": "回复 {value}",
-      "cardEventBonus": "加成 {value}%",
-      "cardEventBonusShort": "活动 {value}%",
       "episodeFirst": "前篇",
       "episodesShort": "剧情",
       "episodeSecond": "后篇",
@@ -497,14 +448,13 @@ export default {
         "skillLevel": "技能",
         "scoreUp": "分数加成",
         "eventBonus": "活动加成"
-      },
-      "canvasBonus": "画布加成",
-      "noCanvasBonus": "无画布"
+      }
     },
     "errors": {
       "unknown": "推荐失败，请稍后重试；如果持续失败，请提交工单反馈",
       "notEnoughCards": "卡牌不足：当前筛选后只剩 {count} 张卡，至少需要 5 张，请放宽稀有度/属性筛选",
-      "currentDeckIncomplete": "读取到的当前队伍不足 5 张卡，请关闭「使用当前队伍」或在游戏里编成完整队伍后重新上传数据",
+      "currentDeckIncomplete": "读取到的当前队伍不足 5 张卡，请关闭「使用当前主队」或在游戏里编成完整队伍后重试",
+      "uploadedDeckIncomplete": "没有读到游戏内的当前队伍，上传数据里的队伍也不足 5 张卡，请稍后重试或关闭「使用当前主队」",
       "musicRequired": "请先选择歌曲和难度",
       "bonusTargetsRequired": "请至少填写一个目标加成",
       "skillOrderRequired": "请填写完整的技能顺序，或改用自动技能顺序",
@@ -607,17 +557,13 @@ export default {
         "playsPerHour": "局/时",
         "pointsPerHour": "时速"
       },
-      "playsPerHour": "每小时局数",
-      "playsPerHourHint": "默认按歌曲时长 + 30 秒间隔估算，可按实际情况调整",
       "externalSettingsHint": "周回数和火数在笔刷列表里调整",
       "brushName": "笔刷名称",
       "brushColor": "笔刷颜色",
-      "pointsPerHour": "笔刷时速",
       "save": "保存笔刷",
       "noDeck": "组卡后显示歌曲排行",
       "rankingEmpty": "没有匹配的歌曲",
-      "rankingAliasSearching": "正在匹配别名...",
-      "selectHint": "点击排行中的歌曲选择要刷的歌"
+      "rankingAliasSearching": "正在匹配别名..."
     },
     "calendar": {
       "title": "活动日历",

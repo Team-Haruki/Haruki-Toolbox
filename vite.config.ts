@@ -3,30 +3,119 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, loadEnv, type Plugin, type ProxyOptions, type Rollup } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions, type Rolldown } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { cubismCorePlugin } from './scripts/cubism-core-plugin.ts'
+import { pageScriptsPlugin } from './scripts/page-scripts-plugin.ts'
 
-const manualChunkGroups = [
+const packagePattern = (...packages: string[]) =>
+    new RegExp(`node_modules/(?:${packages.map((name) => name.replace(/[/@.]/g, (ch) => `\\${ch}`)).join('|')})/`)
+
+// Chunking aims at few requests on the way to first paint: the site is served
+// over HTTP/1.1 (six connections), where every small chunk costs a slot.
+// A group also takes the dependencies of what it matches, and an earlier group
+// wins, so libraries are listed before the app code that uses them.
+const sharedAppCode = /\/src\/(?:shared|components|composables|lib)\/(?!i18n\/messages\/|sekai\/indexes\/|(?:components|lib)\/admin\/)/
+
+/**
+ * Code this many views load goes into one file per kind. The host speaks
+ * HTTP/1.1, six requests at a time, so forty small files cost a visitor more
+ * than the few kilobytes a page does not use.
+ */
+const SHARED_BY_MOST_PAGES = 11
+
+const chunkGroups: Rolldown.CodeSplittingGroup[] = [
     {
         // '@vue' must be listed: the scoped runtime packages (@vue/runtime-dom
         // etc.) otherwise fall through and get fused into whichever vendor
         // chunk the bundler picks (historically vendor-chart, putting unovis on
         // every page's critical path).
         name: 'vendor-vue',
-        packages: ['vue', '@vue', 'vue-router', 'pinia'],
+        test: packagePattern('vue', '@vue', 'vue-router', 'pinia'),
     },
     {
-        name: 'vendor-ui',
-        packages: ['reka-ui', 'lucide-vue-next'],
+        // What the entry itself needs from other libraries: changes only with
+        // a dependency update, so it stays cached across releases.
+        name: 'vendor-base',
+        test: /node_modules\//,
+        tags: ['$initial'],
     },
     {
         name: 'vendor-chart',
-        packages: ['@unovis/ts', '@unovis/vue'],
+        test: packagePattern('@unovis/ts', '@unovis/vue'),
     },
     {
-        name: 'vendor-monaco',
-        packages: ['@guolao/vue-monaco-editor'],
+        // The primitives the layout is made of (sidebar, sheet, menus,
+        // tooltips), which every page loads. A primitive missing from this
+        // list still works; it only lands in the groups below. The calendar's
+        // helpers in `shared` stay out: they bring the date library along.
+        name: 'vendor-ui',
+        test: /node_modules\/(?:reka-ui\/dist\/(?:shared\/(?!use(?:Calendar|DateFormatter))|(?:Avatar|Collapsible|Collection|component|ConfigProvider|Dialog|DismissableLayer|DropdownMenu|FocusScope|Label|Menu|Popper|Presence|Primitive|RovingFocus|Separator|Teleport|Tooltip|VisuallyHidden)\/)|@floating-ui\/|aria-hidden\/)/,
+    },
+    {
+        name: 'vendor-icons',
+        test: packagePattern('lucide-vue-next'),
+    },
+    {
+        // Selects, switches, popovers: what most pages use on top.
+        name: 'vendor-ui-kit',
+        test: packagePattern('reka-ui'),
+        minShareCount: SHARED_BY_MOST_PAGES,
+    },
+    {
+        // The rest, split by who uses it: a calendar loads with the pages
+        // that have one.
+        name: 'vendor-ui-more',
+        test: packagePattern('reka-ui', '@internationalized/date'),
+        entriesAware: true,
+        entriesAwareMergeThreshold: 8 * 1024,
+    },
+    {
+        // The layout wraps every route, so it and what it imports are one file.
+        name: 'app-shell',
+        test: /\/src\/modules\/web\/views\/WebLayout\.vue/,
+    },
+    {
+        // The rest of the entry's own code. Without a group of its own it is
+        // merged into `app-common`, which then loads with every page.
+        name: 'app-boot',
+        test: /\/src\//,
+        tags: ['$initial'],
+    },
+    {
+        // What a page of nothing but a form uses (login, registration).
+        name: 'app-base',
+        test: /\/src\/(?:shared\/components\/PageHeader\.vue|components\/ui\/(?:input|label)\/)/,
+    },
+    {
+        name: 'app-kit',
+        test: sharedAppCode,
+        minShareCount: SHARED_BY_MOST_PAGES,
+    },
+    {
+        // The three groups below are used together, by the pages about cards,
+        // songs, events and gachas. A file per component would be a round trip
+        // for every six of them.
+        name: 'catalog-list',
+        test: /\/src\/(?:shared\/components\/catalog\/Catalog(?:ResultsBar|PageShell|FilterPanel|CharacterPicker|ChipsField|SearchField|SelectField|Pagination)\.vue|composables\/use(?:RouteQueryState|CatalogScrollMemory|PagedSlice)\.ts|lib\/pagination-window\.ts)/,
+    },
+    {
+        name: 'catalog-common',
+        test: /\/src\/shared\/(?:components\/(?:catalog\/Catalog(?:ZonedTime|TimeZoneHint|StatusBadge|InlineError|SectionError|EntityGrid|RegionSelect|ErrorState|EmptyState|DownloadProgress|DetailShell|DetailSection)|Sekai(?:CardThumbnail|RarityStars|AttrIcon|CharacterAvatar|UnitLogo))\.vue|sekai\/catalog-section-state\.ts)/,
+    },
+    {
+        name: 'sekai-indexes',
+        test: /\/src\/shared\/sekai\/indexes\//,
+    },
+    {
+        // Code only some pages share, again split by who uses it. The admin kit
+        // stays out: merging by size would load it with public pages.
+        name: 'app-common',
+        test: sharedAppCode,
+        minShareCount: 2,
+        entriesAware: true,
+        entriesAwareMergeThreshold: 8 * 1024,
     },
 ]
 
@@ -120,46 +209,113 @@ function resolveLocalDevServer(command: string, mode: string) {
     }
 }
 
+// Pages most visitors never open: their chunks stay a pay-on-use download.
+const PAY_ON_USE_VIEWS = [
+    /\/src\/modules\/admin(?:-[a-z-]+)?\//,
+    /\/src\/modules\/tickets\/views\/admin\//,
+    /\/i18n\/messages\/[^/]+\/[^/]+-admin\.ts$/,
+    /\/src\/modules\/story\/engine\//,
+    /\/src\/modules\/costumes\/vendor\//,
+    /\/node_modules\//,
+]
+
+// What every page needs besides the entry: warmed before the pages themselves.
+const BOOT_MODULES = [
+    /\/src\/modules\/web\/views\/WebLayout\.vue$/,
+    /\/i18n\/messages\/[^/]+\/[^/]+-core\.ts$/,
+]
+
+type BundleOutput = Record<string, {
+    type: 'asset' | 'chunk'
+    isEntry?: boolean
+    facadeModuleId?: string | null
+    moduleIds?: string[]
+    imports?: string[]
+    dynamicImports?: string[]
+    code?: string
+    source?: string | Uint8Array
+    viteMetadata?: { importedCss?: Set<string> }
+}>
+
+/**
+ * The build files a visitor may reach by browsing: everything the entry
+ * imports, following lazy imports except into a pay-on-use view. Files nothing
+ * reaches (a map renderer's worker that a chart library emits) are left out.
+ * They come in the order they matter, in case not all of them get fetched: the
+ * entry, what every page needs, and then page by page.
+ */
+function collectWarmableFiles(bundle: BundleOutput) {
+    const reached = new Set<string>()
+    const lazy: string[] = []
+    const add = (fileName: string) => {
+        const chunk = bundle[fileName]
+        if (reached.has(fileName) || chunk?.type !== 'chunk') {
+            return
+        }
+        reached.add(fileName)
+        chunk.viteMetadata?.importedCss?.forEach((css) => reached.add(css))
+        chunk.imports?.forEach(add)
+        lazy.push(...(chunk.dynamicImports ?? []).filter((target) => {
+            const facade = bundle[target]?.facadeModuleId ?? ''
+            return !PAY_ON_USE_VIEWS.some((pattern) => pattern.test(facade))
+        }))
+    }
+
+    Object.keys(bundle).filter((fileName) => bundle[fileName].isEntry).forEach(add)
+    lazy.filter((fileName) => bundle[fileName]?.moduleIds?.some((id) => BOOT_MODULES.some((pattern) => pattern.test(id)))).forEach(add)
+    // Grows while it is read, by what the pages import in turn.
+    for (const fileName of lazy) {
+        add(fileName)
+    }
+    return [...reached]
+}
+
+/** The language of a chunk with messages; a visitor needs their own and the default one. */
+function localeOf(output: BundleOutput[string]) {
+    return /\/i18n\/messages\/([^/]+)\/[^/]+\.ts$/.exec(output.facadeModuleId ?? '')?.[1]
+}
+
 // The Service Worker no longer precaches the build, so nothing pulls the
 // lazily-loaded route chunks until the user navigates to them. This manifest
 // lets the running app warm them in the background, in parallel — including
 // the chunks of a *newer* deployment, so the reload after an update prompt
 // lands on an already-cached build.
-const costumeEngineDirectory = '/src/modules/costumes/vendor/haruki-3d-engine/'
-
-// Every chunk or asset built from the vendored 3D costume engine.
-function isCostumeEngineOutput(output: Rollup.OutputBundle[string]): boolean {
-    if (output.type === 'chunk') {
-        return output.moduleIds.some((id) => id.replaceAll('\\', '/').includes(costumeEngineDirectory))
-    }
-    return output.originalFileNames.some((name) => name.replaceAll('\\', '/').includes(costumeEngineDirectory.slice(1)))
-}
-
 function assetManifestPlugin(): Plugin {
     return {
         name: 'haruki-asset-manifest',
         generateBundle(_options, bundle) {
-            const files = Object.entries(bundle)
-                .filter(([fileName]) => /^assets\/.+\.(?:js|css)$/.test(fileName))
-                // The 3D costume engine (its chunks and official shader tables,
-                // several megabytes) is opened by few visitors; it stays a
-                // pay-on-use download.
-                .filter(([, output]) => !isCostumeEngineOutput(output))
-                .map(([fileName, output]) => ({
-                    url: `${'/'}${fileName}`,
-                    bytes: output.type === 'chunk'
-                        ? Buffer.byteLength(output.code)
-                        : Buffer.byteLength(
-                            typeof output.source === 'string' ? output.source : Buffer.from(output.source),
-                        ),
+            const outputs = bundle as unknown as BundleOutput
+            const files = collectWarmableFiles(outputs)
+                .filter((fileName) => /^assets\/.+\.(?:js|css)$/.test(fileName))
+                .map((fileName) => ({
+                    url: `/${fileName}`,
+                    bytes: Buffer.byteLength(outputs[fileName].code ?? outputs[fileName].source ?? ''),
+                    locale: localeOf(outputs[fileName]),
                 }))
-                .sort((left, right) => left.url.localeCompare(right.url))
 
             this.emitFile({
                 type: 'asset',
                 fileName: 'asset-manifest.json',
                 source: `${JSON.stringify({ gitCommit: appBuildInfo.gitCommit, files }, null, 2)}\n`,
             })
+        },
+    }
+}
+
+// zh-CN is the default locale and the fallback of the other two, so its core
+// messages load on every visit: ask for them with the entry instead of after it.
+function preloadDefaultLocalePlugin(): Plugin {
+    return {
+        name: 'haruki-preload-default-locale',
+        transformIndexHtml: {
+            order: 'post',
+            handler(_html, { bundle }) {
+                const core = Object.values(bundle ?? {}).find((output) =>
+                    output.type === 'chunk' && output.facadeModuleId?.endsWith('/messages/zh-CN/zh-CN-core.ts'))
+                return core
+                    ? [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${core.fileName}` }, injectTo: 'head' }]
+                    : []
+            },
         },
     }
 }
@@ -241,6 +397,9 @@ export default defineConfig(({ command, mode }) => {
             tailwindcss(),
             buildInfoPlugin(),
             assetManifestPlugin(),
+            cubismCorePlugin(),
+            preloadDefaultLocalePlugin(),
+            pageScriptsPlugin(),
             VitePWA({
                 includeManifestIcons: false,
                 manifest: {
@@ -318,20 +477,10 @@ export default defineConfig(({ command, mode }) => {
                     pluginTimings: false,
                 },
                 output: {
-                    // Native rolldown chunking with explicit priority: earlier
-                    // groups win, so the Vue runtime can never be captured by
-                    // the chart chunk (which would drag unovis onto every
-                    // page's critical path).
-                    advancedChunks: {
-                        groups: manualChunkGroups.map((group) => ({
-                            name: group.name,
-                            test: new RegExp(
-                                `node_modules/(?:${group.packages
-                                    .map((packageName) => packageName.replace(/[/@]/g, (ch) => `\\${ch}`))
-                                    .join('|')})/`,
-                            ),
-                        })),
-                    },
+                    codeSplitting: { groups: chunkGroups },
+                    // An entries-aware group names its chunks after every page
+                    // that shares them; the group's own name is enough.
+                    chunkFileNames: ({ name }) => `assets/${name.split('~')[0]}-[hash].js`,
                 },
             },
         },

@@ -47,13 +47,9 @@ export default {
         "trained": "特訓後"
       },
       "info": {
-        "title": "卡牌資訊",
         "character": "角色",
         "unit": "團體",
         "supportUnit": "支援團體",
-        "attr": "屬性",
-        "rarity": "稀有度",
-        "supply": "供給類型",
         "releaseAt": "上線時間",
         "gachaPhrase": "招募語音",
         "flavorText": "卡牌文案"
@@ -78,10 +74,6 @@ export default {
         "duration": "持續時間"
       },
       "episodes": {
-        "title": "卡牌劇情",
-        "empty": "暫無卡牌劇情",
-        "count": "{count} 話",
-        "powerBonus": "綜合力 +{value}",
         "costs": "解鎖消耗",
         "cost": "{resource} ×{quantity}",
         "material": "素材 #{id}",
@@ -93,14 +85,12 @@ export default {
       },
       "relatedEvents": {
         "title": "關聯活動",
-        "empty": "沒有關聯活動",
         "cardBonus": "卡牌 +{value}%",
         "leaderBonus": "隊長 +{value}%",
         "story": "有卡牌劇情"
       },
       "relatedGachas": {
-        "title": "關聯卡池",
-        "empty": "沒有關聯卡池"
+        "title": "關聯卡池"
       },
       "sameCharacter": {
         "title": "該角色的其他卡牌",
@@ -161,8 +151,6 @@ export default {
     },
     "gachas": {
       "title": "相關卡池",
-      "empty": "沒有找到相關卡池",
-      "count": "{count} 個卡池",
       "showMore": "還有 {count} 個",
       "showLess": "收起",
       "byPickup": "PICK UP 含本活動卡牌的卡池",
@@ -241,9 +229,6 @@ export default {
         "logo": "標誌"
       }
     },
-    "pickups": {
-      "empty": "該卡池沒有 PICK UP 成員"
-    },
     "rates": {
       "bar": "稀有度機率分佈",
       "perCard": "單卡機率",
@@ -314,7 +299,6 @@ export default {
     },
     "related": {
       "title": "關聯活動",
-      "empty": "未找到關聯活動",
       "pickup": "共享 {count} 張 PICK UP 卡牌",
       "period": "同期開催"
     },
@@ -337,17 +321,10 @@ export default {
       "levelAny": "不限",
       "appendOnly": "僅顯示有 APPEND 譜面的歌曲",
       "mvType": "MV 類型",
-      "scope": "關聯方式",
-      "aliasUnavailable": "別名搜尋暫不可用"
+      "scope": "關聯方式"
     },
     "detail": {
       "jacket": "封面",
-      "sections": {
-        "info": "基本資訊"
-      },
-      "difficulties": {
-        "empty": "暫無譜面資訊"
-      },
       "player": {
         "seek": "播放進度",
         "error": "音訊載入失敗，請稍後重試"
@@ -356,11 +333,7 @@ export default {
         "title": "解鎖條件"
       },
       "original": {
-        "title": "原版 MV",
-        "open": "在 {host} 開啟"
-      },
-      "events": {
-        "empty": "這首歌曲沒有關聯的活動"
+        "title": "原版 MV"
       }
     }
   },

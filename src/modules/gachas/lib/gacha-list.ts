@@ -1,6 +1,6 @@
 import { matchesCommandSearch } from "@/lib/search-match"
 import { resolveCatalogStatus, type CatalogSortDirection, type CatalogStatus } from "@/shared/components/catalog/types"
-import type { CatalogGachaSummary } from "@/modules/gachas/composables/useGachasIndex"
+import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import type { GachaListQuery, GachaListSortKey } from "@/modules/gachas/lib/gachas-query"
 
 /** The slice of a gacha summary the list filters/sorts need. */

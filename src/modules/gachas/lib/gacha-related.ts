@@ -1,4 +1,4 @@
-import type { SekaiEventItem } from "@/modules/events"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 
 export const GACHA_RELATED_EVENT_TOLERANCE_MS = 3 * 24 * 60 * 60 * 1000
 

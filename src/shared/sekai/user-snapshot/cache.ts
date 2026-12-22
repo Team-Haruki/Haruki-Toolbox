@@ -1,11 +1,19 @@
 import type { SekaiRegion } from "@/types"
+import { createIdbConnection, forEachRecord } from "@/lib/idb"
 import { makeSuiteSubsetSignature } from "./api"
+import { deleteAccountRecords, isRecordOf, ownedBy, type AccountRecord } from "./account-records"
 
-const DB_NAME = "haruki-sekai-user-snapshot"
-const DB_VERSION = 1
 const SUITE_SUBSET_STORE = "suiteSubsets"
 
-let dbPromise: Promise<IDBDatabase> | null = null
+const database = createIdbConnection({
+  name: "haruki-sekai-user-snapshot",
+  version: 1,
+  upgrade: ({ db }) => {
+    if (!db.objectStoreNames.contains(SUITE_SUBSET_STORE)) {
+      db.createObjectStore(SUITE_SUBSET_STORE, { keyPath: "key" })
+    }
+  },
+})
 
 export type UserSuiteSubsetCacheKeyParams = {
   toolboxUserId: string | number
@@ -37,7 +45,7 @@ export function makeUserSuiteSubsetCacheKey(params: UserSuiteSubsetCacheKeyParam
 export async function readUserSuiteSubsetCache(
   params: UserSuiteSubsetCacheKeyParams,
 ): Promise<UserSuiteSubsetCacheRecord | null> {
-  const record = await readStoreRecord<UserSuiteSubsetCacheRecord>(
+  const record = await database.read<UserSuiteSubsetCacheRecord>(
     SUITE_SUBSET_STORE,
     makeUserSuiteSubsetCacheKey(params),
   )
@@ -59,7 +67,7 @@ export async function writeUserSuiteSubsetCache(
     data,
     updatedAt: Date.now(),
   }
-  await writeStoreRecord(SUITE_SUBSET_STORE, record)
+  await database.write(SUITE_SUBSET_STORE, record)
   return record
 }
 
@@ -78,123 +86,33 @@ export type UserSuiteCacheSummary = {
 export async function summarizeUserSuiteSubsetCache(
   params: Omit<UserSuiteSubsetCacheKeyParams, "keys">,
 ): Promise<UserSuiteCacheSummary | null> {
-  const db = await openUserSnapshotDatabase()
-  if (!db.objectStoreNames.contains(SUITE_SUBSET_STORE)) {
-    return null
-  }
-
-  const transaction = db.transaction(SUITE_SUBSET_STORE, "readonly")
-  const store = transaction.objectStore(SUITE_SUBSET_STORE)
-  const toolboxUserId = String(params.toolboxUserId).trim()
-  const gameUserId = String(params.gameUserId).trim()
-  const summary = await new Promise<UserSuiteCacheSummary | null>((resolve, reject) => {
+  return database.run(SUITE_SUBSET_STORE, "readonly", async (transaction) => {
     let latest: UserSuiteCacheSummary | null = null
-    const request = store.openCursor()
-    request.onerror = () => reject(request.error ?? new Error("Failed to scan user snapshot cache"))
-    request.onsuccess = () => {
-      const cursor = request.result
-      if (!cursor) {
-        resolve(latest)
-        return
-      }
-      const record = cursor.value as UserSuiteSubsetCacheRecord
-      if (
-        record.toolboxUserId === toolboxUserId
-        && record.server === params.server
-        && record.gameUserId === gameUserId
-        && (latest == null || record.updatedAt > latest.updatedAt)
-      ) {
+    await forEachRecord(transaction.objectStore(SUITE_SUBSET_STORE), (value) => {
+      const record = value as UserSuiteSubsetCacheRecord
+      if (isRecordOf(record, params) && (latest == null || record.updatedAt > latest.updatedAt)) {
         latest = { updatedAt: record.updatedAt, uploadTime: record.uploadTime }
       }
-      cursor.continue()
-    }
+    })
+    return latest
   })
-  await waitForTransaction(transaction)
-  return summary
 }
 
+/** Deletes the cached data of one account, or of every account without an id. */
 export async function clearUserSuiteSubsetCache(toolboxUserId?: string | number | null): Promise<void> {
-  const db = await openUserSnapshotDatabase()
-  if (!db.objectStoreNames.contains(SUITE_SUBSET_STORE)) {
-    return
-  }
-
-  const transaction = db.transaction(SUITE_SUBSET_STORE, "readwrite")
-  await deleteMatchingRecords(transaction.objectStore(SUITE_SUBSET_STORE), toolboxUserId)
-  await waitForTransaction(transaction)
+  await deleteCachedRecords((record) => !toolboxUserId || ownedBy(record, toolboxUserId))
 }
 
-async function readStoreRecord<T>(storeName: string, key: IDBValidKey): Promise<T | undefined> {
-  const db = await openUserSnapshotDatabase()
-  const transaction = db.transaction(storeName, "readonly")
-  const request = transaction.objectStore(storeName).get(key)
-  const result = await requestToPromise<T | undefined>(request)
-  await waitForTransaction(transaction)
-  return result
+/** Deletes every cached subset of one player's suite. */
+export async function deleteUserSuiteCacheOf(player: Omit<UserSuiteSubsetCacheKeyParams, "keys">): Promise<void> {
+  await deleteCachedRecords((record) => isRecordOf(record, player))
 }
 
-async function writeStoreRecord<T extends { key: string }>(storeName: string, record: T): Promise<void> {
-  const db = await openUserSnapshotDatabase()
-  const transaction = db.transaction(storeName, "readwrite")
-  transaction.objectStore(storeName).put(record)
-  await waitForTransaction(transaction)
+/** Deletes what other accounts left in this browser, and what was last written before `updatedBefore`. */
+export async function sweepUserSuiteSubsetCache(toolboxUserId: string, updatedBefore: number): Promise<void> {
+  await deleteCachedRecords((record) => !ownedBy(record, toolboxUserId) || Number(record.updatedAt ?? 0) < updatedBefore)
 }
 
-function openUserSnapshotDatabase(): Promise<IDBDatabase> {
-  if (typeof indexedDB === "undefined") {
-    return Promise.reject(new Error("IndexedDB is unavailable"))
-  }
-
-  dbPromise ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION)
-
-    request.onupgradeneeded = () => {
-      const db = request.result
-      if (!db.objectStoreNames.contains(SUITE_SUBSET_STORE)) {
-        db.createObjectStore(SUITE_SUBSET_STORE, { keyPath: "key" })
-      }
-    }
-
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("Failed to open user snapshot cache"))
-    request.onblocked = () => reject(new Error("User snapshot cache upgrade is blocked"))
-  })
-
-  return dbPromise
-}
-
-function deleteMatchingRecords(store: IDBObjectStore, toolboxUserId?: string | number | null): Promise<void> {
-  const normalizedToolboxUserId = toolboxUserId == null ? null : String(toolboxUserId).trim()
-  return new Promise((resolve, reject) => {
-    const request = store.openCursor()
-    request.onerror = () => reject(request.error ?? new Error("Failed to scan user snapshot cache"))
-    request.onsuccess = () => {
-      const cursor = request.result
-      if (!cursor) {
-        resolve()
-        return
-      }
-
-      const value = cursor.value as { toolboxUserId?: unknown }
-      if (!normalizedToolboxUserId || String(value.toolboxUserId ?? "").trim() === normalizedToolboxUserId) {
-        cursor.delete()
-      }
-      cursor.continue()
-    }
-  })
-}
-
-function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"))
-  })
-}
-
-function waitForTransaction(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed"))
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted"))
-  })
+async function deleteCachedRecords(matches: (record: AccountRecord) => boolean): Promise<void> {
+  await deleteAccountRecords(database, [SUITE_SUBSET_STORE], matches)
 }

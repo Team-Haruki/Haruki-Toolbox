@@ -1,15 +1,10 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
+import { signIn } from "./session"
 
 // The published event remains a marathon. Its all-attribute bonuses belong
 // to masterdata, so the normal picker must not require simulation controls.
 test("default deck recommendation selects the ongoing official memory event", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-21T08:00:00Z"))
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
-      sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
-  })
   const files: Record<string, unknown> = {
     events: [
       { id: 220, eventType: "marathon", name: "Stars Off Orbit", startAt: 1791784800000, aggregateAt: 1792411199000 },
@@ -27,7 +22,7 @@ test("default deck recommendation selects the ongoing official memory event", as
     const url = new URL(route.request().url())
     if (url.host === "127.0.0.1:4173") return route.continue()
     if (url.host !== "sekai-api-cdn.haruki.seiunx.com") return route.abort()
-    let body: unknown = []
+    let body: unknown
     if (url.pathname.endsWith("/current") && url.pathname.includes("/master/")) {
       body = { dataVersion: "7.1.0.12", contentHash: "formal-memory-event", files: Object.entries(hashes).map(([sha256, name]) => ({ name: `${name}.json`, sha256 })) }
     } else {
@@ -35,6 +30,9 @@ test("default deck recommendation selects the ongoing official memory event", as
       body = name ? files[name] : []
     }
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Deck test", userId: "toolbox-test", gameAccountBindings: [],
   })
   await page.goto("/deck-recommend")
   await expect(page.getByRole("button", { name: /Vivid BAD SQUAD Memories/ })).toBeVisible()

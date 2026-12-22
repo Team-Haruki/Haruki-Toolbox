@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import { useTrainingRefresh } from "@/modules/training/composables/training-context"
 import { useTrainingBonds } from "@/modules/training/composables/useTrainingBonds"
 import {
@@ -235,10 +236,10 @@ function retry() {
           >
             <span class="flex shrink-0 -space-x-2">
               <span class="rounded-full p-0.5 ring-2 ring-card" :style="row.colorCode1 ? { backgroundColor: row.colorCode1 } : {}">
-                <img v-if="row.iconUrl1" :src="row.iconUrl1" alt="" class="size-8 rounded-full" loading="lazy" decoding="async">
+                <SekaiImage v-if="row.iconUrl1" :src="row.iconUrl1" class="size-8 rounded-full" />
               </span>
               <span class="rounded-full p-0.5 ring-2 ring-card" :style="row.colorCode2 ? { backgroundColor: row.colorCode2 } : {}">
-                <img v-if="row.iconUrl2" :src="row.iconUrl2" alt="" class="size-8 rounded-full" loading="lazy" decoding="async">
+                <SekaiImage v-if="row.iconUrl2" :src="row.iconUrl2" class="size-8 rounded-full" />
               </span>
             </span>
 
@@ -292,20 +293,16 @@ function retry() {
         <DialogContent :description="t('training.bonds.rewardsTitle')">
           <DialogHeader v-if="dialogRow">
             <DialogTitle class="flex items-center gap-2">
-              <img
+              <SekaiImage
                 v-if="dialogRow.iconUrl1"
                 :src="dialogRow.iconUrl1"
-                alt=""
                 class="size-8 shrink-0 rounded-full"
-                loading="lazy"
-              >
-              <img
+              />
+              <SekaiImage
                 v-if="dialogRow.iconUrl2"
                 :src="dialogRow.iconUrl2"
-                alt=""
                 class="size-8 shrink-0 rounded-full"
-                loading="lazy"
-              >
+              />
               <span class="truncate">{{ dialogRow.name1 }} × {{ dialogRow.name2 }}</span>
               <span v-if="dialogRow.hasBond" class="ml-auto inline-flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums">
                 <LucideHeart class="size-3.5 text-rose-400" />

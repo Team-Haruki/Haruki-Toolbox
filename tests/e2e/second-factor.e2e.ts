@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
 
 // The second factor the admin area needs: where an admin is sent for it and
 // how they come back. Kratos is answered from captured responses here; the
@@ -85,16 +85,9 @@ async function mockServices(page: Page, options: MockOptions): Promise<MockRecor
   const role = options.role === undefined ? "admin" : options.role
   const user = role ? { name: "Kanade", userId: USER_ID, role, gameAccountBindings: [] } : null
 
-  await page.addInitScript((signedInUser) => {
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
-    if (signedInUser) {
-      sessionStorage.setItem("user", JSON.stringify({
-        ...signedInUser,
-        sessionToken: "e2e-token",
-        tokenExpiration: 4_102_444_800,
-      }))
-    }
-  }, user)
+  })
 
   const json = (status: number, body: unknown) => ({
     status,
@@ -163,9 +156,6 @@ async function mockServices(page: Page, options: MockOptions): Promise<MockRecor
       return user
         ? route.fulfill(json(200, { status: 200, message: "ok", updatedData: user }))
         : route.fulfill(json(401, { status: 401, message: "missing auth proxy identity" }))
-    }
-    if (url.pathname === `/api/user/${USER_ID}/get-settings`) {
-      return route.fulfill(json(200, { status: 200, message: "ok", updatedData: user ?? {} }))
     }
     if (url.pathname.startsWith("/api/admin/")) {
       record.adminCalls.push(`${route.request().method()} ${url.pathname}${url.search}`)

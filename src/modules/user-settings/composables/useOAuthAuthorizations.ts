@@ -3,6 +3,7 @@ import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { unwrapUpdatedData } from "@/core/http/call-api"
 import { describeError, readApiErrorCode, type ErrorDescription } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import { useUserStore } from "@/shared/stores/user"
 import {
   AUTHORIZATION_NOT_FOUND,
@@ -145,7 +146,7 @@ export function useOAuthAuthorizations() {
         return
       }
       if (code === REVOKE_FAILED) {
-        throw new Error(t("userSettings.oauthAuthorizations.toast.deviceRevokeRetry"), { cause: e })
+        throw new TranslatedError(t("userSettings.oauthAuthorizations.toast.deviceRevokeRetry"), { cause: e })
       }
       throw e
     } finally {

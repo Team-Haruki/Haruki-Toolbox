@@ -8,9 +8,11 @@ import type {
   SingleCardConfig,
   UnitType,
 } from "haruki-sekai-deck-recommend-cpp"
+import { isRecord, parsePositiveInteger } from "@/lib/record-utils"
+import { isKnownCharacterId, KNOWN_VIRTUAL_SINGER_IDS } from "@/shared/sekai/rules/roster"
+import { SEKAI_UNITS, VIRTUAL_SINGER_UNIT } from "@/shared/sekai/rules/units"
 import type { SekaiRegion } from "@/types"
 import type { CardTrainingConfig } from "./training-config"
-import type { DeckRecommendSingleCardOverride } from "./user-data-preparation"
 
 export type DeckRecommendMode =
   | "event"
@@ -61,13 +63,8 @@ export type DeckRecommendUnitType = UnitType
 
 export type DeckRecommendSupportUnitType = Exclude<UnitType, "piapro">
 
-export const DECK_RECOMMEND_SUPPORT_UNITS: DeckRecommendSupportUnitType[] = [
-  "light_sound",
-  "idol",
-  "street",
-  "theme_park",
-  "school_refusal",
-]
+export const DECK_RECOMMEND_SUPPORT_UNITS: readonly DeckRecommendSupportUnitType[] =
+  SEKAI_UNITS.filter((unit) => unit !== VIRTUAL_SINGER_UNIT)
 
 export type DeckRecommendEventSimulationInput = {
   enabled: boolean
@@ -162,9 +159,9 @@ function applyEventContextOptions(
   if (input.mode !== "event" && input.mode !== "bonus" && input.mode !== "mysekai") {
     return
   }
-  const eventId = normalizePositiveInteger(input.eventId)
-  const worldBloomCharacterId = normalizePositiveInteger(input.characterId)
-  const forcedLeaderCharacterId = normalizePositiveInteger(input.forcedLeaderCharacterId)
+  const eventId = parsePositiveInteger(input.eventId)
+  const worldBloomCharacterId = parsePositiveInteger(input.characterId)
+  const forcedLeaderCharacterId = parsePositiveInteger(input.forcedLeaderCharacterId)
   if (eventId) options.event_id = eventId
   if (worldBloomCharacterId) options.world_bloom_character_id = worldBloomCharacterId
   if (forcedLeaderCharacterId) options.forcedLeaderCharacterId = forcedLeaderCharacterId
@@ -249,7 +246,7 @@ function applyMultiLiveOptions(
 }
 
 export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput): RecommendOptions {
-  const musicId = normalizePositiveInteger(input.musicId)
+  const musicId = parsePositiveInteger(input.musicId)
   const musicDiff = normalizeMusicDifficulty(input.musicDifficulty)
   if (!musicId) {
     throw new Error("music_id is required")
@@ -288,8 +285,8 @@ export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput)
   if (input.mode === "challenge") {
     // A forced leader is an event-mode concept; if a caller hands one over in
     // challenge mode it is the challenge character, never a reason to omit it.
-    const characterId = normalizePositiveInteger(input.characterId)
-      ?? normalizePositiveInteger(input.forcedLeaderCharacterId)
+    const characterId = parsePositiveInteger(input.characterId)
+      ?? parsePositiveInteger(input.forcedLeaderCharacterId)
     if (characterId) {
       options.challenge_live_character_id = characterId
     }
@@ -300,8 +297,6 @@ export function buildDeckRecommendOptions(input: BuildDeckRecommendOptionsInput)
 
   return options
 }
-
-export type { DeckRecommendSingleCardOverride }
 
 export type DeckBonusTargetsParseResult = {
   targets: number[]
@@ -346,30 +341,6 @@ export function parseDeckBonusTargetsInput(value: string): DeckBonusTargetsParse
   return { targets, invalidTokens }
 }
 
-export function parseDeckIntegerListInput(value: string): DeckIntegerListParseResult {
-  const tokens = value
-    .split(/[\s,，、]+/)
-    .map((token) => token.trim())
-    .filter(Boolean)
-
-  const values: number[] = []
-  const invalidTokens: string[] = []
-  const seen = new Set<number>()
-  for (const token of tokens) {
-    const value = Number(token)
-    if (!Number.isInteger(value) || value <= 0) {
-      invalidTokens.push(token)
-      continue
-    }
-    if (!seen.has(value)) {
-      seen.add(value)
-      values.push(value)
-    }
-  }
-
-  return { values, invalidTokens }
-}
-
 export function parseDeckCustomBonusCharacterIdsInput(value: string): DeckIntegerListParseResult {
   const tokens = value
     .split(/[\s,，、]+/)
@@ -381,7 +352,7 @@ export function parseDeckCustomBonusCharacterIdsInput(value: string): DeckIntege
   const seen = new Set<number>()
   for (const token of tokens) {
     const characterId = Number(token)
-    if (!Number.isInteger(characterId) || characterId < 1 || characterId > 26) {
+    if (!isKnownCharacterId(characterId)) {
       invalidTokens.push(token)
       continue
     }
@@ -408,9 +379,7 @@ export function parseDeckCustomBonusSupportUnitsInput(value: string): DeckCustom
     const supportUnit = match?.[2]?.toLowerCase()
     if (
       !characterId
-      || !Number.isInteger(characterId)
-      || characterId < 21
-      || characterId > 26
+      || !KNOWN_VIRTUAL_SINGER_IDS.has(characterId)
       || !supportUnit
       || !isDeckRecommendSupportUnit(supportUnit)
     ) {
@@ -482,35 +451,50 @@ export function resolveCurrentDeckCards(userData: unknown): number[] {
   }
 
   const userGamedata = root.userGamedata
-  const activeDeckId = isRecord(userGamedata) ? normalizePositiveInteger(userGamedata.deck) : null
+  const activeDeckId = isRecord(userGamedata) ? parsePositiveInteger(userGamedata.deck) : null
   if (!activeDeckId) {
     return []
   }
 
   const userDecks = Array.isArray(root.userDecks) ? root.userDecks : []
   const deck = userDecks.find((item) =>
-    isRecord(item) && normalizePositiveInteger(item.deckId) === activeDeckId,
+    isRecord(item) && parsePositiveInteger(item.deckId) === activeDeckId,
   )
   if (!isRecord(deck)) {
     return []
   }
 
   return normalizeCurrentDeckCards([
-    normalizePositiveInteger(deck.member1),
-    normalizePositiveInteger(deck.member2),
-    normalizePositiveInteger(deck.member3),
-    normalizePositiveInteger(deck.member4),
-    normalizePositiveInteger(deck.member5),
-  ], normalizePositiveInteger(deck.leader))
+    parsePositiveInteger(deck.member1),
+    parsePositiveInteger(deck.member2),
+    parsePositiveInteger(deck.member3),
+    parsePositiveInteger(deck.member4),
+    parsePositiveInteger(deck.member5),
+  ], parsePositiveInteger(deck.leader))
 }
 
-export function resolveCurrentDeckCardsWithProfile(userData: unknown, profileData: unknown): number[] {
-  const profileDeck = resolveCurrentDeckCards(profileData)
-  if (profileDeck.length === 5) {
-    return profileDeck
+/** Where the player's current team came from: the game just now, or the last upload. */
+export type DeckRecommendCurrentDeckSource = "live" | "uploaded"
+
+/**
+ * The player's current team. Without a complete one from the game (a null
+ * profile could not be read at all) it is the team in the uploaded data,
+ * which may be an old one: the source says so and has to reach the page.
+ */
+export function resolveCurrentDeckWithProfile(
+  userData: unknown,
+  profileData: unknown,
+): { cards: number[]; source: DeckRecommendCurrentDeckSource } {
+  const liveDeck = resolveCurrentDeckCards(profileData)
+  if (liveDeck.length === 5) {
+    return { cards: liveDeck, source: "live" }
   }
 
-  return resolveCurrentDeckCards(userData)
+  const uploadedDeck = resolveCurrentDeckCards(userData)
+  if (uploadedDeck.length !== 5) {
+    throw new Error(profileData == null ? "uploaded deck requires 5 cards" : "current deck requires 5 cards")
+  }
+  return { cards: uploadedDeck, source: "uploaded" }
 }
 
 function resolveRecommendTarget(
@@ -582,7 +566,7 @@ function buildSimulatedEventOptions(
   }
 
   if (worldBloomTurn) {
-    const worldBloomCharacterId = normalizePositiveInteger(input.worldBloomCharacterId)
+    const worldBloomCharacterId = parsePositiveInteger(input.worldBloomCharacterId)
     if (!worldBloomCharacterId) {
       throw new Error("world_bloom_character_id is required")
     }
@@ -669,7 +653,8 @@ function normalizeTargetBonuses(values: readonly number[] | undefined): number[]
   return targets
 }
 
-function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined): number[] {
+/** The picked characters a custom bonus can go to: the engine skips every card of the others. */
+export function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined): number[] {
   if (!values) {
     return []
   }
@@ -677,7 +662,7 @@ function normalizeCustomBonusCharacterIds(values: readonly number[] | undefined)
   const seen = new Set<number>()
   const normalized: number[] = []
   for (const value of values) {
-    if (!Number.isInteger(value) || value < 1 || value > 26 || seen.has(value)) {
+    if (!isKnownCharacterId(value) || seen.has(value)) {
       continue
     }
     seen.add(value)
@@ -699,9 +684,7 @@ function normalizeCustomBonusSupportUnits(
   for (const [rawCharacterId, unit] of Object.entries(values)) {
     const characterId = Number(rawCharacterId)
     if (
-      !Number.isInteger(characterId)
-      || characterId < 21
-      || characterId > 26
+      !KNOWN_VIRTUAL_SINGER_IDS.has(characterId)
       || !customBonusCharacterIdSet.has(characterId)
       || !isDeckRecommendSupportUnit(unit)
     ) {
@@ -809,16 +792,12 @@ function normalizeCurrentDeckCards(values: readonly (number | null)[], leader: n
 
 function normalizeCurrentDeckCardsFromRecord(deck: Record<string, unknown>): number[] {
   return normalizeCurrentDeckCards([
-    normalizePositiveInteger(deck.member1),
-    normalizePositiveInteger(deck.member2),
-    normalizePositiveInteger(deck.member3),
-    normalizePositiveInteger(deck.member4),
-    normalizePositiveInteger(deck.member5),
-  ], normalizePositiveInteger(deck.leader))
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value != null && !Array.isArray(value)
+    parsePositiveInteger(deck.member1),
+    parsePositiveInteger(deck.member2),
+    parsePositiveInteger(deck.member3),
+    parsePositiveInteger(deck.member4),
+    parsePositiveInteger(deck.member5),
+  ], parsePositiveInteger(deck.leader))
 }
 
 function normalizeNumber(value: number | null | undefined): number | null {
@@ -835,15 +814,6 @@ function normalizeWorldBloomTurn(value: number | null): number | null {
   }
 
   return value
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  const raw = typeof value === "string" ? Number(value) : value
-  if (typeof raw !== "number" || !Number.isInteger(raw) || raw <= 0) {
-    return null
-  }
-
-  return raw
 }
 
 function normalizeMusicDifficulty(value: string | null): MusicDifficulty | null {

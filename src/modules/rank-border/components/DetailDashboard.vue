@@ -3,9 +3,11 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { formatNumberCN } from "@/lib/number-format"
 import { getI18nLocale } from "@/shared/i18n"
+import type { DashboardRival } from "../lib/detail-standing"
 import { formatDurationLabel } from "../lib/duration-label"
 import { projectFinalScore } from "../lib/overview-stats"
 import type { RankBorderTracePoint } from "../lib/rank-border"
+import { formatGrowth as formatSigned, formatPt, formatRank } from "../lib/rank-border-format"
 import type { RankBorderHeatmapWindow } from "../lib/rank-border-types"
 import {
   buildHistogram,
@@ -27,16 +29,6 @@ import GaugeDial from "./charts/GaugeDial.vue"
 import MiniHistogram, { type MiniHistogramBar } from "./charts/MiniHistogram.vue"
 import RingGauge from "./charts/RingGauge.vue"
 import SessionStrip from "./charts/SessionStrip.vue"
-
-export type DashboardRival = {
-  key: string
-  /** "#4" for a seat, "T200" for a line. */
-  label: string
-  name: string | null
-  score: number
-  /** pt per hour over the page's interval; null when the overview has none. */
-  speed: number | null
-}
 
 /**
  * The detail page's instrument panel. Each cell answers one question with a
@@ -447,23 +439,8 @@ function spanClass(index: number, total: number) {
 
 // --- Formatters --------------------------------------------------------------
 
-function formatPt(value: number | null | undefined) {
-  return typeof value === "number" ? `${formatNumberCN(value)} pt` : "-"
-}
-
-function formatSigned(value: number | null | undefined) {
-  if (typeof value !== "number") {
-    return "-"
-  }
-  return `${value > 0 ? "+" : ""}${formatNumberCN(value)}`
-}
-
 function formatPerHour(value: number | null | undefined) {
   return typeof value === "number" ? `${formatNumberCN(value)} pt/h` : "-"
-}
-
-function formatRank(value: number | null | undefined) {
-  return typeof value === "number" ? `#${formatNumberCN(value)}` : "-"
 }
 
 function formatLoops(value: number | null | undefined) {

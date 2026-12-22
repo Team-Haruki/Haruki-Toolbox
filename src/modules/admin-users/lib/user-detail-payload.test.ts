@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
-import { isUnexpectedPayloadError } from "@/modules/admin/lib/unexpected-payload"
+import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import { assertUserDetailPayload, isUserDetailPayload } from "./user-detail-payload"
 
-beforeAll(() => {
+beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNCore)
-  setI18nLocale("zh-CN")
+  await setI18nLocale("zh-CN")
 })
 
 const valid = {
@@ -36,7 +36,7 @@ describe("assertUserDetailPayload", () => {
     try {
       assertUserDetailPayload({ items: [] })
     } catch (error) {
-      expect(isUnexpectedPayloadError(error)).toBe(true)
+      expect(error).toBeInstanceOf(UnexpectedPayloadError)
       expect((error as Error).message).toContain("数据")
     }
   })

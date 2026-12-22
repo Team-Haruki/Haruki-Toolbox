@@ -2,8 +2,8 @@ import { shallowReactive, watch } from "vue"
 import type { SekaiRegion } from "@/types"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { loadMusicsIndex, peekMusicsIndex, type MusicsIndex } from "@/modules/music-library/composables/useMusicsIndex"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
+import { loadMusicsIndex, peekMusicsIndex, type MusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 
 /**
  * Titles and jackets for songs named only by server and id (queue rows,

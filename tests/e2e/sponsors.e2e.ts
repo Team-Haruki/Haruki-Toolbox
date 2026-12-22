@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
+import { signIn } from "./session"
 
 // The public sponsor wall and the admin sponsor manager against a mocked
 // backend. The mock answers like the backend: the category is decided there
@@ -139,15 +140,6 @@ function createAdminMock() {
 async function openAdminSponsors(page: Page) {
   const mock = createAdminMock()
   const calls: ApiCall[] = []
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Admin",
-      userId,
-      role: "admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, ADMIN_USER_ID)
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -180,6 +172,11 @@ async function openAdminSponsors(page: Page) {
       return reply(route, mock.detail())
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Admin",
+    userId: ADMIN_USER_ID,
+    role: "admin",
   })
   await page.goto("/admin/sponsors")
   return calls

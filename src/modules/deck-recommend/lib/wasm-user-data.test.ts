@@ -12,10 +12,7 @@ const storage = {
 Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true })
 Object.defineProperty(globalThis, "sessionStorage", { value: storage, configurable: true })
 
-const {
-  createRecommendUserDataStringForWasm,
-  prepareRecommendUserDataForWasm,
-} = await import("./wasm-user-data")
+const { prepareRecommendUserDataForWasm } = await import("./wasm-user-data")
 
 describe("deck recommend wasm user data helpers", () => {
   it("keeps only wasm-consumed suite fields", () => {
@@ -93,7 +90,7 @@ describe("deck recommend wasm user data helpers", () => {
     })
   })
 
-  it("serializes compact wasm user data once", () => {
+  it("fills in the lists the engine expects", () => {
     const fullData = {
       userGamedata: { deck: 1, ignored: "drop" },
       userAreas: [],
@@ -103,7 +100,7 @@ describe("deck recommend wasm user data helpers", () => {
       userHonors: [],
     }
 
-    expect(JSON.parse(createRecommendUserDataStringForWasm(fullData))).toEqual({
+    expect(prepareRecommendUserDataForWasm(fullData)).toEqual({
       userGamedata: { deck: 1 },
       userAreas: [],
       userCards: [],

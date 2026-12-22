@@ -7,7 +7,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { Pause, Play } from "lucide-vue-next"
 import { useMusicListPlayer } from "@/modules/music-library/composables/useMusicListPlayer"
-import type { MusicLibraryEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 
 const props = withDefaults(defineProps<{
   entry: MusicLibraryEntry

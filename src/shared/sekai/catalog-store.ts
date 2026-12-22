@@ -1,7 +1,9 @@
 import { defineStore } from "pinia"
 import type { SekaiRegion } from "@/types"
-import { readSekaiMasterFiles } from "@/shared/sekai/cache"
+import { getDeviceProfile, type DeviceProfile } from "@/lib/device-profile"
+import { readSekaiMasterExtract, readSekaiMasterFiles } from "@/shared/sekai/cache"
 import { normalizeSekaiMasterFileName } from "@/shared/sekai/data-sources"
+import type { MasterExtract } from "@/shared/sekai/master-extracts"
 import { SEKAI_DATA_OPTIONAL_MASTER_FILES } from "@/shared/sekai/worker-protocol"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 
@@ -19,6 +21,14 @@ export type CatalogResourceOptions = {
    * treated as optional.
    */
   optional?: readonly string[]
+  /**
+   * False when nobody else reads the raw files: what the caller builds from
+   * them is enough, and tens of megabytes of arrays then skip the raw LRU
+   * instead of staying in memory and pushing other files out.
+   */
+  keepRaw?: boolean
+  /** Extracts to read in place of the whole table; the builder gets each under the table's name. */
+  extracts?: readonly MasterExtract[]
 }
 
 export type CatalogResourceResult<T> = {
@@ -39,6 +49,21 @@ type RawFileEntry = {
   touchedAt: number
 }
 
+/** A builder that cannot read its files fails the load; the console says which data it was. */
+function buildResource<T>(
+  region: SekaiRegion,
+  key: string,
+  loaded: { files: Record<string, unknown>; version: string },
+  build: CatalogResourceBuilder<T>,
+): T {
+  try {
+    return build(loaded.files)
+  } catch (error) {
+    console.error(`[master-data] Cannot build ${key} for ${region} (version ${loaded.version})`, error)
+    throw error
+  }
+}
+
 const GLOBAL_OPTIONAL_FILES = new Set<string>(SEKAI_DATA_OPTIONAL_MASTER_FILES)
 
 /** Built catalogs are kept for at most this many regions (LRU by access). */
@@ -49,13 +74,10 @@ const MAX_CACHED_REGIONS = 2
  * gachas.json are tens of megabytes deserialized; a list→detail→list round
  * trip must not re-read them. Sized by device memory.
  */
-function rawCacheLimit(): number {
-  const memory = typeof navigator !== "undefined"
-    ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-    : undefined
+export function rawCacheLimit(device: DeviceProfile = getDeviceProfile()): number {
   // Detail pages read a handful of small files next to one big one; the
   // limit must leave room for both so the big array is not flushed by them.
-  return memory != null && memory <= 4 ? 5 : 10
+  return device.memoryConstrained ? 5 : 10
 }
 
 /**
@@ -149,11 +171,14 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
     region: SekaiRegion,
     version: string,
     files: readonly string[],
+    options: CatalogResourceOptions,
   ): Promise<Record<string, unknown>> {
     const result: Record<string, unknown> = {}
     const toRead: string[] = []
+    const extractOf = (fileName: string) => options.extracts?.find((extract) => extract.file === fileName)
+    const rawKeyOf = (fileName: string) => `${region}:${version}:${extractOf(fileName)?.name ?? fileName}`
     for (const fileName of files) {
-      const rawKey = `${region}:${version}:${fileName}`
+      const rawKey = rawKeyOf(fileName)
       const cached = rawFiles.get(rawKey)
       if (cached) {
         cached.touchedAt = tick()
@@ -165,20 +190,24 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
 
     if (toRead.length > 0) {
       const reads = toRead.map(async (fileName) => {
-        const rawKey = `${region}:${version}:${fileName}`
+        const rawKey = rawKeyOf(fileName)
+        const extract = extractOf(fileName)
         let pending = rawInflight.get(rawKey)
         if (!pending) {
-          pending = readSekaiMasterFiles(region, [fileName], version)
-            .then((map) => map[fileName])
-            .finally(() => {
-              rawInflight.delete(rawKey)
-            })
+          pending = (extract
+            ? readSekaiMasterExtract(region, extract, version)
+            : readSekaiMasterFiles(region, [fileName], version).then((map) => map[fileName])
+          ).finally(() => {
+            rawInflight.delete(rawKey)
+          })
           rawInflight.set(rawKey, pending)
         }
         const data = await pending
         if (data != null) {
           result[fileName] = data
-          rememberRawFile(rawKey, data)
+          if (options.keepRaw !== false) {
+            rememberRawFile(rawKey, data)
+          }
         }
       })
       await Promise.all(reads)
@@ -277,7 +306,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
     if (!files.every((fileName) => cachedFiles.has(fileName))) {
       return null
     }
-    const fileMap = await readRawFiles(region, version, files)
+    const fileMap = await readRawFiles(region, version, files, options)
     if (required.some((fileName) => fileMap[fileName] == null)) {
       // Meta lists the file but the record is gone: the full path repairs it.
       return null
@@ -312,7 +341,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
       throw new Error(`Sekai master data unavailable for ${region}`)
     }
 
-    let fileMap = await readRawFiles(region, version, files)
+    let fileMap = await readRawFiles(region, version, files, options)
     let missing = required.filter((fileName) => fileMap[fileName] == null)
     if (missing.length > 0) {
       // Meta says the file exists but the record is gone (storage eviction):
@@ -323,7 +352,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
         musicMetas: false,
       })
       version = currentVersion(region)
-      fileMap = await readRawFiles(region, version, files)
+      fileMap = await readRawFiles(region, version, files, options)
       missing = required.filter((fileName) => fileMap[fileName] == null)
       if (missing.length > 0) {
         throw new Error(`Sekai master files missing for ${region}: ${missing.join(", ")}`)
@@ -393,7 +422,7 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
         fresh.touchedAt = tick()
         return { value: fresh.value as T, warning: loaded.warning }
       }
-      const value = build(loaded.files)
+      const value = buildResource(region, key, loaded, build)
       evictStale(region, loaded.version)
       entries.set(key, { version: loaded.version, value, touchedAt: tick() })
       return { value, warning: loaded.warning }
@@ -410,7 +439,8 @@ export const useSekaiCatalogStore = defineStore("sekai-catalog", () => {
   /**
    * Raw master files for one-off reads (a single gacha's details, a card's
    * episodes). Served through the raw LRU; the arrays themselves are never
-   * retained as a built resource.
+   * retained as a built resource. Cache-first like `getResource`, so a caller
+   * that stays on screen watches `masterFetchVersion` for a newer version.
    */
   async function readFiles(
     region: SekaiRegion,

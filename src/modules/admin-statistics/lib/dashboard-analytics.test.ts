@@ -1,12 +1,12 @@
 import { beforeAll, describe, expect, it } from "bun:test"
 import { i18n, setI18nLocale } from "@/shared/i18n"
 import zhCNCore from "@/shared/i18n/messages/zh-CN/zh-CN-core"
-import { isUnexpectedPayloadError } from "@/modules/admin/lib/unexpected-payload"
+import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 import { parseUploadAnalytics } from "./dashboard-analytics"
 
-beforeAll(() => {
+beforeAll(async () => {
   i18n.global.mergeLocaleMessage("zh-CN", zhCNCore)
-  setI18nLocale("zh-CN")
+  await setI18nLocale("zh-CN")
 })
 
 const metrics = (attemptCount: number, successCount: number) => ({
@@ -70,7 +70,7 @@ describe("parseUploadAnalytics", () => {
         parseUploadAnalytics(payload)
         throw new Error("expected a throw")
       } catch (error) {
-        expect(isUnexpectedPayloadError(error)).toBe(true)
+        expect(error).toBeInstanceOf(UnexpectedPayloadError)
         expect((error as { path: string }).path).toContain("upload-analytics")
       }
     }

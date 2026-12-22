@@ -1,4 +1,6 @@
 import { isAxiosError } from "axios"
+import { getApiErrorMessage } from "@/lib/error-utils"
+import type { RegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
 import type { BotNeoRegistrationResult } from "@/modules/haruki-bot-neo/api/registration"
 
 /** The NEO distributed-bot QQ group a registered owner joins. */
@@ -34,18 +36,9 @@ export function checkVerificationCode(input: string): BotNeoFieldCheck<string> {
   return { ok: true, value: code }
 }
 
-/** Seconds to wait after a 429, from its `Retry-After` header; null for anything else. */
-export function parseRetryAfterSeconds(error: unknown): number | null {
-  if (!isAxiosError(error) || error.response?.status !== 429) return null
-  const header = error.response.headers?.["retry-after"]
-  if (!header) return null
-  const seconds = Number(header)
-  return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
-}
-
-/** The HTTP status of a failed request, or null when it never got a response. */
-export function readErrorStatus(error: unknown): number | null {
-  return isAxiosError(error) ? error.response?.status ?? null : null
+/** True when one QQ number got too many codes; the backend still sends to any other. */
+export function isQQNumberLimit(error: unknown): boolean {
+  return isAxiosError(error) && /sent to this QQ\b/i.test(getApiErrorMessage(error.response?.data) ?? "")
 }
 
 /** Where a step sits relative to the current one, for the step strip. */
@@ -56,29 +49,15 @@ export function resolveStepState(step: BotNeoStep, current: BotNeoStep): "done" 
   return index === currentIndex ? "current" : "upcoming"
 }
 
-function normalizeRouteValue(value: unknown): string {
-  if (value === null || value === undefined) {
-    return ""
-  }
-
-  return String(value).trim()
-}
-
 /**
- * The config generator link of a finished registration: it carries the new
- * bot's id and credential so the form opens filled in. The owner falls back to
- * the QQ number that was just registered.
+ * What the config generator needs of a finished registration. The owner falls
+ * back to the QQ number that was just registered.
  */
-export function buildConfigGeneratorLocation(
-  result: BotNeoRegistrationResult | null,
-  qqNumber: string,
-): { path: string; query: { ownerId: string; botId: string; credential: string } } {
+export function toRegisteredBot(result: BotNeoRegistrationResult, qqNumber: string): RegisteredBot {
+  const botId = Number(result.bot_id)
   return {
-    path: "/client-config-generator",
-    query: {
-      ownerId: normalizeRouteValue(result?.owner_id ?? result?.ownerId ?? qqNumber),
-      botId: result?.bot_id ?? "",
-      credential: result?.credential ?? "",
-    },
+    ownerId: String(result.owner_id ?? result.ownerId ?? qqNumber).trim(),
+    botId: Number.isSafeInteger(botId) && botId > 0 ? botId : null,
+    credential: result.credential,
   }
 }

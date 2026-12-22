@@ -7,8 +7,8 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
+import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import type { SekaiUnit } from "@/shared/sekai/catalog"
 import { resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
 import { useCardCostumes } from "@/modules/cards/composables/useCardCostumes"
 import type { CardCostumeColor, CardCostumeGroup } from "@/modules/cards/lib/card-detail"
@@ -22,7 +22,7 @@ const props = defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   cardId: number | null
   characterId: number | null
-  unit: SekaiUnit | null
+  unit: string | null
 }>()
 
 // The 3D engine and the character's part list load with the first preview.
@@ -33,7 +33,7 @@ const { t } = useI18n()
 const region = computed(() => props.region)
 const cardId = computed(() => props.cardId)
 
-const { groups, loading } = useCardCostumes(region, cardId)
+const { groups, state } = useCardCostumes(region, cardId)
 
 function groupName(group: CardCostumeGroup): string {
   if (group.name) {
@@ -96,10 +96,10 @@ function togglePreview(costume3dId: number) {
 
 <template>
   <CatalogDetailSection
-    v-if="loading || groups.length > 0"
+    v-if="state.loading.value || state.error.value != null || groups.length > 0"
     :title="t('cards.detail.costumes')"
     :icon="LucideShirt"
-    :loading="loading && groups.length === 0"
+    :state="state"
     content-class="flex flex-col gap-4"
   >
     <template #action>
@@ -152,15 +152,16 @@ function togglePreview(costume3dId: number) {
     </div>
     </div>
 
-    <CostumePreview
-      v-if="selectedColor && characterId != null && unit != null"
-      class="mx-auto w-full max-w-xl"
-      :region="region"
-      :character-id="characterId"
-      :unit="unit"
-      :body-costume3d-id="selectedColor.bodyCostume3dId"
-      :head-costume3d-id="selectedColor.headCostume3dId"
-      :hair-costume3d-id="selectedColor.hairCostume3dId"
-    />
+    <ErrorBoundary v-if="selectedColor && characterId != null && unit != null" name="costume preview" fallback="bar">
+      <CostumePreview
+        class="mx-auto w-full max-w-xl"
+        :region="region"
+        :character-id="characterId"
+        :unit="unit"
+        :body-costume3d-id="selectedColor.bodyCostume3dId"
+        :head-costume3d-id="selectedColor.headCostume3dId"
+        :hair-costume3d-id="selectedColor.hairCostume3dId"
+      />
+    </ErrorBoundary>
   </CatalogDetailSection>
 </template>

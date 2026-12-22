@@ -146,6 +146,18 @@ describe("buildLeaderCounts", () => {
     expect(leaders.slice(0, 3).map((leader) => leader.characterId)).toEqual([2, 1, 3])
   })
 
+  test("lists the server's characters once its master data is loaded", () => {
+    const { leaders } = buildLeaderCounts({
+      characterIds: [1, 27],
+      userCharacterMissionV2s: [{ characterId: 27, characterMissionType: "play_live", progress: 9 }],
+      userCharacterLiveUsageCounts: [],
+      userCharacterMissionV2Statuses: [],
+      parameterGroups,
+    })
+
+    expect(leaders.map((leader) => [leader.characterId, leader.playCount])).toEqual([[27, 9], [1, 0]])
+  })
+
   test("falls back to the observed max play count without group 1 masterdata", () => {
     const { maxPlayCount } = buildLeaderCounts({
       userCharacterMissionV2s: [

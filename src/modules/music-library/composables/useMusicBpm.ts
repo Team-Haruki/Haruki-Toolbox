@@ -3,12 +3,13 @@ import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import {
   BPM_DIFFICULTY_CANDIDATES,
+  fetchMusicScore,
   parseChartBpm,
   resolveMusicScoreUrl,
   type ChartBpmInfo,
 } from "@/modules/music-library/lib/music-bpm"
-import type { MusicLibraryEntry } from "@/modules/music-library/lib/music-data"
-import type { MusicDifficulty } from "@/modules/music-library/lib/music-difficulties"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
+import type { MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
 import { formatBpmLabel } from "@/modules/music-library/lib/music-player"
 
 const CANCELLED = Symbol("bpm-load-cancelled")
@@ -28,14 +29,7 @@ export function useMusicBpm(
 
   async function fetchCandidate(url: string, token: number): Promise<ChartBpmInfo | null | typeof CANCELLED> {
     try {
-      const response = await fetch(url)
-      if (token !== loadToken) {
-        return CANCELLED
-      }
-      if (!response.ok) {
-        return null
-      }
-      const parsed = parseChartBpm(await response.text())
+      const parsed = parseChartBpm(await fetchMusicScore(url))
       if (token !== loadToken) {
         return CANCELLED
       }

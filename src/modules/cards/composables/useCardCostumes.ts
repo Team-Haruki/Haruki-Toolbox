@@ -1,5 +1,7 @@
-import { ref, shallowRef, watch, type Ref } from "vue"
+import { computed, ref, shallowRef, watch, type Ref } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
+import { combineSectionState } from "@/shared/sekai/catalog-section-state"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
 import { regionUsesCdnVersion } from "@/shared/sekai/data-sources"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
@@ -22,18 +24,15 @@ const COSTUME_NAME_MASTER_FILES = ["costume3dGroups", "costume3dColors"] as cons
 export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | null>) {
   const catalogStore = useSekaiCatalogStore()
   const sekaiDataStore = useSekaiDataStore()
-  const groups = shallowRef<CardCostumeGroup[]>([])
+  /** Null until the files are read, and when they could not be. */
+  const groups = shallowRef<CardCostumeGroup[] | null>(null)
   const loading = ref(false)
   const error = ref<string | null>(null)
 
   let loadToken = 0
 
   watch(
-    () => [
-      region.value,
-      cardId.value,
-      sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null,
-    ] as const,
+    [region, cardId, () => sekaiDataStore.regionStates[region.value]?.masterFetchVersion ?? null],
     () => {
       void load()
     },
@@ -43,12 +42,13 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
   async function load() {
     const targetCardId = cardId.value
     const targetRegion = region.value
+    const token = ++loadToken
+    groups.value = null
     if (targetCardId == null) {
-      groups.value = []
+      loading.value = false
       return
     }
 
-    const token = ++loadToken
     loading.value = true
     error.value = null
     try {
@@ -57,14 +57,14 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
         return
       }
 
-      groups.value = resolveCardCostumeGroups(files.cardCostume3ds, files.costume3ds, targetCardId)
-      if (regionUsesCdnVersion(targetRegion) && hasBlankCostumeNames(groups.value)) {
-        void fillNames(targetRegion, token)
+      const found = resolveCardCostumeGroups(files.cardCostume3ds, files.costume3ds, targetCardId)
+      groups.value = found
+      if (regionUsesCdnVersion(targetRegion) && hasBlankCostumeNames(found)) {
+        void fillNames(targetRegion, found, token)
       }
     } catch (loadError) {
       if (token === loadToken) {
-        groups.value = []
-        error.value = loadError instanceof Error ? loadError.message : String(loadError)
+        error.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {
@@ -74,11 +74,11 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
   }
 
   /** Names are extra: without them the section labels a group by its slot. */
-  async function fillNames(targetRegion: SekaiRegion, token: number) {
+  async function fillNames(targetRegion: SekaiRegion, found: readonly CardCostumeGroup[], token: number) {
     try {
       const names = await catalogStore.readFiles(targetRegion, COSTUME_NAME_MASTER_FILES)
       if (token === loadToken) {
-        groups.value = fillCostumeNames(groups.value, names.costume3dGroups, names.costume3dColors)
+        groups.value = fillCostumeNames(found, names.costume3dGroups, names.costume3dColors)
       }
     } catch (nameError) {
       console.warn("Costume names:", nameError)
@@ -86,9 +86,7 @@ export function useCardCostumes(region: Ref<SekaiRegion>, cardId: Ref<number | n
   }
 
   return {
-    groups,
-    loading,
-    error,
-    reload: load,
+    groups: computed(() => groups.value ?? []),
+    state: combineSectionState([{ data: groups, loading, refreshing: loading, error, reload: load }]),
   }
 }

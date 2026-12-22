@@ -3,7 +3,7 @@ import type { Component } from "vue"
 import { Skeleton } from "@/components/ui/skeleton"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import type { ErrorDescription } from "@/lib/error-utils"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 
 /**
  * One block of the user detail page that loads from its own endpoint: an

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { SekaiEventItem } from "./event-filter"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import {
   buildDerivedRankMap,
   clampTrendWindow,

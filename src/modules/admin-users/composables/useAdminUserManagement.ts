@@ -9,7 +9,8 @@ import {
   batchUnban,
   getUsers,
 } from "@/modules/admin-users/api/user"
-import type { AdminUser } from "@/types/admin"
+import { buildUserBatchReport, retryableBanIds, type UserBatchAction } from "@/modules/admin-users/lib/action-outcome"
+import type { AdminUser, AdminUserBatchItem } from "@/types/admin"
 import type { UserRole } from "@/types/common"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { useDebouncedWatch } from "@/composables/useDebouncedWatch"
@@ -23,15 +24,20 @@ import {
 } from "@/core/http/query"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { readQueryDate, readQueryEnum, readQueryString, writeQueryValue } from "@/lib/query-codec"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { isBatchComplete, type AdminBatchOutcome } from "@/shared/lib/admin/batch-result"
+import { useAdminBatchReport } from "@/shared/lib/admin/use-batch-report"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 
 interface BatchActionConfig {
-  action: () => Promise<unknown>
+  kind: UserBatchAction
+  action: (userIds: string[]) => Promise<AdminBatchOutcome<AdminUserBatchItem>>
   successMessage: (count: number) => string
   errorTitle: string
   fallbackError: string
   /** Rethrow instead of toasting: the confirm dialog reports the failure inline. */
   throwOnError?: boolean
+  /** Another try for the users of the shown report, which stays until this one has an answer. */
+  retryOf?: string[]
 }
 
 type RoleFilter = "all" | UserRole
@@ -76,6 +82,12 @@ export function useAdminUserManagement() {
   const selectedIds = ref<string[]>([])
   const loadError = ref<ErrorDescription | null>(null)
   const batchLoading = ref(false)
+  const { batchReport, setBatchReport } = useAdminBatchReport(batchLoading)
+  /**
+   * The users of the shown report that another ban can help, when it is about
+   * a ban. Banning somebody again repeats the clean-up that failed.
+   */
+  const unfinishedBanIds = ref<string[]>([])
   const batchRoleTarget = ref<UserRole>("user")
   const batchAllowCNTarget = ref<"true" | "false">("true")
 
@@ -217,36 +229,53 @@ export function useAdminUserManagement() {
   }
 
   async function runBatchAction(config: BatchActionConfig) {
-    if (selectedIds.value.length === 0) return
-    const selectedCount = selectedIds.value.length
-    await runAsyncAction(batchLoading, config.action, {
-      successMessage: config.successMessage(selectedCount),
+    const userIds = [...(config.retryOf ?? selectedIds.value)]
+    if (userIds.length === 0 || batchLoading.value) return
+    const names = new Map(batchReport.value?.problems.map((problem) => [problem.id, problem.name]))
+    for (const user of users.value) names.set(user.userId, user.name)
+    if (!config.retryOf) batchReport.value = null
+    await runAsyncAction(batchLoading, () => config.action(userIds), {
+      successMessage: (outcome) => (isBatchComplete(outcome) ? config.successMessage(outcome.succeeded) : null),
       successAfterOnSuccess: true,
       errorTitle: config.errorTitle,
       fallbackError: config.fallbackError,
       throwOnError: config.throwOnError,
-      onSuccess: async () => {
+      onSuccess: async (outcome) => {
+        // Set before the reload: the report must not depend on it.
+        setBatchReport(buildUserBatchReport(outcome, config.kind, (userId) => names.get(userId), t))
+        unfinishedBanIds.value = config.kind === "ban" ? retryableBanIds(outcome) : []
         selectedIds.value = []
         await loadUsers({ throwOnError: true, notifyOnError: false })
+        // Loading the list clears the selection; the failed users that are
+        // still listed stay selected, ready for a retry.
+        const failedIds = new Set(outcome.failed.map((item) => item.userId))
+        selectedIds.value = users.value.map((user) => user.userId).filter((userId) => failedIds.has(userId))
       },
     })
+  }
+
+  const banConfig = (): BatchActionConfig => ({
+    kind: "ban",
+    action: (userIds) => batchBan({ userIds }),
+    successMessage: (count) => t("adminUsers.management.toast.batchBanSuccess", { count }),
+    errorTitle: t("adminUsers.management.toast.batchBanFailedTitle"),
+    fallbackError: t("adminUsers.management.toast.batchBanFailedFallback"),
+  })
+
+  async function retryBatchBan() {
+    await runBatchAction({ ...banConfig(), retryOf: unfinishedBanIds.value })
   }
 
   // Batch ban, force-logout and role change are confirmed in a ConfirmDialog,
   // which shows the failure inline and stays open, so they rethrow.
   async function doBatchBan() {
-    await runBatchAction({
-      throwOnError: true,
-      action: () => batchBan({ userIds: selectedIds.value }),
-      successMessage: (count) => t("adminUsers.management.toast.batchBanSuccess", { count }),
-      errorTitle: t("adminUsers.management.toast.batchBanFailedTitle"),
-      fallbackError: t("adminUsers.management.toast.batchBanFailedFallback"),
-    })
+    await runBatchAction({ ...banConfig(), throwOnError: true })
   }
 
   async function doBatchUnban() {
     await runBatchAction({
-      action: () => batchUnban({ userIds: selectedIds.value }),
+      kind: "unban",
+      action: (userIds) => batchUnban({ userIds }),
       successMessage: (count) => t("adminUsers.management.toast.batchUnbanSuccess", { count }),
       errorTitle: t("adminUsers.management.toast.batchUnbanFailedTitle"),
       fallbackError: t("adminUsers.management.toast.batchUnbanFailedFallback"),
@@ -255,8 +284,9 @@ export function useAdminUserManagement() {
 
   async function doBatchForceLogout() {
     await runBatchAction({
+      kind: "forceLogout",
       throwOnError: true,
-      action: () => batchForceLogout({ userIds: selectedIds.value }),
+      action: (userIds) => batchForceLogout({ userIds }),
       successMessage: (count) => t("adminUsers.management.toast.batchForceLogoutSuccess", { count }),
       errorTitle: t("adminUsers.management.toast.batchForceLogoutFailedTitle"),
       fallbackError: t("adminUsers.management.toast.batchForceLogoutFailedFallback"),
@@ -265,8 +295,9 @@ export function useAdminUserManagement() {
 
   async function doBatchRole() {
     await runBatchAction({
+      kind: "role",
       throwOnError: true,
-      action: () => batchRole({ userIds: selectedIds.value, role: batchRoleTarget.value }),
+      action: (userIds) => batchRole({ userIds, role: batchRoleTarget.value }),
       successMessage: (count) => t("adminUsers.management.toast.batchRoleSuccess", { count }),
       errorTitle: t("adminUsers.management.toast.batchRoleFailedTitle"),
       fallbackError: t("adminUsers.management.toast.batchRoleFailedFallback"),
@@ -275,11 +306,8 @@ export function useAdminUserManagement() {
 
   async function doBatchAllowCNMysekai() {
     await runBatchAction({
-      action: () =>
-        batchAllowCNMysekai({
-          userIds: selectedIds.value,
-          allowCNMysekai: batchAllowCNTarget.value === "true",
-        }),
+      kind: "allowCN",
+      action: (userIds) => batchAllowCNMysekai({ userIds, allowCNMysekai: batchAllowCNTarget.value === "true" }),
       successMessage: (count) => t("adminUsers.management.toast.batchAllowCNSuccess", { count }),
       errorTitle: t("adminUsers.management.toast.batchAllowCNFailedTitle"),
       fallbackError: t("adminUsers.management.toast.batchAllowCNFailedFallback"),
@@ -303,6 +331,8 @@ export function useAdminUserManagement() {
     selectedIds,
     loadError,
     batchLoading,
+    batchReport,
+    unfinishedBanIds,
     batchRoleTarget,
     batchAllowCNTarget,
     totalPages,
@@ -317,6 +347,7 @@ export function useAdminUserManagement() {
     toggleSelect,
     toggleSelectAll,
     doBatchBan,
+    retryBatchBan,
     doBatchUnban,
     doBatchForceLogout,
     doBatchRole,

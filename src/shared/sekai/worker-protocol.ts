@@ -54,8 +54,6 @@ export const SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES = [
   ...SEKAI_DATA_RECOMMEND_OPTIONAL_MASTER_FILES,
 ] as const
 
-export const SEKAI_DATA_TOOLBOX_MASTER_FILES = SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES
-
 export const SEKAI_DATA_OPTIONAL_MASTER_FILES = [
   ...SEKAI_DATA_RECOMMEND_OPTIONAL_MASTER_FILES,
   // Only the tw/kr/cn dumps ship a flat resourceBoxDetails.json; jp/en embed
@@ -95,6 +93,12 @@ export type SekaiDataUpdatePhase =
 export type SekaiDataWorkerErrorStage = "version" | "master" | "music-metas" | "cache"
 
 export type SekaiDataWorkerRequest =
+  | {
+    /** Asks which version is current, ahead of the first `ensure-region`; nothing answers it. */
+    type: "prepare-region"
+    requestId: string
+    region: SekaiRegion
+  }
   | {
     type: "ensure-region"
     requestId: string

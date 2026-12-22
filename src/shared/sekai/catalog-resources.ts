@@ -2,22 +2,21 @@ import type { Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import {
   buildCatalogCharacterMap,
-  buildCatalogUnitColorMap,
   normalizeCatalogNumber,
   normalizeCatalogRecords,
   normalizeCatalogString,
-  SEKAI_UNITS,
   type CatalogCharacter,
-  type SekaiUnit,
 } from "@/shared/sekai/catalog"
+import { isKnownCharacterId } from "@/shared/sekai/rules/roster"
+import { isSekaiUnit, normalizeUnitName } from "@/shared/sekai/rules/units"
 import { useSekaiCatalogStore } from "@/shared/sekai/catalog-store"
+import { reportUnknownMembers, requireReadableRows } from "@/shared/sekai/master-shape"
 import { useCatalogResource, type CatalogResource } from "@/shared/sekai/use-catalog-resource"
 
 /**
- * Canonical cross-catalog resources. Module-level indexes (cards, events,
- * gachas, musics) live in their owning module's `composables/use*Index.ts`
- * and are exported from the module barrel; this file holds the ones every
- * catalog shares.
+ * Canonical cross-catalog resources. The big indexes (cards, events, gachas,
+ * musics) live in `./indexes`, next to the pure helpers of what they index;
+ * this file holds the characters every catalog shares.
  */
 
 export const CHARACTERS_INDEX_KEY = "shared/characters"
@@ -27,7 +26,7 @@ export const CHARACTERS_INDEX_FILES = ["gameCharacters", "gameCharacterUnits"] a
 export type CatalogCharacterUnit = {
   id: number
   gameCharacterId: number
-  unit: SekaiUnit | null
+  unit: string | null
   colorCode: string | null
 }
 
@@ -35,22 +34,18 @@ export type CharactersIndex = {
   /** Characters by `gameCharacterId`, in id order. */
   characters: CatalogCharacter[]
   characterMap: Map<number, CatalogCharacter>
-  /** Representative unit colors from `gameCharacterUnits.colorCode`. */
-  unitColorMap: Map<SekaiUnit, string>
   /** `gameCharacterUnits` rows by their own id. */
   characterUnitById: Map<number, CatalogCharacterUnit>
   /** `gameCharacterUnits` row ids per character (VS members have several). */
   characterUnitIdsByCharacter: Map<number, number[]>
 }
 
-function isSekaiUnit(value: string): value is SekaiUnit {
-  return (SEKAI_UNITS as readonly string[]).includes(value)
-}
-
 export function buildCharactersIndex(files: Record<string, unknown>): CharactersIndex {
   const characterMap = buildCatalogCharacterMap(files.gameCharacters)
   const characters = [...characterMap.values()].sort((a, b) => a.id - b.id)
-  const unitColorMap = buildCatalogUnitColorMap(files.gameCharacterUnits)
+  requireReadableRows("gameCharacters", files.gameCharacters, characters.length)
+  reportUnknownMembers("gameCharacters.id", characters.map((character) => character.id), isKnownCharacterId)
+  reportUnknownMembers("gameCharacters.unit", characters.flatMap((character) => character.unit ?? []), isSekaiUnit)
 
   const characterUnitById = new Map<number, CatalogCharacterUnit>()
   const characterUnitIdsByCharacter = new Map<number, number[]>()
@@ -60,11 +55,10 @@ export function buildCharactersIndex(files: Record<string, unknown>): Characters
     if (!id || !gameCharacterId) {
       continue
     }
-    const unit = normalizeCatalogString(record.unit)
     const row: CatalogCharacterUnit = {
       id,
       gameCharacterId,
-      unit: isSekaiUnit(unit) ? unit : null,
+      unit: normalizeUnitName(record.unit) || null,
       colorCode: normalizeCatalogString(record.colorCode) || null,
     }
     characterUnitById.set(id, row)
@@ -76,10 +70,10 @@ export function buildCharactersIndex(files: Record<string, unknown>): Characters
     }
   }
 
-  return { characters, characterMap, unitColorMap, characterUnitById, characterUnitIdsByCharacter }
+  return { characters, characterMap, characterUnitById, characterUnitIdsByCharacter }
 }
 
-export function useCharactersIndex(region: Ref<SekaiRegion>): CatalogResource<CharactersIndex> {
+export function useCharactersIndex(region: Ref<SekaiRegion | null>): CatalogResource<CharactersIndex> {
   return useCatalogResource(region, CHARACTERS_INDEX_KEY, CHARACTERS_INDEX_FILES, buildCharactersIndex)
 }
 

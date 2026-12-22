@@ -9,6 +9,7 @@ interface ImportMetaEnv {
   readonly VITE_HARUKI_TOOLBOX_ALLOWED_RETURN_TO_ORIGINS?: string
   readonly VITE_HARUKI_EVENT_TRACKER_URL?: string
   readonly VITE_HARUKI_EVENT_TRACKER_ALLOW_REST_FALLBACK?: string
+  readonly VITE_HARUKI_ALIAS_API_URL?: string
   readonly VITE_SEKAI_STATION_API_URL?: string
   readonly VITE_SEKAI_LYRICS_BASE_URL?: string
   /** Root of the raw-bundle mirror the 3D costume viewer reads (default: the asset CDN's /raw-bundles). */
@@ -30,7 +31,7 @@ declare const __APP_BUILD_TIME__: string
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue'
-  const component: DefineComponent<{}, {}, any>
+  const component: DefineComponent
   export default component
 }
 

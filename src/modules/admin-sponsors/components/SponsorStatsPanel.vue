@@ -7,12 +7,12 @@
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { LucideBadgeCheck, LucideHeartHandshake, LucideLink2, LucideWallet } from "lucide-vue-next"
-import AdminMeterList, { type AdminMeterItem } from "@/modules/admin/components/AdminMeterList.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
-import AdminSparkline from "@/modules/admin/components/AdminSparkline.vue"
-import AdminStatGrid from "@/modules/admin/components/AdminStatGrid.vue"
-import AdminStatTile from "@/modules/admin/components/AdminStatTile.vue"
-import { sharePercent } from "@/modules/admin/lib/stat-visuals"
+import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
+import AdminSparkline from "@/shared/components/admin/AdminSparkline.vue"
+import AdminStatGrid from "@/shared/components/admin/AdminStatGrid.vue"
+import AdminStatTile from "@/shared/components/admin/AdminStatTile.vue"
+import { sharePercent } from "@/shared/lib/admin/stat-visuals"
 import { formatNumberCN, formatPercent } from "@/lib/number-format"
 import {
   SPONSOR_EXPIRY_BUCKETS,

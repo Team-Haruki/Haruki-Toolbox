@@ -1,6 +1,6 @@
 import type { ChartBpmInfo } from "./music-bpm"
 import { formatBpmValue } from "./music-bpm"
-import type { MusicVocalEntry } from "./music-data"
+import type { MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 
 /** "m:ss" for player clocks; negative / NaN input clamps to 0:00. */
 export function formatPlayerClock(seconds: number): string {

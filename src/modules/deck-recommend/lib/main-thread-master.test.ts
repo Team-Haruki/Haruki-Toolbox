@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test"
-import { DECK_RECOMMEND_MAIN_THREAD_MASTER_FILES, stripCardParameters } from "./main-thread-master"
+import { DECK_RECOMMEND_MAIN_THREAD_MASTER_FILES, dropCardParameters } from "./main-thread-master"
 import { SEKAI_DATA_RECOMMEND_FETCH_MASTER_FILES } from "@/shared/sekai/worker-protocol"
 
-describe("stripCardParameters", () => {
-  test("drops the engine-only per-level rows and keeps everything else", () => {
+describe("dropCardParameters", () => {
+  test("drops the per-level power and keeps everything else", () => {
     const cards = [
       {
         id: 1,
@@ -11,24 +11,22 @@ describe("stripCardParameters", () => {
         attr: "cool",
         cardRarityType: "rarity_4",
         assetbundleName: "res001_no001",
-        cardParameters: [{ cardLevel: 1, cardParameterType: "param1", power: 100 }],
-        specialTrainingCosts: [{ cost: 1 }],
-        masterLessonAchieveResources: [{ resourceId: 1 }],
+        cardParameters: { param1: [100] },
       },
     ]
-    expect(stripCardParameters(cards)).toEqual([
+    expect(dropCardParameters(cards)).toEqual([
       { id: 1, characterId: 2, attr: "cool", cardRarityType: "rarity_4", assetbundleName: "res001_no001" },
     ])
   })
 
   test("leaves non-array input and malformed rows untouched", () => {
-    expect(stripCardParameters(null)).toBeNull()
-    expect(stripCardParameters([1, null, "x"])).toEqual([1, null, "x"])
+    expect(dropCardParameters(null)).toBeNull()
+    expect(dropCardParameters([1, null, "x"])).toEqual([1, null, "x"])
   })
 
   test("does not mutate the source rows", () => {
     const card = { id: 1, cardParameters: [1] }
-    stripCardParameters([card])
+    dropCardParameters([card])
     expect(card.cardParameters).toEqual([1])
   })
 })

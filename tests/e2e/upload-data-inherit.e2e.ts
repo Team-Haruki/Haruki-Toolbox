@@ -1,4 +1,6 @@
-import { expect, test, type Page, type Route, type WebSocketRoute } from "@playwright/test"
+import { countDocumentLoads, hideForLong, isUpdateHeld, mockBuildInfo, NEWER_BUILD, UPDATE_PROMPT, type BuildInfoPayload } from "./app-update"
+import { signIn as signInAs, visitSignedOut } from "./session"
+import { expect, test, type Page, type Route, type WebSocketRoute } from "./test"
 
 // The transfer-code upload runs as a backend job followed over a ticketed
 // WebSocket (docs/inherit-jobs.md in the backend). Every backend call is
@@ -77,6 +79,7 @@ const FAILED_AFTER_CODE = () => job("failed", {
   preview: PREVIEW,
   new_code: NEW_CODE,
   vault_entry_id: "entry-1",
+  code_state: "used",
   error: { code: "fetch_failed", message: "获取游戏数据失败" },
   finished_at: new Date().toISOString(),
 })
@@ -91,13 +94,6 @@ function problem(status: number, code: string, message = code) {
 
 async function signIn(page: Page, extra: { legacyInherit?: boolean; activeJob?: boolean } = {}) {
   await page.addInitScript(({ legacyInherit, activeJob, jobId }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Inherit test",
-      userId: "toolbox-test",
-      gameAccountBindings: [],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
     if (legacyInherit) {
       localStorage.setItem("haruki_inherit", JSON.stringify({
         inherit_id: "ABCDEFGH12345678", inherit_password: "old-secret", server: "en", type: "suite", timestamp: Date.now(),
@@ -107,6 +103,7 @@ async function signIn(page: Page, extra: { legacyInherit?: boolean; activeJob?: 
       localStorage.setItem("haruki_inherit_job", JSON.stringify({ jobId, userId: "toolbox-test", createdAt: Date.now(), codeAcknowledged: false }))
     }
   }, { legacyInherit: extra.legacyInherit ?? false, activeJob: extra.activeJob ?? false, jobId: JOB_ID })
+  await signInAs(page, { name: "Inherit test", userId: "toolbox-test", gameAccountBindings: [] })
 }
 
 type ApiHandler = (route: Route, url: URL, method: string) => Promise<void> | void
@@ -129,7 +126,9 @@ async function mockApi(page: Page, options: { snapshot?: () => unknown; vault?: 
     if (url.host !== API_HOST) return route.abort()
     const method = request.method()
     const path = url.pathname
-    let body: unknown = null
+    // `signIn` answers it.
+    if (path === "/api/user/me") return route.fallback()
+    let body: unknown
     try {
       body = request.postDataJSON()
     } catch {
@@ -278,6 +277,35 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-confirm")).toBeVisible()
   })
 
+  test("leads to the sign-in page when the session ends during a CAPTCHA", async ({ page }) => {
+    const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
+    let sessionEnded = false
+    const sockets: WebSocketRoute[] = []
+    await signIn(page, { activeJob: true })
+    await mockApi(page, {
+      snapshot: waiting,
+      extra: (route) => sessionEnded ? route.fulfill(envelope(null, 401, "unauthorized")) : undefined,
+    })
+    for (const path of [/\/api\/inherit\/jobs\/.+\/ws/, /\/api\/inherit\/captcha\/ws/]) {
+      await page.routeWebSocket(path, (ws) => {
+        sockets.push(ws)
+        ws.send(JSON.stringify(path.source.includes("captcha")
+          ? { type: "frame", data: FRAME_JPEG, width: 400, height: 534 }
+          : { type: "snapshot", job: waiting() }))
+      })
+    }
+    await page.goto("/upload-data?tab=inherit")
+    await expect(page.getByTestId("inherit-captcha-dialog")).toHaveAttribute("data-status", "solving")
+
+    // The backend closes both sockets without a message.
+    sessionEnded = true
+    await visitSignedOut(page)
+    for (const ws of sockets) await ws.close()
+    // The sign-in page goes on to Kratos at once, and nothing answers there.
+    await expect(page).toHaveURL(/\/(?:user|self-service)\/login/)
+    await expect(page.getByTestId("inherit-captcha-dialog")).toHaveCount(0)
+  })
+
   test("asks to verify again on the same job when a CAPTCHA result is lost", async ({ page }) => {
     const waiting = () => job("awaiting_captcha", { bootstrap: "done", preview: "running" }, { server: "jp" })
     await page.clock.install()
@@ -292,7 +320,7 @@ test.describe("transfer-code upload", () => {
       ws.send(JSON.stringify({ type: "frame", data: FRAME_JPEG, width: 400, height: 534 }))
       ws.onMessage(() => {
         if (session === 1) {
-          ws.close({ code: 1011 })
+          void ws.close({ code: 1011 })
         } else {
           ws.send(JSON.stringify({ type: "solved", status: "ok" }))
         }
@@ -505,6 +533,7 @@ test.describe("transfer-code upload", () => {
 
   test("asks to sign in first", async ({ page }) => {
     await page.route("**/*", (route) => new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort())
+    await visitSignedOut(page)
     await page.goto("/upload-data?tab=inherit")
     await expect(page.getByTestId("inherit-jp-captcha-notice")).toBeVisible()
     await expect(page.getByTestId("inherit-login-required")).toBeVisible()
@@ -523,10 +552,14 @@ test.describe("transfer-code upload", () => {
     await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
       ws.send(JSON.stringify({ type: "snapshot", job: job("running", { bootstrap: "running" }) }))
     })
+    // Any page clears it, not only the one that used to store it.
+    await page.goto("/about")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem("haruki_inherit"))).toBeNull()
+
     await page.goto("/upload-data?tab=inherit")
     await selectGlobalServer(page)
     await expect(page.locator("#inherit-id")).toBeVisible()
-    expect(await page.evaluate(() => localStorage.getItem("haruki_inherit"))).toBeNull()
 
     // One prominent notice; the rest are short notes or under "learn more".
     await expect(page.getByTestId("inherit-form-warning")).toBeVisible()
@@ -603,7 +636,7 @@ test.describe("transfer-code upload", () => {
         ws.send(JSON.stringify({ type: "event", event: { step: "issue_new_code", status: "done", at: new Date().toISOString() }, job: AFTER_CODE() }))
         setTimeout(() => {
           ws.send(JSON.stringify({ type: "event", event: { step: "fetch_suite", status: "failed", error_code: "fetch_failed", at: new Date().toISOString() }, job: FAILED_AFTER_CODE() }))
-          ws.close({ code: 1000 })
+          void ws.close({ code: 1000 })
         }, 300)
       })
     })
@@ -668,6 +701,34 @@ test.describe("transfer-code upload", () => {
     await startNew.click()
     await expect(page.locator("#inherit-id")).toBeVisible()
     expect(await page.evaluate(() => localStorage.getItem("haruki_inherit_job"))).toBeNull()
+  })
+
+  test("keeps a new code the vault could not store on screen when a new version comes out", async ({ page }) => {
+    const unstored = () => job("succeeded", { issue_new_code: "done", vault_store_code: "failed", done: "done" }, {
+      preview: PREVIEW,
+      new_code: NEW_CODE,
+      warnings: [{ code: "vault_store_failed", message: "保存失败" }],
+      finished_at: new Date().toISOString(),
+    })
+    await page.clock.install()
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: unstored })
+    let deployed: BuildInfoPayload | null = null
+    await mockBuildInfo(page, () => deployed)
+    const documents = countDocumentLoads(page)
+    await page.goto("/upload-data")
+    const code = page.getByTestId("inherit-job-code-id")
+    await expect(code).toHaveText(NEW_CODE.inherit_id)
+
+    deployed = NEWER_BUILD
+    await hideForLong(page)
+    await expect(page.getByText(UPDATE_PROMPT)).toBeVisible()
+    await expect(code).toHaveText(NEW_CODE.inherit_id)
+    expect(documents.loads).toBe(1)
+
+    // Written down: the page may go.
+    await page.getByRole("button", { name: /我已记下|I have written it down/ }).click()
+    expect(await isUpdateHeld(page)).toBe(false)
   })
 
   for (const scenario of [
@@ -740,6 +801,7 @@ test.describe("transfer-code upload", () => {
           cancelled = true
           return route.fulfill(envelope(job("cancelled", { bootstrap: "done", preview: "done", awaiting_confirm: "failed" }, {
             preview: PREVIEW,
+            code_state: "unused",
             error: { code: "cancelled", message: "已取消" },
           })))
         }
@@ -754,6 +816,64 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-job")).toHaveAttribute("data-job-status", "cancelled")
     await expect(page.getByTestId("inherit-code-validity")).toHaveAttribute("data-validity", "valid")
     expect(calls.some((call) => call.path.endsWith("/cancel") && call.method === "POST")).toBe(true)
+  })
+
+  test("says what the backend knows about the entered code, not what the steps look like", async ({ page }) => {
+    await signIn(page, { activeJob: true })
+    // Refused right before the executing call: the step ran, the code did not.
+    const ran = { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "failed" } as const
+    let snapshot = job("failed", ran, { code_state: "unused", error: { code: "store_unavailable", message: "后端文案" } })
+    await mockApi(page, { snapshot: () => snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => ws.close({ code: 1011 }))
+
+    await page.goto("/upload-data?tab=inherit")
+    const error = page.getByTestId("inherit-job-error")
+    const validity = page.getByTestId("inherit-code-validity")
+    await expect(error).toContainText(/没有执行引继|nothing was transferred/)
+    await expect(error).not.toContainText("后端文案")
+    await expect(validity).toHaveAttribute("data-validity", "valid")
+
+    snapshot = job("failed", ran, { code_state: "used", error: { code: "credential_lost", message: "后端文案" } })
+    await page.reload()
+    await expect(error).toContainText(/马上联系工具箱管理员|Contact the Toolbox admins now/)
+    await expect(error).toHaveAttribute("data-tone", "danger")
+    await expect(validity).toHaveAttribute("data-validity", "used")
+
+    // A record that does not say: the page says nothing either.
+    snapshot = job("failed", ran, { error: { code: "game_error", message: "后端文案" } })
+    await page.reload()
+    await expect(error).toHaveAttribute("data-code", "game_error")
+    await expect(validity).toHaveCount(0)
+  })
+
+  test("an interrupted transfer still hands over the new code, or leads to the vault", async ({ page }) => {
+    await signIn(page, { activeJob: true })
+    const ran = { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "done", vault_store_credential: "done" } as const
+    // The two shapes of the backend's settleInterrupted for a used code.
+    let snapshot = job("failed", { ...ran, login: "done", issue_new_code: "done", vault_store_code: "done", fetch_suite: "failed", upload: "skipped", done: "skipped" }, {
+      code_state: "used", vault_entry_id: "entry-1", new_code: NEW_CODE,
+      error: { code: "job_interrupted", message: "任务已中断：引继已完成，新引继码已签发，但游戏数据没有上传完成" },
+    })
+    await mockApi(page, { snapshot: () => snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => ws.close({ code: 1000 }))
+
+    await page.goto("/upload-data?tab=inherit")
+    const error = page.getByTestId("inherit-job-error")
+    const validity = page.getByTestId("inherit-code-validity")
+    await expect(error).toHaveAttribute("data-code", "job_interrupted")
+    await expect(validity).toHaveAttribute("data-validity", "used")
+    await expect(page.getByTestId("inherit-job")).toContainText(NEW_CODE.inherit_id)
+    await expect(page.getByTestId("inherit-issue-failed")).toHaveCount(0)
+
+    snapshot = job("failed", { ...ran, login: "failed", issue_new_code: "skipped" }, {
+      code_state: "used", vault_entry_id: "entry-1",
+      warnings: [{ code: "issue_code_failed", message: "未能签发新引继码" }],
+      error: { code: "job_interrupted", message: "任务已中断：引继已完成，账号凭据已保存到保险库，请在保险库重新签发引继码" },
+    })
+    await page.reload()
+    await expect(page.getByTestId("inherit-issue-failed")).toContainText(/重新签发|Re-issue/)
+    await expect(page.getByTestId("inherit-issue-failed").getByRole("button")).toBeVisible()
+    await expect(validity).toHaveAttribute("data-validity", "used")
   })
 
   test("asks an account without a password for a vault PIN, set twice the first time", async ({ page }) => {
@@ -890,12 +1010,14 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-vault-code-entry-1-id")).toHaveText("REISSUED12345678")
     // The vault could not keep it: the card insists on writing it down.
     await expect(row.getByText(/立即记下这组引继码|Write this code down now/)).toBeVisible()
+    expect(await isUpdateHeld(page)).toBe(true)
     const reissue = calls.find((call) => call.path.endsWith("/reissue"))
     expect(reissue?.body).toEqual({ password: "toolbox-pw", new_password_mode: "random" })
 
     await row.getByRole("button", { name: /我已在设备上恢复|I recovered it on my device/ }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: /确认删除|Delete/ }).click()
     await expect(page.getByTestId("inherit-vault-entry")).toHaveCount(0)
+    expect(await isUpdateHeld(page)).toBe(false)
     expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/inherit/vault/entries/entry-1")).toBe(true)
   })
 })

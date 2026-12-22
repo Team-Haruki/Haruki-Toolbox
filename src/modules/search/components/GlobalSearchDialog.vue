@@ -47,6 +47,7 @@ const {
   blurUnreleased,
   loading,
   failed,
+  aliasUnavailable,
   results,
   sections,
   rows,
@@ -376,6 +377,7 @@ function isEntryUnreleased(entry: SearchResultEntry) {
             </button>
           </span>
           <span v-else-if="loading && rows.length > 0" aria-live="polite">{{ t("globalSearch.loading") }}</span>
+          <span v-else-if="aliasUnavailable" role="status">{{ t("searchAlias.unavailable") }}</span>
         </span>
         <!-- Arrows and Enter are what anyone tries; Tab walking the scopes is the one key worth naming. -->
         <span v-if="hasFinePointer">{{ t("globalSearch.scopeHint") }}</span>

@@ -1,4 +1,4 @@
-import { isSekaiRegion, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
+import { SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
 import type { SekaiRegion } from "@/types/store"
 
 export type ClientSoftware = "surge" | "shadowrocket" | "loon" | "qx" | "stash"
@@ -11,7 +11,7 @@ export interface Option<T extends string = string> {
   value: T
 }
 
-export interface DataTypeOption extends Option<IOSUploadDataType> {}
+export type DataTypeOption = Option<IOSUploadDataType>
 
 export const CHUNK_SIZE_MIN = 1
 export const CHUNK_SIZE_MAX = 10
@@ -25,11 +25,6 @@ export const SOFTWARE_OPTIONS: Option<ClientSoftware>[] = [
   { value: "loon" },
   { value: "qx" },
   { value: "stash" },
-]
-
-export const ENDPOINT_OPTIONS: Option<EndpointType>[] = [
-  { value: "direct" },
-  { value: "cdn" },
 ]
 
 export const UPLOAD_MODE_OPTIONS: Option<UploadMode>[] = [
@@ -83,10 +78,6 @@ export function normalizeChunkSize(value: number) {
   if (intValue > CHUNK_SIZE_MAX) return CHUNK_SIZE_MAX
 
   return intValue
-}
-
-export function isRegionType(value: unknown): value is RegionType {
-  return isSekaiRegion(value)
 }
 
 /**

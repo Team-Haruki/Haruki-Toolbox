@@ -18,6 +18,7 @@ const ENGINE_ERROR_RULES: readonly EngineErrorRule[] = [
     resolve: (match) => ({ key: "notEnoughCards", params: { count: Number(match[1]) } }),
   },
   { pattern: /current deck requires 5 cards/i, resolve: () => ({ key: "currentDeckIncomplete" }) },
+  { pattern: /uploaded deck requires 5 cards/i, resolve: () => ({ key: "uploadedDeckIncomplete" }) },
   { pattern: /music_id is required|music_diff is required/i, resolve: () => ({ key: "musicRequired" }) },
   { pattern: /target_bonus_list is required/i, resolve: () => ({ key: "bonusTargetsRequired" }) },
   { pattern: /specific_skill_order is required/i, resolve: () => ({ key: "skillOrderRequired" }) },
@@ -27,7 +28,7 @@ const ENGINE_ERROR_RULES: readonly EngineErrorRule[] = [
   { pattern: /toolbox user is required|game account is required/i, resolve: () => ({ key: "accountRequired" }) },
   { pattern: /master data is (not ready|missing)|music metas are not ready/i, resolve: () => ({ key: "masterNotReady" }) },
   { pattern: /timed out/i, resolve: () => ({ key: "timeout" }) },
-  { pattern: /wasm engine failed|worker (failed|is not ready)|Exception/i, resolve: () => ({ key: "engineFailed" }) },
+  { pattern: /wasm engine failed|worker failed|Exception/i, resolve: () => ({ key: "engineFailed" }) },
 ]
 
 /**
@@ -47,20 +48,15 @@ export function describeDeckRecommendError(error: unknown): ErrorDescription {
     }
   }
 
-  const described = describeError(error, fallback)
-  // `describeError` passes app-code Error messages through as if they were
-  // translated; engine strings are not, so keep them as the detail instead.
-  if (error instanceof Error && described.message === raw) {
-    return { message: fallback, detail: raw }
-  }
-  return described
+  return describeError(error, fallback)
 }
 
-/** The names of every `deckRecommend.errors.*` key the mapper can produce, for locale checks. */
+/** @internal The names of every `deckRecommend.errors.*` key the mapper can produce, for the locale test. */
 export const DECK_RECOMMEND_ERROR_KEYS: readonly string[] = [
   "unknown",
   "notEnoughCards",
   "currentDeckIncomplete",
+  "uploadedDeckIncomplete",
   "musicRequired",
   "bonusTargetsRequired",
   "skillOrderRequired",

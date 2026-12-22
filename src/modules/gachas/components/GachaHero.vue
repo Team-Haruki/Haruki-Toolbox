@@ -9,7 +9,8 @@ import GachaTypeBadge from "@/modules/gachas/components/GachaTypeBadge.vue"
 import CatalogCountdown from "@/shared/components/catalog/CatalogCountdown.vue"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import CatalogZonedTime from "@/shared/components/catalog/CatalogZonedTime.vue"
-import ImageLightbox, { type ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import type { ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 
 /**
@@ -151,6 +152,6 @@ function openLightbox() {
       <slot name="footer" />
     </div>
 
-    <ImageLightbox v-model:open="lightboxOpen" v-model:index="lightboxIndex" :items="lightboxItems" :title="name" />
+    <LazyImageLightbox v-model:open="lightboxOpen" v-model:index="lightboxIndex" :items="lightboxItems" :title="name" />
   </header>
 </template>

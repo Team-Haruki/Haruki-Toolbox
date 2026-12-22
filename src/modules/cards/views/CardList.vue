@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef } from "vue"
+import { computed, ref, toRef } from "vue"
 import { useI18n } from "vue-i18n"
 import type { AcceptableValue } from "reka-ui"
 import { LucidePackageOpen } from "lucide-vue-next"
@@ -11,7 +11,6 @@ import { isNarrowViewport, useCatalogViewPreference } from "@/composables/useCat
 import { useNowTick } from "@/composables/useNowTick"
 import { usePagedSlice } from "@/composables/usePagedSlice"
 import { useRouteQueryState } from "@/composables/useRouteQueryState"
-import { preloadSearchPinyin } from "@/lib/search-match"
 import CatalogDownloadProgress from "@/shared/components/catalog/CatalogDownloadProgress.vue"
 import CatalogEmptyState from "@/shared/components/catalog/CatalogEmptyState.vue"
 import CatalogEntityGrid from "@/shared/components/catalog/CatalogEntityGrid.vue"
@@ -72,7 +71,7 @@ const visibleCards = computed(() => excludeUnreleasedCards(list.cards.value, hid
 const years = computed(() => collectCardReleaseYears(visibleCards.value))
 
 const sortedCards = computed(() => sortCardsBy(
-  filterCards(visibleCards.value, toCardListFilters(state), {
+  filterCards(visibleCards.value, toCardListFilters(state, list.failedFilters.value), {
     characterMap: list.characterMap.value,
     supplyTypeMap: list.supplyTypeMap.value,
     worldBloomCardIds: list.worldBloomCardIds.value,
@@ -124,10 +123,6 @@ const resultsRef = ref<HTMLElement | null>(null)
 
 useCatalogScrollMemory(ready)
 
-onMounted(() => {
-  void preloadSearchPinyin()
-})
-
 function setSort(value: string) {
   if (isCardSort(value)) {
     state.sort = value
@@ -178,8 +173,9 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
           :state="state"
           @patch="patch"
           :characters="list.characters.value"
-          :unit-color-map="list.unitColorMap.value"
           :years="years"
+          :data-state="list.filterData"
+          :failed-filters="list.failedFilters.value"
         />
       </CatalogFilterPanel>
     </template>
@@ -224,8 +220,7 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
         @retry="list.reload"
       />
 
-      <template v-else-if="showSkeleton">
-        <CatalogDownloadProgress :region="list.region.value" />
+      <CatalogDownloadProgress v-else-if="showSkeleton" :region="list.region.value">
         <!-- Same height as a CardTile (art box, two-line title, character
              name) so the grid does not shift when the real tiles land. -->
         <CatalogEntityGrid columns="cards" :class="gridClass">
@@ -235,7 +230,7 @@ function setArtMode(value: AcceptableValue | AcceptableValue[] | undefined) {
             <Skeleton class="h-3.5 w-1/2" />
           </div>
         </CatalogEntityGrid>
-      </template>
+      </CatalogDownloadProgress>
 
       <CatalogEmptyState
         v-else-if="tiles.length === 0"

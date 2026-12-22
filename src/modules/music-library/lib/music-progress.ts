@@ -7,9 +7,9 @@ import {
   MUSIC_DIFFICULTIES,
   normalizeMusicDifficulty,
   type MusicDifficulty,
-} from "./music-difficulties"
-import { buildMusicDifficultyMap } from "./music-data"
-import { musicLevelOrder, type MusicLevel } from "./music-level"
+} from "@/shared/sekai/indexes/music-difficulties"
+import { buildMusicDifficultyMap } from "@/shared/sekai/indexes/music-data"
+import { musicLevelOrder, type MusicLevel } from "@/shared/sekai/indexes/music-level"
 
 /** Per-(music, difficulty) flags merged across all play types / result rows. */
 export type MusicProgressFlags = {

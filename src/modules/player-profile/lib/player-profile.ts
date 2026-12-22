@@ -4,13 +4,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-
-/** Challenge live always renders the full character roster (IDs 1..26). */
-export const CHALLENGE_LIVE_CHARACTER_COUNT = 26
-
-export const CHALLENGE_LIVE_SORT_MODES = ["character", "score"] as const
-
-export type ChallengeLiveSortMode = (typeof CHALLENGE_LIVE_SORT_MODES)[number]
+import { listRosterIds } from "@/shared/sekai/rules/roster"
 
 export type PlayerGamedataInfo = {
   userId: string | null
@@ -178,11 +172,6 @@ export function buildPlayerCardMap(records: readonly PlayerCardRecord[]): Map<nu
   return map
 }
 
-/** The game renders after-training art when the card's default image is set to it. */
-export function shouldUseTrainedImage(record: Pick<PlayerCardRecord, "defaultImage">): boolean {
-  return record.defaultImage === "special_training"
-}
-
 /**
  * Adapts a suite card record into the deck-recommend card shape so the deck
  * section can reuse the deck-recommend thumbnail pipeline. Score-related
@@ -284,7 +273,11 @@ export function buildCharacterRanks(rawCharacters: unknown): CharacterRankEntry[
  * per-character best results, stage = max `rank` among the character's stage
  * rows (floored at 1 when the character has any challenge data, 0 otherwise).
  */
-export function buildChallengeLiveGrid(rawResults: unknown, rawStages: unknown): ChallengeLiveCell[] {
+export function buildChallengeLiveGrid(
+  rawResults: unknown,
+  rawStages: unknown,
+  characterIds: Iterable<number> = [],
+): ChallengeLiveCell[] {
   const highScores = new Map<number, number>()
   for (const record of normalizeCatalogRecords(rawResults)) {
     const characterId = normalizeCatalogNumber(record.characterId)
@@ -308,7 +301,7 @@ export function buildChallengeLiveGrid(rawResults: unknown, rawStages: unknown):
   }
 
   const cells: ChallengeLiveCell[] = []
-  for (let characterId = 1; characterId <= CHALLENGE_LIVE_CHARACTER_COUNT; characterId += 1) {
+  for (const characterId of listRosterIds(characterIds)) {
     const hasData = highScores.has(characterId) || stageRanks.has(characterId)
     cells.push({
       characterId,
@@ -331,21 +324,6 @@ export function summarizeChallengeLiveTop(cells: readonly ChallengeLiveCell[]): 
   }
 
   return top
-}
-
-/** Sorted copy: by characterId ascending, or by high score descending (id as tiebreaker). */
-export function sortChallengeLiveCells(
-  cells: readonly ChallengeLiveCell[],
-  mode: ChallengeLiveSortMode,
-): ChallengeLiveCell[] {
-  const sorted = [...cells]
-  if (mode === "score") {
-    sorted.sort((a, b) => b.highScore - a.highScore || a.characterId - b.characterId)
-  } else {
-    sorted.sort((a, b) => a.characterId - b.characterId)
-  }
-
-  return sorted
 }
 
 /** Aggregated per-difficulty counts from the realtime profile payload. */
@@ -392,50 +370,6 @@ export function normalizeProfileSnapshot(raw: unknown): Record<string, unknown> 
     userMusicDifficultyClearCount: record.userMusicDifficultyClearCount,
     userProfileHonors: record.userProfileHonors,
   }
-}
-
-export type UnitLegendItem = {
-  unit: string
-  color: string | null
-  average: number
-  detail: string
-  /** The unit with the highest average; never set when only one unit is present. */
-  top: boolean
-}
-
-/**
- * Per-unit average of radar values, highest unit first, so the legend under
- * a radar reads as a ranking instead of master-data order.
- */
-export function buildUnitLegend(
-  entries: ReadonlyArray<{ groupKey: string | null; groupColor: string | null; value: number }>,
-  formatValue: (value: number) => string,
-): UnitLegendItem[] {
-  const rows = new Map<string, { unit: string; color: string | null; sum: number; count: number }>()
-  for (const entry of entries) {
-    if (entry.groupKey == null) {
-      continue
-    }
-
-    let row = rows.get(entry.groupKey)
-    if (!row) {
-      row = { unit: entry.groupKey, color: entry.groupColor, sum: 0, count: 0 }
-      rows.set(entry.groupKey, row)
-    }
-
-    row.sum += entry.value
-    row.count += 1
-  }
-
-  const items = [...rows.values()]
-    .map((row) => ({ unit: row.unit, color: row.color, average: row.count > 0 ? row.sum / row.count : 0 }))
-    .sort((a, b) => b.average - a.average)
-  const maxAverage = items[0]?.average ?? 0
-  return items.map((item) => ({
-    ...item,
-    detail: formatValue(item.average),
-    top: items.length > 1 && maxAverage > 0 && item.average === maxAverage,
-  }))
 }
 
 /** Parses `userMusicDifficultyClearCount` rows into a per-difficulty map. */

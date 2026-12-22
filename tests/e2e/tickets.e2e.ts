@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
-import type { Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 // The signed-in user's own ticket pages (/tickets, /tickets/new, /tickets/:id)
 // against a mocked backend. JSON names follow the backend's
@@ -73,6 +73,9 @@ function seedMessages(): Record<string, MockMessage[]> {
 
 type Reply = { status: number; message: string }
 
+/** The backend answers with the newest 100; fewer here, so the long thread needs a second page. */
+const MESSAGE_PAGE_SIZE = 10
+
 type MockOptions = {
   theme?: "light" | "dark"
   /** The backend has no ticket at all. */
@@ -83,16 +86,9 @@ type MockOptions = {
 
 async function mockTickets(page: Page, options: MockOptions = {}) {
   await page.clock.setFixedTime(new Date(NOW))
-  await page.addInitScript(({ userId, theme }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Ena",
-      userId,
-      role: "user",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((theme) => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme }))
-  }, { userId: USER_ID, theme: options.theme ?? "light" })
+  }, options.theme ?? "light")
 
   const tickets = options.noTickets ? [] : seedTickets()
   const messages = seedMessages()
@@ -176,9 +172,18 @@ async function mockTickets(page: Page, options: MockOptions = {}) {
       return ok(ticket)
     }
     if (!action[2] && method === "GET") {
-      return ok({ ticket, messages: messages[ticketId] ?? [{ id: 1, senderRole: "user", message: "问题描述", createdAt: ticket.createdAt }] })
+      const thread = messages[ticketId] ?? [{ id: 1, senderRole: "user", message: "问题描述", createdAt: ticket.createdAt }]
+      const before = Number(url.searchParams.get("before_message_id") ?? Number.MAX_SAFE_INTEGER)
+      const earlier = thread.filter((message) => Number(message.id) < before)
+      const shown = earlier.slice(-MESSAGE_PAGE_SIZE)
+      return ok({ ticket, messages: shown, ...(earlier.length > shown.length ? { nextBeforeMessageId: shown[0]!.id } : {}) })
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Ena",
+    userId: USER_ID,
+    role: "user",
   })
   return calls
 }
@@ -429,6 +434,23 @@ test("a ticket reads as a conversation, takes a reply and can be closed", async 
   await expect(page.getByTestId("ticket-closed-note")).toContainText("工单已关闭")
   await expect(page.getByTestId("ticket-closed-note").getByRole("link", { name: "创建新工单" })).toHaveAttribute("href", "/tickets/new")
   expect(calls.writes.at(-1)).toEqual({ path: `${API}/tickets/${WAITING_ID}/close`, body: null })
+})
+
+test("a reply refused for its number says when to try again and stays in the box", async ({ page }) => {
+  await mockTickets(page)
+  // The wait is only in a header the gateway does not expose.
+  await page.route(`**${API}/tickets/${WAITING_ID}/messages`, (route) => route.fulfill({
+    status: 429,
+    headers: { "retry-after": "600" },
+    json: { status: 429, message: "Too Many Requests" },
+  }))
+  await page.goto(`/tickets/${WAITING_ID}`)
+  const reply = page.getByLabel("回复", { exact: true })
+  await reply.fill("还是不行")
+  await reply.press("Enter")
+  await expect(page.locator("[data-sonner-toast][data-type=error]")).toContainText("请在 10 分钟后重试")
+  await expect(reply).toHaveValue("还是不行")
+  await expect(page.getByRole("button", { name: "发送" })).toBeEnabled()
 })
 
 test("a long thread opens on its latest messages with the reply box in reach on a phone", async ({ page }) => {

@@ -1,6 +1,0 @@
-export { default as GameBindingsTable } from "./GameBindingsTable.vue"
-export { default as GameBindingFilters } from "./GameBindingFilters.vue"
-export { default as GameBindingStats } from "./GameBindingStats.vue"
-export { default as GameBindingReassignDialog } from "./GameBindingReassignDialog.vue"
-export { default as GameBindingEditDialog } from "./GameBindingEditDialog.vue"
-export { default as GameBindingDeleteDialog } from "./GameBindingDeleteDialog.vue"

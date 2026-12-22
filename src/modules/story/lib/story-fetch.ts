@@ -1,4 +1,5 @@
 import type { SekaiRegion } from "@/types"
+import { fetchWithTimeout } from "@/lib/fetch-with-timeout"
 import type { StoryAssetIndex } from "@/modules/story/engine/urls"
 import { AssetHttpError, loadWithAssetFallback } from "@/shared/sekai/asset-fallback"
 
@@ -11,22 +12,10 @@ const STORY_FETCH_TIMEOUT_MS = 15_000
  * that is not JSON (cut short) or the caller's abort.
  */
 async function getJson(url: string, signal?: AbortSignal): Promise<{ status: number; body?: unknown }> {
-  const controller = new AbortController()
-  const timer = setTimeout(
-    () => controller.abort(new DOMException(`${url}: timed out`, "TimeoutError")),
-    STORY_FETCH_TIMEOUT_MS,
-  )
-  const onAbort = () => controller.abort(signal?.reason)
-  if (signal?.aborted) onAbort()
-  else signal?.addEventListener("abort", onAbort, { once: true })
-  try {
-    const response = await fetch(url, { signal: controller.signal })
-    if (!response.ok) return { status: response.status }
-    return { status: response.status, body: await response.json() }
-  } finally {
-    clearTimeout(timer)
-    signal?.removeEventListener("abort", onAbort)
-  }
+  return fetchWithTimeout(url, { signal, timeoutMs: STORY_FETCH_TIMEOUT_MS }, async (response) =>
+    response.ok
+      ? { status: response.status, body: await response.json() as unknown }
+      : { status: response.status })
 }
 
 /**

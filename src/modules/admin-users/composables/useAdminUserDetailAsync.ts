@@ -3,18 +3,28 @@ import type { Ref } from "vue"
 import { extractErrorMessage, shouldReportError } from "@/lib/error-utils"
 import { createLogger } from "@/lib/logger"
 import { translate } from "@/shared/i18n"
+import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
 
 const logger = createLogger("admin-user-detail")
 
 export interface ActionOptions<T = void> {
-  successMessage?: string
+  /** A function when it depends on whether the admin has left the page. */
+  successMessage?: string | ((left: boolean) => string | undefined)
+  /**
+   * What the action left undone although it answered with success. Shown as a
+   * lasting warning in place of the success toast, whatever `afterSuccess` does.
+   */
+  warning?: (result: T, left: boolean) => { title: string; description: string } | null
+  /** Brings the page up to date: not run once the admin has left it. */
   afterSuccess?: (result: T) => Promise<void> | void
-  successAfterAfterSuccess?: boolean
   /**
    * Rethrow the task's error instead of showing the error toast. For actions a
-   * `ConfirmDialog` runs: it reports the failure inline and stays open.
+   * `ConfirmDialog` runs: it reports the failure inline and stays open. Once
+   * the admin has left, the dialog is gone and the toast is shown after all.
    */
   throwOnError?: boolean
+  /** The text of the error toast, when the backend's message does not say it well. */
+  describeFailure?: (error: unknown) => string
 }
 
 export interface LoadOptions<T> {
@@ -26,7 +36,12 @@ export interface LoadOptions<T> {
   onError?: (error: unknown) => void | Promise<void>
 }
 
-export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoading: Ref<boolean>) {
+/**
+ * Runs the loads and the actions of one user's page. An action goes on when
+ * the admin leaves the page or opens another user: its result is still told,
+ * with the name of the user (`userLabel`) it is about.
+ */
+export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoading: Ref<boolean>, userLabel: () => string) {
   const latestLoadRequestIds = new WeakMap<object, number>()
   let loadGeneration = 0
   let actionGeneration = 0
@@ -65,43 +80,47 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     options: ActionOptions<T> = {},
     generation: number
   ) {
+    const user = userLabel()
+    const aboutUser = (message: string) => translate("adminUsers.detail.toast.aboutUser", { user, message })
+    const hasLeft = () => !isActiveActionGeneration(generation)
+    const whereNeeded = (message: string) => (hasLeft() ? aboutUser(message) : message)
+
     let result: T
     try {
       result = await task()
     } catch (error: unknown) {
-      if (!isActiveActionGeneration(generation)) return
-      if (options.throwOnError) throw error
+      if (options.throwOnError && !hasLeft()) throw error
       if (!shouldReportError(error)) return
-      toast.error(errorTitle, {
-        description: extractErrorMessage(error, translate("adminUsers.detail.toast.actionFailedFallback")),
+      toast.error(whereNeeded(errorTitle), {
+        description: options.describeFailure?.(error)
+          ?? extractErrorMessage(error, translate("adminUsers.detail.toast.actionFailedFallback")),
       })
       return
     }
 
-    if (!isActiveActionGeneration(generation)) return
-    const successAfterAfterSuccess = options.successAfterAfterSuccess ?? true
-    if (!successAfterAfterSuccess && options.successMessage) {
-      toast.success(options.successMessage)
+    const warning = options.warning?.(result, hasLeft()) ?? null
+    // Always with the name: it stays when the admin goes on to other pages.
+    if (warning) showPersistentWarning(aboutUser(warning.title), warning.description)
+    const showSuccess = () => {
+      const { successMessage } = options
+      const message = typeof successMessage === "function" ? successMessage(hasLeft()) : successMessage
+      if (message && !warning) toast.success(whereNeeded(message))
     }
 
-    let afterSuccessFailed = false
-    if (options.afterSuccess) {
+    if (options.afterSuccess && !hasLeft()) {
       try {
         await options.afterSuccess(result)
       } catch (error: unknown) {
-        if (!isActiveActionGeneration(generation)) return
-        afterSuccessFailed = true
-        logger.error("Post-success callback failed", error)
-        toast.warning(translate("common.postSuccessWarningTitle"), {
-          description: extractErrorMessage(error, translate("common.postSuccessWarningDescription")),
-        })
+        if (!hasLeft()) {
+          logger.error("Post-success callback failed", error)
+          toast.warning(translate("common.postSuccessWarningTitle"), {
+            description: extractErrorMessage(error, translate("common.postSuccessWarningDescription")),
+          })
+          return
+        }
       }
     }
-
-    if (!isActiveActionGeneration(generation)) return
-    if (successAfterAfterSuccess && options.successMessage && !afterSuccessFailed) {
-      toast.success(options.successMessage)
-    }
+    showSuccess()
   }
 
   async function runLoad<T>(
@@ -133,8 +152,9 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
         throw error
       }
     } finally {
-      if (!isActiveLoadRequest(loadRef, requestId, generation)) return
-      loadRef.value = false
+      if (isActiveLoadRequest(loadRef, requestId, generation)) {
+        loadRef.value = false
+      }
     }
   }
 
@@ -149,8 +169,9 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     try {
       await executeTask(errorTitle, task, options, generation)
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      taskLoading.value = false
+      if (isActiveActionGeneration(generation)) {
+        taskLoading.value = false
+      }
     }
   }
 
@@ -165,8 +186,9 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     try {
       await executeTask(errorTitle, task, options, generation)
     } finally {
-      if (!isActiveActionGeneration(generation)) return
-      actionLoading.value = false
+      if (isActiveActionGeneration(generation)) {
+        actionLoading.value = false
+      }
     }
   }
 

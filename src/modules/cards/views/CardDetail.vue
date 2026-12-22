@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { isNarrowViewport } from "@/composables/useCatalogViewPreference"
 import CatalogDetailShell from "@/shared/components/catalog/CatalogDetailShell.vue"
+import CatalogHeroSkeleton from "@/shared/components/catalog/CatalogHeroSkeleton.vue"
 import { applyCatalogRegionQuery } from "@/shared/sekai/catalog-region"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import CardCostumesSection from "@/modules/cards/components/CardCostumesSection.vue"
 import CardHero from "@/modules/cards/components/CardHero.vue"
@@ -16,7 +18,8 @@ import CardRelatedGachasSection from "@/modules/cards/components/CardRelatedGach
 import CardSameCharacterSection from "@/modules/cards/components/CardSameCharacterSection.vue"
 import CardSkillSection from "@/modules/cards/components/CardSkillSection.vue"
 import { useCardDetail } from "@/modules/cards/composables/useCardDetail"
-import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story"
+import { expectCardGachaLines } from "@/modules/cards/lib/card-detail"
+import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story/lib/story-link"
 
 const props = defineProps<{
   cardId: string
@@ -51,6 +54,18 @@ const characterRoute = computed(() => (detail.character.value
 const sameCharacterEntries = computed(() => (hideUnreleased.value
   ? detail.sameCharacterCards.value.filter((entry) => !entry.unreleased)
   : detail.sameCharacterCards.value))
+
+// What nearly every card of its kind has: a place is kept for it while it loads.
+const eventExpected = computed(() => card.value != null && cardRarityHasTrainedArt(card.value.cardRarityType))
+const gachasExpected = computed(() => (card.value ? expectCardGachaLines(card.value, detail.region.value, Date.now()) : 0))
+const showRelated = computed(() => (
+  (eventExpected.value && detail.eventsSection.loading.value)
+  || (gachasExpected.value > 0 && detail.gachasSection.loading.value)
+  || detail.relatedEvents.value.length > 0
+  || detail.relatedGachas.value.length > 0
+  || detail.eventsSection.error.value != null
+  || detail.gachasSection.error.value != null
+))
 
 /** Secondary sections start collapsed on phones so the hero and info stay first. */
 const sectionsOpen = !isNarrowViewport()
@@ -88,7 +103,7 @@ const sectionsOpen = !isNarrowViewport()
     </template>
 
     <template #skeleton>
-      <Skeleton class="h-80 w-full rounded-2xl" />
+      <CatalogHeroSkeleton class="h-156 lg:h-112" />
       <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Skeleton class="h-80 w-full rounded-xl" />
         <Skeleton class="h-80 w-full rounded-xl" />
@@ -107,21 +122,24 @@ const sectionsOpen = !isNarrowViewport()
         :unit="detail.unit.value"
         :support-unit="detail.supportUnit.value"
         :supply-type="detail.supplyType.value"
-        :unit-color-map="detail.unitColorMap.value"
         :extras="detail.extras.value"
       >
-        <template v-if="detail.relatedEvents.value.length > 0 || detail.relatedGachas.value.length > 0" #footer>
+        <template v-if="showRelated" #footer>
           <div class="grid gap-x-6 gap-y-3 lg:grid-cols-2">
             <CardRelatedEventsSection
               :events="detail.relatedEvents.value"
               :region="detail.region.value"
               :asset-endpoint="detail.assetEndpoint.value"
+              :state="detail.eventsSection"
+              :expected="eventExpected"
             />
             <CardRelatedGachasSection
               :gachas="detail.relatedGachas.value"
               :banner-alias-map="detail.gachaBannerAliasMap.value"
               :region="detail.region.value"
               :asset-endpoint="detail.assetEndpoint.value"
+              :state="detail.gachasSection"
+              :expected="gachasExpected"
             />
           </div>
         </template>
@@ -143,7 +161,7 @@ const sectionsOpen = !isNarrowViewport()
           :trained-by-default="card.trainedByDefault === true"
           :material-names="detail.materialNames.value"
           :playable="storyPlayable"
-          :loading="detail.detailExtrasLoading.value"
+          :state="detail.powerSection"
         />
         <CardSkillSection
           :skill="detail.skill.value"
@@ -151,7 +169,7 @@ const sectionsOpen = !isNarrowViewport()
           :skill-name="card.skillName ?? null"
           :trained-skill-name="detail.extras.value?.specialTrainingSkillName ?? null"
           :character-name="detail.character.value?.name ?? null"
-          :loading="detail.skillsLoading.value"
+          :state="detail.skillsSection"
         />
       </div>
 

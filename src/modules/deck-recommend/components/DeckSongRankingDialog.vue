@@ -2,6 +2,7 @@
 import { computed, ref, toRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import type { RecommendDeck } from "haruki-sekai-deck-recommend-cpp"
+import { describeErrorCause } from "@/lib/error-utils"
 import {
   Dialog,
   DialogBody,
@@ -20,16 +21,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
-import { useMusicAliasMatches } from "@/shared/sekai/music-alias"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
+import { useAliasMatches } from "@/shared/sekai/use-alias-matches"
 import type { SekaiRegion } from "@/types"
-import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/modules/music-library/lib/music-difficulties"
+import { isMusicDifficulty, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
 import {
   buildPlannerMusicDurations,
   buildPlannerSongRanking,
   type PlannerRankedSong,
-} from "../lib/planner-calendar"
+} from "@/shared/sekai/event-planner/planner-calendar"
 import { useDeckRecommendRunner } from "../composables/useDeckRecommendRunner"
-import { useMusicOptions } from "../composables/useMusicOptions"
 
 const props = defineProps<{
   open: boolean
@@ -48,15 +49,15 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const runner = useDeckRecommendRunner()
 const regionRef = toRef(props, "dataRegion")
-const musicOptions = useMusicOptions(regionRef, ref<string | null>(null))
-const musicTitles = computed(() => new Map(musicOptions.options.value.map((option) => [option.id, option.label])))
+const musics = useMusicsIndex(regionRef)
+const musicTitles = computed(() => new Map((musics.data.value?.entries ?? []).map((entry) => [entry.id, entry.title])))
 
 const rankingRows = ref<PlannerRankedSong[]>([])
 const rankingLoading = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const searchQuery = ref("")
-const { matchedIds: aliasMatchedIds, pending: aliasPending } = useMusicAliasMatches(searchQuery)
+const { matchedIds: aliasMatchedIds, pending: aliasPending } = useAliasMatches("music", searchQuery)
 const difficultyFilter = ref("all")
 
 const RANKING_DIFFICULTIES = ["easy", "normal", "hard", "expert", "master", "append"] as const
@@ -113,7 +114,7 @@ async function loadRanking() {
       buildPlannerMusicDurations(metas),
     )
   } catch (error) {
-    errorMessage.value = error instanceof Error ? error.message : String(error)
+    errorMessage.value = describeErrorCause(error)
   } finally {
     rankingLoading.value = false
   }

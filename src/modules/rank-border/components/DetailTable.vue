@@ -1,25 +1,5 @@
 <script setup lang="ts">
-import type { RouteLocationRaw } from "vue-router"
-
-export type DetailTableColumn = {
-  key: string
-  label: string
-  align?: "left" | "right"
-  /** Dropped on a narrow panel; the essential columns stay. */
-  wideOnly?: boolean
-}
-
-export type DetailTableCell = {
-  text: string
-  /** 0–1: draws a bar under the value so the rows compare at a glance. */
-  meter?: number | null
-  to?: RouteLocationRaw | null
-}
-
-export type DetailTableRow = {
-  key: string | number
-  cells: readonly DetailTableCell[]
-}
+import type { DetailTableColumn, DetailTableRow } from "../lib/detail-tables"
 
 /**
  * A plain figures table for the detail page (daily totals, seat holders):

@@ -10,7 +10,6 @@ export interface SuitePermissions {
 
 export interface MysekaiPermissions {
     allowPublicApi: boolean
-    allowFixtureApi: boolean
     allow8823: boolean
     allowResona: boolean
     allowLuna: boolean
@@ -26,7 +25,6 @@ const DEFAULT_SUITE_PERMISSIONS: SuitePermissions = {
 
 const DEFAULT_MYSEKAI_PERMISSIONS: MysekaiPermissions = {
     allowPublicApi: false,
-    allowFixtureApi: false,
     allow8823: false,
     allowResona: false,
     allowLuna: false,
@@ -49,7 +47,6 @@ export function normalizeMysekaiPermissions(value: unknown): MysekaiPermissions 
     if (!record) return { ...DEFAULT_MYSEKAI_PERMISSIONS }
     return {
         allowPublicApi: readBoolean(record, ["allowPublicApi"]),
-        allowFixtureApi: readBoolean(record, ["allowFixtureApi"]),
         allow8823: readBoolean(record, ["allow8823"]),
         allowResona: readBoolean(record, ["allowResona"]),
         allowLuna: readBoolean(record, ["allowLuna"]),

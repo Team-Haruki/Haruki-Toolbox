@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
+    "types": ["node", "bun"],
+    /* The tests import the .mjs scripts. */
+    "allowJs": true
+  },
+  "include": ["scripts/**/*.ts"]
+}

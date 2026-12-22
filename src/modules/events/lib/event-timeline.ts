@@ -1,5 +1,5 @@
 import type { CatalogStatus } from "@/shared/components/catalog/types"
-import type { SekaiEventItem } from "@/modules/events/lib/event-filter"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { resolveEventEndAt } from "@/modules/events/lib/event-list"
 
 export type EventTimelineRowKey = "start" | "aggregate" | "rankingAnnounce" | "distributionStart" | "closed"

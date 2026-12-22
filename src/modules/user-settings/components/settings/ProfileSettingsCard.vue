@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRouter } from "vue-router"
 import { Button } from "@/components/ui/button"
+import { describeEmail } from "@/lib/email"
 import VerificationStatusBadge from "@/modules/user-settings/components/VerificationStatusBadge.vue"
 import { useAccountSettings } from "@/modules/user-settings/composables/useAccountSettings"
 import { redirectToKratosBrowserFlow } from "@/modules/auth/lib/kratos"
@@ -26,7 +27,7 @@ const {
 const { t } = useI18n()
 const router = useRouter()
 
-const currentEmail = computed(() => userStore.emailInfo?.email ?? t("userSettings.email.unbound"))
+const currentEmail = computed(() => describeEmail(userStore.emailInfo?.email, t))
 const currentNickname = computed(() => userStore.name?.trim() || t("userSettings.email.unsetNickname"))
 const emailVerified = computed(() => userStore.emailInfo?.verified === true)
 

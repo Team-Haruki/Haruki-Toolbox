@@ -6,13 +6,14 @@ import { LucideActivity, LucideArrowUpRight, LucideChevronDown } from "lucide-vu
 import { Button } from "@/components/ui/button"
 import { formatLocalizedDateRange, formatLocalizedDateTime } from "@/lib/date-time"
 import type { ErrorDescription } from "@/lib/error-utils"
-import { UploadLogsTable } from "@/modules/admin-statistics/components"
+import UploadLogsTable from "@/modules/admin-statistics/components/UploadLogsTable.vue"
 import {
   resolveUploadDataTypeLabel,
   resolveUploadMethodLabel,
   resolveUploadServerLabel,
 } from "@/modules/admin-statistics/lib/upload-log-meta"
-import type { AdminGameAccountBinding, UploadLog, UserActivity } from "@/types/admin"
+import type { AdminUserGameBinding } from "@/modules/admin-users/api/shared"
+import type { UploadLog, UserActivity } from "@/types/admin"
 import type { UserActivityScope } from "@/modules/admin-users/composables/useAdminUserDetailState"
 import { formatDateTime } from "@/modules/admin-users/constants"
 import { describeListedActivity } from "@/modules/admin-users/lib/user-stats"
@@ -37,7 +38,7 @@ const props = defineProps<{
   /** The window and totals the activity response reported; null before it loads. */
   scope: UserActivityScope | null
   /** Used to widen the upload-log link to every bound UID. */
-  gameBindings?: AdminGameAccountBinding[]
+  gameBindings?: AdminUserGameBinding[]
 }>()
 
 const emit = defineEmits<{ (e: "retry"): void }>()

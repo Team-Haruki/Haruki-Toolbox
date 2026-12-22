@@ -3,7 +3,7 @@
 **Haruki Toolbox Frontend** is a companion project for [HarukiBot](https://github.com/Team-Haruki)
 
 ## Requirements
-+ `Bun >=v1.2`
++ `Bun >=v1.3.9`
 
 ## How to Dev
 

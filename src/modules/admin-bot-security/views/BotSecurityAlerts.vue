@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import {
-  BotSecurityAlertActionDialog,
-  BotSecurityAlertDetailDialog,
-  BotSecurityAlertsTable,
-  BotSecurityFilters,
-  BotSecurityOverview,
-} from "@/modules/admin-bot-security/components"
+import BotSecurityAlertActionDialog from "@/modules/admin-bot-security/components/BotSecurityAlertActionDialog.vue"
+import BotSecurityAlertDetailDialog from "@/modules/admin-bot-security/components/BotSecurityAlertDetailDialog.vue"
+import BotSecurityAlertsTable from "@/modules/admin-bot-security/components/BotSecurityAlertsTable.vue"
+import BotSecurityFilters from "@/modules/admin-bot-security/components/BotSecurityFilters.vue"
+import BotSecurityOverview from "@/modules/admin-bot-security/components/BotSecurityOverview.vue"
 import { useBotSecurityAlerts } from "@/modules/admin-bot-security/composables/useBotSecurityAlerts"
 import type { BotSecurityAlertAction } from "@/modules/admin-bot-security/lib/alert-meta"
 import type { BotSecurityAlert } from "@/types/admin"

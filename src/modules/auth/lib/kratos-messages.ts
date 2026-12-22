@@ -1,7 +1,7 @@
 import { getI18nLocale, translate, translateIfExists } from "@/shared/i18n"
 import { extractErrorMessage } from "@/lib/error-utils"
 import type { KratosFlowError, KratosFlowType, KratosUiMessage } from "@/modules/auth/lib/kratos"
-import { KratosRequestError } from "@/modules/auth/lib/kratos-errors"
+import { KratosRequestError } from "@/core/session/kratos-errors"
 import { KRATOS_TEXT_IDS } from "@/modules/auth/lib/kratos-text-ids"
 
 // Kratos renders every UI text (flow messages, field messages and node

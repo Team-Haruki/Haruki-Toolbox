@@ -26,8 +26,6 @@ export const RUNTIME_TEXT_KEYS = [
   "privateApiUserAgent",
 ] as const
 
-export type RuntimeTextKey = (typeof RUNTIME_TEXT_KEYS)[number]
-
 /** A boolean member, or null when the backend did not send one. */
 export function readRuntimeFlag(config: RuntimeConfig | null | undefined, key: string): boolean | null {
   const value = config?.[key]

@@ -15,6 +15,9 @@ import {
   type TextScript,
 } from "pjsk-scenario-player";
 
+import { utils } from "pixi.js";
+import { CostumeWindow, costumeStageOf } from "./costume-window";
+import { CUBISM_CORE_URL } from "./cubism-core";
 import { ScriptLog, type ScriptLogLabels } from "./scriptlog";
 import { StoryBrowser, type BrowserLabels } from "./browser";
 import { createStoryResolver, storyUrls, type StoryEpisodeContext } from "./urls";
@@ -34,6 +37,8 @@ import {
   type LayoutMode,
 } from "./layout";
 import type { StoryCatalog } from "../lib/story-catalog";
+import { getDeviceProfile } from "@/lib/device-profile";
+import { html, setHtml, type Html } from "@/lib/html";
 import { AssetHttpError, loadWithAssetFallback } from "@/shared/sekai/asset-fallback";
 
 export type MenuLabels = Record<"fullscreen" | "auto" | "mute" | "fast" | "hide" | "log", string>;
@@ -75,25 +80,29 @@ export interface RuntimeOptions {
   labels: RuntimeLabels;
   /** auto-advance lines from the start (the reader's remembered choice) */
   auto: boolean;
+  /** start without sound */
+  muted: boolean;
   onPick: (sid: string) => void;
   /** a mode changed (auto, mute, fast, hidden UI, fullscreen) */
   onMode?: (modes: PlayerModes) => void;
+  /** the episode's sound started (it plays, not muted) or stopped */
+  onSound?: (sounding: boolean) => void;
   /** snippet `index` of the episode `sid` started */
   onProgress?: (sid: string, index: number) => void;
   /** the story list failed and the reader asked for it again */
   onRetryCatalog?: () => void;
 }
 
-const ICON_EXPAND = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
-const ICON_SHRINK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>`;
+const ICON_EXPAND = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>`;
+const ICON_SHRINK = html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>`;
 // control row icons (lucide outlines)
-const ICONS: Record<ControlKey, string> = {
+const ICONS: Record<ControlKey, Html> = {
   fullscreen: ICON_EXPAND,
-  auto: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>`,
-  mute: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>`,
-  fast: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 19l9-7-9-7zM2 19l9-7-9-7z"/></svg>`,
-  hide: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a10.8 10.8 0 0 0 5.4-1.4M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`,
-  log: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
+  auto: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>`,
+  mute: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>`,
+  fast: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 19l9-7-9-7zM2 19l9-7-9-7z"/></svg>`,
+  hide: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 4.2A10.9 10.9 0 0 1 12 4c7 0 10 8 10 8a18 18 0 0 1-2.2 3.2M6.6 6.6A18 18 0 0 0 2 12s3 8 10 8a10.8 10.8 0 0 0 5.4-1.4M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>`,
+  log: html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`,
 };
 type ControlKey = "fullscreen" | "auto" | "mute" | "fast" | "hide" | "log";
 const CONTROLS: ControlKey[] = ["fullscreen", "auto", "mute", "fast", "hide", "log"];
@@ -184,6 +193,19 @@ const PLAYER_FONTS: Record<string, string> = {
 interface Session {
   sid: string;
   log: ScriptLog;
+  costumes?: CostumeWindow;
+}
+
+// A costume takes over 20 MB of texture memory, the 1280x720 stage's buffers
+// about 50 MB at 1.5x and 90 MB at 2x.
+const LIMITS = getDeviceProfile().memoryConstrained
+  ? { costumes: 8, resolution: 1.5 }
+  : { costumes: 16, resolution: 2 };
+
+/** The library leaves an episode's backgrounds (about 10 MB each) in Pixi's cache for good. */
+function dropBackgrounds() {
+  for (const [url, texture] of Object.entries(utils.TextureCache))
+    if (texture?.valid && url.includes("/scenario/background/")) texture.destroy(true); // one still loading goes with the next episode
 }
 
 /** Keys that should reach the player as a tap (a focused control keeps them). */
@@ -216,8 +238,10 @@ export class StoryRuntime {
   private destroyed = false;
   private mode: LayoutMode = "wide";
   private modes: PlayerModes = { auto: true, fast: false, uiHidden: false, muted: false, voice: true, fullscreen: false };
-  // where to continue from once the episode plays (see load)
-  private pendingJump?: { sid: string; index: number };
+  // the scenario being loaded and where to continue from once it plays (see load)
+  private pending?: { scn: ScenarioSceneData; startAt: number };
+  private playing = false; // from the first line until the episode is torn down (its BGM outlives the last line)
+  private sounding = false;
   private readonly onViewport = () => this.fit();
   // Space / Enter with nothing focused: same as a tap on the stage
   private readonly onDocKey = (e: KeyboardEvent) => {
@@ -239,7 +263,7 @@ export class StoryRuntime {
     this.root.dataset.layout = "wide";
     this.root.dataset.menu = "stage";
     this.root.dataset.log = "off";
-    this.root.innerHTML = `<div class="sp-row">
+    setHtml(this.root, html`<div class="sp-row">
         <div class="sp-main">
           <div class="sp-stage-box"></div>
           <button type="button" class="sp-line hint"><b></b><span></span></button>
@@ -249,7 +273,7 @@ export class StoryRuntime {
           <button type="button" role="tab" data-panel="browser"></button>
           <button type="button" role="tab" data-panel="log"></button>
         </div>
-      </div>`;
+      </div>`);
     host.appendChild(this.root);
     const $ = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!;
     this.row = $(".sp-row");
@@ -268,9 +292,10 @@ export class StoryRuntime {
       models: () => this.models,
       menu: DEFAULT_MENU,
       auto: opts.auto,
+      muted: opts.muted,
+      resolution: Math.min(devicePixelRatio || 1, LIMITS.resolution),
       fonts: false, // registered above (Source Han Sans JP, Han Sans slices)
-      // the player loads it itself, from the fallback host when this one fails
-      cubismCoreUrl: storyUrls.lib("live2dcubismcore.min.js"),
+      cubismCoreUrl: CUBISM_CORE_URL,
       // every file of an episode is downloaded before it plays (the bar shows
       // it; files no host gives offer a retry or playing without them)
       preload: true,
@@ -304,21 +329,42 @@ export class StoryRuntime {
       if (!s) return;
       s.log.setProgress(e.index);
       this.syncLine();
+      // on its way to the line it continues from: that one is still where the reader is
+      if (this.pending) return;
+      s.costumes?.advance(e.index);
       this.opts.onProgress?.(s.sid, e.index);
     });
+    this.player.on("load", () => {
+      const stage = costumeStageOf(this.player);
+      if (this.session && this.pending && stage)
+        this.session.costumes = new CostumeWindow(stage, this.pending.scn, LIMITS.costumes, this.pending.startAt);
+    });
     this.player.on("play", () => {
-      const jump = this.pendingJump;
-      this.pendingJump = undefined;
+      this.playing = true;
+      this.syncSound();
+      const pending = this.pending;
+      if (!pending?.startAt) {
+        this.pending = undefined;
+        return;
+      }
       // the timeline is set up right after this event; jump once it is
-      if (jump && this.session?.sid === jump.sid) setTimeout(() => void this.player.jumpTo(jump.index), 0);
+      setTimeout(() => {
+        if (this.pending !== pending) return;
+        this.pending = undefined;
+        this.jumpTo(pending.startAt);
+      }, 0);
     });
     this.player.on("mode", (m) => {
       this.modes = m;
+      this.syncSound();
       this.syncFullscreenButton();
       this.syncControls();
       this.opts.onMode?.(m);
       this.fit();
     });
+
+    // a movie clip starts with its own sound whatever the player's mute says
+    pr.addEventListener("play", () => this.syncMovieSound(), true);
 
     // the control row under a small stage: the ⋯ menu's buttons at page size
     const controlsEl = $(".sp-controls");
@@ -326,7 +372,7 @@ export class StoryRuntime {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.k = key;
-      b.innerHTML = `${ICONS[key]}<span></span>`;
+      setHtml(b, html`${ICONS[key]}<span></span>`);
       b.addEventListener("click", () => this.control(key));
       controlsEl.appendChild(b);
       this.controls.set(key, b);
@@ -366,6 +412,26 @@ export class StoryRuntime {
   setCatalogError(message: string) {
     const retry = this.opts.onRetryCatalog;
     this.browser.setError(message, retry ? { label: this.labels.retry, onRetry: retry } : undefined);
+  }
+
+  get muted(): boolean {
+    return this.modes.muted;
+  }
+
+  setMuted(on: boolean) {
+    this.player.setMuted(on);
+  }
+
+  private syncSound() {
+    this.syncMovieSound();
+    const sounding = this.playing && !this.modes.muted;
+    if (sounding === this.sounding) return;
+    this.sounding = sounding;
+    this.opts.onSound?.(sounding);
+  }
+
+  private syncMovieSound() {
+    for (const movie of this.player.root.querySelectorAll("video")) movie.muted = this.modes.muted;
   }
 
   /** Play the voices; takes effect from the next line. */
@@ -596,7 +662,7 @@ export class StoryRuntime {
   private syncFullscreenButton() {
     const on = this.player.fullscreen;
     this.root.classList.toggle("fs", on);
-    this.fsBtn.innerHTML = on ? ICON_SHRINK : ICON_EXPAND;
+    setHtml(this.fsBtn, on ? ICON_SHRINK : ICON_EXPAND);
     const label = on ? this.labels.exitFullscreen : this.labels.fullscreen;
     this.fsBtn.title = label;
     this.fsBtn.setAttribute("aria-label", label);
@@ -631,11 +697,27 @@ export class StoryRuntime {
     this.player.showMessage(this.mode === "stack" ? this.labels.pickBelow : this.labels.pickBeside);
   }
 
-  private teardown() {
-    this.pendingJump = undefined;
+  private jumpTo(index: number) {
+    if (!this.playing) return;
+    const jump = () => void this.player.jumpTo(index);
+    const costumes = this.session?.costumes;
+    if (costumes) costumes.jump(index, jump);
+    else jump();
+  }
+
+  private endSession() {
+    this.pending = undefined;
+    this.session?.costumes?.stop();
     this.session?.log.destroy();
     this.session = undefined;
+  }
+
+  private teardown() {
+    this.endSession();
     this.player.stop();
+    dropBackgrounds();
+    this.playing = false;
+    this.syncSound();
     this.syncPanelTabs();
     this.syncLog();
     this.syncLine();
@@ -659,7 +741,8 @@ export class StoryRuntime {
    * Tear down the current scenario and play this one. With `play` it starts
    * as soon as the first models are loaded; otherwise the player shows its
    * start button (browsers need a click before playing audio). `startAt`
-   * continues from that snippet once the episode plays.
+   * is the snippet the reader had reached: the episode continues from the line
+   * that was on screen then.
    */
   async load(sid: string, scn: ScenarioSceneData, episode: StoryEpisodeContext, play: boolean, startAt = 0) {
     const seq = ++this.loadSeq;
@@ -673,9 +756,9 @@ export class StoryRuntime {
     const [icons] = await Promise.all([this.icons, addFonts()]);
     if (seq !== this.loadSeq || this.destroyed) return;
 
-    const log = new ScriptLog(this.row, scn, icons, (i) => void this.player.jumpTo(i), this.labels.log);
+    const log = new ScriptLog(this.row, scn, icons, (i) => this.jumpTo(i), this.labels.log);
     this.session = { sid, log };
-    this.pendingJump = startAt > 0 ? { sid, index: startAt } : undefined;
+    this.pending = { scn, startAt: startAt < scn.Snippets.length ? log.lineAt(startAt) : 0 };
     // outside the wide layout: follow the lines once an episode is picked
     if (this.mode !== "wide") this.root.dataset.panel = "log";
     this.syncPanelTabs();
@@ -697,10 +780,12 @@ export class StoryRuntime {
     this.resizeObserver.disconnect();
     removeEventListener("resize", this.onViewport);
     document.removeEventListener("keydown", this.onDocKey);
-    this.session?.log.destroy();
-    this.session = undefined;
+    this.endSession();
     this.browser.destroy();
     this.player.destroy();
+    dropBackgrounds();
+    this.playing = false;
+    this.syncSound();
     this.root.remove();
   }
 }

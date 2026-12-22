@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "./test"
+import { signIn } from "./session"
 
 // The card box on a phone pages its cards. Grouped by character, every
 // character is listed and pages its own cards: a cut through the full list
@@ -47,13 +48,6 @@ async function openCardBox(page: Page, path = "/cards/box") {
     if (!localStorage.getItem("settings")) {
       localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
     }
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Card box test",
-      userId: "toolbox-test",
-      gameAccountBindings: [{ server: "jp", userId: 123456, verified: true, isDefault: true }],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
   })
   const hashes = Object.fromEntries(
     Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]),
@@ -75,6 +69,11 @@ async function openCardBox(page: Page, path = "/cards/box") {
       ? { dataVersion: "7.1.0.12", contentHash: "card-box", files: Object.entries(hashes).map(([sha256, key]) => ({ name: `${key}.json`, sha256 })) }
       : name ? files[name] : []
     return route.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) })
+  })
+  await signIn(page, {
+    name: "Card box test",
+    userId: "toolbox-test",
+    gameAccountBindings: [{ server: "jp", userId: 123456, verified: true, isDefault: true }],
   })
   await page.goto(path)
   await expect(page.locator("section[id^='card-box-character-']").first()).toBeVisible({ timeout: 30_000 })

@@ -76,10 +76,6 @@ export function isCatalogPlaceholderDate(value: number | null | undefined, nowMs
   return value != null && Number.isFinite(value) && value - nowMs > CATALOG_PERMANENT_END_THRESHOLD_MS
 }
 
-export function isCatalogPermanentEnd(endAt: number | null | undefined, nowMs: number): boolean {
-  return isCatalogPlaceholderDate(endAt, nowMs)
-}
-
 export function isCatalogStatus(value: unknown): value is CatalogStatus {
   return typeof value === "string" && (CATALOG_STATUSES as readonly string[]).includes(value)
 }

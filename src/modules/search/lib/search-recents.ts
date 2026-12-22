@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import { SEARCH_ENTRY_TYPES, type SearchEntryType, type SearchIndexEntry, type SearchResultEntry } from "./search-index"
 
 /** Entries the viewer opened from the search, newest first, kept per browser. */
@@ -20,10 +21,6 @@ export function pushSearchRecent(
   limit = SEARCH_RECENTS_LIMIT,
 ): SearchRecentEntry[] {
   return [toSearchRecentEntry(entry), ...recents.filter((item) => item.key !== entry.key)].slice(0, limit)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
 function isTarget(value: unknown): boolean {

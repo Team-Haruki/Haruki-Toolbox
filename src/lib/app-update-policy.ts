@@ -27,7 +27,7 @@ export type AppUpdateDecision =
   /** The running build is no longer supported: reload regardless. */
   | "force"
 
-/** A tab hidden at least this long with no unsaved input updates silently. */
+/** A tab hidden at least this long with nothing to lose updates silently. */
 export const SILENT_APPLY_AFTER_HIDDEN_MS = 15 * 60 * 1000
 
 type ParsedVersion = {
@@ -128,8 +128,8 @@ export function isDifferentBuild(current: AppBuildInfo, remote: AppBuildInfo) {
 export type AppUpdateContext = {
   current: AppBuildInfo
   remote: AppBuildInfo | null
-  /** A field the reader typed into still holds text. */
-  hasUnsavedInput: boolean
+  /** A reload would cost something now: typed text, or a hold (see app-update-hold.ts). */
+  busy: boolean
   /**
    * How long the tab has been out of sight: the running hidden time while it
    * is hidden, or the time it just spent hidden when the check runs on its
@@ -152,7 +152,7 @@ export function decideAppUpdate(context: AppUpdateContext): AppUpdateDecision {
     return "none"
   }
 
-  if (!context.hasUnsavedInput && context.hiddenForMs >= SILENT_APPLY_AFTER_HIDDEN_MS) {
+  if (!context.busy && context.hiddenForMs >= SILENT_APPLY_AFTER_HIDDEN_MS) {
     return "apply"
   }
 
@@ -202,7 +202,7 @@ export type ReloadGuardState = Record<string, ReloadGuardRecord>
 export type ReloadGuardOptions = {
   /** Automatic reloads allowed per key inside one window. */
   maxAttempts: number
-  /** After this long the key's attempts start over. */
+  /** After this long the key's attempts start over; `Infinity`: not in this tab. */
   windowMs: number
   /** Minimum gap between two reloads for the same key. */
   minIntervalMs: number
@@ -212,6 +212,16 @@ export const DEFAULT_RELOAD_GUARD_OPTIONS: ReloadGuardOptions = {
   maxAttempts: 2,
   windowMs: 10 * 60 * 1000,
   minIntervalMs: 30 * 1000,
+}
+
+/**
+ * Reloading towards one target commit: what two attempts did not bring will
+ * not come with a third, and the polling (every ten minutes, as long as the
+ * window above) would otherwise start over for ever.
+ */
+export const UPDATE_RELOAD_GUARD_OPTIONS: ReloadGuardOptions = {
+  ...DEFAULT_RELOAD_GUARD_OPTIONS,
+  windowMs: Number.POSITIVE_INFINITY,
 }
 
 const MAX_GUARD_KEYS = 16
@@ -230,12 +240,11 @@ export function evaluateReloadGuard(
   now: number,
   options: ReloadGuardOptions = DEFAULT_RELOAD_GUARD_OPTIONS,
 ): { allowed: boolean, state: ReloadGuardState } {
-  const entries = Object.entries(state ?? {})
-    .filter(([, record]) => now - record.firstAt <= options.windowMs)
-  const current = Object.fromEntries(entries) as ReloadGuardState
+  // The other keys stay as they are: theirs may be a longer window.
+  const current: ReloadGuardState = { ...state }
   const record = current[key]
 
-  if (record) {
+  if (record && now - record.firstAt <= options.windowMs) {
     if (record.attempts >= options.maxAttempts || now - record.lastAt < options.minIntervalMs) {
       return { allowed: false, state: current }
     }
@@ -294,12 +303,18 @@ const CHUNK_LOAD_ERROR_PATTERNS = [
   /Unable to preload CSS/i,
   /Failed to load module script/i,
   /Loading (?:CSS )?chunk [\w-]+ failed/i,
+  // Safari, for a page served in place of a script
+  /is not a valid JavaScript MIME type/i,
+  // Chunks of two builds side by side: one imports a name the other lost
+  /does(?: not|n't) provide an export named/i,
+  /(?:Importing|Indirectly exported) binding name .+ is not found/i,
 ]
 
 /**
  * Recognises the errors a lazily-loaded chunk produces when the deployment
  * that referenced it is gone (old content-hashed files removed, or HTML
- * served for a missing script).
+ * served for a missing script). An error thrown by the chunk's own code is
+ * not one: a reload would only run into it again.
  */
 export function isChunkLoadError(error: unknown) {
   if (!error) {

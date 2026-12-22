@@ -3,14 +3,13 @@ import { computed, ref, watch } from "vue"
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
-import AdminPagination from "@/modules/admin/components/AdminPagination.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
-import {
-  UserManagementBatchActions,
-  UserManagementFilters,
-  UserManagementStats,
-  UserManagementTable,
-} from "@/modules/admin-users/components"
+import AdminBatchResult from "@/shared/components/admin/AdminBatchResult.vue"
+import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
+import UserManagementBatchActions from "@/modules/admin-users/components/UserManagementBatchActions.vue"
+import UserManagementFilters from "@/modules/admin-users/components/UserManagementFilters.vue"
+import UserManagementStats from "@/modules/admin-users/components/UserManagementStats.vue"
+import UserManagementTable from "@/modules/admin-users/components/UserManagementTable.vue"
 import type { UserBatchActions } from "@/modules/admin-users/components/UserManagementBatchActions.vue"
 import { useAdminUserManagement } from "@/modules/admin-users/composables/useAdminUserManagement"
 import { REGISTRATION_TREND_DAYS, useAdminUserDirectoryStats } from "@/modules/admin-users/composables/useAdminUserDirectoryStats"
@@ -37,6 +36,8 @@ const {
   selectedIds,
   loadError,
   batchLoading,
+  batchReport,
+  unfinishedBanIds,
   batchRoleTarget,
   batchAllowCNTarget,
   totalPages,
@@ -49,6 +50,7 @@ const {
   toggleSelect,
   toggleSelectAll,
   doBatchBan,
+  retryBatchBan,
   doBatchUnban,
   doBatchForceLogout,
   doBatchRole,
@@ -139,6 +141,14 @@ const batchActions: UserBatchActions = {
           v-model:batch-role-target="batchRoleTarget"
           v-model:batch-allow-cn-target="batchAllowCNTarget"
           :actions="batchActions"
+        />
+        <AdminBatchResult
+          v-if="batchReport"
+          :report="batchReport"
+          :retry-label="unfinishedBanIds.length > 0 ? t('adminUsers.outcome.retryBan', { count: unfinishedBanIds.length }) : undefined"
+          :retrying="batchLoading"
+          @dismiss="batchReport = null"
+          @retry="thenReloadStats(retryBatchBan)"
         />
         <UserManagementTable
           :loading="loading"

@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue"
+import { computed, effectScope, ref, shallowRef, watch, type ComputedRef, type Ref } from "vue"
 import { toast } from "vue-sonner"
 import { i18n, translate } from "@/shared/i18n"
 import {
@@ -20,6 +20,7 @@ import {
   type QueueItem,
   type RepeatMode,
 } from "@/modules/music-library/player/play-queue"
+import { MUSIC_QUEUE_STORAGE_KEY } from "@/modules/music-library/lib/music-dock"
 import { parseStoredNowPlaying, type PlayerTrack } from "@/modules/music-library/player/player-track"
 import { peekQueueTrack, pickQueueVocal, resolveQueueTrack } from "./queue-track-resolver"
 import { setPlayerQueueHooks, useGlobalMusicPlayer } from "./useGlobalMusicPlayer"
@@ -66,12 +67,13 @@ export type MusicQueue = {
   isSettledOn: (item: Pick<QueueItem, "region" | "musicId">) => boolean
 }
 
-const QUEUE_STORAGE_KEY = "haruki-toolbox:music-player:queue"
 const NOW_STORAGE_KEY = "haruki-toolbox:music-player:now"
 /** Past this point "previous" restarts the song instead of leaving it. */
 const PREVIOUS_RESTART_SECONDS = 3
 /** Songs skipped in a row for want of audio before the queue gives up. */
 const MAX_CONSECUTIVE_FAILURES = 3
+/** How long the retry for a song whose data did not load stays on screen. */
+const RETRY_TOAST_MS = 10_000
 /** Built tracks kept ready: the current song and its neighbours. */
 const TRACK_CACHE_LIMIT = 6
 /** How often the position is written while a song plays, in seconds of music. */
@@ -114,7 +116,7 @@ function readStorage(key: string): string | null {
 }
 
 function saveQueue() {
-  writeStorage(QUEUE_STORAGE_KEY, queue.value.items.length > 0 ? serializePlayQueue(queue.value, repeat.value) : null)
+  writeStorage(MUSIC_QUEUE_STORAGE_KEY, queue.value.items.length > 0 ? serializePlayQueue(queue.value, repeat.value) : null)
 }
 
 function saveNowPlaying() {
@@ -195,7 +197,7 @@ function startAt(index: number, options: StartOptions = {}): boolean {
 
   resolving.value = true
   player.pause()
-  void resolveQueueTrack(item).catch(() => null).then((track) => {
+  void resolveQueueTrack(item).then((track) => {
     if (token !== startToken) return
     resolving.value = false
     if (!track) {
@@ -204,8 +206,26 @@ function startAt(index: number, options: StartOptions = {}): boolean {
     }
     remember(track)
     begin(item, track, options)
+  }, () => {
+    if (token !== startToken) return
+    resolving.value = false
+    offerRetry(token, options)
   })
   return false
+}
+
+/** The song's data did not download. The next songs would fail the same way, so the queue stays here. */
+function offerRetry(token: number, options: StartOptions) {
+  toast.error(translate("musicPlayer.queue.loadFailed"), {
+    duration: RETRY_TOAST_MS,
+    action: {
+      label: translate("core.loadError.retry"),
+      onClick: () => {
+        // Another song may have been started, or the queue closed, since.
+        if (token === startToken) startAt(queue.value.index, options)
+      },
+    },
+  })
 }
 
 function giveUp() {
@@ -383,7 +403,7 @@ const hasNext = computed(() => (
 
 /** Brings back the queue this tab had before a reload, paused where it was. */
 function restore() {
-  const stored = parseStoredPlayQueue(readStorage(QUEUE_STORAGE_KEY))
+  const stored = parseStoredPlayQueue(readStorage(MUSIC_QUEUE_STORAGE_KEY))
   if (!stored) return
   queue.value = stored.queue
   repeat.value = stored.repeat
@@ -413,7 +433,6 @@ function bindMediaSession() {
 }
 
 function initialize() {
-  if (initialized) return
   initialized = true
   setPlayerQueueHooks({
     ended: handleEnded,
@@ -447,7 +466,8 @@ function initialize() {
  * song goes through here so the queue and the bar never disagree.
  */
 export function useMusicQueue(): MusicQueue {
-  initialize()
+  // Detached: the queue outlives the component that asked for it first.
+  if (!initialized) effectScope(true).run(initialize)
   return {
     items: computed(() => queue.value.items),
     index: computed(() => queue.value.index),

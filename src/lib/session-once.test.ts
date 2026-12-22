@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { claimSessionOnce, clearSessionMark, readSessionMark, writeSessionMark } from "./session-once"
+import { claimSessionOnce, readSessionMark, writeSessionMark } from "./session-once"
 
 function createStorage() {
   const store = new Map<string, string>()
@@ -32,8 +32,6 @@ describe("claimSessionOnce", () => {
     storage.store.set("haruki-toolbox-once:k", "nope")
     expect(readSessionMark("k", { storage })).toBeNull()
     expect(claimSessionOnce("k", { storage, now: 5 })).toBe(true)
-    clearSessionMark("k", { storage })
-    expect(readSessionMark("k", { storage })).toBeNull()
   })
 
   it("always grants when storage is unavailable or throws", () => {

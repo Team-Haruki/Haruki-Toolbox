@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
-import type { Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 const ADMIN_USER_ID = "admin-tickets-test"
 const APP_HOST = "127.0.0.1:4173"
@@ -118,20 +118,15 @@ type MockOptions = {
   listFails?: boolean
   /** The backend has no ticket at all. */
   noTickets?: boolean
+  /** Messages in one ticket detail answer; the backend sends the newest 100. */
+  messagePageSize?: number
 }
 
 async function mockAdminTickets(page: Page, options: MockOptions = {}) {
   await page.clock.setFixedTime(new Date(NOW))
-  await page.addInitScript(({ userId, theme }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Root",
-      userId,
-      role: "super_admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((theme) => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme }))
-  }, { userId: ADMIN_USER_ID, theme: options.theme ?? "light" })
+  }, options.theme ?? "light")
 
   const calls = {
     /** Single-row list requests: the stat panel's counts and the nav badge. */
@@ -186,11 +181,24 @@ async function mockAdminTickets(page: Page, options: MockOptions = {}) {
       return ok({})
     }
     if (path === `/api/admin/tickets/${DETAIL_ID}`) {
-      return ok({ ticket: { ...TICKETS[0]!, createdAt: DETAIL_CREATED }, messages: detailMessages() })
+      const messages = detailMessages()
+      const before = Number(url.searchParams.get("before_message_id") ?? Number.MAX_SAFE_INTEGER)
+      const older = messages.filter((message) => message.id < before)
+      const newest = older.slice(-(options.messagePageSize ?? 100))
+      return ok({
+        ticket: { ...TICKETS[0]!, createdAt: DETAIL_CREATED },
+        messages: newest,
+        ...(newest.length < older.length ? { nextBeforeMessageId: newest[0]!.id } : {}),
+      })
     }
     if (path === "/api/admin/tickets/TK-BROKEN") return fail(500, "failed to query ticket detail")
     if (path.startsWith("/api/admin/tickets/")) return fail(404, "ticket not found")
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Root",
+    userId: ADMIN_USER_ID,
+    role: "super_admin",
   })
   return calls
 }
@@ -315,7 +323,8 @@ test("ticket list reports a failed load inline, for the list and for the figures
 for (const width of [1440, 390] as const) {
   test(`ticket detail shows the ticket, its thread and the thread's figures (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await mockAdminTickets(page)
+    // Sixteen messages in answers of five: the figures below need all of them.
+    await mockAdminTickets(page, { messagePageSize: 5 })
     await page.goto(`/admin/tickets/${DETAIL_ID}`)
 
     const summary = page.getByTestId("admin-ticket-summary")

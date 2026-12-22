@@ -10,6 +10,7 @@ const MANIFEST_MAX_AGE_MS = 10 * 60_000
 const MANIFEST_RETRY_MS = 60_000
 /** Parsed songs kept in memory: the queue's neighbours and a page or two. */
 const SONG_CACHE_LIMIT = 12
+const LYRICS_TIMEOUT_MS = 15_000
 
 type Manifest = Map<number, string>
 
@@ -24,7 +25,11 @@ let stickToFallback = false
 const songs = new Map<string, SongLyrics | null>()
 
 async function getJson(url: string, revalidate: boolean): Promise<unknown> {
-  const response = await fetch(url, revalidate ? { cache: "no-cache" } : undefined)
+  // Without a limit the fallback host would only be tried once the browser gives up on the first one.
+  const response = await fetch(url, {
+    cache: revalidate ? "no-cache" : "default",
+    signal: AbortSignal.timeout(LYRICS_TIMEOUT_MS),
+  })
   if (!response.ok) {
     throw new AssetHttpError(url, response.status)
   }

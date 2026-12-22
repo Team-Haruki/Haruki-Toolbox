@@ -1,19 +1,12 @@
 import { describe, expect, it } from "bun:test"
-import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
+import { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import {
-  buildConfigGeneratorLocation,
   checkQQNumber,
   checkVerificationCode,
-  parseRetryAfterSeconds,
-  readErrorStatus,
+  isQQNumberLimit,
   resolveStepState,
+  toRegisteredBot,
 } from "./registration"
-
-function httpError(status: number, headers: Record<string, string> = {}): AxiosError {
-  const config = { headers: new AxiosHeaders() } as InternalAxiosRequestConfig
-  const response = { status, statusText: "", headers, config, data: {} } as AxiosResponse
-  return new AxiosError("request failed", "ERR_BAD_REQUEST", config, null, response)
-}
 
 describe("bot neo registration helpers", () => {
   it("accepts a 5–12 digit QQ number and trims it", () => {
@@ -30,28 +23,23 @@ describe("bot neo registration helpers", () => {
     expect(checkQQNumber("12345a")).toEqual({ ok: false, issue: "invalid" })
   })
 
+  it("tells the limit of one number from those of the person and the address", () => {
+    const limited = (message: string) => {
+      const config = {} as InternalAxiosRequestConfig
+      return new AxiosError("refused", "ERR", config, {}, { data: { status: 429, message }, status: 429, statusText: "", headers: {}, config })
+    }
+    expect(isQQNumberLimit(limited("too many verification emails sent to this QQ (retry after 3480s)"))).toBe(true)
+    expect(isQQNumberLimit(limited("too many verification emails sent by this user (retry after 48s)"))).toBe(false)
+    expect(isQQNumberLimit(limited("too many requests from this IP (retry after 48s)"))).toBe(false)
+    expect(isQQNumberLimit(new Error("sent to this QQ"))).toBe(false)
+  })
+
   it("accepts only a six-digit verification code", () => {
     expect(checkVerificationCode(" 012345 ")).toEqual({ ok: true, value: "012345" })
     expect(checkVerificationCode("")).toEqual({ ok: false, issue: "missing" })
     expect(checkVerificationCode("12345")).toEqual({ ok: false, issue: "invalid" })
     expect(checkVerificationCode("1234567")).toEqual({ ok: false, issue: "invalid" })
     expect(checkVerificationCode("12a456")).toEqual({ ok: false, issue: "invalid" })
-  })
-
-  it("reads the wait from a 429 and nothing from other failures", () => {
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "42" }))).toBe(42)
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "1.2" }))).toBe(2)
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "0" }))).toBeNull()
-    expect(parseRetryAfterSeconds(httpError(429, { "retry-after": "soon" }))).toBeNull()
-    expect(parseRetryAfterSeconds(httpError(429))).toBeNull()
-    expect(parseRetryAfterSeconds(httpError(503, { "retry-after": "42" }))).toBeNull()
-    expect(parseRetryAfterSeconds(new Error("offline"))).toBeNull()
-  })
-
-  it("reads the status of a failed request", () => {
-    expect(readErrorStatus(httpError(409))).toBe(409)
-    expect(readErrorStatus(new AxiosError("offline"))).toBeNull()
-    expect(readErrorStatus(new Error("offline"))).toBeNull()
   })
 
   it("places each step before, at or after the current one", () => {
@@ -62,19 +50,14 @@ describe("bot neo registration helpers", () => {
     expect(resolveStepState("result", "result")).toBe("current")
   })
 
-  it("links to the config generator with the new bot filled in", () => {
-    expect(buildConfigGeneratorLocation({ bot_id: "91145149", credential: "fake-credential", owner_id: 10001 }, "20002")).toEqual({
-      path: "/client-config-generator",
-      query: { ownerId: "10001", botId: "91145149", credential: "fake-credential" },
-    })
-    expect(buildConfigGeneratorLocation({ bot_id: "91145149", credential: "fake-credential", ownerId: " 30003 " }, "20002").query.ownerId).toBe("30003")
+  it("hands the new bot to the config generator", () => {
+    expect(toRegisteredBot({ bot_id: "91145149", credential: "fake-credential", owner_id: 10001 }, "20002"))
+      .toEqual({ ownerId: "10001", botId: 91145149, credential: "fake-credential" })
+    expect(toRegisteredBot({ bot_id: "91145149", credential: "fake-credential", ownerId: " 30003 " }, "20002").ownerId).toBe("30003")
+    expect(toRegisteredBot({ bot_id: "not a number", credential: "fake-credential" }, "20002").botId).toBeNull()
   })
 
   it("falls back to the registered QQ number as the owner", () => {
-    expect(buildConfigGeneratorLocation({ bot_id: "91145149", credential: "fake-credential" }, " 20002 ").query.ownerId).toBe("20002")
-    expect(buildConfigGeneratorLocation(null, "")).toEqual({
-      path: "/client-config-generator",
-      query: { ownerId: "", botId: "", credential: "" },
-    })
+    expect(toRegisteredBot({ bot_id: "91145149", credential: "fake-credential" }, " 20002 ").ownerId).toBe("20002")
   })
 })

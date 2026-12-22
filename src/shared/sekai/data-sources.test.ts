@@ -5,7 +5,6 @@ import {
   normalizeSekaiMasterVersionInfo,
   resolveCardAttrIconUrl,
   resolveCharacterIconUrl,
-  resolveCharacterUnitIconUrl,
   resolveMySekaiCanvasIconUrl,
   resolveSekaiAssetFallbackRootUrl,
   SEKAI_ASSET_ENDPOINT_ROOTS,
@@ -25,6 +24,12 @@ function legacyVersionInfo(dataVersion: string, cdnVersion: string | null) {
 }
 
 describe("Sekai data source helpers", () => {
+  it("fetches master data from the host index.html connects to ahead", async () => {
+    const page = await Bun.file(new URL("../../../index.html", import.meta.url)).text()
+    const { origin } = new URL(resolveSekaiMasterVersionUrl("jp"))
+    expect(page).toContain(`<link rel="preconnect" href="${origin}" crossorigin />`)
+  })
+
   it("uses dataVersion for JP and EN master files without a manifest hash", () => {
     const versionInfo = legacyVersionInfo("2026052001", "cdn-1")
     expect(resolveSekaiMasterFetchVersion("jp", versionInfo)).toBe("2026052001")
@@ -135,13 +140,16 @@ describe("Sekai data source helpers", () => {
     )
   })
 
-  it("gives Miku's unit versions their own icons", () => {
-    const icon = (name: string) => `https://images.haruki.seiunx.com/sekai-toolbox/static_images/chara_icon/${name}.png`
-    expect(resolveCharacterUnitIconUrl(21, "light_sound")).toBe(icon("miku_light_sound"))
-    expect(resolveCharacterUnitIconUrl(21, "school_refusal")).toBe(icon("miku_school_refusal"))
-    expect(resolveCharacterUnitIconUrl(21, "piapro")).toBe(icon("miku"))
-    expect(resolveCharacterUnitIconUrl(22, "light_sound")).toBe(icon("rin"))
-    expect(resolveCharacterUnitIconUrl(5, null)).toBe(icon("mnr"))
+  it("picks a character's icon, and Miku's for the unit she is shown with", () => {
+    const icon = (characterId: number, unit?: string | null) =>
+      resolveCharacterIconUrl(characterId, unit).split("/").at(-1)
+
+    expect(icon(21, "light_sound")).toBe("miku_light_sound.png")
+    expect(icon(21, "school_refusal")).toBe("miku_school_refusal.png")
+    expect([icon(21), icon(21, null), icon(21, "piapro"), icon(21, "seventh_unit")]).toEqual(Array(4).fill("miku.png"))
+    expect([icon(18, "school_refusal"), icon(22, "light_sound"), icon(26)]).toEqual(["mfy.png", "rin.png", "kaito.png"])
+    // A character the game adds is not one of Miku's versions.
+    expect(icon(27)).toBe("chr_icon_27.png")
   })
 
   it("builds toolbox static image URLs for deck recommend UI assets", () => {

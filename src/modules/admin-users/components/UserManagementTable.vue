@@ -4,12 +4,13 @@ import { RouterLink } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
 import { LucideChevronRight, LucideCopy, LucideRotateCcw, LucideUsers } from "lucide-vue-next"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { confirmedEmail, describeEmail } from "@/lib/email"
 import type { ErrorDescription } from "@/lib/error-utils"
 import { formatDate, formatDateTime, getAllowCNMysekai } from "@/modules/admin-users/constants"
 import { avatarInitial } from "@/modules/admin-users/lib/user-display"
@@ -166,7 +167,6 @@ async function copyUserId(userId: string) {
         </span>
 
         <Avatar class="size-8 border" aria-hidden="true">
-          <AvatarImage v-if="user.avatarPath" :src="user.avatarPath" alt="" />
           <AvatarFallback class="text-xs font-semibold text-muted-foreground">{{ avatarInitial(user.name) }}</AvatarFallback>
         </Avatar>
 
@@ -216,9 +216,9 @@ async function copyUserId(userId: string) {
             </span>
             <span
               class="min-w-0 flex-1 truncate @min-[55rem]/users:col-start-2 @min-[55rem]/users:row-span-2 @min-[55rem]/users:row-start-1 @min-[55rem]/users:text-sm"
-              :title="user.email || undefined"
+              :title="confirmedEmail(user.email) || undefined"
             >
-              {{ user.email || "—" }}
+              {{ describeEmail(user.email, t) }}
             </span>
             <span
               class="hidden shrink-0 tabular-nums @min-[30rem]/users:inline @min-[55rem]/users:col-start-6 @min-[55rem]/users:row-span-2 @min-[55rem]/users:row-start-1"

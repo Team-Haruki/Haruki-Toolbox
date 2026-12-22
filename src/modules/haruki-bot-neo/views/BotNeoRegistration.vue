@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
 import { useI18n } from "vue-i18n"
-import { RouterLink } from "vue-router"
+import { useRouter } from "vue-router"
 import { CircleCheck, DoorClosed, Loader2, TriangleAlert } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import FieldError from "@/shared/components/FieldError.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import BotNeoStepStrip from "@/modules/haruki-bot-neo/components/BotNeoStepStrip.vue"
@@ -17,9 +18,12 @@ import {
   BOT_NEO_QQ_INPUT_ID,
   useBotNeoRegistration,
 } from "@/modules/haruki-bot-neo/composables/useBotNeoRegistration"
-import { BOT_NEO_QQ_GROUP, buildConfigGeneratorLocation } from "@/modules/haruki-bot-neo/lib/registration"
+import { formatWait } from "@/lib/retry-after"
+import { handOverRegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
+import { BOT_NEO_QQ_GROUP, toRegisteredBot } from "@/modules/haruki-bot-neo/lib/registration"
 
 const { t } = useI18n()
+const router = useRouter()
 const {
   statusLoading,
   registrationEnabled,
@@ -33,8 +37,8 @@ const {
   sending,
   registering,
   result,
-  isCooldown,
-  cooldownSeconds,
+  sendWaitSeconds,
+  registerWaitSeconds,
   checkStatus,
   clearQQError,
   clearCodeError,
@@ -49,11 +53,18 @@ const QQ_ERROR_ID = "bot-neo-qq-error"
 const QQ_HINT_ID = "bot-neo-qq-hint"
 const CODE_ERROR_ID = "bot-neo-code-error"
 
-// The credential is shown once: leaving the result asks first.
+// The credential is shown once: leaving the result asks first, and no update takes it away.
 const leaveResultOpen = ref(false)
+useAppUpdateHold(() => result.value != null)
 
 const mailAddress = computed(() => `${qqNumber.value.trim() || t("botNeo.input.hintQqPlaceholder")}@qq.com`)
-const configGeneratorRoute = computed(() => buildConfigGeneratorLocation(result.value, qqNumber.value))
+/** The generator reads the bot from memory: the credential never becomes part of an address. */
+function openGenerator() {
+  if (!result.value) return
+  handOverRegisteredBot(toRegisteredBot(result.value, qqNumber.value))
+  void router.push("/client-config-generator")
+}
+
 const resultFields = computed(() => {
   const data = result.value
   if (!data) return []
@@ -64,7 +75,7 @@ const resultFields = computed(() => {
 })
 
 onMounted(() => {
-  checkStatus()
+  void checkStatus()
 })
 </script>
 
@@ -139,9 +150,9 @@ onMounted(() => {
           <FieldError :message="formError" />
 
           <div class="flex justify-end">
-            <Button type="submit" class="w-full @min-[24rem]:w-auto" :disabled="sending || isCooldown">
+            <Button type="submit" class="w-full @min-[24rem]:w-auto" :disabled="sending || sendWaitSeconds > 0">
               <Loader2 v-if="sending" class="size-4 animate-spin" aria-hidden="true" />
-              <template v-if="isCooldown">{{ t("botNeo.input.cooldownButton", { seconds: cooldownSeconds }) }}</template>
+              <template v-if="sendWaitSeconds > 0">{{ t("botNeo.input.cooldownButton", { wait: formatWait(sendWaitSeconds) }) }}</template>
               <template v-else>{{ t("botNeo.input.sendButton") }}</template>
             </Button>
           </div>
@@ -181,18 +192,19 @@ onMounted(() => {
                 type="button"
                 variant="ghost"
                 class="flex-1 @min-[30rem]:flex-none"
-                :disabled="sending || isCooldown"
+                :disabled="sending || sendWaitSeconds > 0"
                 data-testid="bot-neo-resend"
                 @click="handleSendCode"
               >
                 <Loader2 v-if="sending" class="size-4 animate-spin" aria-hidden="true" />
-                <span v-if="isCooldown" class="tabular-nums">{{ t("botNeo.verify.resendCooldown", { seconds: cooldownSeconds }) }}</span>
+                <span v-if="sendWaitSeconds > 0" class="tabular-nums">{{ t("botNeo.verify.resendCooldown", { wait: formatWait(sendWaitSeconds) }) }}</span>
                 <template v-else>{{ t("botNeo.verify.resend") }}</template>
               </Button>
             </div>
-            <Button type="submit" :disabled="registering || isCooldown">
+            <Button type="submit" :disabled="registering || registerWaitSeconds > 0">
               <Loader2 v-if="registering" class="size-4 animate-spin" aria-hidden="true" />
-              {{ t("botNeo.verify.submit") }}
+              <span v-if="registerWaitSeconds > 0" class="tabular-nums">{{ t("botNeo.input.cooldownButton", { wait: formatWait(registerWaitSeconds) }) }}</span>
+              <template v-else>{{ t("botNeo.verify.submit") }}</template>
             </Button>
           </div>
         </form>
@@ -237,10 +249,8 @@ onMounted(() => {
               <Button type="button" variant="outline" @click="leaveResultOpen = true">
                 {{ t("botNeo.result.registerAnotherButton") }}
               </Button>
-              <Button as-child>
-                <RouterLink :to="configGeneratorRoute" data-testid="bot-neo-open-generator">
-                  {{ t("botNeo.result.openGenerator") }}
-                </RouterLink>
+              <Button type="button" data-testid="bot-neo-open-generator" @click="openGenerator">
+                {{ t("botNeo.result.openGenerator") }}
               </Button>
             </div>
           </div>

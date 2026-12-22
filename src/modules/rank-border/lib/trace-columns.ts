@@ -97,69 +97,6 @@ export function decodeRankBorderTraceColumns(trace: RankBorderTraceColumns): Ran
   return rows
 }
 
-/**
- * The inverse of {@link decodeRankBorderTraceColumns}: mirrors the tracker's
- * encoder so tests can round-trip generated traces. Rows must be non-empty.
- */
-export function encodeRankBorderTraceColumns(rows: readonly RankBorderTraceRow[]): RankBorderTraceColumns {
-  const first = rows[0]
-  if (!first) {
-    throw new Error("columns trace: cannot encode an empty trace")
-  }
-  const users: string[] = []
-  const userIndexes = new Map<string, number>()
-  const runs: [number, number][] = []
-  const dt: number[] = []
-  const ds: number[] = []
-  const dr: number[] = []
-  const cid: (number | null)[] = []
-  let rankMoves = false
-  let lastUserIndex = -1
-  rows.forEach((row, index) => {
-    let userIndex = userIndexes.get(row.userId)
-    if (userIndex == null) {
-      userIndex = users.length
-      users.push(row.userId)
-      userIndexes.set(row.userId, userIndex)
-    }
-    if (userIndex !== lastUserIndex) {
-      runs.push([index, userIndex])
-      lastUserIndex = userIndex
-    }
-    if (index > 0) {
-      const previous = rows[index - 1] as RankBorderTraceRow
-      dt.push(row.timestamp - previous.timestamp)
-      ds.push(row.score - previous.score)
-      dr.push(row.rank - previous.rank)
-      rankMoves ||= row.rank !== previous.rank
-    }
-    cid.push(row.characterId ?? null)
-  })
-  const columns: RankBorderTraceColumns = {
-    format: "columns",
-    n: rows.length,
-    t0: first.timestamp,
-    dt,
-    s0: first.score,
-    ds,
-    users,
-    u: runs,
-  }
-  if (rankMoves) {
-    columns.r0 = first.rank
-    columns.dr = dr
-  } else {
-    columns.rank = first.rank
-  }
-  const characterIds = new Set(cid)
-  if (characterIds.size === 1 && first.characterId != null) {
-    columns.characterId = first.characterId
-  } else if (characterIds.size > 1) {
-    columns.cid = cid
-  }
-  return columns
-}
-
 function requireDeltas(value: unknown, n: number, name: string): number[] {
   if (!Array.isArray(value) || value.length !== n - 1 || value.some((delta) => typeof delta !== "number")) {
     throw new Error(`columns trace: ${name} must hold ${n - 1} numbers`)

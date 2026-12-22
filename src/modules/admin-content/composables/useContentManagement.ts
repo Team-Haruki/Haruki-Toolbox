@@ -29,6 +29,7 @@ import {
 import type { AdminFriendGroup, AdminFriendGroupItem, AdminFriendLink } from "@/types/admin"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
 import { focusInvalidField } from "@/lib/form-focus"
+import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
 
 type LoadOptions = {
     throwOnError?: boolean
@@ -346,17 +347,20 @@ export function useContentManagement() {
 
         await runAsyncAction(itemSaving, async () => {
             if (editingItemId !== undefined && editingItemId !== null) {
-                await updateFriendGroupItem(itemGroupId.value, String(editingItemId), data)
-                return t("adminContent.toast.itemUpdated")
+                const saved = await updateFriendGroupItem(itemGroupId.value, String(editingItemId), data)
+                return { ...saved, message: t("adminContent.toast.itemUpdated") }
             }
-            await createFriendGroupItem(itemGroupId.value, data)
-            return t("adminContent.toast.itemCreated")
+            const saved = await createFriendGroupItem(itemGroupId.value, data)
+            return { ...saved, message: t("adminContent.toast.itemCreated") }
         }, {
-            successMessage: (message) => message,
+            successMessage: ({ linkKept, message }) => linkKept ? message : null,
             successAfterOnSuccess: true,
             errorTitle: t("adminContent.toast.saveFailedTitle"),
             fallbackError: t("adminContent.toast.actionFailedFallback"),
-            onSuccess: async () => {
+            onSuccess: async ({ linkKept }) => {
+                if (!linkKept) {
+                    showPersistentWarning(t("adminContent.toast.itemLinkDroppedTitle"), t("adminContent.toast.itemLinkDropped"))
+                }
                 itemDialogOpen.value = false
                 await loadGroups({ throwOnError: true })
             },

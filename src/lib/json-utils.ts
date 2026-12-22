@@ -28,10 +28,3 @@ export function isJsonValue(value: unknown): value is JsonValue {
 export function isJsonRecord(value: unknown): value is Record<string, JsonValue> {
   return !!value && typeof value === "object" && !Array.isArray(value) && isJsonValue(value)
 }
-
-export function isStringRecord(value: unknown): value is Record<string, string> {
-  return !!value
-    && typeof value === "object"
-    && !Array.isArray(value)
-    && Object.values(value as Record<string, unknown>).every((item) => typeof item === "string")
-}

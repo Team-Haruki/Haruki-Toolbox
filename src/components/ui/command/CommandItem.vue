@@ -3,7 +3,7 @@ import type { HTMLAttributes } from "vue"
 import { computed, inject, onBeforeUnmount, watch } from "vue"
 import { cn } from "@/lib/utils"
 import { COMMAND_CONTEXT_KEY, COMMAND_GROUP_CONTEXT_KEY } from "./context"
-import { matchesCommandSearch } from "./search"
+import { matchesCommandSearch } from "@/lib/search-match"
 
 const props = defineProps<{
   value: string

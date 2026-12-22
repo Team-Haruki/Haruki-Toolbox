@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import type { CardPowerTable } from "@/modules/cards/composables/useCardsIndex"
+import type { CardPowerTable } from "@/shared/sekai/indexes/use-cards-index"
 import {
   buildCardDetailExtras,
   buildCardMaxPowerMap,

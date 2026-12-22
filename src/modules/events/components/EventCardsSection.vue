@@ -7,13 +7,13 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import CatalogEntityGrid from "@/shared/components/catalog/CatalogEntityGrid.vue"
-import CatalogErrorState from "@/shared/components/catalog/CatalogErrorState.vue"
 import SekaiCardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { buildCatalogCardThumbnail, type CatalogCharacter } from "@/shared/sekai/catalog"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { isUnreleasedContent } from "@/shared/sekai/unreleased"
 import type { EventDetailCard } from "@/modules/events/composables/useEventDetail"
-import { formatBonusRate } from "@/modules/events/lib/event-bonus"
+import { formatBonusRate } from "@/shared/sekai/indexes/event-bonus"
 
 const props = withDefaults(defineProps<{
   cards: readonly EventDetailCard[]
@@ -21,19 +21,12 @@ const props = withDefaults(defineProps<{
   assetEndpoint: SekaiAssetEndpointPreference
   characterMap: ReadonlyMap<number, CatalogCharacter>
   nowMs: number
-  loading?: boolean
-  /** Cards index failure; renders an error state with retry instead of the grid. */
-  error?: string | null
-  retrying?: boolean
+  /** Cards index state. */
+  state: CatalogSectionState
   blurUnreleased?: boolean
 }>(), {
-  loading: false,
-  error: null,
-  retrying: false,
   blurUnreleased: false,
 })
-
-const emit = defineEmits<{ retry: [] }>()
 
 const { t } = useI18n()
 
@@ -56,8 +49,8 @@ const entries = computed(() => props.cards.map(({ card, link }) => {
   <CatalogDetailSection
     :title="t('events.detail.cardsTitle')"
     :icon="LucideWalletCards"
-    :loading="loading"
-    :empty="!error && cards.length === 0"
+    :state="state"
+    :empty="cards.length === 0"
     :empty-message="t('events.detail.cardsEmpty')"
   >
     <template #action>
@@ -68,14 +61,7 @@ const entries = computed(() => props.cards.map(({ card, link }) => {
         <Skeleton v-for="index in 6" :key="index" class="aspect-square w-full rounded-md" />
       </CatalogEntityGrid>
     </template>
-    <CatalogErrorState
-      v-if="error"
-      :message="t('catalog.detail.loadError')"
-      :detail="error"
-      :retrying="retrying"
-      @retry="emit('retry')"
-    />
-    <CatalogEntityGrid v-else columns="cards">
+    <CatalogEntityGrid columns="cards">
       <RouterLink
         v-for="entry in entries"
         :key="entry.card.id"

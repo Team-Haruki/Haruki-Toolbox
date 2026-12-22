@@ -60,7 +60,7 @@ describe("countSharing", () => {
 describe("sharing summaries", () => {
   const open = {
     suite: { allowPublicApi: true, allowSakura: false, allow8823: false, allowResona: false, allowLuna: false },
-    mysekai: { allowPublicApi: false, allowFixtureApi: true, allow8823: false, allowResona: true, allowLuna: false },
+    mysekai: { allowPublicApi: false, allow8823: false, allowResona: true, allowLuna: false },
   }
   const bots = {
     suite: { allowPublicApi: false, allowSakura: true, allow8823: true, allowResona: false, allowLuna: false },
@@ -82,14 +82,12 @@ describe("sharing summaries", () => {
       suitePublicApi: 1,
       suiteBots: 1,
       mysekaiPublicApi: 0,
-      mysekaiFixtureApi: 1,
       mysekaiBots: 1,
     })
     expect(summarizePageSharing([])).toEqual({
       suitePublicApi: 0,
       suiteBots: 0,
       mysekaiPublicApi: 0,
-      mysekaiFixtureApi: 0,
       mysekaiBots: 0,
     })
   })

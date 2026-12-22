@@ -53,13 +53,9 @@ export default {
         "trained": "Trained"
       },
       "info": {
-        "title": "Card info",
         "character": "Character",
         "unit": "Unit",
         "supportUnit": "Support unit",
-        "attr": "Attribute",
-        "rarity": "Rarity",
-        "supply": "Supply type",
         "releaseAt": "Released",
         "gachaPhrase": "Gacha phrase",
         "flavorText": "Flavor text"
@@ -84,10 +80,6 @@ export default {
         "duration": "Duration"
       },
       "episodes": {
-        "title": "Side stories",
-        "empty": "No side stories",
-        "count": "{count} episodes",
-        "powerBonus": "Power +{value}",
         "costs": "Unlock cost",
         "cost": "{resource} ×{quantity}",
         "material": "Material #{id}",
@@ -99,14 +91,12 @@ export default {
       },
       "relatedEvents": {
         "title": "Related events",
-        "empty": "No related events",
         "cardBonus": "Card +{value}%",
         "leaderBonus": "Leader +{value}%",
         "story": "Card story"
       },
       "relatedGachas": {
-        "title": "Related gachas",
-        "empty": "No related gachas"
+        "title": "Related gachas"
       },
       "sameCharacter": {
         "title": "More cards of this character",
@@ -171,8 +161,6 @@ export default {
     },
     "gachas": {
       "title": "Related gachas",
-      "empty": "No related gachas found",
-      "count": "{count} gachas",
       "showMore": "{count} more",
       "showLess": "Show fewer",
       "byPickup": "Gachas picking up this event's cards",
@@ -255,9 +243,6 @@ export default {
         "logo": "Logo"
       }
     },
-    "pickups": {
-      "empty": "This gacha has no pickup members"
-    },
     "rates": {
       "bar": "Rarity rate distribution",
       "perCard": "Per card",
@@ -328,7 +313,6 @@ export default {
     },
     "related": {
       "title": "Related events",
-      "empty": "No related events found",
       "pickup": "{count} shared pickup cards",
       "period": "Same period"
     },
@@ -355,17 +339,10 @@ export default {
       "levelAny": "Any",
       "appendOnly": "Only songs with an APPEND chart",
       "mvType": "MV type",
-      "scope": "Relation",
-      "aliasUnavailable": "Alias search is unavailable right now"
+      "scope": "Relation"
     },
     "detail": {
       "jacket": "Jacket",
-      "sections": {
-        "info": "Overview"
-      },
-      "difficulties": {
-        "empty": "No chart data"
-      },
       "player": {
         "seek": "Playback position",
         "error": "Audio failed to load. Try again later."
@@ -374,11 +351,7 @@ export default {
         "title": "Unlock condition"
       },
       "original": {
-        "title": "Original MV",
-        "open": "Open on {host}"
-      },
-      "events": {
-        "empty": "This song is not linked to any event"
+        "title": "Original MV"
       }
     }
   },

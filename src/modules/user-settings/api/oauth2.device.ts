@@ -1,7 +1,8 @@
 import { isAxiosError, type AxiosRequestConfig } from "axios"
 import { requestWithResponse } from "@/core/http/call-api"
 import { asRecord, readString, type UnknownRecord } from "@/lib/record-utils"
-import { useSettingsStore } from "@/shared/stores/settings"
+import { readRetryAfter } from "@/lib/retry-after"
+import { getScopeRisk, isKnownScope, type OAuthScopeRisk } from "@/modules/user-settings/lib/oauth-scopes"
 import type { APIResponse } from "@/types"
 
 // Browser endpoints of the OAuth2 device authorization grant (backend
@@ -19,7 +20,6 @@ export const DEVICE_DENY_PATH = "/api/oauth2/device/deny"
 /** Above the backend's 15 s approve deadline, below the app's 60 s default. */
 export const DEVICE_REQUEST_TIMEOUT_MS = 30_000
 
-export type DeviceScopeRisk = "identity" | "offline" | "read" | "write"
 export type DeviceClientType = "public" | "confidential"
 export type DeviceDenyReason = "user_denied" | "not_initiated_by_me"
 
@@ -34,7 +34,7 @@ export interface DeviceLookupClient {
 
 export interface DeviceLookupScope {
   scope: string
-  risk: DeviceScopeRisk
+  risk: OAuthScopeRisk
 }
 
 export interface DeviceLookupAccount {
@@ -71,50 +71,26 @@ export interface DeviceApiError {
   status: number | null
   /** `updatedData.code`, or "" when the response had none. */
   code: string
-  /** `updatedData.retryAfter` in seconds; the page cannot read Retry-After (CORS). */
+  /** Seconds to wait, when the backend named them. */
   retryAfter: number | null
   /** `updatedData.retryable`, when present. */
   retryable: boolean | null
 }
 
-// The backend classifies every scope on the review card (`deviceScopeRisks`)
-// and the page shows the class it sends: station:room:write is red because
-// BE-12 registered it as write there. The page keeps only two things of its
-// own: the scopes it knows to be writes, which a reply can never downgrade
-// (station:room:write submits on the user's behalf, so it is pinned here as
-// well as classified by the backend), and the classes to fall back to when a
-// reply carries no usable class (an unknown scope then counts as a write, the
-// most cautious class).
-const KNOWN_WRITE_SCOPES: ReadonlySet<string> = new Set(["game-data:write", "station:room:write"])
+const RISKS: readonly OAuthScopeRisk[] = ["identity", "offline", "read", "write"]
 
-const FALLBACK_RISKS: Record<string, DeviceScopeRisk> = {
-  "openid": "identity",
-  "profile": "identity",
-  "offline_access": "offline",
-  "user:read": "read",
-  "bindings:read": "read",
-  "game-data:read": "read",
-}
-
-const RISKS: readonly DeviceScopeRisk[] = ["identity", "offline", "read", "write"]
-
-function isRisk(value: unknown): value is DeviceScopeRisk {
+function isRisk(value: unknown): value is OAuthScopeRisk {
   return typeof value === "string" && (RISKS as readonly string[]).includes(value)
 }
 
 /**
- * The risk class of a scope: the backend's `risk`, except that a known write
- * scope is never downgraded. Without a usable class, known scopes use the
- * fallback table and unknown ones count as writes, the most cautious class.
+ * The risk class of a scope on the review card. The backend classifies every
+ * scope and may know one that this build does not; a scope known here to be a
+ * write is never downgraded, and without a usable class this app's own applies.
  */
-export function resolveScopeRisk(scope: string, reported?: unknown): DeviceScopeRisk {
-  if (KNOWN_WRITE_SCOPES.has(scope)) {
-    return "write"
-  }
-  if (isRisk(reported)) {
-    return reported
-  }
-  return FALLBACK_RISKS[scope] ?? "write"
+export function resolveScopeRisk(scope: string, reported?: unknown): OAuthScopeRisk {
+  const own = getScopeRisk(scope)
+  return isRisk(reported) && !(isKnownScope(scope) && own === "write") ? reported : own
 }
 
 function readBoolean(record: UnknownRecord | null, key: string): boolean {
@@ -197,11 +173,6 @@ export function normalizeDeviceApprove(httpStatus: number, value: unknown): Devi
   }
 }
 
-function readRetryAfter(value: unknown): number | null {
-  const seconds = typeof value === "string" ? Number(value) : value
-  return typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds) : null
-}
-
 /** Reduces anything a device endpoint call threw to a DeviceApiError. */
 export function readDeviceApiError(error: unknown): DeviceApiError {
   if (!isAxiosError(error) || !error.response) {
@@ -212,38 +183,28 @@ export function readDeviceApiError(error: unknown): DeviceApiError {
   return {
     status: error.response.status,
     code: updatedData ? readString(updatedData, ["code"]).trim() : "",
-    retryAfter: readRetryAfter(updatedData?.retryAfter),
+    retryAfter: readRetryAfter(error),
     retryable: typeof retryable === "boolean" ? retryable : null,
   }
 }
 
 /**
- * Request options shared by every device endpoint: the direct API host (design
- * Q6), no login redirect or toast on errors (the page maps every code itself),
- * no admin re-auth prompt and never an automatic retry — a retried approve
- * could act twice.
+ * Request options shared by every device endpoint: no login redirect or toast
+ * on errors (the page maps every code itself), no admin re-auth prompt and
+ * never an automatic retry — a retried approve could act twice.
  */
-export function deviceRequestConfig(baseURL: string): AxiosRequestConfig {
-  return {
-    method: "POST",
-    baseURL,
-    skipAuthRedirect: true,
-    skipErrorToast: true,
-    skipAdminReauth: true,
-    retry: 0,
-    timeout: DEVICE_REQUEST_TIMEOUT_MS,
-  }
-}
-
-/** Device endpoints always use the direct API host, never the CDN host. */
-function resolveDeviceApiBaseURL(): string {
-  const settingsStore = useSettingsStore()
-  return settingsStore.getEndpointUrl("direct") || settingsStore.currentEndpoint
+export const DEVICE_REQUEST_CONFIG: AxiosRequestConfig = {
+  method: "POST",
+  skipAuthRedirect: true,
+  skipErrorToast: true,
+  skipAdminReauth: true,
+  retry: 0,
+  timeout: DEVICE_REQUEST_TIMEOUT_MS,
 }
 
 async function postDevice<T>(path: string, data: Record<string, unknown>) {
   return await requestWithResponse<APIResponse<T>>(path, {
-    ...deviceRequestConfig(resolveDeviceApiBaseURL()),
+    ...DEVICE_REQUEST_CONFIG,
     data,
   })
 }

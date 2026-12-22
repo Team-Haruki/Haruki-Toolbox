@@ -19,6 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { formatWait } from "@/lib/retry-after"
+import FieldError from "@/shared/components/FieldError.vue"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import type { UploadTargetAccount } from "@/modules/tools/lib/upload-targets"
 import type { UploadDisabledReasonKind } from "@/modules/tools/composables/useUploadDataAccounts"
@@ -41,6 +43,9 @@ const props = withDefaults(
     selectedAccount: UploadTargetAccount | null
     selectedAccountKey: string | null
     selectedFileName: string
+    fileError: string
+    /** Seconds until the server takes the refused upload again. */
+    retryWaitSeconds: number
     targetsLoading: boolean
     targetsFailed: boolean
     canShowMySekaiDataType: boolean
@@ -64,6 +69,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 
 const FILE_INPUT_ID = "file-upload"
+const FILE_ERROR_ID = "file-upload-error"
 const fileInput = ref<HTMLInputElement | null>(null)
 
 function openFilePicker() {
@@ -212,7 +218,14 @@ function accountOptionTitle(account: UploadTargetAccount): string | undefined {
               @dragleave="onDragLeave"
               @drop="onDrop"
             >
-              <Button type="button" variant="outline" size="sm" :disabled="controlsDisabled" @click="openFilePicker">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                :disabled="controlsDisabled"
+                :aria-describedby="fileError ? FILE_ERROR_ID : undefined"
+                @click="openFilePicker"
+              >
                 <FolderOpen class="h-4 w-4" aria-hidden="true" />
                 {{ t("tools.uploadData.fileTab.fields.chooseFile") }}
               </Button>
@@ -233,6 +246,7 @@ function accountOptionTitle(account: UploadTargetAccount): string | undefined {
                 @change="emit('fileChange', $event)"
               />
             </div>
+            <FieldError :id="FILE_ERROR_ID" :message="fileError" />
           </div>
           <div class="flex min-w-0 flex-col space-y-1.5">
             <div class="flex min-h-7 flex-wrap items-center justify-between gap-2 pointer-coarse:min-h-10">
@@ -379,11 +393,14 @@ function accountOptionTitle(account: UploadTargetAccount): string | undefined {
         type="submit"
         form="upload-data-file-form"
         variant="default"
-        :disabled="isSubmittingFile || controlsDisabled || isCnMySekaiForbidden || !selectedAccount?.canUpload"
+        :disabled="isSubmittingFile || !!fileError || retryWaitSeconds > 0 || controlsDisabled || isCnMySekaiForbidden || !selectedAccount?.canUpload"
+        data-testid="upload-submit"
       >
         <Loader2 v-if="isSubmittingFile" class="mr-2 h-4 w-4 animate-spin" />
         <UploadCloud v-else class="mr-2 h-4 w-4" />
-        {{ isSubmittingFile ? t("tools.uploadData.fileTab.submitting") : t("tools.uploadData.fileTab.submit") }}
+        <template v-if="isSubmittingFile">{{ t("tools.uploadData.fileTab.submitting") }}</template>
+        <span v-else-if="retryWaitSeconds > 0" class="tabular-nums">{{ t("core.wait.retryIn", { wait: formatWait(retryWaitSeconds) }) }}</span>
+        <template v-else>{{ t("tools.uploadData.fileTab.submit") }}</template>
       </Button>
     </CardFooter>
     <div v-if="isSubmittingFile || uploadStatus" class="w-full px-6">

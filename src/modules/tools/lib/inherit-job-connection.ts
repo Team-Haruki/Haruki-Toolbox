@@ -34,6 +34,8 @@ export interface InheritJobConnectionDeps {
   createSocket(url: string): InheritSocketLike | null
   /** Error code of a failed ticket or snapshot request (`job_not_found` ends the connection). */
   errorCode(error: unknown): string
+  /** Seconds a refused request asks to wait; null when it does not say. */
+  retryAfter(error: unknown): number | null
   /** Builds the error a refused WebSocket command rejects with. */
   commandError(error: InheritCommandError): Error
   setTimer?: (callback: () => void, ms: number) => unknown
@@ -89,10 +91,12 @@ export const INHERIT_COMMAND_TIMEOUT_MS = 40_000
 /** After this many failed connects in a row the client says it is polling. */
 const FAILURES_BEFORE_POLLING = 3
 
-/** `wss://<api host>/api/inherit/jobs/{id}/ws?ticket=…` for the API endpoint in use. */
+export const INHERIT_JOBS_PATH = "/api/inherit/jobs"
+
+/** `wss://<api host>/api/inherit/jobs/{id}/ws?ticket=…` for the given API host. */
 export function resolveInheritJobSocketUrl(apiBase: string, jobId: string, ticket: string, origin = "http://localhost"): string {
   const base = apiBase.trim().replace(/\/+$/, "")
-  const path = `${base}/api/inherit/jobs/${encodeURIComponent(jobId)}/ws`
+  const path = `${base}${INHERIT_JOBS_PATH}/${encodeURIComponent(jobId)}/ws`
   const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(base) ? new URL(path) : new URL(path, origin)
   url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:"
   url.searchParams.set("ticket", ticket)
@@ -256,7 +260,7 @@ export class InheritJobConnection {
         this.gone()
         return
       }
-      this.handleConnectFailure()
+      this.handleConnectFailure(this.refusalPauseMs(error))
       return
     }
     if (generation !== this.generation || this.stopped) return
@@ -316,14 +320,19 @@ export class InheritJobConnection {
     }
   }
 
-  private handleConnectFailure() {
+  /** Never asks again before the time a refusal names. */
+  private refusalPauseMs(error: unknown): number {
+    return (this.deps.retryAfter(error) ?? 0) * 1000
+  }
+
+  private handleConnectFailure(minimumDelay = 0) {
     if (this.stopped || this.finished) return
     this.failures += 1
     this.setState(this.failures >= FAILURES_BEFORE_POLLING ? "polling" : "reconnecting")
     this.ensurePolling(true)
     const delay = INHERIT_RECONNECT_DELAYS_MS[Math.min(this.failures - 1, INHERIT_RECONNECT_DELAYS_MS.length - 1)]
     this.clearTimer("reconnectTimer")
-    this.reconnectTimer = this.schedule(() => void this.connect(), delay)
+    this.reconnectTimer = this.schedule(() => void this.connect(), Math.max(delay, minimumDelay))
   }
 
   private armSilenceTimer(generation: number) {
@@ -346,6 +355,7 @@ export class InheritJobConnection {
     const tick = async () => {
       this.pollTimer = null
       if (!shouldPoll()) return
+      let pause = INHERIT_POLL_INTERVAL_MS
       try {
         const job = await this.deps.fetchSnapshot(this.jobId)
         if (shouldPoll()) this.receiveJob(job)
@@ -354,9 +364,10 @@ export class InheritJobConnection {
           this.gone()
           return
         }
+        pause = Math.max(pause, this.refusalPauseMs(error))
       }
       if (shouldPoll() && this.pollTimer == null) {
-        this.pollTimer = this.schedule(() => void tick(), INHERIT_POLL_INTERVAL_MS)
+        this.pollTimer = this.schedule(() => void tick(), pause)
       }
     }
     this.pollTimer = this.schedule(() => void tick(), immediate ? 0 : INHERIT_POLL_INTERVAL_MS)

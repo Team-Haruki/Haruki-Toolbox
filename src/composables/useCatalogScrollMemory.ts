@@ -1,6 +1,6 @@
 import { nextTick, watch, type Ref } from "vue"
 import { onBeforeRouteLeave, useRoute } from "vue-router"
-import { consumeScrollMemoryArrival } from "@/core/router/scroll-memory"
+import { consumeScrollMemoryArrival } from "@/lib/scroll-memory"
 
 const STORAGE_PREFIX = "catalog-scroll:"
 const MAX_ENTRIES = 24

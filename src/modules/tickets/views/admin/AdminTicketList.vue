@@ -38,12 +38,13 @@ import {
   LucideShield,
   LucideShieldAlert,
 } from "lucide-vue-next"
+import { describeEmail } from "@/lib/email"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsLinkRow from "@/shared/components/settings/SettingsLinkRow.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
-import AdminPagination from "@/modules/admin/components/AdminPagination.vue"
+import AdminPagination from "@/shared/components/admin/AdminPagination.vue"
 import { roleLabel } from "@/modules/admin-users/constants"
 import AdminTicketChip from "@/modules/tickets/components/AdminTicketChip.vue"
 import AdminTicketListRow from "@/modules/tickets/components/AdminTicketListRow.vue"
@@ -376,7 +377,7 @@ const {
                     </AdminTicketChip>
                   </TableCell>
                   <TableCell class="hidden sm:table-cell text-muted-foreground">
-                    {{ recipient.email || "—" }}
+                    {{ describeEmail(recipient.email, t) }}
                   </TableCell>
                   <TableCell class="text-right">
                     <div class="flex items-center justify-end gap-2">

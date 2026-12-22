@@ -1,19 +1,20 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 // The content page (friend links and recommended group chats) against a
-// mocked backend. Both lists come from the backend in one piece
-// (GET /api/admin/content/friend-links and /friend-groups), so the stat tiles
-// and the breakdowns count everything; edits go through the dialogs.
+// mocked backend (GET /api/admin/content/friend-links, in pages, and
+// /friend-groups). The page loads both lists completely, so the stat tiles and
+// the breakdowns count everything; edits go through the dialogs.
 const APP_HOST = "127.0.0.1:4173"
 const BASE = "/api/admin/content"
 
 type Link = { id: number; name: string; description: string; avatar: string; url: string; tags: string[]; sortOrder: number }
-type Item = { id: number; name: string; avatar?: string; bg?: string; groupInfo: string; detail: string; sortOrder: number }
+type Item = { id: number; name: string; avatar?: string; bg?: string; groupInfo: string; detail: string; url?: string; sortOrder: number }
 type Group = { id: number; group: string; sortOrder: number; groupList: Item[] }
 
 type ApiCall = { method: string; path: string; body: unknown }
 
-async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean } = {}) {
+async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean; linkPageSize?: number; dropsItemLinks?: boolean } = {}) {
   const links: Link[] = options.empty ? [] : [
     { id: 1, name: "Haruki 文档站", description: "使用文档", avatar: "", url: "https://docs.example.test/guide", tags: ["文档", "官方"], sortOrder: 1 },
     { id: 2, name: "某位朋友的博客", description: "", avatar: "", url: "https://blog.a-really-long-subdomain-for-wrapping-checks.example.test/posts/2026/why-i-like-rhythm-games/", tags: ["博客"], sortOrder: 2 },
@@ -35,7 +36,6 @@ async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean
   let failLinks = options.failLinks ?? false
 
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({ userId: "admin-1", name: "Admin", role: "admin", sessionToken: "test-token", tokenExpiration: 4_102_444_800 }))
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
   })
   await page.route("**/*", (route) => {
@@ -55,7 +55,10 @@ async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean
     if (method !== "GET") calls.push({ method, path: url.pathname, body: request.postDataJSON() })
     if (url.pathname === `${BASE}/friend-links`) {
       if (failLinks) return reply(null, 503)
-      return reply({ generatedAt: "2026-11-10T00:00:00Z", total: links.length, items: links })
+      const size = options.linkPageSize ?? 100
+      const pageNo = Number(url.searchParams.get("page") ?? 1)
+      const nextPage = links.length > pageNo * size ? { nextPage: pageNo + 1 } : {}
+      return reply({ generatedAt: "2026-11-10T00:00:00Z", total: links.length, items: links.slice((pageNo - 1) * size, pageNo * size), ...nextPage })
     }
     if (url.pathname === `${BASE}/friend-groups`) {
       return reply({
@@ -64,6 +67,13 @@ async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean
         totalItems: groups.reduce((sum, group) => sum + group.groupList.length, 0),
         items: groups,
       })
+    }
+    const [, groupId, itemId] = url.pathname.match(/\/friend-groups\/(\d+)\/items\/(\d+)$/) ?? []
+    if (itemId && method === "PUT") {
+      const item = groups.find((group) => group.id === Number(groupId))!.groupList.find((item) => item.id === Number(itemId))!
+      const { url: sentUrl, ...rest } = request.postDataJSON() as Item
+      Object.assign(item, rest, options.dropsItemLinks ? {} : { url: sentUrl })
+      return reply({ groupId: Number(groupId), created: false, item })
     }
     const linkId = url.pathname.match(/\/friend-links\/(\d+)$/)?.[1]
     if (linkId && method === "PUT") {
@@ -76,6 +86,7 @@ async function setup(page: Page, options: { failLinks?: boolean; empty?: boolean
     }
     return route.abort()
   })
+  await signIn(page, { userId: "admin-1", name: "Admin", role: "admin" })
   return { calls, recoverLinks: () => { failLinks = false } }
 }
 
@@ -88,7 +99,8 @@ test.describe("admin content management", () => {
 
   test("counts both lists in the tiles and breaks the links down by tag", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 1050 })
-    await setup(page)
+    // Three links per answer: the tiles need the second page too.
+    await setup(page, { linkPageSize: 3 })
     await page.goto("/admin/content")
 
     // The numbers count up; the assertions wait for them to settle.
@@ -162,6 +174,27 @@ test.describe("admin content management", () => {
     await expect(tile(page, "友情链接").locator("[data-slot=admin-animated-number]")).toHaveText("3")
     await expect(tile(page, "友情链接")).toContainText("全部已加标签")
   })
+
+  for (const dropsItemLinks of [false, true]) {
+    test(`saves the link of a group item${dropsItemLinks ? ", or says that the backend dropped it" : ""}`, async ({ page }) => {
+      await setup(page, { dropsItemLinks })
+      await page.goto("/admin/content")
+      await page.getByRole("tab", { name: /推荐群聊管理/ }).click()
+      const edit = page.getByTestId("content-groups").locator("[data-item='21']").getByRole("button", { name: "编辑" })
+      await edit.click()
+      const dialog = page.getByRole("dialog", { name: "编辑项目" })
+      await dialog.getByLabel("链接URL").fill("https://join.example.test/21")
+      await dialog.getByRole("button", { name: "保存" }).click()
+      await expect(dialog).toHaveCount(0)
+
+      const saved = page.getByText("项目已更新", { exact: true })
+      const dropped = page.getByText("项目已保存，但链接没有保存")
+      await expect(dropsItemLinks ? dropped : saved).toBeVisible()
+      await expect(dropsItemLinks ? saved : dropped).toHaveCount(0)
+      await edit.click()
+      await expect(dialog.getByLabel("链接URL")).toHaveValue(dropsItemLinks ? "" : "https://join.example.test/21")
+    })
+  }
 
   test("a failed list shows a retry instead of zeros; empty lists offer the first entry", async ({ page }) => {
     const env = await setup(page, { failLinks: true, empty: true })

@@ -140,22 +140,39 @@ describe("job state questions", () => {
     expect(canCancelJob(job({ status: "cancelled", error: { code: "cancelled", message: "" } }))).toBe(false)
   })
 
-  it("tells whether the entered code is still valid", () => {
-    expect(enteredCodeValidity(job({ status: "cancelled", error: { code: "cancelled" } }))).toBe("valid")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "confirm_timeout" } }))).toBe("valid")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "transfer_restricted" } }))).toBe("valid")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "execute_uncertain" } }))).toBe("unknown")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "fetch_failed" } }))).toBe("used")
-    // Game errors depend on how far the job got.
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "game_error" }, steps: withSteps({ preview: "failed" }) }))).toBe("valid")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "game_error" }, steps: withSteps({ execute: "done", fetch_suite: "failed" }) }))).toBe("used")
-    // game_version_outdated is a 426, the game's definite answer: the code is
-    // used only once the executing call went through, even when execute failed.
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "game_version_outdated" }, steps: withSteps({ preview: "failed" }) }))).toBe("valid")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "game_version_outdated" }, steps: withSteps({ preview: "done", execute: "failed" }) }))).toBe("valid")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "game_version_outdated" }, steps: withSteps({ execute: "done", fetch_suite: "failed" }) }))).toBe("used")
-    expect(enteredCodeValidity(job({ status: "failed", error: { code: "inherit_invalid" } }))).toBeNull()
-    expect(enteredCodeValidity(job({ status: "running" }))).toBeNull()
+  it("tells from the backend's code_state whether the entered code is still valid", () => {
+    const failed = (code_state: string, extra: Record<string, unknown> = {}) =>
+      enteredCodeValidity(job({ status: "failed", error: { code: "job_interrupted" }, code_state, ...extra }))
+    expect(failed("unused", { steps: withSteps({ execute: "running" }) })).toBe("valid")
+    expect(failed("used")).toBe("used")
+    expect(failed("unknown")).toBe("unknown")
+    expect(failed("rejected", { error: { code: "inherit_invalid" } })).toBeNull()
+    expect(failed("used", { error: { code: "execute_uncertain" } })).toBe("used")
+    expect(failed("used", { error: { code: "credential_lost" } })).toBe("used")
+    expect(failed("unused", { error: { code: "store_unavailable" } })).toBe("valid")
+    expect(failed("unused", { status: "cancelled", error: { code: "cancelled" } })).toBe("valid")
+    // A state a newer backend adds promises nothing.
+    expect(failed("half_used")).toBe("unknown")
+    // Nothing to say while the job runs.
+    expect(enteredCodeValidity(job({ code_state: "unused" }))).toBeNull()
+  })
+
+  it("says nothing about the code of a record without code_state", () => {
+    const stopped = (code: string, statuses: Parameters<typeof withSteps>[0]) =>
+      enteredCodeValidity(job({ status: "failed", error: { code }, steps: withSteps(statuses) }))
+    expect(stopped("game_error", { preview: "failed", execute: "skipped" })).toBeNull()
+    expect(stopped("fetch_failed", { execute: "done", fetch_suite: "failed" })).toBeNull()
+    expect(stopped("confirm_timeout", { awaiting_confirm: "failed" })).toBeNull()
+  })
+
+  it("does not take a skipped step for one that ran", () => {
+    // A stopped job marks what it never came to as skipped.
+    const steps = INHERIT_JOB_STEPS.map((name, index) => index < 2
+      ? { name, status: "done", started_at: "2026-10-30T00:00:00Z" }
+      : { name, status: name === "preview" ? "failed" : "skipped" })
+    const stopped = job({ status: "failed", error: { code: "game_error" }, steps })
+    expect(hasJobStartedExecuting(stopped)).toBe(false)
+    expect(splitUnreachedSteps(stopped).shown.map((step) => step.name)).toEqual(["bootstrap", "preview_captcha", "preview"])
   })
 
   it("flags a new code the vault could not keep", () => {

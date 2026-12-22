@@ -4,20 +4,26 @@ import { useNowTick } from "@/composables/useNowTick"
 import type { CatalogStatus } from "@/shared/components/catalog/types"
 import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { combineSectionState, whenSettled, type CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import type { CatalogResource } from "@/shared/sekai/use-catalog-resource"
-import { useCardsIndex } from "@/modules/cards"
-import { useGachasIndex, type CatalogGachaSummary, type GachasIndex } from "@/modules/gachas"
-import { useMusicsIndex, type MusicLibraryEntry } from "@/modules/music-library"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
+import { useGachasIndex, type CatalogGachaSummary, type GachasIndex } from "@/shared/sekai/indexes/use-gachas-index"
+import { useMusicsIndex } from "@/shared/sekai/indexes/use-musics-index"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
 import { useEventDetailExtras } from "@/modules/events/composables/useEventDetailExtras"
-import { useEventsIndex, type EventCardLink, type EventsIndex } from "@/modules/events/composables/useEventsIndex"
-import { aggregateEventDeckBonusRows, type EventBonusGroup } from "@/modules/events/lib/event-bonus"
+import {
+  useEventsIndex,
+  type EventCardLink,
+  type EventRankingRewardRange,
+  type EventsIndex,
+} from "@/shared/sekai/indexes/use-events-index"
+import { aggregateEventDeckBonusRows, type EventBonusGroup } from "@/shared/sekai/indexes/event-bonus"
 import type { CheerfulCarnivalTeam, EventDetailExtras, EventStory } from "@/modules/events/lib/event-extras"
-import { isEventUnreleased, type SekaiEventItem, type SekaiWorldBloomChapter } from "@/modules/events/lib/event-filter"
+import { isEventUnreleased, type SekaiEventItem, type SekaiWorldBloomChapter } from "@/shared/sekai/indexes/event-filter"
 import { resolveEventCatalogStatus } from "@/modules/events/lib/event-list"
 import { buildEventRarityBonusTable, type EventRarityBonusRow } from "@/modules/events/lib/event-rarity-bonus"
 import { resolveEventRelatedGachas, type RelatedGachasResult } from "@/modules/events/lib/event-related-gachas"
-import type { EventRankingRewardRange } from "@/modules/events/lib/event-rewards"
 
 const EMPTY_CHARACTER_MAP: ReadonlyMap<number, CatalogCharacter> = new Map()
 const EMPTY_UNIT_MAP = new Map<number, { gameCharacterId: number; unit: string | null }>()
@@ -31,50 +37,6 @@ export type EventDetailCard = {
 export type EventDetailMusic = {
   seq: number
   entry: MusicLibraryEntry
-}
-
-/**
- * Load state of the resources one detail section depends on, so the
- * section can show a skeleton, an error with retry, or its content.
- */
-export type EventDetailSectionState = {
-  /** A first load is in flight and there is nothing to show yet. */
-  loading: ComputedRef<boolean>
-  /** A backing resource failed and has no (stale) data to fall back on. */
-  error: ComputedRef<string | null>
-  /** A retry or background refresh is running. */
-  retrying: ComputedRef<boolean>
-  /** Force-reloads every backing resource of the section. */
-  reload: () => Promise<void>
-}
-
-type SectionResource = Pick<CatalogResource<unknown>, "loading" | "refreshing" | "error" | "reload"> & {
-  data: { value: unknown }
-}
-
-/**
- * Combines the resources behind one section. `relevant` lets a section opt
- * out when it has nothing to resolve (an event without cards does not care
- * whether the cards index loaded).
- */
-function combineSectionState(
-  resources: readonly SectionResource[],
-  relevant: () => boolean = () => true,
-): EventDetailSectionState {
-  return {
-    loading: computed(() => relevant() && resources.some((resource) => resource.loading.value)),
-    error: computed(() => {
-      if (!relevant()) {
-        return null
-      }
-      const failed = resources.find((resource) => resource.data.value == null && resource.error.value != null)
-      return failed?.error.value ?? null
-    }),
-    retrying: computed(() => resources.some((resource) => resource.refreshing.value)),
-    reload: async () => {
-      await Promise.all(resources.map((resource) => resource.reload()))
-    },
-  }
 }
 
 export type UseEventDetailResult = {
@@ -92,16 +54,16 @@ export type UseEventDetailResult = {
   rarityBonusTable: ComputedRef<EventRarityBonusRow[]>
   cards: ComputedRef<EventDetailCard[]>
   /** Cards index state, only while the event has cards to resolve. */
-  cardsSection: EventDetailSectionState
+  cardsSection: CatalogSectionState
   musics: ComputedRef<EventDetailMusic[]>
   /** Musics index + detail extras (`eventMusics`) state. */
-  musicsSection: EventDetailSectionState
+  musicsSection: CatalogSectionState
   chapters: ComputedRef<SekaiWorldBloomChapter[]>
   teams: ComputedRef<CheerfulCarnivalTeam[]>
   story: ComputedRef<EventStory | null>
   relatedGachas: ComputedRef<RelatedGachasResult<CatalogGachaSummary>>
   /** Gachas index state for the related-gachas section. */
-  gachasSection: EventDetailSectionState
+  gachasSection: CatalogSectionState
   rewardRanges: ComputedRef<EventRankingRewardRange[]>
 }
 
@@ -114,9 +76,10 @@ export function useEventDetail(region: Ref<SekaiRegion>, eventId: Ref<number | n
   const eventsIndex = useEventsIndex(region)
   const charactersIndex = useCharactersIndex(region)
   const cardsIndex = useCardsIndex(region)
-  const gachasIndex = useGachasIndex(region)
   const musicsIndex = useMusicsIndex(region)
   const extras = useEventDetailExtras(region)
+  const gachasTurn = whenSettled(eventsIndex, cardsIndex, musicsIndex, extras)
+  const gachasIndex = useGachasIndex(region, gachasTurn)
   const { blurUnreleased } = useUnreleasedContentDisplay()
   const now = useNowTick(30_000)
 
@@ -224,7 +187,7 @@ export function useEventDetail(region: Ref<SekaiRegion>, eventId: Ref<number | n
     teams,
     story,
     relatedGachas,
-    gachasSection: combineSectionState([gachasIndex]),
+    gachasSection: combineSectionState([gachasIndex], undefined, () => gachasTurn.value),
     rewardRanges,
   }
 }

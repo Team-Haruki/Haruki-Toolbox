@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import type { AdminFriendGroup, AdminFriendLink } from "@/types/admin"
-import { countGroupItems, countLinkTags, linkHost, summarizeContent } from "./content-stats"
+import { countGroupItems, countLinkTags, summarizeContent } from "./content-stats"
 
 function link(id: string, tags?: string[]): AdminFriendLink {
   return { id, name: `Link ${id}`, description: "", avatar: "", url: "https://example.test", tags, sortOrder: 0 }
@@ -46,13 +46,5 @@ describe("countGroupItems", () => {
       { key: "1", label: "A", count: 4 },
       { key: "9", label: "C", count: 0 },
     ])
-  })
-})
-
-describe("linkHost", () => {
-  it("returns the host of a URL and the raw text otherwise", () => {
-    expect(linkHost("https://blog.example.test:8443/path?q=1")).toBe("blog.example.test:8443")
-    expect(linkHost("not a url")).toBe("not a url")
-    expect(linkHost("")).toBe("")
   })
 })

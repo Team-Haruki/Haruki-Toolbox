@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 // The iOS module generator's upload notification switch: on by default, and
 // turning it off adds notify=false to the module and script URLs (the module
@@ -6,20 +7,18 @@ import { expect, test, type Page } from "@playwright/test"
 // Stash offers it.
 async function setup(page: Page) {
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Module test",
-      userId: "toolbox-test",
-      iosUploadCode: "0123456789abcdef0123456789abcdef",
-      gameAccountBindings: [{ server: "jp", userId: 123456, verified: true, isDefault: true }],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
   })
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
     if (url.host === "127.0.0.1:4173") return route.continue()
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Module test",
+    userId: "toolbox-test",
+    iosUploadCode: "0123456789abcdef0123456789abcdef",
+    gameAccountBindings: [{ server: "jp", userId: 123456, verified: true, isDefault: true }],
   })
 }
 

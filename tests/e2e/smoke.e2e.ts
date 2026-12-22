@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn, visitSignedOut } from "./session"
 
 test("settings dialog renders i18n controls", async ({ page }) => {
   await page.goto("/")
@@ -34,6 +35,7 @@ test("oidc logout route renders the invalid-challenge fallback", async ({ page }
 })
 
 test("logout route without a challenge offers a plain sign-out, not an error", async ({ page }) => {
+  await visitSignedOut(page)
   await page.goto("/logout")
 
   // Signed out: nothing to end, so only the way back.
@@ -47,19 +49,6 @@ test("logout route without a challenge offers a plain sign-out, not an error", a
 })
 
 test("logout route without a challenge signs a local session out through Kratos", async ({ page }) => {
-  // Seed the session once: the init script runs again on the post-logout
-  // load, where the store must stay empty.
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("e2e-logout-seeded")) return
-    sessionStorage.setItem("e2e-logout-seeded", "1")
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Logout test",
-      userId: "toolbox-test",
-      gameAccountBindings: [],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  })
   const kratosLogoutUrl = `http://${KRATOS_HOST}/self-service/logout?token=e2e-logout-token`
   const kratosCalls: string[] = []
   await page.route("**/*", (route) => {
@@ -73,10 +62,16 @@ test("logout route without a challenge signs a local session out through Kratos"
         return route.fulfill(kratosJsonResponse(JSON.stringify({ logout_token: "e2e-logout-token", logout_url: kratosLogoutUrl })))
       }
       if (url.pathname === "/self-service/logout") {
-        return route.fulfill({ status: 303, headers: { location: `http://${APP_HOST}/?_e2e_signed_out=1` } })
+        void visitSignedOut(page)
+        return route.fulfill({ ...kratosJsonResponse(""), status: 204 })
       }
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Logout test",
+    userId: "toolbox-test",
+    gameAccountBindings: [],
   })
 
   await page.goto("/logout")
@@ -88,12 +83,10 @@ test("logout route without a challenge signs a local session out through Kratos"
 
   await page.getByRole("button", { name: /^(退出登录|Sign out)$/ }).click()
 
-  // The local session is dropped and the browser follows Kratos' logout URL.
-  await page.waitForURL(/\/\?_e2e_signed_out=1/)
+  // The Kratos session is ended first, then the site starts over at its sign-in.
+  await page.waitForURL(/\/user\/login$/)
   expect(kratosCalls).toContain("/self-service/logout?token=e2e-logout-token")
-  // The persisted store is the empty user, not the seeded session.
   const persistedUser = await page.evaluate(() => JSON.parse(sessionStorage.getItem("user") ?? "{}") as Record<string, unknown>)
-  expect(persistedUser.sessionToken ?? null).toBeNull()
   expect(persistedUser.userId ?? null).toBeNull()
 })
 
@@ -245,7 +238,7 @@ interface KratosMockOptions {
 
 // Records the return_to each browser flow was started with and serves it back
 // on the flow, as Kratos would.
-async function mockKratosAuthFlows(page: import("@playwright/test").Page, options: KratosMockOptions = {}) {
+async function mockKratosAuthFlows(page: Page, options: KratosMockOptions = {}) {
   const startedReturnTo: Partial<Record<KratosAuthFlowType, string | null>> = {}
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
@@ -418,15 +411,6 @@ test("authorized apps list one row per consent of the same client", async ({ pag
       duplicateKeyWarnings.push(message.text())
     }
   })
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Authorizations test",
-      userId: "toolbox-test",
-      gameAccountBindings: [],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  })
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
     if (url.host === APP_HOST) {
@@ -447,6 +431,11 @@ test("authorized apps list one row per consent of the same client", async ({ pag
       })
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Authorizations test",
+    userId: "toolbox-test",
+    gameAccountBindings: [],
   })
 
   await page.goto("/user/oauth-authorizations")

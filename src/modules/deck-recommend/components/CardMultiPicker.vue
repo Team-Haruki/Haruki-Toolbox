@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import CardBrowseDialog from "./CardBrowseDialog.vue"
 import type { DeckRecommendMasterCardOption } from "../lib/card-options"
 import { createDeckRecommendCardTags } from "../lib/card-tags"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 
 const props = defineProps<{
   modelValue: readonly number[]
@@ -96,11 +97,12 @@ function createUnknownCardOption(cardId: number): DeckRecommendMasterCardOption 
     description: "",
     characterId: null,
     unit: null,
+    units: [],
     unitProfileName: null,
     rarity: null,
     attr: null,
-    maxLevel: 1,
-    maxSkillLevel: 4,
+    maxLevel: null,
+    maxSkillLevel: null,
     canSpecialTrain: false,
     thumbnailUrl: null,
     attrIconUrl: null,
@@ -141,13 +143,11 @@ function createCardTags(option: DeckRecommendMasterCardOption) {
         :key="card.id"
         class="flex min-w-0 items-center gap-2 rounded-md bg-muted/40 p-2"
       >
-        <img
+        <SekaiImage
           v-if="card.thumbnailUrl"
           :src="card.thumbnailUrl"
-          alt=""
           class="size-10 shrink-0 rounded-md object-cover"
-          loading="lazy"
-        >
+        />
         <div v-else class="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">
           #{{ card.id }}
         </div>

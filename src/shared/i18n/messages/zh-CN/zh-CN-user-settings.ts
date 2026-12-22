@@ -101,16 +101,10 @@ export default {
       "harukiBotTitle": "HarukiBot数据授权"
     },
     "sekaiData": {
-      "region": "区服",
-      "masterVersion": "数据库版本",
-      "displayVersion": "当前",
-      "fetchVersion": "最新",
       "localVersion": "本地版本",
       "remoteVersion": "远程版本",
-      "updatedAt": "更新时间",
       "fileCount": "{count} 个文件",
       "progress": "状态",
-      "actions": "操作",
       "never": "从未更新",
       "summaryTitle": "概览",
       "regionCacheTitle": "区服缓存",
@@ -234,19 +228,15 @@ export default {
       }
     },
     "profileCard": {
-      "title": "个人资料",
-      "description": "头像、昵称与邮箱绑定"
+      "title": "个人资料"
     },
     "securityCard": {
-      "title": "登录与安全",
-      "description": "密码、两步验证、Google 登录与登录设备"
+      "title": "登录与安全"
     },
     "account": {
       "title": "头像设置",
-      "description": "管理您的 Haruki 工具箱头像",
       "changeAvatar": "更换头像",
       "uploading": "上传中...",
-      "autoUploadHint": "选择头像后会自动裁剪为方形并压缩上传，无需再点击保存",
       "toast": {
         "previewFailedTitle": "预览失败",
         "previewFailedDescription": "头像文件读取失败，请重试",
@@ -261,13 +251,6 @@ export default {
       }
     },
     "email": {
-      "unbound": "未绑定",
-      "title": "邮箱设置",
-      "description": "管理您的邮箱绑定信息",
-      "kratosManagedDescription": "修改邮箱、昵称或密码",
-      "kratosManagedHint": "点击下方按钮进入修改页面，完成后会自动返回",
-      "currentEmailLabel": "当前邮箱",
-      "currentNicknameLabel": "当前昵称",
       "unsetNickname": "未设置",
       "nicknameLabel": "昵称",
       "changeButton": "管理邮箱和昵称",
@@ -276,21 +259,14 @@ export default {
       "verifyButton": "验证邮箱"
     },
     "password": {
-      "title": "密码",
-      "description": "管理您的Haruki工具箱账号的密码",
-      "kratosManagedHint": "点击下方按钮进入修改页面，完成后会自动返回",
-      "changeButton": "更换密码"
+      "title": "密码"
     },
     "mfa": {
       "title": "两步验证",
-      "description": "验证器 App、硬件安全密钥、备用恢复码和通行密钥登录",
-      "hint": "点击后进入设置页面，完成后会自动返回",
-      "manageButton": "管理两步验证"
+      "description": "验证器 App、硬件安全密钥、备用恢复码和通行密钥登录"
     },
     "social": {
-      "title": "第三方账号登录",
-      "hint": "点击后进入设置页面，完成后会自动返回",
-      "manageButton": "管理 Google 登录"
+      "title": "第三方账号登录"
     },
     "sessions": {
       "title": "登录设备",
@@ -332,8 +308,7 @@ export default {
       "title": "绑定我的 QQ（验证本人）",
       "fields": {
         "platform": "平台",
-        "account": "账号",
-        "verificationStatus": "验证状态"
+        "account": "账号"
       },
       "status": {
         "verified": "已验证",
@@ -342,7 +317,7 @@ export default {
       "unbindButton": "取消绑定",
       "unbindDialog": {
         "title": "确认取消绑定？",
-        "description": "取消绑定后，您将无法通过此社交平台账号使用HarukiBot查询您上传的数据",
+        "description": "取消后无法再用这个账号通过 HarukiBot 查询你的数据，「允许其他 QQ 查询我的数据」里的授权也会全部删除",
         "confirm": "确认"
       },
       "selectPlatformPlaceholder": "选择平台",
@@ -402,7 +377,7 @@ export default {
         "account": "账号",
         "remark": "备注",
         "allowFastVerification": "允许快速验证",
-        "allowFastVerificationHint": "该用户可在 HarukiBot 中快速通过账号验证",
+        "allowFastVerificationHint": "该用户能看到你已验证的游戏 UID，并在 HarukiBot 中快速通过账号验证",
         "qqbotAccountHint": "QQ 官方 Bot 的用户 ID（QID），按教程在 Bot 里获取后完整复制"
       },
       "fastVerificationBadge": "快速验证",
@@ -413,14 +388,13 @@ export default {
       "dialog": {
         "createTitle": "新增查询授权",
         "editTitle": "编辑查询授权",
-        "createDescription": "允许查询你游戏数据的 QQ 账号",
+        "createDescription": "对方可以查询你所有已验证的游戏账号，包括以后绑定的，直到你删除授权",
         "editDescription": "修改账号、备注或快速验证",
         "bindFirstHint": "需先完成上方本人 QQ 绑定"
       },
       "deleteDialog": {
         "title": "确认删除",
-        "description": "确认删除 {platform} {userId} 吗？此操作无法撤销。",
-        "deleting": "删除中..."
+        "description": "确认删除 {platform} {userId} 吗？此操作无法撤销。"
       },
       "toast": {
         "saveFailedTitle": "保存失败",
@@ -430,7 +404,6 @@ export default {
         "accountQQBotLengthDescription": "QQ 官方 Bot 的用户 ID（QID）长度不对，请从 Bot 返回的消息完整复制",
         "saveSuccessTitle": "已保存授权",
         "deleteSuccessTitle": "已删除授权",
-        "deleteFailedTitle": "删除失败",
         "deleteFailedFallback": "授权没有删除，请稍后重试"
       }
     },
@@ -459,18 +432,14 @@ export default {
         "title": "撤销授权",
         "description": "{clientName} 将无法再访问你的数据",
         "revoke": "撤销",
-        "revoking": "撤销中...",
         "devicesNote": "这也会撤销它在 {count} 台设备上的授权"
       },
       "toast": {
         "fetchFailedTitle": "获取授权列表失败",
         "fetchFailedFallback": "请检查网络后重试；多次失败可能是服务暂时不可用",
         "revokeSuccessTitle": "已撤销授权",
-        "revokeFailedTitle": "撤销失败",
-        "revokeFailedFallback": "授权还在，请稍后重试；如果多次失败，可以刷新列表确认状态",
         "deviceRevokeSuccessTitle": "已撤销设备",
         "deviceNotFound": "该设备的授权已不存在，列表已刷新",
-        "deviceRevokeFailedTitle": "撤销设备失败",
         "deviceRevokeRetry": "暂时无法撤销，请稍后重试"
       }
     },
@@ -501,8 +470,7 @@ export default {
       },
       "status": {
         "verified": "已验证",
-        "unverified": "未验证",
-        "default": "默认"
+        "unverified": "未验证"
       },
       "actions": {
         "edit": "编辑",
@@ -523,8 +491,7 @@ export default {
         "verifyButton": "验证",
         "fields": {
           "server": "区服",
-          "userId": "游戏UID",
-          "verificationStatus": "验证状态"
+          "userId": "游戏UID"
         },
         "suite": {
           "title": "账号数据（Suite）"
@@ -539,7 +506,7 @@ export default {
       },
       "deleteDialog": {
         "title": "确认删除",
-        "description": "确认删除 {server} 的游戏UID {userId} 吗？此操作无法撤销。"
+        "description": "{server} 的游戏UID {userId} 将被解绑。已上传的数据会保留在服务器，之后验证并绑定这个 UID 的人可以读取。"
       },
       "verifyDialog": {
         "title": "验证码生成成功",
@@ -557,6 +524,10 @@ export default {
       },
       "permissions": {
         "botsTitle": "同步给 QQ 群 Bot",
+        "botsHelp": {
+          "suite": "每次上传的完整数据都会发给所选的第三方 Bot，包括生日、设备信息和登录令牌；关闭后不再发送，已发送的不会收回",
+          "mysekai": "每次上传的完整数据都会发给所选的第三方 Bot；关闭后不再发送，已发送的不会收回"
+        },
         "unsafeBadge": "不安全",
         "bots": {
           "allowSakura": "SakuraBot",
@@ -590,10 +561,6 @@ export default {
           "allowPublicApi": {
             "title": "允许其他网站/Bot 公开查询",
             "description": "任何知道你 UID 的人都能通过工具箱接口查看你上传的烤森数据"
-          },
-          "allowFixtureApi": {
-            "title": "参与家具互助",
-            "description": "你的 UID 会出现在家具互助列表，其他玩家可以来你的烤森"
           },
           "allow8823": {
             "title": "同步给烤森Bot（QQ 群 Bot）",
@@ -652,10 +619,11 @@ export default {
           "granteeUserIdPlaceholder": "例如 1234567890",
           "dataType": "数据类型",
           "expiresAt": "过期时间",
-          "expiresAtHelp": "不提供永久授权",
+          "expiresAtHelp": "最长一年",
           "profileHint": "对方每次查看都会以你的账号向游戏服务器实时拉取",
           "permissions": "权限",
           "writeHint": "「允许上传」只能上传和更新数据，不含读取、改绑定、改隐私设置或转授",
+          "reachHint": "对方授权过的第三方应用和对方的 iOS 模块也能使用这个授权",
           "profileReadOnlyHint": "「个人档案」只支持读取授权",
           "writeTargetNotice": "对方上传的数据将直接更新 {account} 的{dataType}，请确认区服和游戏账号无误",
           "writeOnlyNotice": "未勾选读取：对方只能上传，不能查看该账号已有的数据"
@@ -665,7 +633,7 @@ export default {
         },
         "revokeDialog": {
           "title": "撤销数据授权",
-          "description": "将撤销 {grantee} 对 {account} 的「{dataType}」授权（{permissions}）。撤销后对方立即无法访问；之后可以重新授权。",
+          "description": "将撤销 {grantee} 对 {account} 的「{dataType}」授权（{permissions}）。撤销后对方立即无法访问，但已经获取的数据不会被删除。",
           "confirm": "撤销授权"
         },
         "validation": {
@@ -676,7 +644,8 @@ export default {
           "permissionRequired": "请至少勾选一种权限；要撤销授权请用列表里的「撤销授权」",
           "profileReadOnly": "「个人档案」不支持上传权限",
           "expiryRequired": "请选择过期时间",
-          "futureExpiry": "过期时间必须是未来时间"
+          "futureExpiry": "过期时间必须是未来时间",
+          "maxExpiry": "过期时间最晚为一年后"
         },
         "toast": {
           "loadFailedTitle": "加载数据授权失败",
@@ -739,6 +708,9 @@ export default {
       "switchAccount": "切换账号",
       "backHome": "返回首页",
       "loading": "正在读取请求…",
+      "leaving": "正在跳转…如果没有反应，请直接回到应用",
+      "loadFailed": "请求加载失败",
+      "retry": "重试",
       "scopesTitle": "这个应用将可以",
       "noScopes": "这个应用没有请求额外权限",
       "writeWarning": "应用将能以你的身份提交数据，只在信任它时同意"
@@ -748,12 +720,13 @@ export default {
       "title": "登录以继续",
       "signInButton": "去登录",
       "continueButton": "继续",
+      "freshLogin": "这个应用要求你重新登录一次",
+      "signInAgain": "重新登录",
       "cancel": "取消授权",
       "rejectDescription": "该授权请求已在登录前被取消",
       "invalidTitle": "无效的登录请求",
       "invalidDescription": "回到发起授权的应用，重新点击「登录」",
       "toast": {
-        "failedTitle": "继续登录失败",
         "missingRedirect": "未收到重定向地址",
         "retry": "无法继续登录流程，请重试"
       }
@@ -761,6 +734,10 @@ export default {
     "consent": {
       "unknownApp": "未知应用",
       "title": "授权请求",
+      "returnTo": "完成后前往",
+      "returnToDevice": "这台设备上的程序",
+      "returnToUnknown": "应用没有说明",
+      "audience": "授权用于",
       "switchAccountRejectDescription": "用户选择切换账号，请重新发起登录",
       "subjectMismatchTitle": "该授权请求属于另一个账号",
       "subjectMismatchDescription": "回到应用重新发起登录，或切换到发起请求的账号",
@@ -777,7 +754,7 @@ export default {
     },
     "logout": {
       "title": "退出登录",
-      "confirmHint": "将同时退出本站和已连接的第三方应用",
+      "confirmHint": "将退出本站的登录；应用已获得的授权仍然有效，可在「已授权应用」中撤销",
       "cancel": "取消",
       "confirm": "退出登录",
       "loggingOut": "正在退出...",
@@ -785,7 +762,6 @@ export default {
       "invalidDescription": "回到发起退出的应用重新操作",
       "localSignedOutDescription": "你当前没有登录",
       "toast": {
-        "failedTitle": "退出登录失败",
         "missingRedirect": "未收到重定向地址",
         "retry": "无法完成退出，请重试"
       }

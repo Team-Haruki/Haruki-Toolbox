@@ -1,4 +1,5 @@
-import { unwrapGameAccountDataResponse } from "../api/recommend-data"
+import { isRecord } from "@/lib/record-utils"
+import { unwrapGameAccountDataResponse } from "@/shared/sekai/user-snapshot/game-account-api"
 
 const USER_GAMEDATA_FIELDS = [
   "userId",
@@ -103,10 +104,6 @@ export function prepareRecommendUserDataForWasm(value: unknown): Record<string, 
   }
 }
 
-export function createRecommendUserDataStringForWasm(value: unknown): string {
-  return JSON.stringify(prepareRecommendUserDataForWasm(value))
-}
-
 function compactUserArea(value: unknown): unknown {
   if (!isRecord(value)) {
     return value
@@ -156,8 +153,4 @@ function pickRecord<K extends string>(value: unknown, fields: readonly K[]): Rec
   }
 
   return picked
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }

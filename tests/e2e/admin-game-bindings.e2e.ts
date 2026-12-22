@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
+import { signIn } from "./session"
 
 // The global game binding page against a mocked backend: the list answers
 // like /api/admin/game-account-bindings (owner object, `verified`, the two
@@ -48,16 +49,9 @@ function createBindings() {
 async function openBindings(page: Page, options: { failingStats?: boolean } = {}) {
   const bindings = createBindings()
   const calls: ApiCall[] = []
-  await page.addInitScript((userId) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Admin",
-      userId,
-      role: "admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme: "light" }))
-  }, ADMIN_USER_ID)
+  })
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -109,10 +103,24 @@ async function openBindings(page: Page, options: { failingStats?: boolean } = {}
         items,
       })
     }
+    if (call.path === `${LIST_PATH}/batch-delete`) {
+      const { items } = call.body as { items: { server: string; gameUserId: string }[] }
+      const results = items.map((item) => item.server === "cn"
+        ? { ...item, success: false, code: "permission_denied", message: "insufficient permissions" }
+        : { ...item, success: true })
+      const removed = results.filter((item) => item.success).map((item) => item.gameUserId)
+      bindings.splice(0, bindings.length, ...bindings.filter((binding) => !removed.includes(binding.gameUserId)))
+      return reply({ total: items.length, success: removed.length, failed: items.length - removed.length, results })
+    }
     if (call.method === "PUT" && /^\/api\/admin\/users\/[^/]+\/game-account-bindings\/[^/]+\/[^/]+$/.test(call.path)) {
       return reply({})
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Admin",
+    userId: ADMIN_USER_ID,
+    role: "admin",
   })
 
   await page.goto("/admin/game-bindings")
@@ -147,7 +155,7 @@ test.describe("admin game bindings", () => {
     await expect(first).toContainText("Seiun")
     await expect(first).toContainText(/管理员|Admin/)
     await expect(first).toContainText(/已验证|Verified/)
-    await expect(first).toContainText(/账号 2\/5 · 烤森 1\/5|Suite 2\/5 · MySekai 1\/5/)
+    await expect(first).toContainText(/账号 2\/5 · 烤森 0\/4|Suite 2\/5 · MySekai 0\/4/)
     await expect(first).toContainText(/已开启公开查询|Public query on/)
     await expect(bindingRow(page, "cn:7480000000000002")).toContainText(/未验证|Unverified/)
     // No name: the user id stands in for it.
@@ -193,11 +201,60 @@ test.describe("admin game bindings", () => {
         query: {},
         body: {
           suite: { allowPublicApi: false, allowSakura: true, allow8823: false, allowResona: false, allowLuna: true },
-          mysekai: { allowPublicApi: false, allowFixtureApi: true, allow8823: false, allowResona: false, allowLuna: false },
+          mysekai: { allowPublicApi: false, allow8823: false, allowResona: false, allowLuna: false },
         },
       },
     ])
   })
+
+  test("names the binding a batch could not remove and keeps it selected", async ({ page }) => {
+    await openBindings(page)
+    await expect(bindingRow(page, "jp:7480000000000001")).toBeVisible({ timeout: 30_000 })
+    await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000001" }).click()
+    await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" }).click()
+    await page.getByRole("button", { name: "批量解绑" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认解绑" }).click()
+
+    const result = page.getByTestId("admin-batch-result")
+    await expect(result).toContainText("批量解绑没有全部完成")
+    await expect(result).toContainText("成功 1 · 失败 1")
+    await expect(result.locator("[data-problem]")).toHaveCount(1)
+    await expect(result.locator("[data-problem='cn:7480000000000002']")).toContainText("你没有管理所属用户的权限")
+    await expect(page.getByText(/已批量解绑/)).toHaveCount(0)
+
+    // Gone, and still there with its selection, ready for a retry.
+    await expect(bindingRow(page, "jp:7480000000000001")).toHaveCount(0)
+    await expect(page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" })).toBeChecked()
+    await expect(page.getByRole("checkbox", { name: "选择游戏账号 7480000000000003" })).not.toBeChecked()
+  })
+
+  for (const waitsFor of ["batch-delete", "the list"]) {
+    test(`still tells what a batch left out when the admin leaves before ${waitsFor} has answered`, async ({ page }) => {
+      await openBindings(page)
+      const row = bindingRow(page, "cn:7480000000000002")
+      await expect(row).toBeVisible({ timeout: 30_000 })
+      // Another page of the same document to go on to.
+      await page.locator("[data-sidebar=menu-button][href='/']").first().click()
+      await expect(page).toHaveURL(`http://${APP_HOST}/`)
+      await page.goBack()
+      await expect(row).toBeVisible()
+      await page.getByRole("checkbox", { name: "选择游戏账号 7480000000000002" }).click()
+      await page.getByRole("button", { name: "批量解绑" }).click()
+
+      const held = new RegExp(waitsFor === "the list" ? `${LIST_PATH}\\?` : `${LIST_PATH}/batch-delete`)
+      const routes: Route[] = []
+      await page.route(held, (route) => void routes.push(route))
+      await page.getByRole("alertdialog").getByRole("button", { name: "确认解绑" }).click()
+      await expect.poll(() => routes.length).toBe(1)
+      const warning = page.locator("[data-sonner-toast][data-type=warning]")
+      await expect(warning).toHaveCount(0)
+      await page.goForward()
+      await expect(page).toHaveURL(`http://${APP_HOST}/`)
+      if (waitsFor === "batch-delete") await routes[0]!.fallback()
+      await expect(warning).toContainText("批量解绑没有全部完成")
+      await expect(warning).toContainText("成功 0 · 失败 1")
+    })
+  }
 
   test("keeps the list usable when the site-wide figures fail", async ({ page }) => {
     await openBindings(page, { failingStats: true })

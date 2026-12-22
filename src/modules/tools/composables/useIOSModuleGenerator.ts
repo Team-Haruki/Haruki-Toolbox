@@ -1,11 +1,14 @@
 import { computed, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
+import { currentSessionEpoch } from "@/core/session/local-session"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { extractErrorMessage } from "@/lib/error-utils"
+import { isSekaiRegion } from "@/lib/sekai-region"
 import { isVerifiedQQBinding } from "@/lib/social-platform"
+import { TranslatedError } from "@/lib/translated-error"
 import { generateIOSUploadCode } from "@/modules/user-settings/api/ios-upload-code"
 import {
   CHUNK_SIZE_MIN,
@@ -18,7 +21,6 @@ import {
   isApplePlatform,
   isIOSUploadDataType,
   isMySekaiUploadType,
-  isRegionType,
   normalizeChunkSize,
   type ClientSoftware,
   type EndpointType,
@@ -111,7 +113,18 @@ export function useIOSModuleGenerator() {
     { immediate: true },
   )
 
-  const hasUploadCode = computed(() => !!userStore.iosUploadCode)
+  // Whoever has the code can upload for its account: it shows for a confirmed
+  // session only, not for the account this tab remembers.
+  const uploadCode = computed(() => (userStore.isLoggedIn ? userStore.iosUploadCode : null))
+  const hasUploadCode = computed(() => !!uploadCode.value)
+  // A new code replaces the old one, so "generate" must not be offered while
+  // nobody knows whether there is one: the account's record says so.
+  const isUploadCodeUnknown = computed(() => userStore.isLoggedIn && userStore.settingsSyncState === "failed")
+
+  /** Asks for the account's record again: App.vue fetches it in this state. */
+  function reloadAccount() {
+    userStore.setSettingsSyncState("loading")
+  }
 
   const isCnRestricted = computed(() => {
     const hasMysekaiType = selectedDataTypes.value.some((item) => isMySekaiUploadType(item))
@@ -136,7 +149,7 @@ export function useIOSModuleGenerator() {
     const dataTypes = finalDataTypes.value.join("-")
     const ext = IOS_MODULE_EXTENSION_MAP[selectedSoftware.value]
 
-    let url = `${baseUrl}/ios/module/${userStore.iosUploadCode}/${regions}-haruki-toolbox-${dataTypes}.${ext}`
+    let url = `${baseUrl}/ios/module/${uploadCode.value}/${regions}-haruki-toolbox-${dataTypes}.${ext}`
     url += `?mode=${selectedMode.value}&endpoint=${selectedEndpoint.value}`
 
     if (selectedMode.value === "script") {
@@ -155,7 +168,7 @@ export function useIOSModuleGenerator() {
     const baseUrl = settingsStore.getEndpointUrl(selectedEndpoint.value)
     if (!baseUrl) return null
     const notify = uploadNotifications.value ? "" : "&notify=false"
-    return `${baseUrl}/ios/script/${userStore.iosUploadCode}/haruki-toolbox.js?chunk=${chunkSize.value}&endpoint=${selectedEndpoint.value}${notify}`
+    return `${baseUrl}/ios/script/${uploadCode.value}/haruki-toolbox.js?chunk=${chunkSize.value}&endpoint=${selectedEndpoint.value}${notify}`
   })
 
   const canInstall = computed(() => {
@@ -174,12 +187,15 @@ export function useIOSModuleGenerator() {
   async function requestUploadCode() {
     const userId = userStore.userId
     if (!userId) {
-      throw new Error(t("tools.iosModules.toast.loginRequired"))
+      throw new TranslatedError(t("tools.iosModules.toast.loginRequired"))
     }
 
+    const epoch = currentSessionEpoch()
     isGeneratingCode.value = true
     try {
       const code = await generateIOSUploadCode(userId)
+      // It belongs to an account that is not the one on this page any more.
+      if (epoch !== currentSessionEpoch()) return
       userStore.setIOSUploadCode(code)
       toast.success(t("tools.iosModules.toast.generateCodeSuccess"), { id: "ios-upload-code" })
     } finally {
@@ -233,7 +249,7 @@ export function useIOSModuleGenerator() {
   }
 
   function toggleRegion(region: string) {
-    if (!isRegionType(region)) return
+    if (!isSekaiRegion(region)) return
 
     if (selectedRegions.value.includes(region)) {
       selectedRegions.value = selectedRegions.value.filter((item) => item !== region)
@@ -338,7 +354,10 @@ export function useIOSModuleGenerator() {
     modeOptions,
     regionOptions,
     dataTypeOptions,
+    uploadCode,
     hasUploadCode,
+    isUploadCodeUnknown,
+    reloadAccount,
     isCnRestricted,
     moduleUrl,
     scriptUrl,

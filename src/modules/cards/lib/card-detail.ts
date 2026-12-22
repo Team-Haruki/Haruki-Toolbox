@@ -1,11 +1,14 @@
+import type { SekaiRegion } from "@/types"
 import type { CatalogMasterCard } from "@/shared/sekai/catalog"
 import {
   normalizeCatalogNumber,
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
-import type { EventCardLink, SekaiEventItem } from "@/modules/events"
-import type { CatalogGachaSummary } from "@/modules/gachas"
+import type { EventCardLink } from "@/shared/sekai/indexes/use-events-index"
+import type { SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
+import { countGachaYears } from "@/shared/sekai/indexes/gacha-catalog"
+import type { CatalogGachaSummary } from "@/shared/sekai/indexes/use-gachas-index"
 import { buildCostumeThumbnailAssetbundleName } from "@/modules/costumes/lib/costume-options"
 
 export type CardRelatedEvent = {
@@ -55,6 +58,33 @@ export function selectCardRelatedGachas(
     }
   }
   return gachas.sort((a, b) => (a.startAt ?? 0) - (b.startAt ?? 0) || a.id - b.id)
+}
+
+/** Lines of the card page's gacha list until "show more". */
+export const CARD_GACHA_LIMIT = 3
+
+/**
+ * How many lines of gachas a card will most likely have, before they are
+ * loaded: a birthday gacha returns every year, a four-star card is rerun again
+ * and again, and the others are hardly ever picked up.
+ */
+export function expectCardGachaLines(
+  card: Pick<CatalogMasterCard, "cardRarityType" | "releaseAt">,
+  region: SekaiRegion,
+  nowMs: number,
+): number {
+  const years = countGachaYears(region, card.releaseAt, nowMs)
+  if (years == null) {
+    return 0
+  }
+  switch (card.cardRarityType) {
+    case "rarity_birthday":
+      return Math.min(CARD_GACHA_LIMIT, Math.floor(years) + 1)
+    case "rarity_4":
+      return years >= 1 ? CARD_GACHA_LIMIT : 2
+    default:
+      return 0
+  }
 }
 
 export type CardCostumeColor = {

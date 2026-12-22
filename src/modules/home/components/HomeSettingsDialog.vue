@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, defineAsyncComponent, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { ensureI18nBundles } from "@/shared/i18n"
 import type { Component } from "vue"
@@ -30,12 +30,12 @@ import {
 } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
+import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import {
   Select,
@@ -45,7 +45,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import SekaiDataSettings from "@/modules/home/components/SekaiDataSettings.vue"
 import SettingsFacts, { type SettingsFact } from "@/shared/components/settings/SettingsFacts.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow, { type SettingsRowTone } from "@/shared/components/settings/SettingsRow.vue"
@@ -53,6 +52,15 @@ import UserDataSettings from "@/modules/home/components/UserDataSettings.vue"
 import { useHomeSettings } from "@/modules/home/composables/useHomeSettings"
 import { appUpdateState, applyAppUpdate, checkForAppUpdate } from "@/pwa"
 import { PREFERRED_VOCAL_TYPES } from "@/shared/stores/settings"
+
+// Its messages are not in the core bundle, and this dialog opens from every page.
+const SekaiDataSettings = defineAsyncComponent(async () => {
+  const [panel] = await Promise.all([
+    import("@/modules/home/components/SekaiDataSettings.vue"),
+    ensureI18nBundles(["user-settings"]),
+  ])
+  return panel
+})
 
 interface SettingsSection {
   value: string
@@ -158,14 +166,12 @@ const activeSection = computed(
   () => settingsSections.value.find((section) => section.value === settingsTab.value) ?? settingsSections.value[0]
 )
 
+// Both watchers start with the first value: this component is loaded by the click that opens it.
 watch(settingsDialogOpen, (open) => {
   if (open) {
     void refreshEndpointLatencies()
-    // The Sekai data panel renders userSettings.sekaiData strings; this
-    // dialog opens from every page, so pull the bundle on demand.
-    void ensureI18nBundles(["user-settings"])
   }
-})
+}, { immediate: true })
 
 watch(settingsTab, (tab) => {
   if (visitedSettingsTabs.value.has(tab)) {
@@ -173,7 +179,7 @@ watch(settingsTab, (tab) => {
   }
 
   visitedSettingsTabs.value = new Set([...visitedSettingsTabs.value, tab])
-})
+}, { immediate: true })
 
 function formatBuildTime(value: string) {
   const date = new Date(value)
@@ -220,12 +226,6 @@ const updateStatus = computed<{ icon: Component; tone: SettingsRowTone; label: s
 
 <template>
   <Dialog v-model:open="settingsDialogOpen">
-    <DialogTrigger as-child>
-      <Button type="button" variant="ghost" size="sm" class="gap-2" :aria-label="t('homeSettings.trigger')">
-        <Settings class="size-4" />
-        <span class="hidden sm:inline">{{ t("homeSettings.trigger") }}</span>
-      </Button>
-    </DialogTrigger>
     <DialogContent
       class="h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] max-w-[calc(100vw-1.5rem)] sm:h-[min(85dvh,44rem)] sm:w-full sm:max-w-4xl"
     >
@@ -569,7 +569,9 @@ const updateStatus = computed<{ icon: Component; tone: SettingsRowTone; label: s
             </div>
 
             <div v-if="hasVisitedSettingsTab('sekai-data')" v-show="settingsTab === 'sekai-data'">
-              <SekaiDataSettings />
+              <ErrorBoundary name="game database settings" fallback="bar">
+                <SekaiDataSettings />
+              </ErrorBoundary>
             </div>
 
             <div v-if="hasVisitedSettingsTab('user-data')" v-show="settingsTab === 'user-data'">

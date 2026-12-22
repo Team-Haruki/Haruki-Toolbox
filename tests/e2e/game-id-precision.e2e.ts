@@ -1,18 +1,14 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
+import { signIn } from "./session"
 
 const GAME_ID = "28808221489823746"
 const ROUNDED_ID = String(Number(GAME_ID))
 
 for (const source of ["realtime", "snapshot"] as const) {
   test(`${source} player profile displays the exact game ID`, async ({ page }) => {
-    await page.addInitScript((gameId) => {
+    await page.addInitScript(() => {
       localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Precision test", userId: "toolbox-test",
-        gameAccountBindings: [{ server: "jp", userId: gameId, verified: true, isDefault: true }],
-        sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-      }))
-    }, GAME_ID)
+    })
     await page.route("**/*", (route) => {
       const url = new URL(route.request().url())
       if (url.host === "127.0.0.1:4173") return route.continue()
@@ -33,6 +29,10 @@ for (const source of ["realtime", "snapshot"] as const) {
         return route.fulfill({ contentType: "application/json", body: JSON.stringify(body) })
       }
       return route.abort()
+    })
+    await signIn(page, {
+      name: "Precision test", userId: "toolbox-test",
+      gameAccountBindings: [{ server: "jp", userId: GAME_ID, verified: true, isDefault: true }],
     })
     await page.goto(`/profile/me?source=${source}`)
     await expect(page.getByText("Precision player", { exact: true })).toBeVisible({ timeout: 30_000 })

@@ -1,8 +1,9 @@
 import { computed, ref, shallowRef, watch } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
-import { buildCatalogCharacterMap, buildCatalogUnitColorMap } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import { buildCatalogCharacterMap } from "@/shared/sekai/catalog"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
 import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
@@ -49,7 +50,6 @@ export function useTrainingBonds() {
   const masterLoading = ref(false)
   const masterError = ref<string | null>(null)
   const characterMap = shallowRef<Map<number, CatalogCharacter>>(new Map())
-  const unitColorMap = shallowRef<Map<SekaiUnit, string>>(new Map())
   const bondMasters = shallowRef<BondMaster[]>([])
   const bondLevelTable = shallowRef<BondLevelTable>({ totalExpByLevel: new Map(), maxLevel: 0 })
   const styleMap = shallowRef<Map<number, BondCharacterStyle>>(new Map())
@@ -64,7 +64,6 @@ export function useTrainingBonds() {
       masterLoading.value = false
       masterError.value = null
       characterMap.value = new Map()
-      unitColorMap.value = new Map()
       bondMasters.value = []
       bondLevelTable.value = { totalExpByLevel: new Map(), maxLevel: 0 }
       styleMap.value = new Map()
@@ -86,7 +85,6 @@ export function useTrainingBonds() {
         isCurrent: () => token === loadToken,
         apply: (files) => {
           characterMap.value = buildCatalogCharacterMap(files.gameCharacters)
-          unitColorMap.value = buildCatalogUnitColorMap(files.gameCharacterUnits)
           bondMasters.value = normalizeBondMasters(files.bonds)
           bondLevelTable.value = normalizeBondLevelTable(files.levels)
           styleMap.value = buildBondCharacterStyleMap(files.gameCharacterUnits)
@@ -109,7 +107,7 @@ export function useTrainingBonds() {
       })
     } catch (loadError) {
       if (token === loadToken) {
-        masterError.value = loadError instanceof Error ? loadError.message : String(loadError)
+        masterError.value = describeErrorCause(loadError)
       }
     } finally {
       if (token === loadToken) {
@@ -137,7 +135,6 @@ export function useTrainingBonds() {
     masterLoading,
     masterError,
     characterMap,
-    unitColorMap,
     bondMasters,
     bondLevelTable,
     styleMap,

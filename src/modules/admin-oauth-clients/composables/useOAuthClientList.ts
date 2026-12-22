@@ -37,8 +37,9 @@ export function useOAuthClientList() {
       }
       loadError.value = describeError(error, t("adminOAuthClients.toast.actionFailedFallback"))
     } finally {
-      if (requestId !== latestLoadRequestId) return
-      loading.value = false
+      if (requestId === latestLoadRequestId) {
+        loading.value = false
+      }
     }
   }
 

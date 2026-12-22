@@ -1,5 +1,5 @@
 import { buildCommandSearchEntries, matchesCommandSearchEntries } from "@/lib/search-match"
-import { musicLevelLabel, type MusicLevel } from "@/modules/music-library/lib/music-level"
+import { musicLevelLabel, type MusicLevel } from "@/shared/sekai/indexes/music-level"
 
 /**
  * The global search index: what can be found, how a query ranks it, and how
@@ -12,8 +12,6 @@ export const SEARCH_ENTRY_TYPES = ["page", "character", "music", "card", "event"
 export type SearchEntryType = (typeof SEARCH_ENTRY_TYPES)[number]
 
 export type SearchScope = "all" | SearchEntryType
-
-export const SEARCH_SCOPES: readonly SearchScope[] = ["all", ...SEARCH_ENTRY_TYPES]
 
 /** Rows per type while every type is listed together. */
 export const SEARCH_RESULTS_PER_TYPE = 5
@@ -156,11 +154,6 @@ export type SearchAliasMatchType = "music" | "card" | "event" | "character"
 export type SearchAliasMatch = {
   type: SearchAliasMatchType
   id: number
-}
-
-/** Resolves free-form community aliases (nicknames, abbreviations) to catalog entries. */
-export interface SearchAliasProvider {
-  lookup(query: string): Promise<SearchAliasMatch[]>
 }
 
 export function normalizeSearchText(value: string): string {

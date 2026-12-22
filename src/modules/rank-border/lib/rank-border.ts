@@ -1,3 +1,4 @@
+import { isRecord, parsePositiveInteger } from "@/lib/record-utils"
 import { decodeRankBorderTraceColumns, isRankBorderTraceColumns } from "./trace-columns"
 
 export type RankBorderMode = "normal" | "world_bloom"
@@ -83,14 +84,6 @@ export type RankBorderWebRankingPage = {
   nextCursor: string | null
 }
 
-export type RankBorderDetailTraceSource = "rank" | "user" | "line"
-
-export type RankBorderDetailTraceTarget = {
-  source: RankBorderDetailTraceSource
-  query: string
-  result: RankBorderLatest | RankBorderLine
-}
-
 export type RankBorderOverview = {
   topRankings: RankBorderLatest[]
   topPlayerGrowths: RankBorderTopPlayerGrowth[]
@@ -101,19 +94,6 @@ export type RankBorderOverview = {
   intervalSeconds: number | null
   /** Unix seconds the data is as of (`meta.fetchedAt`: newest ranking sample on split parts). */
   asOf: number | null
-}
-
-export type RankBorderSnapshot = {
-  rank: number
-  current: RankBorderLatest | null
-  previous: RankBorderLatest | null
-  next: RankBorderLatest | null
-  metrics: RankBorderGrowth | null
-}
-
-export type RankBorderSnapshotResponse = {
-  items: RankBorderSnapshot[]
-  intervalSeconds: number | null
 }
 
 export type RankBorderWebRankDetail = {
@@ -169,7 +149,7 @@ export function normalizeRankBorderLines(value: unknown): RankBorderLine[] {
         return null
       }
 
-      const rank = normalizePositiveInteger(item.rank)
+      const rank = parsePositiveInteger(item.rank)
       const score = normalizeNonNegativeInteger(item.score)
       if (!rank || score == null) {
         return null
@@ -196,7 +176,7 @@ export function normalizeRankBorderGrowths(value: unknown): RankBorderGrowth[] {
         return null
       }
 
-      const rank = normalizePositiveInteger(item.rank)
+      const rank = parsePositiveInteger(item.rank)
       const scoreLatest = normalizeNonNegativeInteger(item.scoreLatest)
       if (!rank || scoreLatest == null) {
         return null
@@ -227,7 +207,7 @@ export function normalizeRankBorderTopPlayerGrowths(value: unknown): RankBorderT
         return null
       }
 
-      const rank = normalizePositiveInteger(item.rank)
+      const rank = parsePositiveInteger(item.rank)
       const userId = normalizeText(item.userId)
       const scoreLatest = normalizeNonNegativeInteger(item.scoreLatest)
       const scoreEarlier = normalizeNonNegativeInteger(item.scoreEarlier)
@@ -248,7 +228,7 @@ export function normalizeRankBorderTopPlayerGrowths(value: unknown): RankBorderT
         timestampEarlier,
         timeDiff,
         growth,
-        characterId: normalizePositiveInteger(item.characterId),
+        characterId: parsePositiveInteger(item.characterId),
       }
     })
     .filter((item): item is RankBorderTopPlayerGrowth => item != null)
@@ -267,7 +247,7 @@ export function normalizeRankBorderLatest(value: unknown): RankBorderLatest | nu
     return null
   }
 
-  const rank = normalizePositiveInteger(rankData.rank)
+  const rank = parsePositiveInteger(rankData.rank)
   const score = normalizeNonNegativeInteger(rankData.score)
   const userId = normalizeText(rankData.userId) ?? normalizeText(userData?.userId)
   if (!rank || score == null) {
@@ -280,10 +260,10 @@ export function normalizeRankBorderLatest(value: unknown): RankBorderLatest | nu
     timestamp: normalizeNullableTimestamp(rankData.timestamp),
     userId,
     name: normalizeText(userData?.name),
-    cheerfulTeamId: normalizePositiveInteger(userData?.cheerfulTeamId),
-    characterId: normalizePositiveInteger(rankData.characterId),
-    cardId: normalizePositiveInteger(userData?.cardId),
-    cardLevel: normalizePositiveInteger(userData?.cardLevel),
+    cheerfulTeamId: parsePositiveInteger(userData?.cheerfulTeamId),
+    characterId: parsePositiveInteger(rankData.characterId),
+    cardId: parsePositiveInteger(userData?.cardId),
+    cardLevel: parsePositiveInteger(userData?.cardLevel),
     cardMasterRank: normalizeNonNegativeInteger(userData?.cardMasterRank),
     cardSpecialTrainingStatus: normalizeText(userData?.cardSpecialTrainingStatus),
     cardDefaultImage: normalizeText(userData?.cardDefaultImage),
@@ -291,20 +271,6 @@ export function normalizeRankBorderLatest(value: unknown): RankBorderLatest | nu
     profileHonors: normalizeProfileHonors(userData?.profileHonors),
     userPlayerFrames: normalizePlayerFrames(userData?.userPlayerFrames),
   }
-}
-
-export function normalizeRankBorderUserProfiles(value: unknown): RankBorderUserProfile[] {
-  const items = isRecord(value) && Array.isArray(value.items)
-    ? value.items
-    : Array.isArray(value)
-      ? value
-      : isRecord(value)
-        ? [value]
-        : []
-
-  return items
-    .map(normalizeRankBorderUserProfile)
-    .filter((item): item is RankBorderUserProfile => item != null)
 }
 
 export function normalizeRankBorderWebRankings(value: unknown): RankBorderWebRankingPage {
@@ -334,7 +300,7 @@ export function normalizeRankBorderOverview(value: unknown): RankBorderOverview 
     borderLines: normalizeRankBorderLines(record.borderLines),
     borderGrowths: normalizeRankBorderGrowths(record.borderGrowths),
     status: normalizeRankBorderStatus(record.status),
-    intervalSeconds: normalizePositiveInteger(record.intervalSeconds),
+    intervalSeconds: parsePositiveInteger(record.intervalSeconds),
     asOf: normalizeUnixSeconds(isRecord(record.meta) ? record.meta.fetchedAt : null),
   }
 }
@@ -346,33 +312,6 @@ function normalizeUnixSeconds(value: unknown): number | null {
     return null
   }
   return parsed > 1e12 ? Math.floor(parsed / 1000) : parsed
-}
-
-export function normalizeRankBorderSnapshots(value: unknown): RankBorderSnapshotResponse {
-  const record = isRecord(value) ? value : {}
-  const items = Array.isArray(record.items) ? record.items : []
-  return {
-    items: items
-      .map((item): RankBorderSnapshot | null => {
-        if (!isRecord(item)) {
-          return null
-        }
-        const rank = normalizePositiveInteger(item.rank)
-        if (!rank) {
-          return null
-        }
-        return {
-          rank,
-          current: normalizeRankBorderLatest(normalizeWebRankingItem(item.current)),
-          previous: normalizeRankBorderLatest(normalizeWebRankingItem(item.previous)),
-          next: normalizeRankBorderLatest(normalizeWebRankingItem(item.next)),
-          metrics: normalizeRankBorderGrowths([item.metrics])[0] ?? null,
-        }
-      })
-      .filter((item): item is RankBorderSnapshot => item != null)
-      .sort((a, b) => a.rank - b.rank),
-    intervalSeconds: normalizePositiveInteger(record.intervalSeconds),
-  }
 }
 
 export function normalizeRankBorderTrace(value: unknown): RankBorderTracePoint[] {
@@ -390,7 +329,7 @@ export function normalizeRankBorderTrace(value: unknown): RankBorderTracePoint[]
         return null
       }
 
-      const rank = normalizePositiveInteger(item.rank)
+      const rank = parsePositiveInteger(item.rank)
       const score = normalizeNonNegativeInteger(item.score)
       const timestamp = normalizeNullableTimestamp(item.timestamp)
       if (!rank || score == null || !timestamp) {
@@ -402,7 +341,7 @@ export function normalizeRankBorderTrace(value: unknown): RankBorderTracePoint[]
         score,
         timestamp,
         userId: normalizeText(item.userId),
-        characterId: normalizePositiveInteger(item.characterId),
+        characterId: parsePositiveInteger(item.characterId),
       }
     })
     .filter((item): item is RankBorderTracePoint => item != null)
@@ -439,7 +378,7 @@ export function normalizeRankBorderWebRankDetail(value: unknown): RankBorderWebR
     metrics: normalizeRankBorderGrowths([record.metrics])[0] ?? null,
     rankTrace: normalizeRankBorderTrace(record.rankTrace),
     playerTrace: normalizeRankBorderTrace(record.playerTrace),
-    intervalSeconds: normalizePositiveInteger(record.intervalSeconds),
+    intervalSeconds: parsePositiveInteger(record.intervalSeconds),
   }
 }
 
@@ -545,39 +484,6 @@ export function isRankBorderLatestResult(result: RankBorderLatest | RankBorderLi
   return Array.isArray((result as RankBorderLatest | null | undefined)?.profileHonors)
 }
 
-export function resolveRankBorderDetailTraceKey(target: RankBorderDetailTraceTarget): string {
-  const userId = isRankBorderLatestResult(target.result)
-    ? normalizeText(target.result.userId)
-    : null
-  const identity = target.source === "line" || !userId
-    ? `rank:${target.result.rank}`
-    : `user:${userId}`
-  return `${target.source}:${identity}:${target.query}`
-}
-
-export function shouldCacheRankBorderDetailTraceByRank(target: RankBorderDetailTraceTarget): boolean {
-  return target.source === "line"
-    || (
-      target.source === "rank"
-      && (!isRankBorderLatestResult(target.result) || !normalizeText(target.result.userId))
-    )
-}
-
-export function isSameRankBorderTraceTimeline(previous: RankBorderTracePoint[], next: RankBorderTracePoint[]): boolean {
-  if (previous.length !== next.length) {
-    return false
-  }
-
-  return previous.every((record, index) => {
-    const nextRecord = next[index]
-    return record.timestamp === nextRecord.timestamp
-      && record.score === nextRecord.score
-      && record.rank === nextRecord.rank
-      && record.userId === nextRecord.userId
-      && record.characterId === nextRecord.characterId
-  })
-}
-
 export function resolveRankBorderTraceGrowth(records: RankBorderTracePoint[], startTime: number): RankBorderGrowth | null {
   if (records.length < 2) {
     return null
@@ -642,27 +548,6 @@ export function formatRankBorderPathSegment(value: string | number): string {
   return encodeURIComponent(String(value).trim())
 }
 
-export function parseRankBorderRankQuery(value: unknown): number | null {
-  if (typeof value !== "string" && typeof value !== "number") {
-    return null
-  }
-
-  const normalized = String(value)
-    .trim()
-    .replace(/^[#tT]\s*/, "")
-    .replace(/[,\s_]/g, "")
-  if (!normalized) {
-    return null
-  }
-
-  const parsed = Number(normalized)
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function normalizeLatestResponseRecord(value: unknown): Record<string, unknown> | null {
   if (isRecord(value)) {
     return value
@@ -713,9 +598,9 @@ function normalizeRankBorderUserProfile(value: unknown): RankBorderUserProfile |
   return {
     userId,
     name: normalizeText(value.name),
-    cheerfulTeamId: normalizePositiveInteger(value.cheerfulTeamId),
-    cardId: normalizePositiveInteger(value.cardId),
-    cardLevel: normalizePositiveInteger(value.cardLevel),
+    cheerfulTeamId: parsePositiveInteger(value.cheerfulTeamId),
+    cardId: parsePositiveInteger(value.cardId),
+    cardLevel: parsePositiveInteger(value.cardLevel),
     cardMasterRank: normalizeNonNegativeInteger(value.cardMasterRank),
     cardSpecialTrainingStatus: normalizeText(value.cardSpecialTrainingStatus),
     cardDefaultImage: normalizeText(value.cardDefaultImage),
@@ -738,12 +623,12 @@ export function normalizeProfileHonors(value: unknown): RankBorderProfileHonor[]
       }
 
       return {
-        seq: normalizePositiveInteger(item.seq),
+        seq: parsePositiveInteger(item.seq),
         profileHonorType: normalizeText(item.profileHonorType),
-        honorId: normalizePositiveInteger(item.honorId),
-        honorId2: normalizePositiveInteger(item.honorId2),
-        honorBackgroundId: normalizePositiveInteger(item.honorBackgroundId),
-        honorWordId: normalizePositiveInteger(item.honorWordId),
+        honorId: parsePositiveInteger(item.honorId),
+        honorId2: parsePositiveInteger(item.honorId2),
+        honorBackgroundId: parsePositiveInteger(item.honorBackgroundId),
+        honorWordId: parsePositiveInteger(item.honorWordId),
         honorLevel: normalizeNonNegativeInteger(item.honorLevel),
         honorCount: normalizeHonorCount(item),
         bondsHonorViewType: normalizeText(item.bondsHonorViewType),
@@ -752,23 +637,6 @@ export function normalizeProfileHonors(value: unknown): RankBorderProfileHonor[]
     })
     .filter((item): item is RankBorderProfileHonor => item != null)
     .sort((a, b) => (a.seq ?? 999) - (b.seq ?? 999))
-}
-
-export function rankBorderProfileHonorSignature(value: Pick<RankBorderLatest, "profileHonors">) {
-  return value.profileHonors
-    .map((honor) => [
-      honor.seq,
-      honor.honorId,
-      honor.honorId2,
-      honor.honorBackgroundId,
-      honor.honorWordId,
-      honor.honorLevel,
-      honor.honorCount,
-      honor.profileHonorType,
-      honor.bondsHonorViewType,
-      honor.bondsHonorWordId,
-    ].join(":"))
-    .join("|")
 }
 
 function normalizeHonorCount(item: Record<string, unknown>): number | null {
@@ -804,7 +672,7 @@ function normalizePlayerFrames(value: unknown): RankBorderPlayerFrame[] {
       }
 
       return {
-        playerFrameId: normalizePositiveInteger(item.playerFrameId),
+        playerFrameId: parsePositiveInteger(item.playerFrameId),
         playerFrameAttachStatus: normalizeText(item.playerFrameAttachStatus),
       }
     })
@@ -818,11 +686,6 @@ function normalizeText(value: unknown): string | null {
 
   const trimmed = value.trim()
   return trimmed === "" ? null : trimmed
-}
-
-function normalizePositiveInteger(value: unknown): number | null {
-  const parsed = normalizeInteger(value)
-  return parsed != null && parsed > 0 ? parsed : null
 }
 
 function normalizeNonNegativeInteger(value: unknown): number | null {

@@ -11,7 +11,6 @@ export default {
     },
     "status": {
       "open": "Open",
-      "inProgress": "In progress",
       "pendingAdmin": "Pending admin",
       "pendingUser": "Pending user",
       "resolved": "Resolved",
@@ -38,7 +37,6 @@ export default {
     "priority": {
       "low": "Low",
       "normal": "Normal",
-      "medium": "Medium",
       "high": "High",
       "urgent": "Urgent"
     },
@@ -129,8 +127,6 @@ export default {
     },
     "detail": {
       "backButton": "Back to ticket list",
-      "prioritySuffix": "priority",
-      "createdAt": "Created at {date}",
       "infoTitle": "Ticket details",
       "summary": {
         "category": "Category",
@@ -174,13 +170,11 @@ export default {
         "sendFailedTitle": "Send failed",
         "sendFailedFallback": "Not sent; your text is kept. Try again.",
         "closeSuccess": "Ticket closed",
-        "closeFailedTitle": "Close failed",
         "closeFailedFallback": "The ticket was not closed. Try again later."
       }
     },
     "adminList": {
       "title": "Ticket management",
-      "description": "Filter pending, unassigned, and high-priority tickets quickly",
       "searchPlaceholder": "Search tickets…",
       "refreshButton": "Refresh",
       "unassigned": "Unassigned",
@@ -220,15 +214,13 @@ export default {
         "priority": "Priority",
         "creator": "Creator",
         "assignee": "Assignee",
-        "lastMessage": "Latest activity",
         "updatedAt": "Updated at"
       },
       "lastMessage": {
         "admin": "Admin",
         "user": "User",
         "system": "System",
-        "internal": "Internal",
-        "none": "No activity"
+        "internal": "Internal"
       },
       "notifications": {
         "title": "Notifications",
@@ -269,10 +261,7 @@ export default {
     },
     "adminDetail": {
       "backButton": "Back to ticket list",
-      "prioritySuffix": "priority",
-      "creator": "User: {creator}",
       "unknownUser": "Unknown",
-      "createdAt": "Created at {date}",
       "summary": {
         "category": "Category",
         "priority": "Priority",

@@ -3,22 +3,28 @@ import type { RouteLocationNormalized, RouteLocationRaw, Router } from "vue-rout
 import { useUserStore } from "@/shared/stores/user"
 import { ensureI18nBundles, translate } from "@/shared/i18n"
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles"
-import { resolveSafeRedirectTarget } from "@/core/router/navigation"
-import { clearLoginReason, isLoginReason, rememberLoginReason } from "@/modules/auth/lib/login-reason"
+import { routeNeedsSession } from "@/core/session/login-redirect"
+import { waitForAccount, waitForSession } from "@/core/session/bootstrap"
+import { lastSessionEndCause } from "@/core/session/end-session"
+import { currentSessionEpoch } from "@/core/session/local-session"
+import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
+import { clearLoginReason, isLoginReason, rememberLoginReason } from "@/core/session/login-reason"
 import {
     SECOND_FACTOR_RETURN_PARAM,
     decideSecondFactor,
     isSecondFactorAalQuery,
     loadSecondFactorGate,
     withoutSecondFactorReturnMarker,
-} from "@/modules/auth/lib/session-assurance"
-import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays"
-import { recordToolVisit } from "@/modules/home/lib/tool-usage"
+} from "@/core/session/assurance"
+
+const SESSION_UNCONFIRMED_TOAST_ID = "session-unconfirmed"
+/** Long enough to use its "try again": the address of the page is gone from the first navigation. */
+const SESSION_UNCONFIRMED_TOAST_MS = 30_000
 
 /**
  * The admin area needs a session that passed a second factor (the backend
  * refuses every admin request without one). Returns where to go instead, or
- * nothing when the page may open. See `session-assurance.ts`.
+ * nothing when the page may open. See `core/session/assurance.ts`.
  */
 async function resolveAdminSecondFactorRedirect(
     router: Router,
@@ -47,16 +53,45 @@ async function resolveAdminSecondFactorRedirect(
     }
 }
 
+/** Refuses the page and stays where the person is; the first navigation of a document has nowhere to stay. */
+function stay(from: RouteLocationNormalized): RouteLocationRaw | false {
+    return from.matched.length > 0 ? false : "/"
+}
+
+/**
+ * Neither the backend nor Kratos said who is signed in. That is no reason to
+ * send a signed-in person to the sign-in page, and none to open the page.
+ */
+function holdBackUnconfirmed(router: Router, to: RouteLocationNormalized, from: RouteLocationNormalized): RouteLocationRaw | false {
+    toast.error(translate("core.auth.sessionUnconfirmedTitle"), {
+        id: SESSION_UNCONFIRMED_TOAST_ID,
+        duration: SESSION_UNCONFIRMED_TOAST_MS,
+        description: translate("core.auth.sessionUnconfirmedDescription"),
+        action: {
+            label: translate("core.loadError.retry"),
+            onClick: () => void router.push(to.fullPath),
+        },
+    })
+    return stay(from)
+}
+
+function lacksRole(to: RouteLocationNormalized): boolean {
+    const userStore = useUserStore()
+    return (to.meta.requiresSuperAdmin === true && !userStore.isSuperAdmin)
+        || (to.meta.requiresAdmin === true && !userStore.isAdmin)
+}
+
 export function setupRouteGuards(router: Router) {
-    router.beforeEach(async (to) => {
+    router.beforeEach(async (to, from) => {
         const userStore = useUserStore()
-        userStore.checkExpiration()
 
         const hasKratosFlow = typeof to.query.flow === "string" && to.query.flow.trim() !== ""
         // A signed-in session stays on the sign-in page for its second factor:
         // while the flow is open, and when the page is asked to start one.
         const allowGuestRouteForStepUp = to.name === "user.login"
             && (hasKratosFlow || isSecondFactorAalQuery(to.query.aal))
+        const onlyForGuests = to.meta.guestOnly === true && !allowGuestRouteForStepUp
+        const needsSession = routeNeedsSession(to)
 
         if (to.name === "user.login") {
             // A reason arriving in the query (redirectToLogin, the guard below)
@@ -68,15 +103,27 @@ export function setupRouteGuards(router: Router) {
             clearLoginReason()
         }
 
-        if (to.meta.guestOnly && userStore.isLoggedIn && !allowGuestRouteForStepUp) {
+        const sessionEpoch = currentSessionEpoch()
+        // Every other page opens at once and follows the store.
+        if (needsSession || onlyForGuests || to.meta.waitsForSession) {
+            await waitForSession()
+        }
+
+        if (onlyForGuests && userStore.isLoggedIn) {
             return resolveSafeRedirectTarget(to.query.redirect) ?? "/"
         }
 
-        const requiresAuth = to.matched.some((record) =>
-            record.meta.requiresAuth || record.meta.requiresAdmin || record.meta.requiresSuperAdmin
-        )
-
-        if (requiresAuth && !userStore.isLoggedIn) {
+        if (needsSession && !userStore.isLoggedIn) {
+            if (userStore.sessionStatus !== "signed-out") {
+                return holdBackUnconfirmed(router, to, from)
+            }
+            // The answer this page waited for was a ban, and its reason is on
+            // screen: the sign-in page would leave for Kratos and take it away.
+            // The first page may start only after that answer.
+            const endedMeanwhile = from.matched.length === 0 || sessionEpoch !== currentSessionEpoch()
+            if (endedMeanwhile && lastSessionEndCause() === "banned") {
+                return stay(from)
+            }
             const requiresRole = to.matched.some((record) => record.meta.requiresAdmin || record.meta.requiresSuperAdmin)
             const reason = requiresRole ? "admin-required" : "auth-required"
             // The login page hands the browser to Kratos right away, so a
@@ -88,11 +135,20 @@ export function setupRouteGuards(router: Router) {
             }
         }
 
-        // Role gates are evaluated even while settings are still syncing: the role
-        // is already resolved from the Kratos session before the first navigation
-        // (main.ts bootstrap / persisted session), so skipping these checks during
-        // "loading" would let a non-super admin transiently reach a super-admin
-        // route and never be re-checked once the sync completes.
+        // The role comes with the account's record. Kratos seldom knows it, so
+        // without the record a missing role says nothing. A role that is known
+        // is used as it is, since the backend checks every admin request.
+        const roleUnknown = () => lacksRole(to) && userStore.settingsSyncState !== "synced"
+        if (roleUnknown()) {
+            await waitForAccount()
+            if (roleUnknown()) {
+                return holdBackUnconfirmed(router, to, from)
+            }
+        }
+        if (needsSession) {
+            toast.dismiss(SESSION_UNCONFIRMED_TOAST_ID)
+        }
+
         if (to.meta.requiresSuperAdmin && !userStore.isSuperAdmin) {
             toast.error(translate("core.auth.permissionDeniedTitle"), {
                 description: translate("core.auth.requireSuperAdminDescription"),
@@ -119,13 +175,6 @@ export function setupRouteGuards(router: Router) {
         // that does not need one: it only leaves the address.
         if (SECOND_FACTOR_RETURN_PARAM in to.query) {
             return { path: to.path, query: withoutSecondFactorReturnMarker(to.query), hash: to.hash, replace: true }
-        }
-    })
-
-    // Feeds the home page's "frequently used" row; kept in this browser only.
-    router.afterEach((to, _from, failure) => {
-        if (!failure) {
-            recordToolVisit(to.path, HOME_TOOL_URLS)
         }
     })
 

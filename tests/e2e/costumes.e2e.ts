@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
 
 // The costume dressup and the card page's 3D preview against a small mirror of three characters. The mirror lists the
 // parts but has no bundles, so everything around the model is tested here and the model itself ends in its error state.
@@ -325,9 +325,7 @@ test("opening the page anew from the menu fills the outfit again", async ({ page
 })
 
 test("missing content shows an error, and retry loads it once it is there", async ({ page }) => {
-  const state = await open(page, "about:blank")
-  state.up = false
-  await page.goto("/costumes")
+  const state = await open(page, "/costumes", { up: false })
   await expect(page.getByText("该角色的 3D 部件清单加载失败")).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText("3D 模型加载失败")).toBeVisible()
   await expect(page.getByText(/current\.json: HTTP 404/).first()).toBeVisible()
@@ -358,6 +356,29 @@ for (const [name, press] of [
     expect(versionReads(state)).toBe(2)
   })
 }
+
+// A phone does this to a page in the background. Without bundles the model fails on the new canvas as on the old one.
+test("the model is loaded anew when the browser took the graphics memory and gives it back", async ({ page }) => {
+  const state = await open(page, "/costumes")
+  await expect(page.getByText("3D 模型加载失败")).toBeVisible({ timeout: 30_000 })
+  const bundleReads = () => state.requested.filter((url) => url.includes("/bundles/")).length
+  const before = bundleReads()
+
+  await page.locator("canvas").evaluate(async (element: HTMLCanvasElement) => {
+    element.dataset.taken = ""
+    const context = element.getContext("webgl2")?.getExtension("WEBGL_lose_context")
+    const lost = new Promise((resolve) => element.addEventListener("webglcontextlost", resolve, { once: true }))
+    context?.loseContext()
+    await lost
+    setTimeout(() => context?.restoreContext())
+  })
+  await expect(page.locator("canvas[data-taken]")).toHaveCount(0)
+  await expect(page.locator("canvas")).toHaveCount(1)
+  await expect.poll(bundleReads).toBeGreaterThan(before)
+  await expect(page.getByText("3D 模型加载失败")).toBeVisible()
+  // On the content it had.
+  expect(versionReads(state)).toBe(1)
+})
 
 test("a backdrop that fails after the switch to the plain frame does not come back", async ({ page }) => {
   let fail = () => {}

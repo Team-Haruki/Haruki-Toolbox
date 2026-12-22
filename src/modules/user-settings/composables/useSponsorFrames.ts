@@ -4,6 +4,7 @@ import { toast } from "vue-sonner"
 import { useUserStore } from "@/shared/stores/user"
 import { getSponsorFrames, saveSponsorFrame, type SponsorFrame, type SponsorFramesData } from "@/modules/user-settings/api/sponsor"
 import { resolveRequiredUserId } from "@/modules/user-settings/lib/current-user"
+import { sponsorFramePreviewUrl } from "@/modules/user-settings/lib/sponsor-frame-preview"
 import { resolveSponsorFramesLockReason } from "@/modules/user-settings/lib/sponsor-frames-access"
 
 export function useSponsorFrames() {
@@ -28,8 +29,8 @@ export function useSponsorFrames() {
   const frameName = (frame: SponsorFrame) => frame.name[locale.value] ?? frame.name["zh-CN"] ?? frame.id
   const frames = computed(() => (data.value?.frames ?? []).filter((f) => frameName(f).toLowerCase().includes(search.value.trim().toLowerCase())))
   const previewURL = computed(() => selected.value
-    ? (preview.value === "panel" ? selected.value.panelPreview : selected.value.profilePreview)
-    : `/sponsor-frames/default-${preview.value}.${preview.value === "panel" ? "png" : "jpg"}`)
+    ? sponsorFramePreviewUrl(preview.value === "panel" ? selected.value.panelPreview : selected.value.profilePreview)
+    : `/sponsor-frames/default-${preview.value}.webp`)
 
   watch(accountKey, () => { selectedId.value = account.value?.frameId ?? "" })
 

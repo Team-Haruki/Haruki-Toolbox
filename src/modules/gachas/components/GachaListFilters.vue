@@ -4,7 +4,7 @@ import { useI18n } from "vue-i18n"
 import type { AcceptableValue } from "reka-ui"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import type { CatalogCharacter, SekaiUnit } from "@/shared/sekai/catalog"
+import type { CatalogCharacter } from "@/shared/sekai/catalog"
 import CatalogCharacterPicker from "@/shared/components/catalog/CatalogCharacterPicker.vue"
 import CatalogChipsField from "@/shared/components/catalog/CatalogChipsField.vue"
 import CatalogFilterPanel, { type CatalogActiveChip } from "@/shared/components/catalog/CatalogFilterPanel.vue"
@@ -25,7 +25,6 @@ const props = defineProps<{
   statusOptions: readonly CatalogFieldOption[]
   yearOptions: readonly CatalogFieldOption[]
   characters: readonly CatalogCharacter[]
-  unitColorMap: ReadonlyMap<SekaiUnit, string> | null
   activeCount: number
   activeChips: readonly CatalogActiveChip[]
   /** Result-count line; null while the list is still loading. */
@@ -114,7 +113,6 @@ function updateYear(value: AcceptableValue | AcceptableValue[] | undefined) {
     <CatalogCharacterPicker
       :model-value="state.chars"
       :characters="characters"
-      :unit-color-map="unitColorMap"
       :label="t('gachaCatalog.list.pickupCharacters')"
       @update:model-value="emit('patch', { chars: $event })"
     />

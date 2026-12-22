@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import {
-  GameBindingAccountTable,
-  GameBindingDeleteDialog,
-  GameBindingEditDialog,
-  GameBindingGrantsDialog,
-  GameBindingVerifyDialog,
-} from "@/modules/user-settings/components/game-binding"
+import GameBindingAccountTable from "@/modules/user-settings/components/game-binding/GameBindingAccountTable.vue"
+import GameBindingDeleteDialog from "@/modules/user-settings/components/game-binding/GameBindingDeleteDialog.vue"
+import GameBindingEditDialog from "@/modules/user-settings/components/game-binding/GameBindingEditDialog.vue"
+import GameBindingGrantsDialog from "@/modules/user-settings/components/game-binding/GameBindingGrantsDialog.vue"
+import GameBindingVerifyDialog from "@/modules/user-settings/components/game-binding/GameBindingVerifyDialog.vue"
 import { useGameAccountBindingManagement } from "@/modules/user-settings/composables/useGameAccountBindingManagement"
 import { useGameAccountDataGrants } from "@/modules/user-settings/composables/useGameAccountDataGrants"
 import { useUserStore } from "@/shared/stores/user"

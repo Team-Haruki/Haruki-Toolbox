@@ -15,17 +15,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminMeterList, { type AdminMeterItem } from "@/modules/admin/components/AdminMeterList.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
-import {
-  OAuthClientCreateDialog,
-  OAuthClientEditDialog,
-  OAuthClientList,
-  OAuthClientOverview,
-  OAuthClientSecretDialog,
-  OAuthClientStatsDialog,
-  OAuthClientWebhooksDialog,
-} from "@/modules/admin-oauth-clients/components"
+import AdminMeterList, { type AdminMeterItem } from "@/shared/components/admin/AdminMeterList.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
+import OAuthClientCreateDialog from "@/modules/admin-oauth-clients/components/OAuthClientCreateDialog.vue"
+import OAuthClientEditDialog from "@/modules/admin-oauth-clients/components/OAuthClientEditDialog.vue"
+import OAuthClientList from "@/modules/admin-oauth-clients/components/OAuthClientList.vue"
+import OAuthClientOverview from "@/modules/admin-oauth-clients/components/OAuthClientOverview.vue"
+import OAuthClientSecretDialog from "@/modules/admin-oauth-clients/components/OAuthClientSecretDialog.vue"
+import OAuthClientStatsDialog from "@/modules/admin-oauth-clients/components/OAuthClientStatsDialog.vue"
+import OAuthClientWebhooksDialog from "@/modules/admin-oauth-clients/components/OAuthClientWebhooksDialog.vue"
 import { useOAuthClientManagement } from "@/modules/admin-oauth-clients/composables/useOAuthClientManagement"
 import {
   type KeyCount,
@@ -115,6 +113,8 @@ const {
   bearer,
   enabled,
   clearBearer,
+  bearerRequired,
+  bearerMissing,
   webhookDeleteConfirmOpen,
   webhookToDelete,
   AVAILABLE_SCOPES,
@@ -479,6 +479,8 @@ const statsClientName = computed(() => clients.value.find((client) => client.cli
       v-model:bearer="bearer"
       v-model:enabled="enabled"
       v-model:clear-bearer="clearBearer"
+      :bearer-required="bearerRequired"
+      :bearer-missing="bearerMissing"
       :client-id="webhookClientId"
       :loading="webhookLoading"
       :saving="webhookSaving"

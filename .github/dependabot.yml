@@ -15,12 +15,16 @@ updates:
     ignore:
       - dependency-name: typescript
         versions: [">=7"]
+      # The types of the Bun that CI runs (bun-version in ci.yml): newer ones know what it lacks.
+      - dependency-name: "@types/bun"
       # pjsk-scenario-player needs pixi.js ^7.4.3 and is the only user of it here.
       - dependency-name: pixi.js
         versions: [">=8"]
     groups:
       bun-minor-patch:
         update-types: ["minor", "patch"]
+        # The vendored 3D engine runs on it: a new version needs a look at the costume viewer.
+        exclude-patterns: ["three"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

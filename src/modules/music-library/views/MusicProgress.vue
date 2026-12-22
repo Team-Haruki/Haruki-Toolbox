@@ -18,21 +18,21 @@ import PageHeader from "@/shared/components/PageHeader.vue"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
 import { formatCompactNumber } from "@/lib/number-format"
-import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
+import { musicLevelLabel } from "@/shared/sekai/indexes/music-level"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
 import MusicProgressLevelRow, { type MusicProgressSongView } from "../components/MusicProgressLevelRow.vue"
 import MusicProgressOverview, { type MusicProgressOverviewRow } from "../components/MusicProgressOverview.vue"
 import MusicProgressScoreRankCard, { type MusicProgressScoreRankRow } from "../components/MusicProgressScoreRankCard.vue"
 import { useMusicProgressMasterData } from "../composables/useMusicProgressMasterData"
-import { resolveMusicJacketUrl } from "../lib/music-assets"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import {
   MUSIC_DIFFICULTIES,
   MUSIC_DIFFICULTY_COLORS,
   isMusicDifficulty,
   resolveMusicDifficultyChipClass,
   type MusicDifficulty,
-} from "../lib/music-difficulties"
+} from "@/shared/sekai/indexes/music-difficulties"
 import {
   MUSIC_PROGRESS_SONG_FILTERS,
   MUSIC_PROGRESS_STATUS_COLORS,
@@ -47,7 +47,6 @@ import {
   buildClaimedMusicAchievementMap,
   emptyMusicRewardTotals,
   hasMusicRewardTotals,
-  normalizeMusicAchievementMasters,
   sumRemainingMusicRewards,
   type MusicRewardTotals,
 } from "../lib/music-rewards"
@@ -104,17 +103,7 @@ const hasResults = computed(() => {
 
 // --- Achievement rewards still to claim (crystals / coins / shards) --------------------
 
-const achievementMasters = computed(() => {
-  if (master.rawMusicAchievements.value == null) {
-    return []
-  }
-
-  return normalizeMusicAchievementMasters(
-    master.rawMusicAchievements.value,
-    master.rawResourceBoxes.value,
-    master.rawResourceBoxDetails.value,
-  )
-})
+const { achievementMasters } = master
 
 /** null when the snapshot does not include `userMusicAchievements`. */
 const claimedAchievements = computed(() => {
@@ -433,7 +422,7 @@ const uploadTimeLabel = useUploadTimeText(suite.uploadTime)
 
 const { refreshing, refresh } = useSuiteRefresh([
   () => suite.reload("check-remote"),
-  () => master.reload(),
+  () => master.refresh(),
 ])
 </script>
 

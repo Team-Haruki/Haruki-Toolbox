@@ -20,10 +20,12 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { formatNumberCN } from "@/lib/number-format"
 import { resolveSekaiRegionLabel, SEKAI_REGION_OPTIONS } from "@/lib/sekai-region"
-import { MusicSelect, parseEventPlannerPointInput } from "@/modules/deck-recommend"
+import { describeErrorCause } from "@/lib/error-utils"
+import MusicSelect from "@/modules/music-library/components/MusicSelect.vue"
 import EmptyState from "@/shared/components/EmptyState.vue"
 import PageHeader from "@/shared/components/PageHeader.vue"
 import { readSekaiMusicMetas } from "@/shared/sekai/cache"
+import { parseEventPlannerPointInput } from "@/shared/sekai/event-planner/planner-points"
 import { useSekaiDataStore } from "@/shared/stores/sekai-data"
 import type { SekaiRegion } from "@/types"
 import ScoreControlPlanCard from "../components/score-control/ScoreControlPlanCard.vue"
@@ -125,23 +127,35 @@ async function loadScoreControlData() {
   loading.value = true
   loadError.value = null
   try {
-    const state = sekaiDataStore.regionStates[region]
-    if (!state.masterFetchVersion || !state.files.includes("musics")) {
-      await sekaiDataStore.ensureRegionData(region, { files: ["musics"] })
+    // The other pages store songs without this table, so ask for it here on
+    // every visit; a stored one is shown while the check for a newer one runs.
+    await sekaiDataStore.ensureRegionCacheStateLoaded(region)
+    const storedAt = sekaiDataStore.regionStates[region].musicMetasUpdatedAt
+    const check = sekaiDataStore.ensureRegionData(region, { files: ["musics"] })
+    if (storedAt == null) {
+      await check
+    } else {
+      check
+        .then(() => sekaiDataStore.regionStates[region].musicMetasUpdatedAt === storedAt ? undefined : readMusicMetas(region))
+        .catch(() => undefined)
     }
-    const metas = await readSekaiMusicMetas<ScoreControlMusicMeta[]>(region)
-    if (settings.value.region === region) {
-      musicMetas.value = Array.isArray(metas) ? metas : []
-    }
+    await readMusicMetas(region)
   } catch (error) {
     if (settings.value.region === region) {
       musicMetas.value = []
-      loadError.value = error instanceof Error ? error.message : String(error)
+      loadError.value = describeErrorCause(error)
     }
   } finally {
     if (settings.value.region === region) {
       loading.value = false
     }
+  }
+}
+
+async function readMusicMetas(region: SekaiRegion) {
+  const metas = await readSekaiMusicMetas<ScoreControlMusicMeta[]>(region)
+  if (settings.value.region === region) {
+    musicMetas.value = Array.isArray(metas) ? metas : []
   }
 }
 

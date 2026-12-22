@@ -5,28 +5,26 @@ import {
   areaItemMatchesFilter,
   buildAreaItemShopItems,
   buildAreaItemViews,
-  collectUserAreaItemLevels,
   collectUserMaterials,
   formatAreaBonusRate,
   formatCompactQuantity,
   isAllCharacterAreaItemLevel,
   materialIconAssetPath,
-  normalizeAreaItemLevels,
   normalizeAreaShopItems,
   normalizeAreaShopResourceBoxDetails,
   masterAreaItemLevelCap,
   releasedAreaItemLevelCap,
   resolveAreaItemTarget,
-  type AreaItemLevelMaster,
   type AreaItemMaster,
   type AreaShopItem,
 } from "./area-items"
+import { parseAreaItemLevels, type AreaItemLevel } from "@/shared/sekai/rules/area-items"
 
 function makeItem(id: number, areaId: number): AreaItemMaster {
   return { id, areaId, name: `item-${id}`, assetbundleName: `areaitem${id}` }
 }
 
-function makeLevel(areaItemId: number, level: number, extra: Partial<AreaItemLevelMaster> = {}): AreaItemLevelMaster {
+function makeLevel(areaItemId: number, level: number, extra: Partial<AreaItemLevel> = {}): AreaItemLevel {
   return {
     areaItemId,
     level,
@@ -113,19 +111,6 @@ describe("normalizeAreaShopResourceBoxDetails", () => {
     )
 
     expect(details).toEqual([{ resourceBoxId: 1001, areaItemId: 2, level: 3 }])
-  })
-})
-
-describe("collectUserAreaItemLevels", () => {
-  test("keeps the max level across areas and skips invalid ids", () => {
-    const levels = collectUserAreaItemLevels([
-      { areaId: 1, areaItems: [{ areaItemId: 1, level: 3 }, { areaItemId: 0, level: 9 }] },
-      { areaId: 2, areaItems: [{ areaItemId: 1, level: 5 }, { areaItemId: 2, level: 1 }] },
-    ])
-
-    expect(levels.get(1)).toBe(5)
-    expect(levels.get(2)).toBe(1)
-    expect(levels.size).toBe(2)
   })
 })
 
@@ -470,7 +455,7 @@ describe("buildAreaItemViews", () => {
   })
 
   test("shows both tree effects at each level while charging upgrade materials once", () => {
-    const levels = normalizeAreaItemLevels([1, 2, 3].flatMap((level) => [
+    const levels = parseAreaItemLevels([1, 2, 3].flatMap((level) => [
       { areaItemId: 56, level, targetUnit: "multi_unit", targetCardAttr: "any", power1BonusRate: level * 0.5 },
       { areaItemId: 56, level, targetUnit: "any", targetCardAttr: "any", power1BonusRate: level * 0.5 },
     ]))
@@ -507,10 +492,17 @@ describe("area item effect targets", () => {
     expect(resolveAreaItemTarget([makeLevel(56, 1, { targetUnit: "multi_unit" })])).toEqual({ type: "multi_unit" })
   })
 
+  test("names a unit this build does not know, unless another row is understood", () => {
+    const unknown = makeLevel(57, 1, { targetUnit: "seventh_unit" })
+    expect(resolveAreaItemTarget([unknown])).toEqual({ type: "unknown", value: "seventh_unit" })
+    expect(resolveAreaItemTarget([unknown, makeLevel(57, 1, { targetCardAttr: "cool" })])).toEqual({ type: "attr", attr: "cool" })
+    expect(resolveAreaItemTarget([])).toBeNull()
+  })
+
   test("requires explicit any targets before labeling an effect all-character", () => {
-    const [missing] = normalizeAreaItemLevels([{ areaItemId: 56, level: 1, power1BonusRate: 1 }])
+    const [missing] = parseAreaItemLevels([{ areaItemId: 56, level: 1, power1BonusRate: 1 }])
     expect(isAllCharacterAreaItemLevel(missing!)).toBe(false)
-    expect(resolveAreaItemTarget([missing!])).toBeNull()
+    expect(resolveAreaItemTarget([missing!])).toEqual({ type: "unknown", value: "" })
     expect(isAllCharacterAreaItemLevel(makeLevel(56, 1))).toBe(true)
     expect(isAllCharacterAreaItemLevel(makeLevel(56, 1, { targetGameCharacterId: 1 }))).toBe(false)
   })
@@ -527,6 +519,12 @@ describe("areaItemMatchesFilter", () => {
     const piaproUnitLevels = [makeLevel(3, 1, { targetUnit: "piapro" })]
     expect(areaItemMatchesFilter(makeItem(3, 1), piaproUnitLevels, { unit: "piapro" })).toBe(true)
     expect(areaItemMatchesFilter(unitItem, unitLevels, { unit: "piapro" })).toBe(false)
+  })
+
+  test("piapro follows the server's Virtual Singers", () => {
+    const levels = [makeLevel(1, 1, { targetGameCharacterId: 30 })]
+    expect(areaItemMatchesFilter(vsItem, levels, { unit: "piapro" })).toBe(false)
+    expect(areaItemMatchesFilter(vsItem, levels, { unit: "piapro" }, new Set([30]))).toBe(true)
   })
 
   test("unit filter maps to the area id and excludes VS items", () => {

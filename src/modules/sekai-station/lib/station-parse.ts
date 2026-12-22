@@ -1,5 +1,7 @@
 // Ported from Sekai Station (MIT © middlered), frontend src/utils/parse.ts.
 // Payloads come from another backend, so every field is checked before use.
+import { normalizeExternalHttpUrl } from "@/lib/external-url"
+import { isRecord } from "@/lib/record-utils"
 import type { PinnedStationRoom } from "@/modules/sekai-station/lib/room-filter"
 import { BLOCK_DURATION_MS } from "@/modules/sekai-station/lib/sekai-station-constants"
 import type {
@@ -8,12 +10,6 @@ import type {
   StationRoomInfo,
   StationStatistic,
 } from "@/modules/sekai-station/lib/station-types"
-
-type JsonObject = Record<string, unknown>
-
-function isObject(value: unknown): value is JsonObject {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 function str(value: unknown): string {
   return typeof value === "string" ? value : ""
@@ -25,12 +21,11 @@ function num(value: unknown): number | null {
 
 /** Links end up in href and window.open, so only web addresses are kept */
 export function webUrl(value: unknown): string {
-  const url = str(value).trim()
-  return /^https?:\/\//i.test(url) ? url : ""
+  return normalizeExternalHttpUrl(str(value)) ?? ""
 }
 
 function parseInfo(raw: unknown): StationRoomInfo {
-  if (!isObject(raw)) {
+  if (!isRecord(raw)) {
     return { handle: "", url: "", avatar: null }
   }
   return {
@@ -42,7 +37,7 @@ function parseInfo(raw: unknown): StationRoomInfo {
 
 /** A room from /recent or a `room` event; null when the payload is not a room */
 export function parseRoom(raw: unknown): StationRoom | null {
-  if (!isObject(raw) || typeof raw.id !== "string" || num(raw.time) === null) {
+  if (!isRecord(raw) || typeof raw.id !== "string" || num(raw.time) === null) {
     return null
   }
   return {
@@ -56,7 +51,7 @@ export function parseRoom(raw: unknown): StationRoom | null {
 }
 
 export function parseStatistic(raw: unknown): StationStatistic | null {
-  if (!isObject(raw)) {
+  if (!isRecord(raw)) {
     return null
   }
   const online = num(raw.online)
@@ -66,11 +61,11 @@ export function parseStatistic(raw: unknown): StationStatistic | null {
 
 /** Server time of a heartbeat, in unix milliseconds */
 export function parseHeartbeat(raw: unknown): number | null {
-  return isObject(raw) ? num(raw.time) : null
+  return isRecord(raw) ? num(raw.time) : null
 }
 
 export function parseRoomExtra(raw: unknown): StationRoomExtra | null {
-  if (!isObject(raw) || typeof raw.id !== "string" || !Array.isArray(raw.data)) {
+  if (!isRecord(raw) || typeof raw.id !== "string" || !Array.isArray(raw.data)) {
     return null
   }
   return {
@@ -91,13 +86,13 @@ export function parseJson(text: string): unknown {
 
 /** Keeps only well-formed pins (storage may hold an older shape or hand edits) */
 export function sanitizePins(raw: unknown): Record<string, PinnedStationRoom> {
-  if (!isObject(raw)) {
+  if (!isRecord(raw)) {
     return {}
   }
   const clean: Record<string, PinnedStationRoom> = {}
   for (const [key, entry] of Object.entries(raw)) {
-    const room = isObject(entry) ? parseRoom(entry.room) : null
-    const pinnedAt = isObject(entry) ? num(entry.pinnedAt) : null
+    const room = isRecord(entry) ? parseRoom(entry.room) : null
+    const pinnedAt = isRecord(entry) ? num(entry.pinnedAt) : null
     if (room && pinnedAt !== null) {
       clean[key] = { room, pinnedAt }
     }
@@ -110,7 +105,7 @@ export function sanitizePins(raw: unknown): Record<string, PinnedStationRoom> {
  * end: a clock that was far ahead would otherwise hide a number for days
  */
 export function sanitizeBlocks(raw: unknown, nowMs: number): Record<string, number> {
-  if (!isObject(raw)) {
+  if (!isRecord(raw)) {
     return {}
   }
   const clean: Record<string, number> = {}

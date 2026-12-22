@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn } from "./session"
 
 // The score-control song: basic pt 100, so an idle game earns exactly
 // (100 + bonus) × the boost multiplier.
@@ -26,11 +27,25 @@ async function mockScoreControlData(page: Page) {
 
 async function openCalculator(page: Page) {
   await mockScoreControlData(page)
+  await signIn(page, { name: "Score control test", userId: "toolbox-test", gameAccountBindings: [] })
   await page.goto("/pt-calculator")
   await expect(page.getByTestId("score-control-form")).toBeVisible()
   // The basic pt line appears once the song data is in.
   await expect(page.getByTestId("score-control-form")).toContainText("100")
 }
+
+// The home page stores the songs without their metadata, which holds the basic
+// pt: finding the songs in the cache does not mean that the rest is there.
+test("the basic pt is loaded when another page has already stored the songs", async ({ page }) => {
+  await mockScoreControlData(page)
+  await page.goto("/")
+  await page.getByTestId("home-live-opt-in").getByRole("button").click()
+  // Loaded: the one song is years old, so there is nothing to show.
+  await expect(page.getByTestId("home-live")).toContainText(/暂时没有可展示的内容|Nothing to show for this server/)
+
+  await page.locator("main a[href='/pt-calculator']").first().click()
+  await expect(page.getByTestId("score-control-form")).toContainText(/基础 Pt 100|Basic pt 100/)
+})
 
 test("a gap no single game can earn is split into games that add up to it", async ({ page }) => {
   await openCalculator(page)
@@ -83,10 +98,6 @@ test("a step hands its bonus and boost to deck recommend", async ({ page }) => {
   // Deck recommend needs a session, and consumes its query once read: record
   // the navigation itself rather than the address bar afterwards.
   await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Score control test", userId: "toolbox-test",
-      gameAccountBindings: [], sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-    }))
     const pushed: string[] = []
     Object.assign(window, { __pushed: pushed })
     const push = history.pushState.bind(history)

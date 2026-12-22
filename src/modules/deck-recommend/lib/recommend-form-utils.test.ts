@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test"
-import { parseWorldBloomTurn } from "./recommend-form-utils"
+import { parseWorldBloomTurn, pickDefaultDeckAccountKey } from "./recommend-form-utils"
 
 describe("parseWorldBloomTurn", () => {
   it("accepts turns 1 to 3", () => {
@@ -12,5 +12,13 @@ describe("parseWorldBloomTurn", () => {
     expect(parseWorldBloomTurn("")).toBeNull()
     expect(parseWorldBloomTurn("1.5")).toBeNull()
     expect(parseWorldBloomTurn("4")).toBeNull()
+  })
+})
+
+describe("pickDefaultDeckAccountKey", () => {
+  it("prefers the default account, then the first one", () => {
+    expect(pickDefaultDeckAccountKey([{ key: "a", isDefault: false }, { key: "b", isDefault: true }])).toBe("b")
+    expect(pickDefaultDeckAccountKey([{ key: "a", isDefault: false }, { key: "b", isDefault: false }])).toBe("a")
+    expect(pickDefaultDeckAccountKey([])).toBe("")
   })
 })

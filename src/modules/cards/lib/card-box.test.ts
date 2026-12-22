@@ -281,24 +281,29 @@ describe("buildUnitDistribution", () => {
       makeCard({ id: 3, characterId: 1 }),
       makeCard({ id: 4, characterId: null }),
       makeCard({ id: 5, characterId: 99 }), // unknown character
+      makeCard({ id: 6, characterId: 27 }), // a unit added after this build
     ]
     const ownedMap = buildOwnedCardMap(normalizeUserCards([makeUserCard(2), makeUserCard(1)]))
     const unitOf = (characterId: number) => {
       if (characterId === 1) {
-        return "light_sound" as const
+        return "light_sound"
       }
-      return characterId === 21 ? ("piapro" as const) : null
+      if (characterId === 27) {
+        return "seventh_unit"
+      }
+      return characterId === 21 ? "piapro" : null
     }
 
     expect(buildUnitDistribution(cards, ownedMap, unitOf)).toEqual([
       { unit: "light_sound", owned: 1, total: 2, percent: 50 },
       { unit: "piapro", owned: 1, total: 1, percent: 100 },
+      { unit: "seventh_unit", owned: 0, total: 1, percent: 0 },
     ])
   })
 })
 
 describe("buildRarityDistribution", () => {
-  it("groups by rarity in canonical order, omitting empty and unknown rarities", () => {
+  it("groups by rarity in canonical order, unknown rarities last, omitting empty ones", () => {
     const cards = [
       makeCard({ id: 1, cardRarityType: "rarity_4" }),
       makeCard({ id: 2, cardRarityType: "rarity_1" }),
@@ -312,6 +317,7 @@ describe("buildRarityDistribution", () => {
       { rarity: "rarity_1", owned: 0, total: 1, percent: 0 },
       { rarity: "rarity_4", owned: 1, total: 2, percent: 50 },
       { rarity: "rarity_birthday", owned: 1, total: 1, percent: 100 },
+      { rarity: "rarity_unknown", owned: 0, total: 1, percent: 0 },
     ])
   })
 })
@@ -354,6 +360,16 @@ describe("applyCardBoxFilters", () => {
     const { scoped, visible } = applyCardBoxFilters(cards, owned, filters, unitOf)
     expect(scoped.map((card) => card.id)).toEqual([1, 2, 3, 4])
     expect(visible).toEqual(scoped)
+  })
+
+  it("lists a Virtual Singer's card under the unit it supports as well, like the card list", () => {
+    const support = makeCard({ id: 5, characterId: 21, supportUnit: "light_sound" })
+    const idsOf = (units: ("light_sound" | "piapro" | "idol")[]) =>
+      applyCardBoxFilters([...cards, support], owned, { ...createCardBoxFilters(), units }, unitOf).scoped.map((card) => card.id)
+
+    expect(idsOf(["light_sound"])).toEqual([1, 2, 5])
+    expect(idsOf(["piapro"])).toEqual([3, 5])
+    expect(idsOf(["idol"])).toEqual([])
   })
 
   it("intersects character, unit, attribute, rarity and ownership", () => {

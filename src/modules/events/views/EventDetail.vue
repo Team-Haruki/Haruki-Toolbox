@@ -5,6 +5,7 @@ import { LucideBookOpen, LucideChartLine, LucideLayoutGrid } from "lucide-vue-ne
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailShell from "@/shared/components/catalog/CatalogDetailShell.vue"
+import CatalogHeroSkeleton from "@/shared/components/catalog/CatalogHeroSkeleton.vue"
 import { applyCatalogRegionQuery, useEffectiveCatalogRegion } from "@/shared/sekai/catalog-region"
 import { useSettingsStore } from "@/shared/stores/settings"
 import EventBonusSection from "@/modules/events/components/EventBonusSection.vue"
@@ -19,7 +20,8 @@ import EventTeamsSection from "@/modules/events/components/EventTeamsSection.vue
 import EventTimelineSection from "@/modules/events/components/EventTimelineSection.vue"
 import { useEventDetail } from "@/modules/events/composables/useEventDetail"
 import { buildEventDeckRecommendLink, buildEventRankBorderLink } from "@/modules/events/lib/event-links"
-import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story"
+import { expectEventGachas } from "@/modules/events/lib/event-related-gachas"
+import { buildStoryPlayerLink, firstPlayableScenario } from "@/modules/story/lib/story-link"
 
 const props = defineProps<{
   eventId: string
@@ -102,7 +104,7 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
     </template>
 
     <template #skeleton>
-      <Skeleton class="h-80 w-full rounded-2xl" />
+      <CatalogHeroSkeleton class="h-176 lg:h-118" />
       <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Skeleton class="h-72 w-full rounded-xl" />
         <Skeleton class="h-72 w-full rounded-xl" />
@@ -121,7 +123,7 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
       >
         <EventTimelineSection v-if="status" :event="event" :status="status" :now-ms="now" :region="region" />
         <template
-          v-if="detail.gachasSection.error.value || detail.relatedGachas.value.gachas.length > 0"
+          v-if="detail.gachasSection.loading.value || detail.gachasSection.error.value || detail.relatedGachas.value.gachas.length > 0"
           #footer
         >
           <EventRelatedGachasSection
@@ -130,9 +132,8 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
             :asset-endpoint="assetEndpoint"
             :banner-alias-map="bannerAliasMap"
             :now-ms="now"
-            :error="detail.gachasSection.error.value"
-            :retrying="detail.gachasSection.retrying.value"
-            @retry="detail.gachasSection.reload"
+            :state="detail.gachasSection"
+            :expected="expectEventGachas(event, region, now)"
           />
         </template>
       </EventHero>
@@ -175,21 +176,15 @@ const isCheerfulCarnival = computed(() => event.value?.eventType === "cheerful_c
             :asset-endpoint="assetEndpoint"
             :character-map="detail.characterMap.value"
             :now-ms="now"
-            :loading="detail.cardsSection.loading.value"
-            :error="detail.cardsSection.error.value"
-            :retrying="detail.cardsSection.retrying.value"
+            :state="detail.cardsSection"
             :blur-unreleased="detail.blurUnreleased.value"
-            @retry="detail.cardsSection.reload"
           />
 
           <EventMusicsSection
             :musics="detail.musics.value"
             :region="region"
             :asset-endpoint="assetEndpoint"
-            :loading="detail.musicsSection.loading.value"
-            :error="detail.musicsSection.error.value"
-            :retrying="detail.musicsSection.retrying.value"
-            @retry="detail.musicsSection.reload"
+            :state="detail.musicsSection"
           />
         </div>
       </div>

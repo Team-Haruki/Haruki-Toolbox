@@ -1,30 +1,8 @@
-import type { CatalogCharacter, CatalogMasterCard, SekaiCardAttr, SekaiUnit } from "@/shared/sekai/catalog"
-import {
-  normalizeCatalogNumber,
-  normalizeCatalogRecords,
-  normalizeCatalogString,
-  resolveCardRareCount,
-} from "@/shared/sekai/catalog"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
+import type { SekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { resolveCardRarityRank, type CardRarityType } from "@/shared/sekai/rules/rarity"
+import { resolveCardUnits, type SekaiUnit } from "@/shared/sekai/rules/units"
 import { matchesCommandSearch } from "@/lib/search-match"
-
-export const CARD_RARITY_TYPES = [
-  "rarity_1",
-  "rarity_2",
-  "rarity_3",
-  "rarity_4",
-  "rarity_birthday",
-] as const
-
-export type CardRarityType = (typeof CARD_RARITY_TYPES)[number]
-
-/** Display order of rarities (`cardRarities.seq`): birthday sits between 3★ and 4★. */
-const CARD_RARITY_RANK: Record<CardRarityType, number> = {
-  rarity_1: 1,
-  rarity_2: 2,
-  rarity_3: 3,
-  rarity_birthday: 4,
-  rarity_4: 5,
-}
 
 export const CARD_SUPPLY_TYPES = [
   "normal",
@@ -37,11 +15,6 @@ export const CARD_SUPPLY_TYPES = [
 ] as const
 
 export type CardSupplyType = (typeof CARD_SUPPLY_TYPES)[number]
-
-/** Legacy sort keys (kept for the gacha pool grid). The list page uses `CardSort` + direction. */
-export const CARD_SORT_KEYS = ["releaseDesc", "rarityDesc", "idAsc"] as const
-
-export type CardSortKey = (typeof CARD_SORT_KEYS)[number]
 
 export const CARD_SORTS = ["release", "rarity", "id", "power"] as const
 
@@ -69,69 +42,12 @@ export type CardFilterContext = {
   skillTypeBySkillId?: ReadonlyMap<number, string>
 }
 
-export function createDefaultCardFilters(): CardListFilters {
-  return {
-    query: "",
-    characterIds: [],
-    units: [],
-    attrs: [],
-    rarities: [],
-    supplyTypes: [],
-    skillTypes: [],
-    year: null,
-  }
-}
-
-export function isCardRarityType(value: string): value is CardRarityType {
-  return (CARD_RARITY_TYPES as readonly string[]).includes(value)
-}
-
 export function isCardSupplyType(value: string): value is CardSupplyType {
   return (CARD_SUPPLY_TYPES as readonly string[]).includes(value)
 }
 
 export function isCardSort(value: unknown): value is CardSort {
   return typeof value === "string" && (CARD_SORTS as readonly string[]).includes(value)
-}
-
-export function buildCardSupplyTypeMap(rawCardSupplies: unknown): Map<number, string> {
-  const map = new Map<number, string>()
-  for (const record of normalizeCatalogRecords(rawCardSupplies)) {
-    const id = normalizeCatalogNumber(record.id)
-    const supplyType = normalizeCatalogString(record.cardSupplyType)
-    if (id && supplyType) {
-      map.set(id, supplyType)
-    }
-  }
-
-  return map
-}
-
-/**
- * Card ids that belong to a World Link (world_bloom) event. The JP master
- * stopped tagging World Link cards as `unit_event_limited` from WL3 onward
- * (their cardSupplies row is plain `term_limited`), so membership is derived
- * from eventCards joined against the event type instead.
- */
-export function buildWorldBloomCardIds(rawEvents: unknown, rawEventCards: unknown): Set<number> {
-  const worldBloomEventIds = new Set<number>()
-  for (const record of normalizeCatalogRecords(rawEvents)) {
-    const id = normalizeCatalogNumber(record.id)
-    if (id != null && normalizeCatalogString(record.eventType) === "world_bloom") {
-      worldBloomEventIds.add(id)
-    }
-  }
-
-  const cardIds = new Set<number>()
-  for (const record of normalizeCatalogRecords(rawEventCards)) {
-    const eventId = normalizeCatalogNumber(record.eventId)
-    const cardId = normalizeCatalogNumber(record.cardId)
-    if (eventId != null && cardId != null && worldBloomEventIds.has(eventId)) {
-      cardIds.add(cardId)
-    }
-  }
-
-  return cardIds
 }
 
 /**
@@ -182,7 +98,7 @@ export function resolveCardSupplyType(
 export function resolveCardUnit(
   card: CatalogMasterCard,
   characterMap: Map<number, CatalogCharacter>,
-): SekaiUnit | null {
+): string | null {
   if (card.characterId == null) {
     return null
   }
@@ -190,21 +106,13 @@ export function resolveCardUnit(
   return characterMap.get(card.characterId)?.unit ?? null
 }
 
-/**
- * Bot-compatible unit matching: a unit matches when the card's character
- * belongs to it, or when the card is a virtual singer support card for
- * that unit (supportUnit matches).
- */
+/** Whether the unit filter lets the card through (see `resolveCardUnits`). */
 export function cardMatchesUnit(
   card: CatalogMasterCard,
   unit: SekaiUnit,
   characterMap: Map<number, CatalogCharacter>,
 ): boolean {
-  if (resolveCardUnit(card, characterMap) === unit) {
-    return true
-  }
-
-  return card.supportUnit !== "none" && card.supportUnit === unit
+  return resolveCardUnits(resolveCardUnit(card, characterMap), card.supportUnit).includes(unit)
 }
 
 /** Searchable text parts of a card: title, skill name, character name and `#id`. */
@@ -324,33 +232,6 @@ export function filterCards(
   return cards.filter((card) => predicates.every((matches) => matches(card)))
 }
 
-export function sortCards(
-  cards: readonly CatalogMasterCard[],
-  sortKey: CardSortKey,
-): CatalogMasterCard[] {
-  const sorted = [...cards]
-  if (sortKey === "idAsc") {
-    return sorted.sort((a, b) => a.id - b.id)
-  }
-
-  if (sortKey === "rarityDesc") {
-    return sorted.sort((a, b) => {
-      const rarityDiff = resolveCardRareCount(b.cardRarityType) - resolveCardRareCount(a.cardRarityType)
-      if (rarityDiff !== 0) {
-        return rarityDiff
-      }
-
-      return compareReleaseDesc(a, b)
-    })
-  }
-
-  return sorted.sort(compareReleaseDesc)
-}
-
-export function resolveCardRarityRank(cardRarityType: string): number {
-  return isCardRarityType(cardRarityType) ? CARD_RARITY_RANK[cardRarityType] : 0
-}
-
 /**
  * List-page sort: one key plus a direction. Cards without a release time or
  * power table sort last in both directions; ties fall back to the id.
@@ -398,25 +279,6 @@ export function sortCardsBy(
     }
     return a.releaseAt !== b.releaseAt ? sign * (a.releaseAt - b.releaseAt) : sign * (a.id - b.id)
   })
-}
-
-export function countCardPages(total: number, pageSize: number): number {
-  if (pageSize <= 0) {
-    return 1
-  }
-
-  return Math.max(1, Math.ceil(total / pageSize))
-}
-
-export function paginateCards<T>(items: readonly T[], page: number, pageSize: number): T[] {
-  if (pageSize <= 0) {
-    return [...items]
-  }
-
-  const totalPages = countCardPages(items.length, pageSize)
-  const safePage = Math.min(Math.max(1, page), totalPages)
-  const start = (safePage - 1) * pageSize
-  return items.slice(start, start + pageSize)
 }
 
 function compareReleaseDesc(a: CatalogMasterCard, b: CatalogMasterCard): number {

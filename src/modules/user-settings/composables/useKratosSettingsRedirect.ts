@@ -1,6 +1,7 @@
 import { ref } from "vue"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
-import { buildKratosUrl, redirectToKratosBrowserFlow } from "@/modules/auth/lib/kratos"
+import { buildKratosUrl } from "@/core/session/kratos-client"
+import { redirectToKratosBrowserFlow } from "@/modules/auth/lib/kratos"
 
 export type KratosRedirectStatus = "idle" | "probing" | "redirecting" | "unreachable"
 

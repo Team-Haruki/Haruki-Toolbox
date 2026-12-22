@@ -1,7 +1,7 @@
 import { computed, type ComputedRef, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import { useCardsIndex } from "@/modules/cards"
-import { useEventsIndex } from "@/modules/events"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
+import { useEventsIndex } from "@/shared/sekai/indexes/use-events-index"
 import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
 import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import {

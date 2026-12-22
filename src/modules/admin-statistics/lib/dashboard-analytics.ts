@@ -1,5 +1,5 @@
 import { asRecord } from "@/lib/record-utils"
-import { UnexpectedPayloadError } from "@/modules/admin/lib/unexpected-payload"
+import { UnexpectedPayloadError } from "@/shared/lib/admin/unexpected-payload"
 
 /**
  * The part of `GET /api/admin/statistics/upload-analytics` the dashboard

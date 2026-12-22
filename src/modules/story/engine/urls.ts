@@ -4,7 +4,7 @@
 // (asset index, kind, event bundle) as `ctx.data`.
 //
 // Game assets come from the JP tree of the asset host. The player's own
-// converted files (effects, UI sprites, fonts, the Cubism core) sit under
+// converted files (effects, UI sprites, fonts) sit under
 // "jp-assets/story-player/v1/" on the same host. The fallback host (`global`
 // behind the China CDN) holds the same files at the same paths: the player
 // asks the resolver's fallback() for a file's copy there whenever the host
@@ -20,6 +20,8 @@ import type {
   VoiceInfo,
   sharedVoicePaths,
 } from "pjsk-scenario-player"
+import { html, type Html } from "@/lib/html"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
 
 /** One Live2D costume of the JP tree (the backend's jp-index entry). */
@@ -50,6 +52,12 @@ export interface StoryEpisodeContext {
   character2ds?: ReadonlyMap<number, { assetName: string; unit: string; characterType?: string; characterId?: number }>
   /** gameCharacterId → unit: which appearing characters bring a shared voice pack */
   units?: Readonly<Record<number, string>>
+}
+
+/** The address of an `<img>` written as HTML, with the `crossorigin` its host needs in front of it. */
+export function imageSourceHtml(url: string): Html {
+  const crossOrigin = imageCrossOrigin(url)
+  return html`${crossOrigin && html`crossorigin="${crossOrigin}" `}src="${url}"`
 }
 
 const PLAYER_DIR = "story-player/v1"
@@ -95,8 +103,6 @@ export const storyUrls = {
   /** converted scenario effects ("<name>/effect.json", "bg/index.json") */
   fx: (path: string) => jp(`${PLAYER_DIR}/fx/${path}`),
   fonts: (file: string) => jp(`${PLAYER_DIR}/fonts/${file}`),
-  /** third-party runtime files (the Live2D Cubism core) */
-  lib: (file: string) => jp(`${PLAYER_DIR}/lib/${file}`),
   /** the same file on the fallback host, or null */
   fallback: (url: string) => fallbackOf(url),
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 /**
  * The one character tile every training tab uses: avatar, name, an optional
  * headline number on the right, and whatever the tab adds underneath (meter
@@ -22,7 +23,7 @@ defineProps<{
     :style="color ? { borderLeftColor: color } : {}"
     data-slot="training-tile"
   >
-    <img v-if="iconUrl" :src="iconUrl" alt="" class="size-9 shrink-0 rounded-full" loading="lazy" decoding="async">
+    <SekaiImage v-if="iconUrl" :src="iconUrl" class="size-9 shrink-0 rounded-full" />
     <span v-else class="size-9 shrink-0 rounded-full bg-muted" />
     <div class="min-w-0 flex-1">
       <div class="flex items-baseline justify-between gap-2">

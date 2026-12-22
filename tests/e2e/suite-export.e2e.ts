@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises"
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./test"
+import { signIn } from "./session"
 
 // The user data settings hand the viewer the uploaded Suite as a file: the
 // request names no keys, so the server answers with every table it serves.
@@ -15,16 +16,14 @@ const SUITE = {
 const RAW_SUITE = JSON.stringify(SUITE).replace(`"userId":"${GAME_ID}"`, `"userId":${GAME_ID}`)
 
 test("exports the selected account's whole Suite as a JSON file", async ({ page }) => {
-  await page.addInitScript((gameId) => {
+  await page.addInitScript(() => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Export test",
-      userId: "toolbox-test",
-      gameAccountBindings: [{ server: "jp", userId: gameId, verified: true, isDefault: true }],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  }, GAME_ID)
+  })
+  await signIn(page, {
+    name: "Export test",
+    userId: "toolbox-test",
+    gameAccountBindings: [{ server: "jp", userId: GAME_ID, verified: true, isDefault: true }],
+  })
   const suiteRequests: string[] = []
   await page.route(`**/game-account/jp/${GAME_ID}/suite**`, (route) => {
     suiteRequests.push(new URL(route.request().url()).search)
@@ -42,8 +41,9 @@ test("exports the selected account's whole Suite as a JSON file", async ({ page 
 
   expect(download.suggestedFilename()).toMatch(/^suite-jp-28808221489823746-\d{8}-\d{6}\.json$/)
   expect(await readFile(await download.path(), "utf8")).toBe(RAW_SUITE)
-  // No `key` filter: every table the server serves, not the subset a page reads.
-  expect(suiteRequests).toEqual([""])
+  // No `key` filter: every table the server serves, not the subset a page reads
+  // (which the warm-up after sign-in asks for on its own).
+  expect(suiteRequests.filter((search) => !search.includes("key="))).toEqual([""])
   await expect(page.getByText("账号数据已导出")).toBeVisible()
 
   // A profile is read live from the game server; there is no upload to export.

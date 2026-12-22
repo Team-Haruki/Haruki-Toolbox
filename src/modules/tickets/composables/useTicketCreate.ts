@@ -5,7 +5,6 @@ import { useI18n } from "vue-i18n"
 import { useUserStore } from "@/shared/stores/user"
 import { createTicket } from "@/modules/tickets/api/user"
 import type { TicketCategory, TicketPriority } from "@/types/ticket"
-import { extractErrorMessage } from "@/lib/error-utils"
 import {
   getTicketCategoryOptions,
   getTicketPriorityOptions,
@@ -22,6 +21,7 @@ import {
   type TicketDraftField,
   type TicketTextIssue,
 } from "@/modules/tickets/lib/ticket-draft"
+import { describeTicketSendError } from "@/modules/tickets/lib/send-error"
 import { ticketCategoryGuideKey } from "@/modules/tickets/lib/user-ticket"
 
 const FIELD_MAX_LENGTH: Readonly<Record<TicketDraftField, number>> = {
@@ -137,7 +137,7 @@ export function useTicketCreate() {
       void router.replace(ticketId ? { name: "tickets.detail", params: { ticketId } } : { name: "tickets.list" })
     } catch (error: unknown) {
       toast.error(t("tickets.create.toast.createFailedTitle"), {
-        description: extractErrorMessage(error, t("tickets.create.toast.createFailedFallback")),
+        description: describeTicketSendError(error, t("tickets.create.toast.createFailedFallback")),
       })
     } finally {
       submitting.value = false

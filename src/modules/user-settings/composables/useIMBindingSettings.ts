@@ -326,7 +326,8 @@ export function useIMBindingSettings() {
     })
     if (!response) return
 
-    userStore.setUser({ socialPlatformInfo: null })
+    // The backend deletes the query authorizations along with the binding.
+    userStore.setUser({ socialPlatformInfo: null, authorizeSocialPlatformInfo: [] })
     toast.success(t("userSettings.imBinding.toast.unboundSuccessTitle"))
   }
 

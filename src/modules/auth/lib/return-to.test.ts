@@ -8,7 +8,7 @@ import {
   resolveAuthPageRedirect,
   resolveBrowserOrigin,
   resolveRedirectFromFlowReturnTo,
-  resolveSafeReturnPath,
+  resolveSettingsReturnOrigin,
 } from "./return-to"
 
 const ORIGIN = "https://haruki.seiunx.com"
@@ -29,56 +29,36 @@ const OFF_ORIGIN_PATHS = [
 describe("auth return_to helpers", () => {
   it("parses configured allowed origins", () => {
     expect(parseAllowedReturnToOrigins([
-      "https://haruki-dev.seiunx.com",
+      "https://preview.example",
     ])).toEqual([])
 
     expect(parseAllowedReturnToOrigins(
-      "https://haruki-dev.seiunx.com, https://haruki-dev.seiunx.com/path bad-value ftp://example.com"
-    )).toEqual(["https://haruki-dev.seiunx.com"])
+      "https://preview.example, https://preview.example/path bad-value ftp://example.com"
+    )).toEqual(["https://preview.example"])
   })
 
   it("allows configured frontend return_to origins", () => {
     expect(isAllowedFlowReturnTo(
-      "https://haruki-dev.seiunx.com/user/settings",
+      "https://preview.example/user/settings",
       {
         currentOrigin: "https://haruki.seiunx.com",
-        allowedOrigins: ["https://haruki-dev.seiunx.com"],
+        allowedOrigins: ["https://preview.example"],
       }
     )).toBe(true)
   })
 
   it("allows nested Kratos flow URLs only when their return_to is allowed", () => {
     const kratosFlowUrl = "https://toolbox-auth.haruki.seiunx.com/self-service/login/browser"
-    const safeReturnTo = `${kratosFlowUrl}?return_to=${encodeURIComponent("https://haruki-dev.seiunx.com/")}`
+    const safeReturnTo = `${kratosFlowUrl}?return_to=${encodeURIComponent("https://preview.example/")}`
     const unsafeReturnTo = `${kratosFlowUrl}?return_to=${encodeURIComponent("https://evil.example/")}`
     const options = {
       currentOrigin: "https://haruki.seiunx.com",
       kratosOrigin: "https://toolbox-auth.haruki.seiunx.com",
-      allowedOrigins: ["https://haruki-dev.seiunx.com"],
+      allowedOrigins: ["https://preview.example"],
     }
 
     expect(isAllowedFlowReturnTo(safeReturnTo, options)).toBe(true)
     expect(isAllowedFlowReturnTo(unsafeReturnTo, options)).toBe(false)
-  })
-
-  describe("resolveSafeReturnPath", () => {
-    it("keeps same-origin paths with their query", () => {
-      expect(resolveSafeReturnPath(DEVICE_PATH)).toBe(DEVICE_PATH)
-      expect(resolveSafeReturnPath(OAUTH_LOGIN_PATH)).toBe(OAUTH_LOGIN_PATH)
-      expect(resolveSafeReturnPath("  /user/settings  ")).toBe("/user/settings")
-    })
-
-    it("rejects external, protocol-relative and parser-confusable targets", () => {
-      for (const value of OFF_ORIGIN_PATHS) {
-        expect(resolveSafeReturnPath(value)).toBeNull()
-      }
-    })
-
-    it("rejects non-string values", () => {
-      expect(resolveSafeReturnPath(undefined)).toBeNull()
-      expect(resolveSafeReturnPath(null)).toBeNull()
-      expect(resolveSafeReturnPath(["/user/settings"])).toBeNull()
-    })
   })
 
   describe("buildFlowReturnTo", () => {
@@ -134,7 +114,7 @@ describe("auth return_to helpers", () => {
 
     it("rejects other origins, empty values and protocol-relative paths", () => {
       expect(resolveRedirectFromFlowReturnTo("https://evil.example/device", ORIGIN)).toBeNull()
-      expect(resolveRedirectFromFlowReturnTo("https://haruki-dev.seiunx.com/device", ORIGIN)).toBeNull()
+      expect(resolveRedirectFromFlowReturnTo("https://preview.example/device", ORIGIN)).toBeNull()
       expect(resolveRedirectFromFlowReturnTo("", ORIGIN)).toBeNull()
       expect(resolveRedirectFromFlowReturnTo(`${ORIGIN}//evil.example/`, ORIGIN)).toBeNull()
       expect(resolveRedirectFromFlowReturnTo(`${ORIGIN}/device`, "")).toBeNull()
@@ -179,5 +159,33 @@ describe("auth return_to helpers", () => {
 
   it("resolves no browser origin outside a browser", () => {
     expect(resolveBrowserOrigin()).toBe("")
+  })
+})
+
+describe("resolveSettingsReturnOrigin", () => {
+  const KRATOS = "https://auth.example"
+  const SITE = "https://site.example"
+  const resolve = (returnTo?: unknown, webUrl?: string) =>
+    resolveSettingsReturnOrigin({ currentOrigin: ORIGIN, kratosOrigin: KRATOS, returnTo, webUrl })
+
+  it("comes back to the current page unless a site is configured", () => {
+    expect(resolve()).toBe(ORIGIN)
+    expect(resolve("/user/settings")).toBe(ORIGIN)
+    expect(resolve(undefined, `${SITE}/`)).toBe(SITE)
+  })
+
+  it("takes the requested origin only when it is allowed", () => {
+    expect(resolve(`${SITE}/user/settings`, SITE)).toBe(SITE)
+    expect(resolve(`${ORIGIN}/user/settings`, SITE)).toBe(ORIGIN)
+    expect(resolve("https://evil.example/user/settings")).toBe(ORIGIN)
+    expect(resolve("https://evil.example/user/settings", SITE)).toBe(SITE)
+    expect(resolve("javascript:alert(1)")).toBe(ORIGIN)
+    expect(resolve(["https://evil.example"])).toBe(ORIGIN)
+  })
+
+  it("never takes the identity service for the site", () => {
+    expect(resolve(`${KRATOS}/ui`, KRATOS)).toBe(ORIGIN)
+    expect(resolve(`${SITE}/self-service/settings/browser`, SITE)).toBe(SITE)
+    expect(resolve(undefined, `${SITE}/self-service/settings`)).toBe(ORIGIN)
   })
 })

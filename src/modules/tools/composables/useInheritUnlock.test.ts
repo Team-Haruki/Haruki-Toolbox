@@ -52,6 +52,17 @@ describe("inherit unlock fields", () => {
     expect(unlock.state.creating).toBe(false)
   })
 
+  it("does not blame the secret, or lead to a reset, when the server cannot open the vault", () => {
+    const unlock = createInheritUnlock(t)
+    unlock.configure("password", true)
+    unlock.state.secret = "my-site-password"
+    unlock.absorb(refusal("vault_unavailable", 503))
+    expect(unlock.state.formError).toBe("tools.uploadData.inheritErrors.vault_unavailable")
+    expect(unlock.state.needsPrevious).toBe(false)
+    expect(unlock.firstInvalidField()).toBeNull()
+    expect(unlock.state.secret).toBe("my-site-password")
+  })
+
   it("drops the previous-password detour once the vault was reset", () => {
     const unlock = createInheritUnlock(t)
     unlock.configure("password", true)

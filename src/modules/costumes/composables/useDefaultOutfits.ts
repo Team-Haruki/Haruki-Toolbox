@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, shallowRef, watch, type Ref } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
 import type { CostumeContentLease } from "../lib/costume-content"
 import { RecentPromises } from "../lib/recent-promises"
@@ -52,8 +53,7 @@ export function useDefaultOutfits(region: Ref<SekaiRegion>, characterIds: Ref<re
     const waiting = characterIds.value.filter((id) => !outfits.value.has(id))
     await Promise.all(Array.from({ length: PARALLEL_LOADS }, async () => {
       for (let id = waiting.shift(); id != null; id = waiting.shift()) {
-        const result = await fetchDefaultOutfits(lease(), id)
-          .catch((error: unknown) => (error instanceof Error ? error.message : String(error)))
+        const result = await fetchDefaultOutfits(lease(), id).catch(describeErrorCause)
         if (token !== loadToken) {
           return
         }

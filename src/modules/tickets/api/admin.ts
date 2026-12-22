@@ -2,7 +2,7 @@ import { readUpdatedItems, readUpdatedTotal, request, unwrapUpdatedData } from "
 import { encodePathSegment } from "@/core/http/url"
 import type { QueryParams } from "@/core/http/query"
 import { asRecord, readBoolean, readString, type UnknownRecord } from "@/lib/record-utils"
-import { userBase } from "@/modules/admin-users/api/shared"
+import { TranslatedError } from "@/lib/translated-error"
 import { translate } from "@/shared/i18n"
 import type { AdminTicketNotificationRecipient } from "@/types/admin"
 import type { APIResponse } from "@/types/response"
@@ -13,7 +13,8 @@ import type {
   TicketMessageRequest,
   TicketStatusUpdateRequest,
 } from "@/types/ticket"
-import { normalizeMessage, normalizeTicket } from "./normalize"
+import { readAllTicketMessages } from "./message-pages"
+import { normalizeTicket } from "./normalize"
 
 const ADMIN_BASE = "/api/admin/tickets"
 const ADMIN_ME_BASE = "/api/admin/me"
@@ -31,24 +32,20 @@ export async function getAdminTickets(params?: QueryParams) {
   }
 }
 
+async function readAdminTicketDetail(ticketId: string, params?: QueryParams): Promise<UnknownRecord> {
+  const res = await request<APIResponse<UnknownRecord>>(`${ADMIN_BASE}/${encodePathSegment(ticketId)}`, { method: "GET", params })
+  return asRecord(unwrapUpdatedData(res, translate("tickets.adminDetail.toast.loadFailedTitle"))) ?? {}
+}
+
+/** One ticket with its whole conversation; the figures beside it are counted from all messages. */
 export async function getAdminTicketDetail(ticketId: string) {
-  const encodedTicketId = encodePathSegment(ticketId)
-  const res = await request<APIResponse<UnknownRecord>>(`${ADMIN_BASE}/${encodedTicketId}`, { method: "GET" })
-  const updatedData = asRecord(unwrapUpdatedData(res, translate("tickets.adminDetail.toast.loadFailedTitle"))) ?? {}
+  const updatedData = await readAdminTicketDetail(ticketId)
   const raw = asRecord(updatedData.ticket) ?? updatedData
   const ticket = normalizeTicket(raw)
-  const rawMessagesSource = Array.isArray(raw.messages)
-    ? raw.messages
-    : Array.isArray(updatedData.messages)
-      ? updatedData.messages
-      : []
-  const rawMessages = rawMessagesSource
-    .map((item) => asRecord(item))
-    .filter((item): item is UnknownRecord => item !== null)
 
   const detail: TicketDetail = {
     ...ticket,
-    messages: rawMessages.map(normalizeMessage),
+    messages: await readAllTicketMessages(updatedData, (before) => readAdminTicketDetail(ticketId, { before_message_id: before })),
     metadata: asRecord(raw.metadata ?? updatedData.metadata) ?? undefined,
   }
   return detail
@@ -134,7 +131,7 @@ export async function updateAdminUserTicketNotificationPreference(
   userId: string,
   enabled: boolean
 ): Promise<AdminTicketNotificationRecipient> {
-  const res = await request<APIResponse<UnknownRecord>>(`${userBase(userId)}/ticket-notifications`, {
+  const res = await request<APIResponse<UnknownRecord>>(`${ADMIN_USERS_BASE}/${encodePathSegment(userId)}/ticket-notifications`, {
     method: "PUT",
     data: {
       ticketEmailNotificationsEnabled: enabled,
@@ -145,7 +142,7 @@ export async function updateAdminUserTicketNotificationPreference(
   )
   const normalized = updatedData ? normalizeAdminTicketNotificationRecipient(updatedData) : null
   if (normalized == null) {
-    throw new Error(translate("tickets.adminList.notifications.manageSaveFailedFallback"))
+    throw new TranslatedError(translate("tickets.adminList.notifications.manageSaveFailedFallback"))
   }
   return normalized
 }

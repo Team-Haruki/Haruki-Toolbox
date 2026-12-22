@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { expect, test, type Page, type Request } from "@playwright/test"
+import { expect, test, type Page, type Request } from "./test"
+import { isUpdateHeld } from "./app-update"
+import { signIn } from "./session"
 
 // The identity-settings page draws every group of the Kratos settings flow
 // inside the one Kratos form. Two things follow from that and are checked
@@ -16,17 +18,12 @@ const SIGNED_IN_USER = {
   name: "Kanade",
   userId: "toolbox-e2e",
   gameAccountBindings: [],
-  sessionToken: "e2e-token",
-  tokenExpiration: 4_102_444_800,
 }
 
 async function openSettings(page: Page, fixture: string): Promise<Request[]> {
   const appOrigin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
   const body = readFileSync(join(FIXTURE_DIR, `${fixture}.json`), "utf8")
   const posts: Request[] = []
-  await page.addInitScript((user) => {
-    sessionStorage.setItem("user", JSON.stringify(user))
-  }, SIGNED_IN_USER)
   await page.route("**/*", (route) => {
     const request = route.request()
     const url = new URL(request.url())
@@ -54,6 +51,7 @@ async function openSettings(page: Page, fixture: string): Promise<Request[]> {
     }
     return route.abort()
   })
+  await signIn(page, SIGNED_IN_USER)
   await page.goto("/user/settings?flow=e2e-flow&section=mfa")
   await expect(page.locator("[data-kratos-group='passkey']")).toBeVisible()
   return posts
@@ -122,4 +120,44 @@ test("Enter in the authenticator code posts the authenticator method", async ({ 
   expect(body.get("method")).toBe("totp")
   expect(body.get("totp_code")).toBe("123456")
   expect(body.has("lookup_secret_confirm")).toBe(false)
+})
+
+test("a settings page that expired starts again in the same section", async ({ page }) => {
+  const appOrigin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
+  const returnTo = `${appOrigin}/user/settings?section=mfa&_identity_saved=1`
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin === appOrigin) {
+      return route.continue()
+    }
+    switch (url.pathname) {
+      case "/self-service/settings/flows":
+        return route.fulfill({
+          status: 410,
+          contentType: "application/json",
+          headers: { "access-control-allow-origin": appOrigin, "access-control-allow-credentials": "true" },
+          body: JSON.stringify({ error: { id: "self_service_flow_expired", code: 410, details: { return_to: returnTo } } }),
+        })
+      case "/health/alive":
+        return route.fulfill({ status: 200, body: "" })
+      case "/self-service/settings/browser":
+        return route.fulfill({ status: 200, contentType: "text/html", body: "<title>kratos-settings-started</title>" })
+      default:
+        return route.abort()
+    }
+  })
+  await signIn(page, SIGNED_IN_USER)
+
+  await page.goto("/user/settings?flow=expired-flow")
+  await page.getByRole("button", { name: "重新开始" }).click()
+  await expect(page).toHaveTitle("kratos-settings-started")
+  expect(new URL(new URL(page.url()).searchParams.get("return_to") ?? "").searchParams.get("section")).toBe("mfa")
+})
+
+test("only new backup codes that are not confirmed yet hold the page", async ({ page }) => {
+  await openSettings(page, "settings-lookup-generated")
+  expect(await isUpdateHeld(page)).toBe(true)
+
+  await openSettings(page, "settings-keys-registered")
+  expect(await isUpdateHeld(page)).toBe(false)
 })

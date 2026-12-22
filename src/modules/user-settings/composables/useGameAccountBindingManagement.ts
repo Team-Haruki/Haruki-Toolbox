@@ -1,17 +1,22 @@
 import { computed, nextTick, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
+import { useRouter } from "vue-router"
 import { useUserStore } from "@/shared/stores/user"
 import { unwrapUpdatedData } from "@/core/http/call-api"
+import { syncAccount } from "@/core/session/bootstrap"
+import { checkLiveSession } from "@/core/session/live-session"
+import type { GameBindingSwitches } from "@/types/game-account"
 import type { GameAccountBinding, SekaiRegion } from "@/types/store"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
-import { extractErrorMessage } from "@/lib/error-utils"
+import { extractErrorMessage, readApiErrorStatus } from "@/lib/error-utils"
 import { normalizeMysekaiPermissions, normalizeSuitePermissions } from "@/lib/game-binding-permissions"
 import { SEKAI_REGIONS } from "@/lib/sekai-region"
 import { resolveRequiredUserId } from "@/modules/user-settings/lib/current-user"
 import {
   addGameAccount,
   generateGameAccountVerificationCode,
+  isBindingConflict,
   removeGameAccount,
   updateGameAccount,
 } from "@/modules/user-settings/api/game-account"
@@ -19,18 +24,37 @@ import {
 /** DOM id of the UID field in the edit dialog; validation focuses it. */
 export const BINDING_UID_INPUT_ID = "binding-user-id"
 
-function toEditableAccount(account?: GameAccountBinding | null): GameAccountBinding {
+/** A binding as the edit dialog shows it, before anything in it is moved. */
+interface BindingSnapshot {
+  server: SekaiRegion
+  userId: string
+  switches: GameBindingSwitches
+}
+
+/** The switches as this page shows them; a stored switch the page does not know is not among them. */
+function switchesOf(account?: GameAccountBinding | null): GameBindingSwitches {
   return {
-    server: account?.server ?? "jp",
-    userId: account?.userId ?? "",
-    verified: account?.verified ?? false,
     suite: normalizeSuitePermissions(account?.suite),
     mysekai: normalizeMysekaiPermissions(account?.mysekai),
   }
 }
 
+function sameSwitches(left: GameBindingSwitches, right: GameBindingSwitches): boolean {
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
+function toEditableAccount(account?: GameAccountBinding | null): GameAccountBinding {
+  return {
+    server: account?.server ?? "jp",
+    userId: account?.userId ?? "",
+    verified: account?.verified ?? false,
+    ...switchesOf(account),
+  }
+}
+
 export function useGameAccountBindingManagement() {
   const { t } = useI18n()
+  const router = useRouter()
   const userStore = useUserStore()
   const allowCNMysekai = computed(() => userStore.allowCNMysekai === true)
   const regionLabels = computed<Record<SekaiRegion, string>>(() => ({
@@ -69,12 +93,32 @@ export function useGameAccountBindingManagement() {
   const isDeleting = ref(false)
   const isVerifying = ref(false)
   const settingDefaultKey = ref<string | null>(null)
-  const editIdentitySnapshot = ref<{ server: SekaiRegion; userId: string } | null>(null)
+  const editSnapshot = ref<BindingSnapshot | null>(null)
   const verifiedBindingSnapshot = ref<{ server: SekaiRegion; userId: string } | null>(null)
 
   const data = computed<GameAccountBinding[]>(() =>
     Array.isArray(userStore.gameAccountBindings) ? userStore.gameAccountBindings : []
   )
+
+  function findBinding(target: { server: SekaiRegion; userId: string }) {
+    return data.value.find((item) => item.server === target.server && String(item.userId) === String(target.userId))
+  }
+
+  /**
+   * Reads the account again. An update carries whole switches, so each one
+   * starts from the stored ones: a page left open must not turn one back on.
+   * What changes after that is caught by `expected`.
+   */
+  async function reloadAccount(): Promise<boolean> {
+    try {
+      return await syncAccount()
+    } catch (error: unknown) {
+      if (readApiErrorStatus(error) === 401) {
+        await checkLiveSession(router, "request-refused")
+      }
+      throw error
+    }
+  }
 
   function requireCurrentUserId(errorTitle: string) {
     return resolveRequiredUserId(userStore.userId, errorTitle)
@@ -130,7 +174,7 @@ export function useGameAccountBindingManagement() {
     verificationInvalidated.value = false
     userIdError.value = ""
     suppressNextEditClose.value = false
-    editIdentitySnapshot.value = null
+    editSnapshot.value = null
     editTarget.value = toEditableAccount()
     userIdInput.value = ""
     showEditDialog.value = true
@@ -142,13 +186,49 @@ export function useGameAccountBindingManagement() {
     verificationInvalidated.value = false
     userIdError.value = ""
     suppressNextEditClose.value = false
-    editIdentitySnapshot.value = {
-      server: account.server,
-      userId: String(account.userId),
-    }
-    editTarget.value = toEditableAccount(account)
+    showBinding(account)
     userIdInput.value = String(account.userId)
     showEditDialog.value = true
+    void refreshOpenedBinding()
+  }
+
+  function showBinding(account: GameAccountBinding) {
+    editSnapshot.value = {
+      server: account.server,
+      userId: String(account.userId),
+      switches: switchesOf(account),
+    }
+    editTarget.value = toEditableAccount(account)
+  }
+
+  /** The list may be hours old: the dialog follows what is stored now, unless a switch was moved already. */
+  async function refreshOpenedBinding() {
+    const opened = editSnapshot.value
+    const reloaded = await reloadAccount().catch(() => false)
+    if (!reloaded || !opened || isSaving.value || !isShowing(opened)) return
+
+    const stored = findBinding(opened)
+    if (stored && sameSwitches(switchesOf(editTarget.value), opened.switches)) {
+      showBinding(stored)
+    }
+  }
+
+  function isShowing(snapshot: BindingSnapshot): boolean {
+    return showEditDialog.value && editSnapshot.value === snapshot
+  }
+
+  /** The switches changed elsewhere, so nothing was saved: shows the stored ones, or closes when they are not known. */
+  function reportChangedSwitches(snapshot: BindingSnapshot, stored: GameAccountBinding | undefined) {
+    if (isShowing(snapshot)) {
+      if (stored) {
+        showBinding(stored)
+      } else {
+        showEditDialog.value = false
+      }
+    }
+    toast.error(t("userSettings.gameBinding.toast.saveFailedTitle"), {
+      description: t("backendMessages.bindingSettingsChanged"),
+    })
   }
 
   function confirmDelete(account: GameAccountBinding) {
@@ -229,28 +309,28 @@ export function useGameAccountBindingManagement() {
     const currentGameUid = validateUid()
     if (!currentGameUid) return
 
+    const snapshot = editSnapshot.value
     isSaving.value = true
     try {
-      const currentServer = editTarget.value.server
-      const identity = !isCreating.value ? editIdentitySnapshot.value : null
-      const server = identity?.server ?? currentServer
-      const gameUid = identity?.userId ?? currentGameUid
-
-      const suitePayload = normalizeSuitePermissions(editTarget.value.suite)
-      const mysekaiPayload =
-        currentServer === "cn" && userStore.allowCNMysekai !== true
-          ? normalizeMysekaiPermissions(null)
-          : normalizeMysekaiPermissions(editTarget.value.mysekai)
-
-      const payload = {
-        suite: suitePayload,
-        mysekai: mysekaiPayload,
+      const switches = switchesOf(editTarget.value)
+      if (editTarget.value.server === "cn" && userStore.allowCNMysekai !== true) {
+        switches.mysekai = normalizeMysekaiPermissions(null)
       }
-      const requestOptions = { skipErrorToast: true }
 
-      const resp = isCreating.value
-        ? await addGameAccount(server, gameUid, currentUserId, payload, requestOptions)
-        : await updateGameAccount(server, gameUid, currentUserId, payload, requestOptions)
+      if (snapshot) {
+        // Cancelled meanwhile, or signed out: nothing is sent.
+        if (!await reloadAccount() || !isShowing(snapshot)) return
+        const stored = findBinding(snapshot)
+        if (!stored || !sameSwitches(switchesOf(stored), snapshot.switches)) {
+          reportChangedSwitches(snapshot, stored)
+          return
+        }
+      }
+
+      const requestOptions = { skipErrorToast: true }
+      const resp = snapshot
+        ? await updateGameAccount(snapshot.server, snapshot.userId, currentUserId, { ...switches, expected: snapshot.switches }, requestOptions)
+        : await addGameAccount(editTarget.value.server, currentGameUid, currentUserId, switches, requestOptions)
 
       const updatedData = unwrapUpdatedData(resp, t("userSettings.gameBinding.title"))
       const updated = updatedData.gameAccountBindings
@@ -259,6 +339,11 @@ export function useGameAccountBindingManagement() {
       toast.success(t("userSettings.gameBinding.toast.saveSuccessTitle"))
       showEditDialog.value = false
     } catch (error: unknown) {
+      if (snapshot && isBindingConflict(error)) {
+        const reloaded = await reloadAccount().catch(() => false)
+        reportChangedSwitches(snapshot, reloaded ? findBinding(snapshot) : undefined)
+        return
+      }
       toast.error(t("userSettings.gameBinding.toast.saveFailedTitle"), {
         description: extractErrorMessage(error, t("userSettings.gameBinding.toast.saveFailedFallback")),
       })
@@ -274,9 +359,11 @@ export function useGameAccountBindingManagement() {
 
     settingDefaultKey.value = `${account.server}:${account.userId}`
     try {
+      if (!await reloadAccount()) return
+      const switches = switchesOf(findBinding(account) ?? account)
       const resp = await updateGameAccount(account.server, String(account.userId), currentUserId, {
-        suite: normalizeSuitePermissions(account.suite),
-        mysekai: normalizeMysekaiPermissions(account.mysekai),
+        ...switches,
+        expected: switches,
         isDefault: true,
       }, { skipErrorToast: true })
 
@@ -284,6 +371,7 @@ export function useGameAccountBindingManagement() {
       userStore.setUser({ gameAccountBindings: updatedData.gameAccountBindings })
       toast.success(t("userSettings.gameBinding.toast.setDefaultSuccessTitle"))
     } catch (error: unknown) {
+      if (isBindingConflict(error)) await reloadAccount().catch(() => false)
       toast.error(t("userSettings.gameBinding.toast.setDefaultFailedTitle"), {
         description: extractErrorMessage(error, t("userSettings.gameBinding.toast.setDefaultFailedFallback")),
       })

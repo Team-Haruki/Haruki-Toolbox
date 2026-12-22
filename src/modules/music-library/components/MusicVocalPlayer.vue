@@ -7,10 +7,11 @@ import { Slider } from "@/components/ui/slider"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import type { CatalogCharacter } from "@/shared/sekai/catalog"
+import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import { resolveSekaiVocalTypeLabel } from "@/shared/sekai/labels"
 import { useGlobalMusicPlayer } from "@/modules/music-library/composables/useGlobalMusicPlayer"
 import { useMusicQueue } from "@/modules/music-library/composables/useMusicQueue"
-import type { MusicVocalCharacter, MusicVocalEntry } from "@/modules/music-library/lib/music-data"
+import type { MusicVocalCharacter, MusicVocalEntry } from "@/shared/sekai/indexes/music-data"
 import { formatPlayerClock } from "@/modules/music-library/lib/music-player"
 import { findPlayerVocal, type PlayerTrack } from "@/modules/music-library/player/player-track"
 
@@ -25,7 +26,7 @@ const props = defineProps<{
   vocals: readonly MusicVocalEntry[]
   characterMap: ReadonlyMap<number, CatalogCharacter>
   outsideCharacterNames: ReadonlyMap<number, string>
-  loading: boolean
+  loadState: CatalogSectionState
 }>()
 
 const { t, te } = useI18n()
@@ -112,7 +113,7 @@ function characterName(character: MusicVocalCharacter): string {
   <CatalogDetailSection
     :title="t('musicLibrary.detail.vocalsTitle')"
     :icon="MicVocal"
-    :loading="loading && vocals.length === 0"
+    :state="loadState"
     :empty="vocals.length === 0"
     :empty-message="t('musicLibrary.detail.vocalsEmpty')"
     content-class="grid gap-2 sm:grid-cols-2"

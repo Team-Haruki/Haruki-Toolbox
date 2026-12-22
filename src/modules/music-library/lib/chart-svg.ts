@@ -31,7 +31,7 @@ export const CHART_WEB_FONT_CSS = `
 .title, .subtitle, .lyric-text, .skill-score {
     font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
-.bar-count-text, .event-text, .speed-text, .tick-text {
+.bar-count-text, .combo-text, .event-text, .speed-text, .tick-text {
     font-family: ui-sans-serif, system-ui, "Avenir Next", Avenir, "Segoe UI", Roboto, sans-serif;
 }
 `

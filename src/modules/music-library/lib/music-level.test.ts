@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test"
-import { buildMusicLibraryEntries } from "./music-data"
+import { buildMusicLibraryEntries } from "@/shared/sekai/indexes/music-data"
 import { createDefaultMusicLibraryFilter, filterMusicEntries, listMusicLevelOptions, sortMusicEntries } from "./music-filter"
-import { formatMusicLevel, musicLevelLabel, musicLevelOrder, parseMusicLevel } from "./music-level"
+import { formatMusicLevel, musicLevelLabel, musicLevelOrder, parseMusicLevel } from "@/shared/sekai/indexes/music-level"
 import { buildMusicProgress } from "./music-progress"
 import { listMusicDifficultyPills, listMusicDifficultyRows } from "./music-view"
 

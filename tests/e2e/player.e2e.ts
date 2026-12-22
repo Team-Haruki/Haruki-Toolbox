@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "./test"
+import { signIn, visitSignedOut } from "./session"
 
 const authGatedRoutes = ["/cards/box", "/music/progress", "/events/records", "/profile/me", "/training/challenge", "/event-planner", "/user/harukibot-authorization"]
 
@@ -16,6 +17,7 @@ for (const route of authGatedRoutes) {
       const url = new URL(handler.request().url())
       return url.host === "127.0.0.1:4173" ? handler.continue() : handler.abort()
     })
+    await visitSignedOut(page)
 
     await page.goto(route)
 
@@ -26,17 +28,6 @@ for (const route of authGatedRoutes) {
 
 for (const route of missingSnapshotRoutes) {
   test(`missing user snapshot on ${route.path} links to upload data`, async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Mobile test",
-        userId: "toolbox-test",
-        gameAccountBindings: [
-          { server: "jp", userId: 123456, verified: true, isDefault: true },
-        ],
-        sessionToken: "test-token",
-        tokenExpiration: 4_102_444_800,
-      }))
-    })
     await page.route("**/*", (handler) => {
       const url = new URL(handler.request().url())
       if (url.host === "127.0.0.1:4173") {
@@ -46,6 +37,13 @@ for (const route of missingSnapshotRoutes) {
         return handler.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ status: 404, message: "Player data not found." }) })
       }
       return handler.abort()
+    })
+    await signIn(page, {
+      name: "Mobile test",
+      userId: "toolbox-test",
+      gameAccountBindings: [
+        { server: "jp", userId: 123456, verified: true, isDefault: true },
+      ],
     })
 
     await page.goto(route.path)
@@ -67,7 +65,7 @@ for (const route of missingSnapshotRoutes) {
 
 // Keep the test hermetic (and `load` fast): the home page pulls third-party
 // scripts (gtag) whose latency from CI runners would otherwise gate goto().
-function blockExternalHosts(page: import("@playwright/test").Page) {
+function blockExternalHosts(page: Page) {
   return page.route("**/*", (handler) => {
     const url = new URL(handler.request().url())
     return url.host === "127.0.0.1:4173" ? handler.continue() : handler.abort()
@@ -98,17 +96,6 @@ test("global search opens from the topbar button", async ({ page }) => {
 })
 
 test("account selector groups granted accounts and filters them by capability", async ({ page }) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Grant test",
-      userId: "toolbox-test",
-      gameAccountBindings: [
-        { server: "jp", userId: 123456, verified: true, isDefault: true },
-      ],
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
-  })
   await page.route("**/*", (handler) => {
     const url = new URL(handler.request().url())
     if (url.host === "127.0.0.1:4173") {
@@ -138,6 +125,13 @@ test("account selector groups granted accounts and filters them by capability", 
     }
     return handler.abort()
   })
+  await signIn(page, {
+    name: "Grant test",
+    userId: "toolbox-test",
+    gameAccountBindings: [
+      { server: "jp", userId: 123456, verified: true, isDefault: true },
+    ],
+  })
 
   await page.goto("/events/records")
 
@@ -161,19 +155,15 @@ test("account selector groups granted accounts and filters them by capability", 
 
 for (const platform of [null, "discord"] as const) {
   test(`game binding form is available with ${platform ?? "no"} social binding`, async ({ page }) => {
-    await page.addInitScript((socialPlatform) => {
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Binding test",
-        userId: "toolbox-test",
-        gameAccountBindings: [],
-        socialPlatformInfo: socialPlatform
-          ? { platform: socialPlatform, userId: "discord-test", verified: true }
-          : null,
-        sessionToken: "test-token",
-        tokenExpiration: 4_102_444_800,
-      }))
-    }, platform)
     await blockExternalHosts(page)
+    await signIn(page, {
+      name: "Binding test",
+      userId: "toolbox-test",
+      gameAccountBindings: [],
+      socialPlatformInfo: platform
+        ? { platform, userId: "discord-test", verified: true }
+        : null,
+    })
     await page.goto("/user/game-account-bindings")
     await page.getByRole("button", { name: /绑定新账号|Bind new account/ }).first().click()
 
@@ -191,13 +181,6 @@ for (const failure of [
   { status: 500, message: "failed to get user data" },
 ]) {
   test(`snapshot ${failure.status} ${failure.message} does not claim data was never uploaded`, async ({ page }) => {
-    await page.addInitScript(() => {
-      sessionStorage.setItem("user", JSON.stringify({
-        name: "Failure test", userId: "toolbox-test",
-        gameAccountBindings: [{ server: "jp", userId: 123456, verified: true, isDefault: true }],
-        sessionToken: "test-token", tokenExpiration: 4_102_444_800,
-      }))
-    })
     await page.route("**/*", (handler) => {
       const url = new URL(handler.request().url())
       if (url.host === "127.0.0.1:4173") return handler.continue()
@@ -205,6 +188,10 @@ for (const failure of [
         return handler.fulfill({ status: failure.status, contentType: "application/json", body: JSON.stringify(failure) })
       }
       return handler.abort()
+    })
+    await signIn(page, {
+      name: "Failure test", userId: "toolbox-test",
+      gameAccountBindings: [{ server: "jp", userId: 123456, verified: true, isDefault: true }],
     })
     await page.goto("/events/records")
     await expect(page.getByRole("button", { name: /重试|Retry/, exact: true })).toBeVisible()

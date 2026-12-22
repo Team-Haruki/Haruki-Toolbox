@@ -1,90 +1,34 @@
-import { computed, shallowRef, type ComputedRef, type Ref } from "vue"
+import { computed, type Ref } from "vue"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
-import type { useRankBorderMasterData } from "./useRankBorderMasterData"
-import type {
-  RankBorderMasterBondsHonor,
-  RankBorderMasterBondsHonorWord,
-  RankBorderMasterCard,
-  RankBorderMasterGameCharacterUnit,
-  RankBorderMasterHonor,
-  RankBorderMasterHonorGroup,
-} from "../lib/master-data-types"
-import { buildMasterRecordMap } from "../lib/master-data-types"
+import { isLocalMockTrackerEndpoint } from "../api/tracker-url"
 import type { HonorVisualContext } from "../lib/honor-visuals"
-import { normalizeTrackerEndpoint } from "../lib/rank-border"
+import { DEFAULT_TRACKER_ENDPOINT } from "../lib/rank-border-constants"
+import { buildHonorMaster, useHonorMaster } from "./useHonorMaster"
+
+const NO_HONORS = buildHonorMaster({})
+const NO_CARDS: HonorVisualContext["cardById"] = new Map()
 
 /**
- * Thin state shell around the pure honor/leader visual resolvers in
- * `../lib/honor-visuals`. It only assembles the resolver context (master maps
- * + region + asset endpoint) and owns the lazy profile-asset load; everything
- * that used to be computed per render lives in memoized view-models now.
+ * What the leader card and honor resolvers in `../lib/honor-visuals` read:
+ * the card and honor tables of the region. The tables are large and the
+ * ranking is readable without them, so they load once `wanted` says that
+ * there is a player to draw.
  */
-export interface UseRankBorderHonorsDeps {
-  cardById: ComputedRef<Map<number, RankBorderMasterCard>>
-  honorById: ComputedRef<Map<number, RankBorderMasterHonor>>
-  honorGroupById: ComputedRef<Map<number, RankBorderMasterHonorGroup>>
-  bondsHonorById: ComputedRef<Map<number, RankBorderMasterBondsHonor>>
-  bondsHonorWordById: ComputedRef<Map<number, RankBorderMasterBondsHonorWord>>
-  gameCharacterUnitById: ComputedRef<Map<number, RankBorderMasterGameCharacterUnit>>
-  selectedRegion: Ref<SekaiRegion>
-  trackerEndpoint: Ref<string>
-  masterData: ReturnType<typeof useRankBorderMasterData>
-}
-
-export function isLocalMockTrackerEndpoint(endpoint: string) {
-  const normalized = normalizeTrackerEndpoint(endpoint)
-  return normalized === "http://127.0.0.1:18777" || normalized === "http://localhost:18777"
-}
-
-export function useRankBorderHonors(deps: UseRankBorderHonorsDeps) {
-  const {
-    cardById,
-    honorById,
-    honorGroupById,
-    bondsHonorById,
-    bondsHonorWordById,
-    gameCharacterUnitById,
-    selectedRegion,
-    trackerEndpoint,
-    masterData,
-  } = deps
+export function useRankBorderHonors(region: Ref<SekaiRegion>, wanted: Ref<boolean>) {
   const settingsStore = useSettingsStore()
-
-  const profileAssetsLoading = shallowRef(false)
+  const assetRegion = computed(() => wanted.value ? region.value : null)
+  const cards = useCardsIndex(assetRegion)
+  const honors = useHonorMaster(assetRegion)
 
   const honorContext = computed<HonorVisualContext>(() => ({
-    cardById: cardById.value,
-    honorById: honorById.value,
-    honorGroupById: honorGroupById.value,
-    honorBackgroundById: buildMasterRecordMap(masterData.honorBackgrounds.value),
-    honorWordById: buildMasterRecordMap(masterData.honorWords.value),
-    bondsHonorById: bondsHonorById.value,
-    bondsHonorWordById: bondsHonorWordById.value,
-    gameCharacterUnitById: gameCharacterUnitById.value,
-    region: selectedRegion.value,
+    cardById: cards.data.value?.byId ?? NO_CARDS,
+    ...(honors.data.value ?? NO_HONORS),
+    region: region.value,
     assetEndpoint: settingsStore.currentAssetEndpoint,
-    localMockAssets: isLocalMockTrackerEndpoint(trackerEndpoint.value),
+    localMockAssets: isLocalMockTrackerEndpoint(DEFAULT_TRACKER_ENDPOINT),
   }))
 
-  function preloadProfileAssets() {
-    if (profileAssetsLoading.value) {
-      return
-    }
-
-    if (cardById.value.size > 0 && honorById.value.size > 0 && honorGroupById.value.size > 0) {
-      return
-    }
-
-    profileAssetsLoading.value = true
-    void masterData.loadProfileAssets(false).finally(() => {
-      profileAssetsLoading.value = false
-    })
-  }
-
-  return {
-    honorContext,
-    profileAssetsLoading,
-    preloadProfileAssets,
-  }
+  return { honorContext }
 }

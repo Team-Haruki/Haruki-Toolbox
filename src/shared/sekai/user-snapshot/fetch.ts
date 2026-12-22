@@ -1,14 +1,17 @@
+import { currentSessionEpoch } from "@/core/session/local-session"
 import {
   fetchUserSuiteSubset,
   isSuiteSubsetComplete,
   type UserSuiteSubsetParams,
 } from "./api"
 import {
+  deleteUserSuiteCacheOf,
   makeUserSuiteSubsetCacheKey,
   readUserSuiteSubsetCache,
   writeUserSuiteSubsetCache,
   type UserSuiteSubsetCacheRecord,
 } from "./cache"
+import { withLapsedGrantCleanup } from "./lapsed-grants"
 
 export type UserSuiteFetchStrategy = "prefer-cache" | "check-remote"
 
@@ -65,7 +68,11 @@ export async function fetchUserSuiteWithCache(
     return runningRequest
   }
 
-  const request = fetchCachedUserSuite(params, strategy).finally(() => {
+  const request = withLapsedGrantCleanup(
+    params,
+    () => deleteUserSuiteCacheOf(params),
+    () => fetchCachedUserSuite(params, strategy),
+  ).finally(() => {
     inflightRequests.delete(requestKey)
   })
   inflightRequests.set(requestKey, request)
@@ -77,6 +84,7 @@ export async function fetchCachedUserSuite(
   strategy: UserSuiteFetchStrategy,
   dependencies: UserSuiteFetchDependencies = defaultDependencies,
 ): Promise<UserSuiteFetchResult> {
+  const sessionEpoch = currentSessionEpoch()
   const cachedRecord = await safeReadCache(params, dependencies.readCache)
   const cachedRecordComplete = cachedRecord
     ? isSuiteSubsetComplete(cachedRecord.data, params.keys)
@@ -112,7 +120,8 @@ export async function fetchCachedUserSuite(
   const data = readResult.data
   const remoteUploadTime = readResult.uploadTime
   const cacheable = remoteUploadTime != null && isSuiteSubsetComplete(data, params.keys)
-  const writtenRecord = cacheable
+  // Once the session is over its data was deleted; an answer still on its way must not put it back.
+  const writtenRecord = cacheable && sessionEpoch === currentSessionEpoch()
     ? await safeWriteCache(params, data, remoteUploadTime, dependencies.writeCache)
     : null
 

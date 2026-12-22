@@ -5,6 +5,7 @@ import { toast } from "vue-sonner"
 import { LucideCheck, LucideCopy, LucideExternalLink } from "lucide-vue-next"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { copyTextToClipboard } from "@/lib/clipboard"
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { extractGroupNumber } from "@/modules/navigation/lib/friend-pages"
 import type { FriendGroupItem } from "@/modules/navigation/types"
 
@@ -55,6 +56,7 @@ async function copyGroupNumber() {
       class="relative aspect-[3/2] w-24 shrink-0 overflow-hidden rounded-lg bg-muted @min-[26rem]:w-32"
     >
       <img
+        :crossorigin="imageCrossOrigin(item.bg)"
         :src="item.bg"
         alt=""
         class="absolute inset-0 size-full object-cover"

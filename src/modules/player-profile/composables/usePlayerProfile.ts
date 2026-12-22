@@ -1,17 +1,11 @@
 import { getMissingUploadDataType } from "@/shared/sekai/user-snapshot/missing-data"
 import { computed, ref, shallowRef, watch } from "vue"
 import { useSettingsStore } from "@/shared/stores/settings"
-import { useSekaiDataStore } from "@/shared/stores/sekai-data"
-import { readSekaiMasterFiles } from "@/shared/sekai/cache"
-import type { CatalogCharacter, CatalogMasterCard, SekaiUnit } from "@/shared/sekai/catalog"
-import {
-  buildCatalogCharacterMap,
-  buildCatalogUnitColorMap,
-  normalizeCatalogMasterCard,
-  normalizeCatalogRecords,
-} from "@/shared/sekai/catalog"
+import type { CatalogCharacter, CatalogMasterCard } from "@/shared/sekai/catalog"
+import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useGameAccountSelection, useUserSuite } from "@/shared/sekai/user-snapshot/use-user-suite"
-import { fetchDeckRecommendProfileWithCache } from "@/modules/deck-recommend/lib/user-data"
+import { fetchGameProfileWithCache } from "@/shared/sekai/user-snapshot/game-account-data"
 import { useUserStore } from "@/shared/stores/user"
 import type { SekaiRegion } from "@/types"
 
@@ -38,12 +32,6 @@ export const PLAYER_PROFILE_EVENT_KEYS = ["userEvents", "userHonors"] as const
 
 /** The three honors shown on the in-game profile card. */
 export const PLAYER_PROFILE_HONOR_KEYS = ["userProfileHonors"] as const
-
-export const PLAYER_PROFILE_MASTER_FILES = [
-  "cards",
-  "gameCharacters",
-  "gameCharacterUnits",
-] as const
 
 export const PLAYER_PROFILE_SOURCES = ["realtime", "snapshot"] as const
 
@@ -74,7 +62,6 @@ export type PlayerProfileReloadResult = {
 
 export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
   const settingsStore = useSettingsStore()
-  const sekaiDataStore = useSekaiDataStore()
   const userStore = useUserStore()
 
   const { selectedAccount } = useGameAccountSelection({ capability: PLAYER_PROFILE_CAPABILITIES })
@@ -123,7 +110,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
 
   // A granted account may hold profile without suite (grants are per data
   // type), so the ancillary suite subsets below skip accounts whose suite
-  // data would just 403 — their modules render empty instead of errored.
+  // data would just be refused — their modules render empty instead of errored.
   const suiteCapableAccount = computed(() =>
     selectedAccount.value?.capabilities.has("suite") ? selectedAccount.value : null)
 
@@ -150,7 +137,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
   }
 
   async function loadProfile(strategy: "prefer-cache" | "refresh" = "refresh"): Promise<PlayerProfileReloadResult> {
-    const toolboxUserId = userStore.userId
+    const toolboxUserId = userStore.activeUserId
     const target = selectedAccount.value
     if (!toolboxUserId || !target || dataSource.value !== "realtime" || !canUseRealtime.value) {
       profileGeneration += 1
@@ -166,7 +153,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
     profileStatus.value = "loading"
     profileError.value = null
     try {
-      const result = await fetchDeckRecommendProfileWithCache({
+      const result = await fetchGameProfileWithCache({
         toolboxUserId,
         server: target.server,
         gameUserId: target.userId,
@@ -191,72 +178,15 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
   }
 
   watch(
-    () => [userStore.userId, selectedAccount.value?.key ?? null, dataSource.value] as const,
+    [() => userStore.activeUserId, () => selectedAccount.value?.key, () => selectedAccount.value?.verified, dataSource],
     () => {
       void loadProfile()
     },
     { immediate: true },
   )
 
-  const masterLoading = ref(false)
-  const masterError = ref<string | null>(null)
-  const cardMap = shallowRef<Map<number, CatalogMasterCard>>(new Map())
-  const characterMap = shallowRef<Map<number, CatalogCharacter>>(new Map())
-  const unitColorMap = shallowRef<Map<SekaiUnit, string>>(new Map())
-
-  const assetEndpoint = computed(() => settingsStore.currentAssetEndpoint)
-
-  let loadToken = 0
-
-  async function loadMaster(targetRegion: SekaiRegion | null) {
-    const token = ++loadToken
-    if (targetRegion == null) {
-      masterLoading.value = false
-      masterError.value = null
-      cardMap.value = new Map()
-      characterMap.value = new Map()
-      unitColorMap.value = new Map()
-      return
-    }
-
-    masterLoading.value = true
-    masterError.value = null
-    try {
-      await sekaiDataStore.ensureRegionData(targetRegion, { files: PLAYER_PROFILE_MASTER_FILES })
-      const files = await readSekaiMasterFiles(targetRegion, PLAYER_PROFILE_MASTER_FILES)
-      if (token !== loadToken) {
-        return
-      }
-
-      const nextCardMap = new Map<number, CatalogMasterCard>()
-      for (const record of normalizeCatalogRecords(files.cards)) {
-        const card = normalizeCatalogMasterCard(record)
-        if (card != null) {
-          nextCardMap.set(card.id, card)
-        }
-      }
-
-      cardMap.value = nextCardMap
-      characterMap.value = buildCatalogCharacterMap(files.gameCharacters)
-      unitColorMap.value = buildCatalogUnitColorMap(files.gameCharacterUnits)
-    } catch (loadError) {
-      if (token === loadToken) {
-        masterError.value = loadError instanceof Error ? loadError.message : String(loadError)
-      }
-    } finally {
-      if (token === loadToken) {
-        masterLoading.value = false
-      }
-    }
-  }
-
-  function reloadMaster() {
-    void loadMaster(accountRegion.value)
-  }
-
-  watch(accountRegion, (nextRegion) => {
-    void loadMaster(nextRegion)
-  }, { immediate: true })
+  const cardsIndex = useCardsIndex(accountRegion)
+  const charactersIndex = useCharactersIndex(accountRegion)
 
   return {
     selectedAccount,
@@ -266,7 +196,7 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
     dataSource,
     canUseRealtime,
     canUseSnapshot,
-    profileStatus,
+    profileStatus: computed(() => profileStatus.value === "idle" && userStore.isAccountPending ? "loading" : profileStatus.value),
     profileData,
     profileError,
     profileUpdatedAt,
@@ -290,12 +220,13 @@ export function usePlayerProfile(options: UsePlayerProfileOptions = {}) {
     eventsData: eventsSuite.data,
     eventsUploadTime: eventsSuite.uploadTime,
     reloadEvents: eventsSuite.reload,
-    masterLoading,
-    masterError,
-    assetEndpoint,
-    cardMap,
-    characterMap,
-    unitColorMap,
-    reloadMaster,
+    masterLoading: computed(() => cardsIndex.loading.value || charactersIndex.loading.value),
+    masterError: computed(() => cardsIndex.error.value ?? charactersIndex.error.value),
+    assetEndpoint: computed(() => settingsStore.currentAssetEndpoint),
+    cardMap: computed<ReadonlyMap<number, CatalogMasterCard>>(() => cardsIndex.data.value?.byId ?? new Map()),
+    characterMap: computed<ReadonlyMap<number, CatalogCharacter>>(() => charactersIndex.data.value?.characterMap ?? new Map()),
+    refreshMaster: async () => {
+      await Promise.all([cardsIndex.revalidate(), charactersIndex.revalidate()])
+    },
   }
 }

@@ -6,7 +6,6 @@ import {
   LucideCheck,
   LucideCircleAlert,
   LucideLoader2,
-  LucideLock,
   LucidePencilLine,
   LucideSave,
   LucideUndo2,
@@ -14,10 +13,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ErrorDescription } from "@/lib/error-utils"
-import EmptyState from "@/shared/components/EmptyState.vue"
 import FieldError from "@/shared/components/FieldError.vue"
 import LoadErrorState from "@/shared/components/LoadErrorState.vue"
-import AdminPanel from "@/modules/admin/components/AdminPanel.vue"
+import AdminPanel from "@/shared/components/admin/AdminPanel.vue"
 import type { RiskRulesDiff } from "@/modules/admin-risk/lib/rules"
 
 /**
@@ -26,7 +24,6 @@ import type { RiskRulesDiff } from "@/modules/admin-risk/lib/rules"
  * rules: saved, a number of pending changes, or not valid yet.
  */
 const props = defineProps<{
-  userIsSuperAdmin: boolean
   rulesLoading: boolean
   rulesLoadError: ErrorDescription | null
   /** The first problem in the editor text, or null when it is a valid rule array. */
@@ -87,11 +84,11 @@ function configKeys(config: Record<string, unknown>): string[] {
   return Object.keys(config)
 }
 
-const ready = computed(() => props.userIsSuperAdmin && !props.rulesLoading && !props.rulesLoadError)
+const ready = computed(() => !props.rulesLoading && !props.rulesLoadError)
 </script>
 
 <template>
-  <AdminPanel :title="t('adminRisk.rules.title')" :description="t('adminRisk.rules.description')" flush>
+  <AdminPanel :title="t('adminRisk.rules.title')" flush>
     <template v-if="ready" #actions>
       <span
         :class="['inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums', STATE_CLASS[state]]"
@@ -107,8 +104,7 @@ const ready = computed(() => props.userIsSuperAdmin && !props.rulesLoading && !p
       </span>
     </template>
 
-    <EmptyState v-if="!props.userIsSuperAdmin" :icon="LucideLock" :title="t('adminRisk.rules.superAdminOnly')" />
-    <div v-else-if="props.rulesLoading" class="flex flex-col gap-3 p-4" aria-busy="true">
+    <div v-if="props.rulesLoading" class="flex flex-col gap-3 p-4" aria-busy="true">
       <Skeleton class="h-64 w-full" />
     </div>
     <LoadErrorState

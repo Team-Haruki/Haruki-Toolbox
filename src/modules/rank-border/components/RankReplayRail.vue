@@ -2,6 +2,7 @@
 import { onBeforeUnmount } from "vue"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useRankBorderContext } from "../composables/rank-border-context"
 import { TRACKER_UPDATE_INTERVAL_SECONDS } from "../lib/rank-border-constants"
 
@@ -111,6 +112,10 @@ onBeforeUnmount(clearKeyCommitTimer)
       <span>{{ formatReplayTick(replayBounds.end) }}</span>
     </div>
   </section>
+  <div v-else-if="ui.awaitingStandings.value" class="rank-border-replay-rail" aria-hidden="true">
+    <Skeleton class="h-9 w-40" />
+    <Skeleton class="h-4 w-full pointer-coarse:h-10" />
+  </div>
 </template>
 
 <style scoped>

@@ -1,5 +1,6 @@
 import type { BadgeVariants } from "@/components/ui/badge"
-import { cardRarityHasTrainedArt, cardShowsOnlyTrainedArt, type CatalogMasterCard } from "@/shared/sekai/catalog"
+import { cardShowsOnlyTrainedArt, type CatalogMasterCard } from "@/shared/sekai/catalog"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import type { CardArtMode } from "@/modules/cards/lib/card-query"
 
 export type CardArtKind = "normal" | "trained"

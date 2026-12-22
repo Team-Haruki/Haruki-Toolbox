@@ -4,6 +4,8 @@
  * has the song) and remembers the server it was added from, where the song
  * is known to exist.
  */
+import { isSekaiRegion } from "@/lib/sekai-region"
+import { asPositiveInteger, isPositiveInteger, isRecord } from "@/lib/record-utils"
 import type { SekaiRegion } from "@/types"
 import type { QueueItem } from "@/modules/music-library/player/play-queue"
 
@@ -65,16 +67,6 @@ export const PLAYLIST_NAME_MAX_LENGTH = 40
 /** The id every endpoint accepts for the caller's favorites. */
 export const FAVORITES_PLAYLIST_ID = "favorites"
 
-const REGIONS: readonly string[] = ["jp", "en", "tw", "kr", "cn"]
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === "object" && !Array.isArray(value)
-}
-
-function positiveInteger(value: unknown): number | null {
-  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null
-}
-
 function count(value: unknown): number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : 0
 }
@@ -84,23 +76,23 @@ function timestamp(value: unknown): string | null {
 }
 
 function region(value: unknown): SekaiRegion | null {
-  return typeof value === "string" && REGIONS.includes(value) ? value as SekaiRegion : null
+  return isSekaiRegion(value) ? value : null
 }
 
 function musicIds(value: unknown): number[] {
-  return Array.isArray(value) ? value.filter((id): id is number => positiveInteger(id) != null) : []
+  return Array.isArray(value) ? value.filter(isPositiveInteger) : []
 }
 
 export function normalizePlaylistItem(raw: unknown): PlaylistItem | null {
   if (!isRecord(raw)) {
     return null
   }
-  const musicId = positiveInteger(raw.musicId)
+  const musicId = asPositiveInteger(raw.musicId)
   const itemRegion = region(raw.region)
   if (musicId == null || itemRegion == null) {
     return null
   }
-  return { musicId, vocalId: positiveInteger(raw.vocalId), region: itemRegion, addedAt: timestamp(raw.addedAt) }
+  return { musicId, vocalId: asPositiveInteger(raw.vocalId), region: itemRegion, addedAt: timestamp(raw.addedAt) }
 }
 
 export function normalizePlaylistSummary(raw: unknown): PlaylistSummary | null {
@@ -162,8 +154,8 @@ export function normalizePlaylistList(raw: unknown): PlaylistList {
   return {
     items,
     limits: {
-      maxPlaylists: positiveInteger(limits.maxPlaylists) ?? DEFAULT_PLAYLIST_LIMITS.maxPlaylists,
-      maxItemsPerPlaylist: positiveInteger(limits.maxItemsPerPlaylist) ?? DEFAULT_PLAYLIST_LIMITS.maxItemsPerPlaylist,
+      maxPlaylists: asPositiveInteger(limits.maxPlaylists) ?? DEFAULT_PLAYLIST_LIMITS.maxPlaylists,
+      maxItemsPerPlaylist: asPositiveInteger(limits.maxItemsPerPlaylist) ?? DEFAULT_PLAYLIST_LIMITS.maxItemsPerPlaylist,
     },
   }
 }

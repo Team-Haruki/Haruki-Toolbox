@@ -1,18 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
-import { LucideRefreshCcw } from "lucide-vue-next"
+import { LucideDownload, LucideLoader2, LucideRefreshCcw } from "lucide-vue-next"
+import { toast } from "vue-sonner"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { downloadFile } from "@/lib/download-file"
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
-import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass, type MusicDifficulty } from "../lib/music-difficulties"
-import { resolveMusicScoreUrl } from "../lib/music-bpm"
+import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass, type MusicDifficulty } from "@/shared/sekai/indexes/music-difficulties"
+import { fetchMusicScore, resolveMusicScoreUrl } from "../lib/music-bpm"
+import { renderChartPng } from "../lib/chart-image"
+import { fillChartPictures } from "../lib/chart-pictures"
 import { renderChartSvg } from "../lib/chart-preview"
 import { parseDynamicChart, type DynamicChart } from "../lib/chart-dynamic"
-import type { MusicLibraryEntry } from "../lib/music-data"
-import { musicLevelLabel } from "../lib/music-level"
+import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
+import { musicLevelLabel } from "@/shared/sekai/indexes/music-level"
 import DynamicChartPreview from "./DynamicChartPreview.vue"
 
 const props = defineProps<{
@@ -76,12 +80,7 @@ async function fetchSus(difficulty: MusicDifficulty): Promise<string> {
     throw new Error("no chart url")
   }
 
-  const response = await fetch(url)
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`)
-  }
-
-  const sus = await response.text()
+  const sus = await fetchMusicScore(url)
   susCache.set(key, sus)
   return sus
 }
@@ -135,7 +134,6 @@ async function loadPreview() {
         difficulty,
         playLevel: selectedLevel.value,
         musicId: props.entry.id,
-        jacketUrl: props.jacketUrl,
       })
       if (token !== loadToken) {
         return
@@ -171,9 +169,12 @@ function chartRoot(host: HTMLElement): ShadowRoot {
   return host.shadowRoot ?? host.attachShadow({ mode: "open" })
 }
 
+function shownChart(): SVGSVGElement | null {
+  return svgHost.value ? chartRoot(svgHost.value).querySelector("svg") : null
+}
+
 function applyStaticZoom() {
-  const host = svgHost.value
-  const svg = host ? chartRoot(host).querySelector("svg") : null
+  const svg = shownChart()
   if (svg == null) {
     return
   }
@@ -203,18 +204,42 @@ function handleZoomInput(event: Event) {
   }
 }
 
-// The SVG references external note sprites, so it must live inline in the
-// DOM (an <img> would refuse to load the nested images).
+/** Settles when every picture of the shown chart has arrived or failed. */
+let chartPictures: Promise<void> = Promise.resolve()
+
+// Inline in the DOM, so that the pictures can be put in as they arrive.
 watch([svgMarkup, svgHost], ([markup, host]) => {
   if (host != null) {
     chartRoot(host).innerHTML = markup ?? ""
     applyStaticZoom()
+    const svg = shownChart()
+    chartPictures = svg ? fillChartPictures(svg, props) : Promise.resolve()
   }
 })
 
 watch([staticZoom, zoomPercent], () => {
   applyStaticZoom()
 })
+
+const saving = ref(false)
+
+async function saveStaticChart() {
+  const svg = shownChart()
+  if (svg == null || saving.value) {
+    return
+  }
+  const name = `chart_${String(props.entry.id).padStart(4, "0")}_${selectedDifficulty.value}.png`
+  saving.value = true
+  try {
+    await chartPictures
+    downloadFile(name, await renderChartPng(svg), "image/png")
+  } catch (error) {
+    console.error("the chart could not be saved", error)
+    toast.error(t("musicLibrary.detail.chartPreview.saveError"))
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <template>
@@ -299,6 +324,11 @@ watch([staticZoom, zoomPercent], () => {
           >
             {{ zoomPercent }}%
           </span>
+          <Button variant="outline" size="sm" class="ml-auto" :disabled="saving" @click="saveStaticChart">
+            <LucideLoader2 v-if="saving" class="size-4 animate-spin" aria-hidden="true" />
+            <LucideDownload v-else class="size-4" aria-hidden="true" />
+            {{ t("musicLibrary.detail.chartPreview.save") }}
+          </Button>
         </div>
         <div class="overflow-x-auto rounded-md border bg-black" data-testid="chart-static">
           <div ref="svgHost" class="mx-auto w-fit" />

@@ -16,6 +16,7 @@ import {
   readRevocationOutcome,
 } from "./client-actions"
 import type { ValidatePayloadErrorCode } from "./form"
+import { TranslatedError } from "@/lib/translated-error"
 
 // Echoes the key and arguments, so the tests see what the view would translate.
 function fakeT(key: string, params?: Record<string, unknown>, plural?: number) {
@@ -149,7 +150,7 @@ describe("describeOAuthClientActionError", () => {
       fakeT,
       "Rotate failed"
     )).toBe("Rotate failed\n详情：unknown")
-    expect(describeOAuthClientActionError(new Error("app text"), fakeT, "Rotate failed")).toBe("app text")
+    expect(describeOAuthClientActionError(new TranslatedError("app text"), fakeT, "Rotate failed")).toBe("app text")
     expect(describeOAuthClientActionError("weird", fakeT, "Rotate failed")).toBe("Rotate failed\n详情：weird")
   })
 })

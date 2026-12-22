@@ -162,7 +162,7 @@ describe("bot security alert requests", () => {
       message: "bot security alert updated",
       updatedData: { ...OPEN_ALERT, status: "ignored", note: "known scanner", handledBy: { userId: "1001", name: "Admin" }, handledAt: "2026-09-02T10:00:00Z" },
     }))
-    mock.module("@/core/http/call-api", () => ({
+    await mock.module("@/core/http/call-api", () => ({
       ...actual,
       request: requestMock,
     }))
@@ -178,7 +178,7 @@ describe("bot security alert requests", () => {
     expect(updated?.status).toBe("ignored")
     expect(updated?.handledBy).toEqual({ userId: "1001", name: "Admin" })
 
-    mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
+    await mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
   })
 
   it("passes list filters through as query params", async () => {
@@ -195,7 +195,7 @@ describe("bot security alert requests", () => {
       message: "success",
       updatedData: { items: [OPEN_ALERT], total: 1, page: 1, pageSize: 20 },
     }))
-    mock.module("@/core/http/call-api", () => ({
+    await mock.module("@/core/http/call-api", () => ({
       ...actual,
       request: requestMock,
     }))
@@ -210,6 +210,6 @@ describe("bot security alert requests", () => {
     expect(list.items).toHaveLength(1)
     expect(list.items[0]?.botId).toBeNull()
 
-    mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
+    await mock.module("@/core/http/call-api", () => ({ ...actual, request: realRequest }))
   })
 })

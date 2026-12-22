@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch, type Ref } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import type { SekaiRegion } from "@/types"
 import {
   buildRuntimeCostumeNameMap,
@@ -114,7 +115,7 @@ export function useCostumeRoleData(
       }
     } catch (loadError) {
       if (token === loadToken) {
-        failure.value = { key: asked.key, message: loadError instanceof Error ? loadError.message : String(loadError) }
+        failure.value = { key: asked.key, message: describeErrorCause(loadError) }
       }
     } finally {
       if (token === loadToken) {

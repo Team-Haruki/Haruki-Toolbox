@@ -4,9 +4,24 @@ import {
   isWorthResuming,
   parseStoryResume,
   serializeStoryResume,
+  storyStartIndex,
 } from "@/modules/story/lib/story-resume"
 
 const now = 1_800_000_000_000
+
+describe("storyStartIndex", () => {
+  test("an episode loaded again goes on from the line it had reached", () => {
+    expect(storyStartIndex("event_1_01", null, { sid: "event_1_01", index: 42 })).toBe(42)
+  })
+  test("another episode starts at its first line", () => {
+    expect(storyStartIndex("event_1_02", null, { sid: "event_1_01", index: 42 })).toBe(0)
+    expect(storyStartIndex("event_1_02", null, null)).toBe(0)
+  })
+  test("the line the reader asked to continue from wins", () => {
+    expect(storyStartIndex("event_1_01", 7, { sid: "event_1_01", index: 42 })).toBe(7)
+    expect(storyStartIndex("event_1_01", 0, { sid: "event_1_01", index: 42 })).toBe(0)
+  })
+})
 
 describe("parseStoryResume", () => {
   test("round-trips a record", () => {

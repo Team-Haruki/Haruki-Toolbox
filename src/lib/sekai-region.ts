@@ -2,10 +2,6 @@ import type { SekaiRegion } from "@/types/store"
 
 type TranslateFn = (key: string, params?: Record<string, unknown>) => string
 
-export const SEKAI_REGIONS: readonly SekaiRegion[] = ["jp", "en", "tw", "kr", "cn"]
-
-const SEKAI_REGION_SET = new Set<string>(SEKAI_REGIONS)
-
 // Region labels live in the always-loaded core bundle (sekaiRegion.labels)
 // because this helper renders on pages that never load the user-settings
 // message bundle.
@@ -16,6 +12,11 @@ export const SEKAI_REGION_LABEL_KEYS: Record<SekaiRegion, string> = {
   kr: "sekaiRegion.labels.kr",
   cn: "sekaiRegion.labels.cn",
 }
+
+/** Every region in display order. Taken from the labels, so the compiler asks for a new one. */
+export const SEKAI_REGIONS = Object.keys(SEKAI_REGION_LABEL_KEYS) as readonly SekaiRegion[]
+
+const SEKAI_REGION_SET = new Set<string>(SEKAI_REGIONS)
 
 export const SEKAI_REGION_OPTIONS: ReadonlyArray<{ value: SekaiRegion; labelKey: string }> =
   SEKAI_REGIONS.map((value) => ({

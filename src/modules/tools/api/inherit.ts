@@ -2,6 +2,7 @@ import { isAxiosError } from "axios"
 import { request } from "@/core/http/call-api"
 import { encodePathSegment } from "@/core/http/url"
 import { asRecord } from "@/lib/record-utils"
+import { readRetryAfter } from "@/lib/retry-after"
 import type { APIResponse, InheritServer, UploadDataType } from "@/types"
 import {
   normalizeInheritJob,
@@ -9,6 +10,7 @@ import {
   type InheritJob,
   type InheritNewPasswordMode,
 } from "@/modules/tools/lib/inherit-job"
+import { INHERIT_JOBS_PATH } from "@/modules/tools/lib/inherit-job-connection"
 import {
   normalizeRevealedCode,
   normalizeVaultEntries,
@@ -27,7 +29,7 @@ import {
 export class InheritApiError extends Error {
   readonly code: string
   readonly status: number
-  /** Seconds from a `Retry-After` header, when the backend sent one. */
+  /** Seconds to wait before the next try, when the backend named them. */
   readonly retryAfter: number | null
   /** For `job_already_running`: the caller's own running job, "" when the backend did not name it. */
   readonly runningJobId: string
@@ -52,9 +54,7 @@ export function toInheritApiError(error: unknown): InheritApiError {
     const data = asRecord(body?.updatedData)
     const code = typeof data?.code === "string" ? data.code : ""
     const message = typeof body?.message === "string" ? body.message : ""
-    const header = response.headers?.["retry-after"]
-    const retryAfter = header != null && Number.isFinite(Number(header)) ? Number(header) : null
-    return new InheritApiError(code, message, response.status, retryAfter, readRunningJobId(code, data))
+    return new InheritApiError(code, message, response.status, readRetryAfter(error), readRunningJobId(code, data))
   }
   return new InheritApiError("", error instanceof Error ? error.message : String(error), 0)
 }
@@ -74,7 +74,6 @@ function requireJob(value: unknown): InheritJob {
   return job
 }
 
-const JOBS = "/api/inherit/jobs"
 const VAULT = "/api/inherit/vault"
 
 export interface CreateInheritJobInput {
@@ -86,7 +85,7 @@ export interface CreateInheritJobInput {
 }
 
 export async function createInheritJob(input: CreateInheritJobInput): Promise<InheritJob> {
-  const data = await call<{ job_id?: string; job?: unknown }>(JOBS, {
+  const data = await call<{ job_id?: string; job?: unknown }>(INHERIT_JOBS_PATH, {
     method: "POST",
     data: {
       server: input.server,
@@ -100,23 +99,23 @@ export async function createInheritJob(input: CreateInheritJobInput): Promise<In
 }
 
 export async function fetchInheritJob(jobId: string): Promise<InheritJob> {
-  return requireJob(await call<unknown>(`${JOBS}/${encodePathSegment(jobId)}`))
+  return requireJob(await call<unknown>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}`))
 }
 
 export async function confirmInheritJob(jobId: string, unlock: InheritUnlockInput): Promise<InheritJob> {
-  return requireJob(await call<unknown>(`${JOBS}/${encodePathSegment(jobId)}/confirm`, {
+  return requireJob(await call<unknown>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}/confirm`, {
     method: "POST",
     data: toUnlockBody(unlock),
   }))
 }
 
 export async function cancelInheritJob(jobId: string): Promise<InheritJob> {
-  return requireJob(await call<unknown>(`${JOBS}/${encodePathSegment(jobId)}/cancel`, { method: "POST" }))
+  return requireJob(await call<unknown>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}/cancel`, { method: "POST" }))
 }
 
 /** A one-time, 30-second ticket for the job's WebSocket. */
 export async function fetchInheritJobWsTicket(jobId: string): Promise<string> {
-  const data = await call<{ ticket?: unknown }>(`${JOBS}/${encodePathSegment(jobId)}/ws-ticket`, { method: "POST" })
+  const data = await call<{ ticket?: unknown }>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}/ws-ticket`, { method: "POST" })
   const ticket = typeof data?.ticket === "string" ? data.ticket : ""
   if (!ticket) throw new InheritApiError("invalid_response", "invalid ws ticket")
   return ticket

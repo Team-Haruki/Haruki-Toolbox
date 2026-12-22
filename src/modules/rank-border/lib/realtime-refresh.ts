@@ -33,6 +33,8 @@ export type RealtimeRefreshGate = {
   resume: () => Promise<void>
   /** Forget the announced version (the subscription changed or reconnected). */
   resetVersion: () => void
+  /** The page is left: nothing runs any more, and a run in flight ends without a follow-up or `onIdle`. */
+  dispose: () => void
   readonly running: boolean
 }
 
@@ -41,6 +43,7 @@ export function createRealtimeRefreshGate(options: RealtimeRefreshGateOptions): 
   let running: Promise<void> | null = null
   let pending: RealtimeRefreshTrigger | null = null
   let latestVersion: number | null = null
+  let disposed = false
 
   function notify(version: number | null) {
     latestVersion = version
@@ -51,6 +54,9 @@ export function createRealtimeRefreshGate(options: RealtimeRefreshGateOptions): 
   }
 
   function request(trigger: RealtimeRefreshTrigger): Promise<void> {
+    if (disposed) {
+      return Promise.resolve()
+    }
     if (running) {
       pending = pending === "direct" || trigger === "direct" ? "direct" : "realtime"
       return running
@@ -73,6 +79,9 @@ export function createRealtimeRefreshGate(options: RealtimeRefreshGateOptions): 
   }
 
   function settle(fetchedVersion: number | null) {
+    if (disposed) {
+      return
+    }
     const next = pending
     pending = null
     if (next === "direct") {
@@ -98,11 +107,16 @@ export function createRealtimeRefreshGate(options: RealtimeRefreshGateOptions): 
     latestVersion = null
   }
 
+  function dispose() {
+    disposed = true
+  }
+
   return {
     notify,
     request,
     resume,
     resetVersion,
+    dispose,
     get running() {
       return running != null
     },

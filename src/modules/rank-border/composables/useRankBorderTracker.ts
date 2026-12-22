@@ -1,12 +1,13 @@
 import { computed, ref } from "vue"
+import { describeErrorCause } from "@/lib/error-utils"
 import { translate } from "@/shared/i18n"
 import { describeTrackerError } from "../lib/tracker-error"
 import {
   fetchRankBorderOverview,
   fetchRankBorderWebRankDetailV2,
   fetchRankBorderWebUserDetailV2,
-  type RankBorderTrackerScope,
 } from "../api/rank-border"
+import type { RankBorderTrackerScope } from "../api/tracker-transport"
 import type {
   RankBorderGrowth,
   RankBorderLatest,
@@ -126,7 +127,7 @@ export function useRankBorderTracker() {
       userError.value = userResult.value ? null : "not found"
     } catch (refreshError) {
       userResult.value = null
-      userError.value = refreshError instanceof Error ? refreshError.message : String(refreshError)
+      userError.value = describeErrorCause(refreshError)
     }
   }
 
@@ -150,7 +151,7 @@ export function useRankBorderTracker() {
       rankError.value = rankResult.value ? null : "not found"
     } catch (refreshError) {
       rankResult.value = null
-      rankError.value = refreshError instanceof Error ? refreshError.message : String(refreshError)
+      rankError.value = describeErrorCause(refreshError)
     }
   }
 

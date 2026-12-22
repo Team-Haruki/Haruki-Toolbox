@@ -25,6 +25,8 @@ const userStore = useUserStore()
 const openGlobalSearch = inject(OPEN_GLOBAL_SEARCH_KEY, null)
 
 const isLoggedIn = computed(() => userStore.isLoggedIn)
+// Until the session is known nothing claims "sign in first"; see core/session/bootstrap.ts.
+const isSessionPending = computed(() => userStore.isSessionPending)
 const hasBinding = computed(() =>
   Array.isArray(userStore.gameAccountBindings) && userStore.gameAccountBindings.length > 0
 )
@@ -55,7 +57,7 @@ const uploadTimeText = computed(() => {
 })
 // Only claim "no data" once the lookup has answered; a failed lookup says nothing.
 const lacksGameData = computed(() =>
-  isLoggedIn.value && (!hasBinding.value || (suiteStatus.value === "ready" && uploadTime.value == null))
+  isLoggedIn.value && !userStore.isAccountPending && (!hasBinding.value || (suiteStatus.value === "ready" && uploadTime.value == null))
 )
 
 const {
@@ -71,7 +73,7 @@ const {
 const statuses = computed(() => {
   const result: Record<string, HomeToolStatus | undefined> = {}
   for (const tool of tools) {
-    if (!isLoggedIn.value && signInOnlyUrls.has(tool.url)) {
+    if (!isLoggedIn.value && !isSessionPending.value && signInOnlyUrls.has(tool.url)) {
       result[tool.url] = { kind: "lock", text: t("home.status.needsLogin") }
     } else if (tool.needsData && lacksGameData.value) {
       result[tool.url] = { kind: "data", text: t("home.status.needsData") }
@@ -142,7 +144,7 @@ const searchShortcut = computed(() =>
       </template>
     </HomeLiveStage>
 
-    <HomeAccountStrip :is-logged-in="isLoggedIn" :has-binding="hasBinding" :upload-time-text="uploadTimeText" />
+    <HomeAccountStrip :pending="isSessionPending" :is-logged-in="isLoggedIn" :has-binding="hasBinding" :upload-time-text="uploadTimeText" />
 
     <!-- The visitor's own shortcuts; hidden until there is a habit to show. -->
     <nav

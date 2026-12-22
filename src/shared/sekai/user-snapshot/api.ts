@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/record-utils"
 import { buildUserApiPath } from "@/core/http/path"
 import { requestWithResponse } from "@/core/http/call-api"
 import type { SekaiRegion } from "@/types"
@@ -161,8 +162,4 @@ function isLikelySuiteData(value: Record<string, unknown>): boolean {
   }
 
   return Object.keys(value).some((key) => key.startsWith("user"))
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
 }

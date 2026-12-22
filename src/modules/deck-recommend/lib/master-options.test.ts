@@ -2,14 +2,11 @@ import { describe, expect, it } from "bun:test"
 import {
   buildCharacterRankOptions,
   buildMysekaiGateOptions,
-  resolveDefaultEventOption,
   resolveEventCardBonusLimit,
   resolveEventSkillScoreUpLimit,
   resolveEventTotalPowerLimit,
-  resolveMusicDifficultyOptions,
   resolveWorldBloomDefaultGameCharacterId,
   resolveWorldBloomGameCharacterIds,
-  resolveWorldBloomSupportDeckCount,
 } from "./master-options"
 
 describe("deck recommend master option helpers", () => {
@@ -43,6 +40,13 @@ describe("deck recommend master option helpers", () => {
     ])
   })
 
+  it("leaves out null rows instead of failing on them", () => {
+    expect(buildCharacterRankOptions({
+      gameCharacters: [null, { id: 1, firstName: "A" }],
+      characterRanks: [null, { characterId: 1, rank: 80 }],
+    }).map((option) => option.id)).toEqual([1])
+  })
+
   it("builds mysekai gate options with max levels", () => {
     expect(buildMysekaiGateOptions({
       mysekaiGates: [
@@ -59,23 +63,6 @@ describe("deck recommend master option helpers", () => {
       { id: 1, value: "1", label: "First gate", unit: null, maxLevel: 5 },
       { id: 2, value: "2", label: "Second gate", unit: null, maxLevel: 3 },
     ])
-  })
-
-  it("formats difficulty labels in uppercase with levels", () => {
-    expect(resolveMusicDifficultyOptions("74", [
-      { musicId: 74, musicDifficulty: "expert", playLevel: 24 },
-      { musicId: 74, musicDifficulty: "master", playLevel: 29, isPlus: true },
-    ])).toEqual([
-      { value: "expert", label: "EXPERT Lv.24", playLevel: 24 },
-      { value: "master", label: "MASTER Lv.29+", playLevel: 29 },
-    ])
-  })
-
-  it("selects the currently active event by default", () => {
-    expect(resolveDefaultEventOption([
-      { id: 2, value: "2", label: "future", eventType: null, assetbundleName: null, startAt: 3_000, aggregateAt: 4_000, closedAt: null },
-      { id: 1, value: "1", label: "active", eventType: null, assetbundleName: null, startAt: 1_000, aggregateAt: 2_000, closedAt: null },
-    ], 1_500)?.value).toBe("1")
   })
 
   it("returns world bloom game character chapter ids in chapter order", () => {
@@ -122,16 +109,6 @@ describe("deck recommend master option helpers", () => {
 
     expect(resolveWorldBloomDefaultGameCharacterId("112", events, worldBlooms, 2_500)).toBe(20)
     expect(resolveWorldBloomDefaultGameCharacterId("112", events, worldBlooms, 6_000)).toBe(18)
-  })
-
-  it("resolves world bloom support deck count by turn and event id", () => {
-    expect(resolveWorldBloomSupportDeckCount(null, 1)).toBe(12)
-    expect(resolveWorldBloomSupportDeckCount(null, 2)).toBe(20)
-    expect(resolveWorldBloomSupportDeckCount(null, 3)).toBe(25)
-    expect(resolveWorldBloomSupportDeckCount(140)).toBe(12)
-    expect(resolveWorldBloomSupportDeckCount(180)).toBe(20)
-    expect(resolveWorldBloomSupportDeckCount(205)).toBe(25)
-    expect(resolveWorldBloomSupportDeckCount(3_200_001)).toBe(25)
   })
 
   it("resolves event total power limits from optional master data", () => {

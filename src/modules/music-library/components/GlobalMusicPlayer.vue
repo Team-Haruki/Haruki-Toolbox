@@ -12,6 +12,7 @@ import { Check, ChevronUp, Disc3, ListMusic, LoaderCircle, MicVocal, Music, Paus
 import { Badge } from "@/components/ui/badge"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Slider } from "@/components/ui/slider"
+import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import MarqueeText from "@/shared/components/MarqueeText.vue"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
@@ -273,7 +274,9 @@ const iconButtonClass = "inline-flex size-9 shrink-0 items-center justify-center
             </button>
           </PopoverTrigger>
           <PopoverContent side="top" align="end" class="w-96 max-w-[calc(100vw-1.5rem)] p-0">
-            <MusicPlayerPanel />
+            <ErrorBoundary name="play queue" fallback="bar">
+              <MusicPlayerPanel />
+            </ErrorBoundary>
           </PopoverContent>
         </Popover>
 

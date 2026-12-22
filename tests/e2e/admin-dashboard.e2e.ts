@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test"
-import type { Page, Route } from "@playwright/test"
+import { expect, test, type Page, type Route } from "./test"
+import { signIn } from "./session"
 
 const ADMIN_USER_ID = "admin-dashboard-test"
 const APP_HOST = "127.0.0.1:4173"
@@ -95,16 +95,9 @@ interface MockOptions {
 }
 
 async function mockDashboard(page: Page, { theme = "light", failAnalytics = false, onTimeseries }: MockOptions = {}) {
-  await page.addInitScript(({ userId, theme }) => {
-    sessionStorage.setItem("user", JSON.stringify({
-      name: "Super admin",
-      userId,
-      role: "super_admin",
-      sessionToken: "test-token",
-      tokenExpiration: 4_102_444_800,
-    }))
+  await page.addInitScript((theme) => {
     localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN", theme }))
-  }, { userId: ADMIN_USER_ID, theme })
+  }, theme)
   await page.route("**/*", (route: Route) => {
     const url = new URL(route.request().url())
     if (url.host === APP_HOST) return route.continue()
@@ -133,6 +126,11 @@ async function mockDashboard(page: Page, { theme = "light", failAnalytics = fals
       return ok(ANALYTICS)
     }
     return route.abort()
+  })
+  await signIn(page, {
+    name: "Super admin",
+    userId: ADMIN_USER_ID,
+    role: "super_admin",
   })
 }
 

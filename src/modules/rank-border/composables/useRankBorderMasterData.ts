@@ -1,249 +1,68 @@
-import { computed, shallowRef, watch, type Ref, type ShallowRef } from "vue"
-import { readSekaiMasterFile } from "@/shared/sekai/cache"
-import { useSekaiDataStore } from "@/shared/stores/sekai-data"
+import { computed, type Ref } from "vue"
+import { useCatalogResource } from "@/shared/sekai/use-catalog-resource"
 import type { SekaiRegion } from "@/types"
 import {
   buildEventOptions,
   buildWorldBloomCharacterOptions,
+  readMasterRecords,
   type RankBorderEventOption,
-  type RankBorderMasterBondsHonor,
-  type RankBorderMasterBondsHonorWord,
-  type RankBorderMasterCard,
-  type RankBorderMasterGameCharacterUnit,
-  type RankBorderMasterHonor,
-  type RankBorderMasterHonorGroup,
-  type RankBorderMasterHonorBackground,
-  type RankBorderMasterHonorWord,
   type RankBorderWorldBloomCharacterOption,
   type SekaiEvent,
   type SekaiGameCharacter,
   type SekaiWorldBloom,
 } from "../lib/master-data-types"
 
-const REQUIRED_FILES = ["events", "worldBlooms", "gameCharacters"] as const
-const PROFILE_CUSTOMIZATION_FILES = ["honorBackgrounds", "honorWords"] as const
-const PROFILE_ASSET_FILES = ["cards", "honors", "honorGroups", "bondsHonors", "bondsHonorWords", "gameCharacterUnits", ...PROFILE_CUSTOMIZATION_FILES] as const
-
 /**
- * MODULE-LEVEL master-data cache for the rank-border feature.
- *
- * The refs below outlive any component instance, so revisiting /rank-border
- * reuses the already-parsed master tables instead of replaying the
- * IndexedDB + worker + JSON.parse waterfall on every route entry. Arrays are
- * shallowRefs on purpose: the tables hold thousands of records and never
- * mutate in place, so deep reactivity would only add proxy overhead.
+ * Not the shared events index: the pickers need neither the bonus cards nor
+ * the deck bonuses that come with it, and this page is often the first one a
+ * phone opens. The builder leaves out the reward tables of `events` as well.
  */
-type RegionMasterEntry = {
-  events: ShallowRef<SekaiEvent[]>
-  worldBlooms: ShallowRef<SekaiWorldBloom[]>
-  gameCharacters: ShallowRef<SekaiGameCharacter[]>
-  cards: ShallowRef<RankBorderMasterCard[]>
-  honors: ShallowRef<RankBorderMasterHonor[]>
-  honorGroups: ShallowRef<RankBorderMasterHonorGroup[]>
-  honorBackgrounds: ShallowRef<RankBorderMasterHonorBackground[]>
-  honorWords: ShallowRef<RankBorderMasterHonorWord[]>
-  bondsHonors: ShallowRef<RankBorderMasterBondsHonor[]>
-  bondsHonorWords: ShallowRef<RankBorderMasterBondsHonorWord[]>
-  gameCharacterUnits: ShallowRef<RankBorderMasterGameCharacterUnit[]>
-  loading: Ref<boolean>
-  error: Ref<string | null>
-  coreLoadedVersion: string | null
-  assetsLoadedVersion: string | null
-  corePromise: Promise<void> | null
-  assetsPromise: Promise<void> | null
+const EVENTS_KEY = "rank-border/events"
+const EVENTS_FILES = ["events", "worldBlooms", "gameCharacters"] as const
+
+type EventTables = {
+  events: SekaiEvent[]
+  worldBlooms: SekaiWorldBloom[]
+  gameCharacters: SekaiGameCharacter[]
 }
 
-const regionEntries = new Map<SekaiRegion, RegionMasterEntry>()
-
-function getRegionEntry(region: SekaiRegion): RegionMasterEntry {
-  let entry = regionEntries.get(region)
-  if (!entry) {
-    entry = {
-      events: shallowRef([]),
-      worldBlooms: shallowRef([]),
-      gameCharacters: shallowRef([]),
-      cards: shallowRef([]),
-      honors: shallowRef([]),
-      honorGroups: shallowRef([]),
-      honorBackgrounds: shallowRef([]),
-      honorWords: shallowRef([]),
-      bondsHonors: shallowRef([]),
-      bondsHonorWords: shallowRef([]),
-      gameCharacterUnits: shallowRef([]),
-      loading: shallowRef(false),
-      error: shallowRef(null),
-      coreLoadedVersion: null,
-      assetsLoadedVersion: null,
-      corePromise: null,
-      assetsPromise: null,
-    }
-    regionEntries.set(region, entry)
+function buildEventTables(files: Record<string, unknown>): EventTables {
+  return {
+    events: readMasterRecords<SekaiEvent>(files.events).map((event) => ({
+      id: event.id,
+      name: event.name,
+      eventType: event.eventType,
+      startAt: event.startAt,
+      aggregateAt: event.aggregateAt,
+      closedAt: event.closedAt,
+      assetbundleName: event.assetbundleName,
+    })),
+    worldBlooms: readMasterRecords<SekaiWorldBloom>(files.worldBlooms),
+    gameCharacters: readMasterRecords<SekaiGameCharacter>(files.gameCharacters),
   }
-  return entry
 }
 
+/** The events of a region that have started, and the World Link chapters of the selected one. */
 export function useRankBorderMasterData(region: Ref<SekaiRegion>, selectedEventId: Ref<string | null>) {
-  const sekaiDataStore = useSekaiDataStore()
-
-  const entry = computed(() => getRegionEntry(region.value))
-  const regionState = computed(() => sekaiDataStore.regionStates[region.value])
-
-  const events = computed(() => entry.value.events.value)
-  const worldBlooms = computed(() => entry.value.worldBlooms.value)
-  const gameCharacters = computed(() => entry.value.gameCharacters.value)
-  const cards = computed(() => entry.value.cards.value)
-  const honors = computed(() => entry.value.honors.value)
-  const honorGroups = computed(() => entry.value.honorGroups.value)
-  const honorBackgrounds = computed(() => entry.value.honorBackgrounds.value)
-  const honorWords = computed(() => entry.value.honorWords.value)
-  const bondsHonors = computed(() => entry.value.bondsHonors.value)
-  const bondsHonorWords = computed(() => entry.value.bondsHonorWords.value)
-  const gameCharacterUnits = computed(() => entry.value.gameCharacterUnits.value)
-  const loading = computed(() => entry.value.loading.value)
-  const error = computed(() => entry.value.error.value)
+  const { data, loading, error } = useCatalogResource(region, EVENTS_KEY, EVENTS_FILES, buildEventTables, { keepRaw: false })
 
   const eventOptions = computed<RankBorderEventOption[]>(() =>
-    buildEventOptions(events.value, worldBlooms.value),
+    data.value ? buildEventOptions(data.value.events, data.value.worldBlooms) : [],
   )
   const selectedEvent = computed(() =>
     eventOptions.value.find((option) => option.value === selectedEventId.value) ?? null,
   )
   const worldBloomCharacterOptions = computed<RankBorderWorldBloomCharacterOption[]>(() =>
-    buildWorldBloomCharacterOptions(selectedEventId.value, worldBlooms.value, gameCharacters.value),
+    data.value
+      ? buildWorldBloomCharacterOptions(selectedEventId.value, data.value.worldBlooms, data.value.gameCharacters)
+      : [],
   )
-
-  watch(
-    [() => region.value, () => regionState.value.masterFetchVersion],
-    () => {
-      void loadCore()
-    },
-    { immediate: true },
-  )
-
-  async function loadCore(force = false) {
-    const target = getRegionEntry(region.value)
-    const version = regionState.value.masterFetchVersion
-    if (!force && target.coreLoadedVersion === version && target.events.value.length > 0) {
-      return
-    }
-    if (!force && target.corePromise) {
-      return target.corePromise
-    }
-
-    const targetRegion = region.value
-    const load = async () => {
-      target.loading.value = true
-      target.error.value = null
-      try {
-        if (force || !hasRequiredFiles(regionState.value.files, REQUIRED_FILES)) {
-          await sekaiDataStore.ensureRegionData(targetRegion, { force, files: REQUIRED_FILES })
-        }
-
-        const [eventData, worldBloomData, characterData] = await Promise.all([
-          readSekaiMasterFile<SekaiEvent[]>(targetRegion, "events"),
-          readSekaiMasterFile<SekaiWorldBloom[]>(targetRegion, "worldBlooms"),
-          readSekaiMasterFile<SekaiGameCharacter[]>(targetRegion, "gameCharacters"),
-        ])
-        target.events.value = Array.isArray(eventData) ? eventData : []
-        target.worldBlooms.value = Array.isArray(worldBloomData) ? worldBloomData : []
-        target.gameCharacters.value = Array.isArray(characterData) ? characterData : []
-        target.coreLoadedVersion = version
-      } catch (loadError) {
-        target.events.value = []
-        target.worldBlooms.value = []
-        target.gameCharacters.value = []
-        target.coreLoadedVersion = null
-        target.error.value = loadError instanceof Error ? loadError.message : String(loadError)
-      } finally {
-        target.loading.value = false
-        if (target.corePromise === promise) {
-          target.corePromise = null
-        }
-      }
-    }
-    const promise = load()
-    target.corePromise = promise
-    return promise
-  }
-
-  async function loadProfileAssets(force = false) {
-    const target = getRegionEntry(region.value)
-    const version = regionState.value.masterFetchVersion
-    if (!force && target.assetsLoadedVersion === version && target.cards.value.length > 0) {
-      return
-    }
-    if (!force && target.assetsPromise) {
-      return target.assetsPromise
-    }
-
-    const targetRegion = region.value
-    const load = async () => {
-      try {
-        if (force || !hasRequiredFiles(regionState.value.files, PROFILE_ASSET_FILES)) {
-          await sekaiDataStore.ensureRegionData(targetRegion, { force, files: PROFILE_ASSET_FILES, optionalFiles: PROFILE_CUSTOMIZATION_FILES })
-        }
-
-        const [cardData, honorData, honorGroupData, bondsHonorData, bondsHonorWordData, gameCharacterUnitData, honorBackgroundData, honorWordData] = await Promise.all([
-          readOptionalMasterFile<RankBorderMasterCard[]>(targetRegion, "cards"),
-          readOptionalMasterFile<RankBorderMasterHonor[]>(targetRegion, "honors"),
-          readOptionalMasterFile<RankBorderMasterHonorGroup[]>(targetRegion, "honorGroups"),
-          readOptionalMasterFile<RankBorderMasterBondsHonor[]>(targetRegion, "bondsHonors"),
-          readOptionalMasterFile<RankBorderMasterBondsHonorWord[]>(targetRegion, "bondsHonorWords"),
-          readOptionalMasterFile<RankBorderMasterGameCharacterUnit[]>(targetRegion, "gameCharacterUnits"),
-          readOptionalMasterFile<RankBorderMasterHonorBackground[]>(targetRegion, "honorBackgrounds"),
-          readOptionalMasterFile<RankBorderMasterHonorWord[]>(targetRegion, "honorWords"),
-        ])
-        target.cards.value = Array.isArray(cardData) ? cardData : []
-        target.honors.value = Array.isArray(honorData) ? honorData : []
-        target.honorGroups.value = Array.isArray(honorGroupData) ? honorGroupData : []
-        target.honorBackgrounds.value = Array.isArray(honorBackgroundData) ? honorBackgroundData : []
-        target.honorWords.value = Array.isArray(honorWordData) ? honorWordData : []
-        target.bondsHonors.value = Array.isArray(bondsHonorData) ? bondsHonorData : []
-        target.bondsHonorWords.value = Array.isArray(bondsHonorWordData) ? bondsHonorWordData : []
-        target.gameCharacterUnits.value = Array.isArray(gameCharacterUnitData) ? gameCharacterUnitData : []
-        target.assetsLoadedVersion = version
-      } catch {
-        target.assetsLoadedVersion = null
-      } finally {
-        if (target.assetsPromise === promise) {
-          target.assetsPromise = null
-        }
-      }
-    }
-    const promise = load()
-    target.assetsPromise = promise
-    return promise
-  }
 
   return {
     eventOptions,
     selectedEvent,
     worldBloomCharacterOptions,
-    cards,
-    honors,
-    honorGroups,
-    honorBackgrounds,
-    honorWords,
-    bondsHonors,
-    bondsHonorWords,
-    gameCharacterUnits,
     loading,
     error,
-    reload: () => loadCore(true),
-    loadProfileAssets,
-  }
-}
-
-export type RankBorderMasterData = ReturnType<typeof useRankBorderMasterData>
-
-function hasRequiredFiles(cachedFiles: readonly string[], requiredFiles: readonly string[]): boolean {
-  return requiredFiles.every((fileName) => cachedFiles.includes(fileName))
-}
-
-async function readOptionalMasterFile<T>(region: SekaiRegion, fileName: string): Promise<T | null> {
-  try {
-    return await readSekaiMasterFile<T>(region, fileName)
-  } catch {
-    return null
   }
 }

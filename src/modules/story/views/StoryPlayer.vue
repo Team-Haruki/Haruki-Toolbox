@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useTemplate
 import { useRoute, useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { FlaskConical, LucideHistory, LucideLanguages, LucideMic, LucideMusic, LucideVolume2 } from "lucide-vue-next"
+import { describeErrorCause } from "@/lib/error-utils"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -23,9 +24,11 @@ import { useCatalogViewPreference } from "@/composables/useCatalogViewPreference
 import { resolveSekaiAssetFallbackRootUrl, resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
+import { SEKAI_UNITS } from "@/shared/sekai/rules/units"
 import { useUnreleasedContentDisplay } from "@/shared/sekai/unreleased"
 import { useStoryCatalog } from "@/modules/story/composables/useStoryCatalog"
 import { useStoryPlayback } from "@/modules/story/composables/useStoryPlayback"
+import { useStorySound } from "@/modules/story/composables/useStorySound"
 import { hideUnreleasedStories, overlayStoryTitles, type StoryEpisodeLabel } from "@/modules/story/lib/story-catalog"
 import { isWorthResuming, readStoryResume, writeStoryResume, type StoryResume } from "@/modules/story/lib/story-resume"
 import {
@@ -54,7 +57,6 @@ const LANG_KEYS: Record<StoryTextLang, string> = {
   "zh-Hans-ai": "zhHansAi",
 }
 const langLabel = (lang: StoryTextLang) => t(`storyPlayer.lang.${LANG_KEYS[lang]}`)
-const UNIT_KEYS = ["light_sound", "idol", "street", "theme_park", "school_refusal", "piapro"] as const
 
 /** "auto" follows the Toolbox language. */
 const pickedLang = useCatalogViewPreference<string>("story", "textLang", () => "auto", ["auto", ...STORY_TEXT_LANGS])
@@ -151,7 +153,7 @@ const resumeAt = ref<number | null>(null)
 const lastResume = ref<StoryResume | null>(readStoryResume())
 let resumeWrittenAt = 0
 
-const { runtime, state, aiPending, aiFailed, available, activeRoot, activeFallback, markInteracted, replay } = useStoryPlayback({
+const { runtime, state, aiPending, aiFailed, available, activeRoot, activeFallback, markProgress, markInteracted, replay } = useStoryPlayback({
   sid,
   catalog,
   catalogError,
@@ -166,6 +168,8 @@ watch(
   ([root, fallback]) => configureStoryRoot(`${root}/jp-assets`, fallback ? `${fallback}/jp-assets` : null),
   { immediate: true },
 )
+
+const sound = useStorySound(() => runtime.value)
 
 const host = useTemplateRef<HTMLElement>("host")
 const engineError = ref<string | null>(null)
@@ -187,7 +191,7 @@ function runtimeLabels(): RuntimeLabels {
         area: t("storyPlayer.browser.tabs.area"),
       },
       all: t("storyPlayer.browser.all"),
-      units: Object.fromEntries(UNIT_KEYS.map((key) => [key, t(`cards.unit.${key}`)])),
+      units: Object.fromEntries(SEKAI_UNITS.map((key) => [key, t(`cards.unit.${key}`)])),
       rail: t("storyPlayer.browser.rail"),
       toggle: t("storyPlayer.browser.toggle"),
       search: {
@@ -237,6 +241,7 @@ function runtimeLabels(): RuntimeLabels {
 async function pick(next: string) {
   markInteracted()
   if (next === sid.value) return
+  sound.onPick()
   await router.push({ query: { ...route.query, scenario: next } })
   // the router scrolls query-only navigations to the top; bring the stage back
   await nextTick()
@@ -267,15 +272,19 @@ let runtimeModule: typeof import("@/modules/story/engine/story-runtime") | null 
 // The runtime's DOM carries its labels, so a Toolbox language change rebuilds it.
 function mountRuntime() {
   if (disposed || !host.value || !runtimeModule) return
+  const muted = runtime.value?.muted ?? false
   runtime.value?.destroy()
   const rt = new runtimeModule.StoryRuntime(host.value, {
     labels: runtimeLabels(),
     auto: autoAdvance.value,
+    muted,
     onPick: (next) => void pick(next),
     onMode: (modes) => {
       autoAdvance.value = modes.auto
     },
+    onSound: sound.onSound,
     onProgress: (playingSid, index) => {
+      markProgress(playingSid, index)
       const now = Date.now()
       if (now - resumeWrittenAt < 1000 && index > 0) return
       resumeWrittenAt = now
@@ -299,7 +308,7 @@ onMounted(async () => {
     runtimeModule = await import("@/modules/story/engine/story-runtime")
     mountRuntime()
   } catch (error) {
-    engineError.value = error instanceof Error ? error.message : String(error)
+    engineError.value = describeErrorCause(error)
   }
 })
 
@@ -456,7 +465,7 @@ const langOptions = computed(() => [
         <i18n-t keypath="storyPlayer.beta.body" scope="global" tag="p">
           <template #tickets>
             <router-link
-              v-if="userStore.isLoggedIn"
+              v-if="userStore.isLoggedIn || userStore.isSessionPending"
               :to="{ name: 'tickets.create' }"
               class="font-medium text-primary underline-offset-4 hover:underline"
             >

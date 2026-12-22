@@ -2,10 +2,26 @@ import type { EntityId } from "@/types/common"
 
 export type UnknownRecord = Record<string, unknown>
 
+export function isRecord(value: unknown): value is UnknownRecord {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
 export function asRecord(value: unknown): UnknownRecord | null {
-    return value && typeof value === "object" && !Array.isArray(value)
-        ? (value as UnknownRecord)
-        : null
+    return isRecord(value) ? value : null
+}
+
+export function isPositiveInteger(value: unknown): value is number {
+    return typeof value === "number" && Number.isInteger(value) && value > 0
+}
+
+/** The value if it is a positive integer. Text is not one, whatever it says: see `parsePositiveInteger`. */
+export function asPositiveInteger(value: unknown): number | null {
+    return isPositiveInteger(value) ? value : null
+}
+
+/** Reads a positive integer from a number or from the text of one, as in a query or a form field. */
+export function parsePositiveInteger(value: unknown): number | null {
+    return asPositiveInteger(typeof value === "string" ? Number(value) : value)
 }
 
 function readFirst(record: UnknownRecord, keys: readonly string[]): unknown {
@@ -65,6 +81,20 @@ export function readDateString(
         }
     }
     return ""
+}
+
+/** The first of the keys that holds a number, or the text of one; empty text holds none. */
+export function readNumber(record: UnknownRecord | null, keys: readonly string[]): number | null {
+    if (!record) return null
+
+    for (const key of keys) {
+        const value = record[key]
+        const parsed = typeof value === "string" && value.trim() !== "" ? Number(value) : value
+        if (typeof parsed === "number" && Number.isFinite(parsed)) {
+            return parsed
+        }
+    }
+    return null
 }
 
 export function readOptionalString(

@@ -1,6 +1,7 @@
 import { computed, onMounted, ref, watch } from "vue"
 import { useRoute, type LocationQuery } from "vue-router"
 import { useI18n } from "vue-i18n"
+import { useLatestRequest } from "@/composables/useLatestRequest"
 import { usePagedList } from "@/composables/usePagedList"
 import { useRouteQuerySync } from "@/composables/useRouteQuerySync"
 import { createPageQuery, type QueryParams, setQueryValue, setTrimmedQueryValue } from "@/core/http/query"
@@ -15,11 +16,10 @@ import {
   writeQueryList,
   writeQueryValue,
 } from "@/lib/query-codec"
-import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/modules/admin/lib/pagination"
+import { ADMIN_DEFAULT_PAGE_SIZE, readAdminPage, readAdminPageSize } from "@/shared/lib/admin/pagination"
 import {
   getUploadLogAnalytics,
   getUploadLogs,
-  type UploadLogAnalyticsResponse,
 } from "@/modules/admin-statistics/api/upload-log"
 import { pickUploadVolumeInterval, successRatePercent } from "@/modules/admin-statistics/lib/logs-stats"
 import {
@@ -131,10 +131,18 @@ export function useUploadLogs() {
   // Aggregates over every upload matching the filters (not one page): the
   // volume series, the per-server split, the failure stages and the latency.
   // They come from their own endpoint, so the list never waits for them.
-  const analytics = ref<UploadLogAnalyticsResponse | null>(null)
-  const analyticsLoading = ref(true)
-  const analyticsError = ref<ErrorDescription | null>(null)
-  let latestAnalyticsRequestId = 0
+  const {
+    data: analytics,
+    loading: analyticsLoading,
+    error: analyticsError,
+    load: loadAnalytics,
+  } = useLatestRequest(
+    () => getUploadLogAnalytics(applyFilterParams({
+      group_by: "server",
+      interval: pickUploadVolumeInterval(applied.value.from, applied.value.to),
+    })),
+    (error) => describeError(error, t("adminStatistics.uploadLogs.toast.loadFailedFallback")),
+  )
 
   // `filters` is what the form shows; `applied` is what the list was loaded
   // with (and what the URL mirrors), so paging never picks up half-edited filters.
@@ -236,29 +244,6 @@ export function useUploadLogs() {
     const params: QueryParams = createPageQuery(currentPage, currentPageSize)
     setQueryValue(params, "sort", applied.value.sort)
     return applyFilterParams(params)
-  }
-
-  async function loadAnalytics() {
-    const requestId = ++latestAnalyticsRequestId
-    analyticsLoading.value = true
-    analyticsError.value = null
-    try {
-      const params = applyFilterParams({
-        group_by: "server",
-        interval: pickUploadVolumeInterval(applied.value.from, applied.value.to),
-      })
-      const data = await getUploadLogAnalytics(params)
-      if (requestId !== latestAnalyticsRequestId) return
-      analytics.value = data
-    } catch (error: unknown) {
-      if (requestId !== latestAnalyticsRequestId) return
-      analytics.value = null
-      analyticsError.value = describeError(error, t("adminStatistics.uploadLogs.toast.loadFailedFallback"))
-    } finally {
-      if (requestId === latestAnalyticsRequestId) {
-        analyticsLoading.value = false
-      }
-    }
   }
 
   function applyFilters() {

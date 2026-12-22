@@ -1,9 +1,9 @@
 import type { SekaiRegion } from "@/types"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { resolveSekaiCardThumbnailUrl, resolveSekaiGameAssetUrl } from "@/shared/sekai/data-sources"
-import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/modules/events/lib/event-assets"
-import { buildGachaImageCandidates, buildGachaLogoCandidates } from "@/modules/gachas/lib/gacha-catalog"
-import { resolveMusicJacketUrl } from "@/modules/music-library/lib/music-assets"
+import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
+import { buildGachaImageCandidates, buildGachaLogoCandidates } from "@/shared/sekai/indexes/gacha-catalog"
+import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
 import type { SearchIndexEntry } from "./search-index"
 
 export type SearchThumb = {

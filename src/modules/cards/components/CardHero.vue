@@ -8,21 +8,21 @@ import { Badge } from "@/components/ui/badge"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import CatalogTimeZoneHint from "@/shared/components/catalog/CatalogTimeZoneHint.vue"
 import CatalogZonedTime from "@/shared/components/catalog/CatalogZonedTime.vue"
-import ImageLightbox, { type ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import type { ImageLightboxItem } from "@/shared/components/ImageLightbox.vue"
+import LazyImageLightbox from "@/shared/components/LazyImageLightbox.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
 import SekaiAttrIcon from "@/shared/components/SekaiAttrIcon.vue"
 import SekaiCharacterAvatar from "@/shared/components/SekaiCharacterAvatar.vue"
 import SekaiRarityStars from "@/shared/components/SekaiRarityStars.vue"
 import SekaiUnitLogo from "@/shared/components/SekaiUnitLogo.vue"
 import {
-  cardRarityHasTrainedArt,
   cardShowsOnlyTrainedArt,
   type CatalogCharacter,
   type CatalogMasterCard,
-  type SekaiUnit,
 } from "@/shared/sekai/catalog"
+import { cardRarityHasTrainedArt } from "@/shared/sekai/rules/rarity"
 import { resolveSekaiSupplyLabel } from "@/shared/sekai/labels"
-import type { CardIndexExtras } from "@/modules/cards/composables/useCardsIndex"
+import type { CardIndexExtras } from "@/shared/sekai/indexes/use-cards-index"
 import { CARD_FULL_ART_ASPECT_CLASS, resolveCardFullArtUrls } from "@/modules/cards/lib/card-assets"
 import { resolveCardSupplyBadgeVariant, type CardArtKind } from "@/modules/cards/lib/card-display"
 
@@ -39,10 +39,9 @@ const props = defineProps<{
   blur: boolean
   unreleased: boolean
   character: CatalogCharacter | null
-  unit: SekaiUnit | null
-  supportUnit: SekaiUnit | null
+  unit: string | null
+  supportUnit: string | null
   supplyType: string | null
-  unitColorMap: ReadonlyMap<SekaiUnit, string>
   extras: CardIndexExtras | null
 }>()
 
@@ -204,12 +203,12 @@ function selectArt(value: unknown) {
 
           <template v-if="unit">
             <dt class="text-muted-foreground">{{ t("cardCatalog.detail.info.unit") }}</dt>
-            <dd class="min-w-0"><SekaiUnitLogo :unit="unit" size="md" show-label :color="unitColorMap.get(unit) ?? null" /></dd>
+            <dd class="min-w-0"><SekaiUnitLogo :unit="unit" size="md" show-label /></dd>
           </template>
 
           <template v-if="supportUnit">
             <dt class="text-muted-foreground">{{ t("cardCatalog.detail.info.supportUnit") }}</dt>
-            <dd class="min-w-0"><SekaiUnitLogo :unit="supportUnit" size="md" show-label :color="unitColorMap.get(supportUnit) ?? null" /></dd>
+            <dd class="min-w-0"><SekaiUnitLogo :unit="supportUnit" size="md" show-label /></dd>
           </template>
 
           <!-- Local time with the server time one hover (or one line) away:
@@ -260,7 +259,7 @@ function selectArt(value: unknown) {
       <slot name="footer" />
     </div>
 
-    <ImageLightbox
+    <LazyImageLightbox
       v-model:open="lightboxOpen"
       v-model:index="lightboxIndex"
       :items="lightboxItems"

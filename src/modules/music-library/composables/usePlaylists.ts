@@ -1,11 +1,14 @@
-import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
+import { computed, effectScope, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from "vue"
 import { useRoute, useRouter } from "vue-router"
 import { toast } from "vue-sonner"
-import { redirectToLogin } from "@/core/router/navigation"
+import { redirectToLogin } from "@/core/session/login-redirect"
+import { waitForSession } from "@/core/session/bootstrap"
 import { describeError, shouldReportError } from "@/lib/error-utils"
+import { TranslatedError } from "@/lib/translated-error"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
 import * as api from "@/modules/music-library/api/playlists"
+import { musicDock } from "@/modules/music-library/lib/music-dock"
 import {
   DEFAULT_PLAYLIST_LIMITS,
   FAVORITES_PLAYLIST_ID,
@@ -69,7 +72,7 @@ function reset(userId: string | null) {
 
 function requireOwner(): string {
   if (!owner) {
-    throw new Error(translate("musicPlaylists.loginRequired"))
+    throw new TranslatedError(translate("musicPlaylists.loginRequired"))
   }
   return owner
 }
@@ -197,7 +200,7 @@ async function toggleFavorite(item: PlaylistItemInput): Promise<void> {
   await loadFavorites()
   if (!favoriteIds.value) {
     // Whether the song is a favorite is not known: adding and removing cannot be told apart.
-    throw favoritesFailure ?? new Error(translate("common.actionFailed"))
+    throw favoritesFailure ?? new TranslatedError(translate("common.actionFailed"))
   }
   const was = favoriteIds.value.has(item.musicId)
   patchFavorites((ids) => (was ? ids.delete(item.musicId) : ids.add(item.musicId)))
@@ -263,13 +266,14 @@ export function usePlaylists(): Playlists {
   if (!watching) {
     watching = true
     // Another account, or signing out, starts from nothing.
-    watch(
+    // Detached: the shared list outlives the component that asked for it first.
+    effectScope(true).run(() => watch(
       () => (userStore.isLoggedIn ? userStore.userId : null),
       (userId) => {
         if (userId !== owner) reset(userId ?? null)
       },
       { immediate: true },
-    )
+    ))
   }
   return {
     summaries,
@@ -293,7 +297,9 @@ export function usePlaylists(): Playlists {
     noteSummary,
     favoritesReadMark: () => favoritesVersion,
     requestAdd: (items, title = null) => {
-      if (items.length > 0) addRequest.value = { items: [...items], title }
+      if (items.length === 0) return
+      addRequest.value = { items: [...items], title }
+      musicDock.addDialogRequested = true
     },
     userId: () => owner,
   }
@@ -301,13 +307,15 @@ export function usePlaylists(): Playlists {
 
 /**
  * For a button that needs an account: true when signed in; otherwise it
- * says so, with a way to the login page that comes back here.
+ * says so, with a way to the login page that comes back here. A click before
+ * the session is known waits for it.
  */
-export function usePlaylistLoginGate(): () => boolean {
+export function usePlaylistLoginGate(): () => Promise<boolean> {
   const userStore = useUserStore()
   const router = useRouter()
   const route = useRoute()
-  return () => {
+  return async () => {
+    if (userStore.isSessionPending) await waitForSession()
     if (userStore.isLoggedIn && userStore.userId) return true
     toast.info(translate("musicPlaylists.loginRequired"), {
       action: {

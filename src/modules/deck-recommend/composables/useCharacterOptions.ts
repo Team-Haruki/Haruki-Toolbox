@@ -1,45 +1,21 @@
-import { computed, ref, watch, type Ref } from "vue"
+import { computed, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
-import { readSekaiMasterFile } from "@/shared/sekai/cache"
-import { useSekaiDataStore } from "@/shared/stores/sekai-data"
-import {
-  buildCharacterOptions,
-  type CharacterOption,
-  type SekaiGameCharacter,
-} from "../lib/master-options"
+import { combineSectionState } from "@/shared/sekai/catalog-section-state"
+import { useCharactersIndex } from "@/shared/sekai/catalog-resources"
+import type { CharacterOption } from "../lib/master-options"
 
 export function useCharacterOptions(region: Ref<SekaiRegion>) {
-  const sekaiDataStore = useSekaiDataStore()
-  const options = ref<CharacterOption[]>([])
-  const loading = ref(false)
-
-  const regionState = computed(() => sekaiDataStore.regionStates[region.value])
-
-  watch(
-    [() => region.value, () => regionState.value.masterFetchVersion],
-    () => {
-      void loadOptions()
-    },
-    { immediate: true },
-  )
-
-  async function loadOptions() {
-    loading.value = true
-    try {
-      if (!regionState.value.masterFetchVersion || !regionState.value.files.includes("gameCharacters")) {
-        await sekaiDataStore.ensureRegionData(region.value, { files: ["gameCharacters"] })
-      }
-      const characters = await readSekaiMasterFile<SekaiGameCharacter[]>(region.value, "gameCharacters")
-      options.value = buildCharacterOptions(characters)
-    } catch {
-      options.value = []
-    } finally {
-      loading.value = false
-    }
-  }
+  const index = useCharactersIndex(region)
 
   return {
-    options,
-    loading,
+    options: computed<CharacterOption[]>(() => (index.data.value?.characters ?? []).map((character) => ({
+      id: character.id,
+      value: String(character.id),
+      label: character.name,
+      unit: character.unit,
+      iconUrl: character.iconUrl,
+    }))),
+    /** Loading, a failed download and its retry. */
+    state: combineSectionState([index]),
   }
 }

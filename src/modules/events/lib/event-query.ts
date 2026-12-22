@@ -18,8 +18,9 @@ import {
   type CatalogSortDirection,
   type CatalogStatus,
 } from "@/shared/components/catalog/types"
-import { SEKAI_CARD_ATTRS, SEKAI_UNITS, type SekaiCardAttr, type SekaiUnit } from "@/shared/sekai/catalog"
-import { SEKAI_EVENT_TYPES, type SekaiEventType } from "@/modules/events/lib/event-filter"
+import { SEKAI_CARD_ATTRS, type SekaiCardAttr } from "@/shared/sekai/rules/attributes"
+import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units"
+import { SEKAI_EVENT_TYPES, type SekaiEventType } from "@/shared/sekai/indexes/event-filter"
 
 /**
  * `/events` query state. Every key is short and stable; defaults are omitted

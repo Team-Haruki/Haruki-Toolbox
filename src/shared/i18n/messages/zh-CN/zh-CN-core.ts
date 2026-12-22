@@ -13,9 +13,7 @@ export default {
     "uploadedAt": "数据上传时间：{time}",
     "grantLapsed": "该账号的授权已过期或被撤销，请联系授权方重新授权",
     "refreshUpToDate": "数据已是最新",
-    "refreshUpdated": "已更新到 {time}",
-    "missingAccounts": "有 {count} 个绑定账号尚未上传游戏数据，请先前往上传数据页完成上传",
-    "otherFailures": "另有 {count} 个账号读取失败，请稍后重试"
+    "refreshUpdated": "已更新到 {time}"
   },
   "app": {
     "name": "Haruki工具箱"
@@ -26,15 +24,13 @@ export default {
     "cancel": "取消",
     "confirm": "确认",
     "close": "关闭",
+    "noConfirmedEmail": "没有已确认的邮箱",
     "back": "返回",
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
-    "tip": "提示",
     "actionFailed": "操作失败，请稍后重试",
     "postSuccessWarningTitle": "操作成功，但有后续异常",
     "postSuccessWarningDescription": "后续刷新失败，如页面数据未更新请手动刷新",
-    "guest": "未登录",
-    "accountIndex": "账号 {index}",
     "apiResponse": "请求失败",
     "missingUpdatedData": "{context}：服务器返回的数据不完整，请刷新后重试",
     "selectDateTime": "请选择时间"
@@ -47,6 +43,9 @@ export default {
     "bindingAccessDenied": "你没有访问这个游戏账号数据的权限。如果是他人授权的账号，授权可能已过期或被撤销，请联系授权方重新授权。",
     "invalidServer": "选择的游戏服务器无效。请重新选择服务器后再试。",
     "uploadProcessFailed": "上传的数据无法处理。请确认文件是完整、未修改的抓包数据，然后重新上传。",
+    "uploadOwnerBanned": "这个游戏账号的所有者已被封禁，无法上传",
+    "uploadTooLarge": "数据太大，服务器无法保存。请确认上传的是正确的抓包数据文件。",
+    "uploadsBusy": "正在处理的大文件太多，这次没有保存。请在 {wait}后重试。",
     "mysekaiRetrieveFailed": "无法获取烤森数据（MySekai），可能是这个游戏账号还没有完成烤森（MySekai）教程。请在游戏里完成教程后再试。",
     "suiteRetrieveFailed": "获取游戏数据时发生了未知错误。请稍后重试；如果持续失败，请提交工单反馈。",
     "gameDataRetrieveFailed": "无法从游戏服务器获取数据。请确认引继码和引继密码正确且未过期，稍后再试。",
@@ -63,6 +62,10 @@ export default {
     "granteeNotFound": "没有找到要授权的用户。请检查对方的工具箱用户 ID 是否正确。",
     "grantToSelf": "不能给自己授权。请填写其他用户的工具箱用户 ID。",
     "expiresAtNotFuture": "到期时间必须晚于当前时间。请重新选择到期时间。",
+    "expiresAtTooFar": "到期时间最晚为一年后。请重新选择到期时间。",
+    "signInTimeUnavailable": "暂时无法核对登录时间，请稍后重试",
+    "oauthClientDisabled": "这个应用已停用，无法授权",
+    "bindingSettingsChanged": "这个账号的共享设置已在别处更改，本次没有保存。请核对最新设置后重试。",
     "granteeBanned": "要授权的用户已被封禁，无法授权",
     "accountDeletionConfirmationRequired": "请刷新页面，并输入目标用户 ID 确认永久删除",
     "accountDeletionBusy": "该账号有进行中的引继任务或删除操作，请等待结束后重试",
@@ -81,6 +84,10 @@ export default {
     "adminSecondFactorRequired": "管理后台需要先完成两步验证",
     "consentChallengeExpired": "授权请求已过期或无效。请回到发起授权的应用重新开始。",
     "loginChallengeRequired": "缺少授权参数。请回到发起授权的应用重新开始。",
+    "oauthChallengeTooLong": "这个请求的地址太长，无法处理。请回到发起请求的应用重新开始。",
+    "rateLimited": "操作太频繁，请稍等片刻后再试",
+    "oauthGrantStoreMissing": "服务器没有配置授权存储，本次没有更改。请联系服务器管理员。",
+    "webhookBearerRequired": "回调地址的协议、域名或端口变了。请重新输入 Bearer Token，或将它清空。",
     "inheritFailed": "引继失败。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "inheritFailedWithCode": "引继失败（游戏服务器返回：{code}）。请确认引继码和引继密码正确，并在游戏内重新生成引继码后再试。",
     "suiteParseFailed": "游戏数据解析失败。请确认上传的是完整、未修改的抓包数据；如果持续失败，请提交工单反馈。",
@@ -91,7 +98,6 @@ export default {
     "playlistRevisionConflict": "歌单已在别处修改，请重试。",
     "playlistNotFound": "歌单不存在，可能已被删除。",
     "playlistNameInvalid": "歌单名称无效。请输入 1 到 40 个字的名称。",
-    "playlistRateLimited": "操作太频繁，请稍后再试。",
     "playlistResponseIncomplete": "歌单数据不完整，请稍后再试。"
   },
   "turnstile": {
@@ -383,12 +389,6 @@ export default {
       }
     },
     "toast": {
-      "networkError": "网络错误，请检查连接",
-      "loginFailedTitle": "登录失败",
-      "accountBannedTitle": "账号已被封禁",
-      "permissionDenied": "权限不足，请检查账号状态",
-      "tryLater": "请稍后再试",
-      "logoutSuccessTitle": "已退出登录",
       "invalidReturnToTitle": "登录流程已重置",
       "invalidReturnToDescription": "检测到异常跳转目标，已为您重新发起安全登录流程",
       "invalidRegistrationReturnToTitle": "注册流程已重置",
@@ -427,12 +427,6 @@ export default {
         "cancelFailed": "退出登录失败，请重试"
       },
       "toast": {
-        "enterEmail": "请输入邮箱地址",
-        "completeCaptcha": "请先完成人机验证",
-        "completeLoginCaptcha": "请先完成人机验证",
-        "resetEmailSentTitle": "重置密码邮件已发送",
-        "resetEmailSentDescription": "邮件已发送到 {email}",
-        "resetFailedTitle": "重置密码失败",
         "loginSuccessTitle": "登录成功",
         "loginSuccessDescription": "欢迎回到Haruki工具箱"
       }
@@ -442,11 +436,7 @@ export default {
       "title": "注册账号",
       "usernameLabel": "用户名",
       "emailLabel": "邮箱",
-      "emailCodeLabel": "邮箱验证码",
-      "emailCodePlaceholder": "请输入收到的验证码",
       "passwordLabel": "密码",
-      "sending": "发送中...",
-      "countdown": "{seconds} 秒后重试",
       "sendCode": "发送验证码",
       "submit": "注册",
       "hasAccount": "已有账号？",
@@ -456,10 +446,7 @@ export default {
     "resetPassword": {
       "description": "重置账号密码",
       "title": "重置密码",
-      "emailLabel": "邮箱",
       "newPasswordLabel": "新密码",
-      "confirmPasswordLabel": "确认密码",
-      "confirmPasswordPlaceholder": "请再次输入新密码",
       "submit": "确认重置"
     },
     "verification": {
@@ -495,10 +482,10 @@ export default {
     "description": "站点导航菜单"
   },
   "sidebarUser": {
+    "checking": "正在确认登录状态",
     "guestInitial": "未",
     "guestName": "未登录",
     "accountSettings": "账号设置",
-    "identitySettings": "登录与安全",
     "gameAccountManagement": "游戏账号管理",
     "harukiBotAuthorization": "HarukiBot数据授权",
     "oauthAuthorizations": "已授权的应用",
@@ -521,7 +508,6 @@ export default {
       "needsData": "需要先上传数据"
     },
     "account": {
-      "label": "当前账号",
       "guestTitle": "三步用上个人数据功能",
       "steps": {
         "signIn": "注册并登录",
@@ -596,49 +582,12 @@ export default {
       "badge": "关于 & 赞助",
       "title": "您的帮助是我们继续下去的动力"
     },
-    "accountAndSettings": "账号与设置",
     "register": "注册",
     "login": "登录",
-    "accountSettings": "账号设置",
     "gameAccountManagement": "游戏账号管理",
-    "moreLinks": "更多",
     "accountCard": {
-      "title": "我的账号",
       "dataUpdatedAt": "数据上传于 {time}",
-      "noUploadData": "该账号还没有上传过数据",
-      "guestDescription": "登录后绑定游戏账号，即可上传数据、查看档案与个性化功能",
-      "onboarding": {
-        "title": "三步开始",
-        "step1": "注册并登录",
-        "step2": "在「{link}」绑定并验证你的游戏账号",
-        "step2Link": "游戏账号管理",
-        "step3": "用 iOS 模块 / HarukiProxy {link}一次游戏数据",
-        "step3Link": "上传",
-        "outro": "之后就能看卡牌、活动记录、组卡推荐等"
-      }
-    },
-    "externalLinks": "站外链接",
-    "harukiBotDocs": "HarukiBot NEO帮助文档",
-    "harukiGithub": "Haruki GitHub",
-    "legalLinks": "法律与合规",
-    "privacyPolicy": "隐私政策",
-    "termsOfService": "服务条款",
-    "currentEvent": {
-      "title": "当前活动（{region}）",
-      "optInHint": "加载游戏数据库后可展示当前进行中的活动",
-      "load": "加载当前活动",
-      "none": "当前没有进行中的活动",
-      "error": "活动信息加载失败",
-      "ended": "已结束",
-      "remainingDays": "剩余 {days} 天 {hours} 小时",
-      "remainingHours": "剩余 {hours} 小时 {minutes} 分",
-      "remainingMinutes": "剩余 {minutes} 分钟",
-      "badge": "进行中",
-      "links": {
-        "rankBorder": "榜线",
-        "deckRecommend": "组卡推荐",
-        "detail": "详情"
-      }
+      "noUploadData": "该账号还没有上传过数据"
     }
   },
   "gameAccountSelect": {
@@ -707,9 +656,6 @@ export default {
     "title": "活动记录",
     "idle": "先选择或绑定一个游戏账号",
     "loading": "正在加载上传的数据与活动数据…",
-    "missingUserData": "当前账号还没有上传游戏数据，请先前往上传数据页面完成上传",
-    "missingGrantedData": "该账号的所有者还没有上传游戏数据，暂时无法查看",
-    "uploadData": "前往上传数据",
     "noData": "你上传的数据里还没有活动记录",
     "noMatches": "当前筛选条件下没有活动记录",
     "hiddenByTime": "最近一年没有活动记录，共 {count} 场更早的记录",
@@ -770,7 +716,6 @@ export default {
     "description": "打歌进度与可获取奖励",
     "title": "打歌进度",
     "rewards": {
-      "title": "可获取资源",
       "hint": "未领取的评分与连击成就奖励，任意模式均计入",
       "unavailable": "上传的数据缺少成就领取记录，重新上传完整数据后才能统计奖励",
       "jewel": "水晶",
@@ -810,9 +755,6 @@ export default {
     "retry": "重试",
     "noAccount": "先选择或绑定一个游戏账号",
     "loading": "正在加载上传的数据与乐曲数据…",
-    "missingUserData": "当前账号还没有上传游戏数据，请先前往上传数据页面完成上传",
-    "missingGrantedData": "该账号的所有者还没有上传游戏数据，暂时无法查看",
-    "uploadData": "前往上传数据",
     "noResults": "上传的数据里没有游玩记录，所有歌曲显示为未游玩",
     "suiteError": "打歌进度加载失败",
     "downloading": "正在下载游戏数据库（{progress}%）...",
@@ -1005,9 +947,6 @@ export default {
   },
   "gachas": {
     "common": {
-      "region": "区服",
-      "loadError": "卡池数据加载失败",
-      "retry": "重试",
       "dateFallback": "待定"
     },
     "type": {
@@ -1023,33 +962,16 @@ export default {
       "description": "历届卡池与出率",
       "title": "卡池图鉴",
       "searchPlaceholder": "按名称或 ID 搜索…",
-      "typeLabel": "类型",
-      "allTypes": "全部类型",
-      "statusLabel": "状态",
-      "allStatuses": "全部状态",
-      "yearLabel": "年份",
-      "allYears": "全部年份",
-      "cardLabel": "包含卡牌",
-      "allCards": "全部卡牌",
-      "cardSearchPlaceholder": "搜索卡牌名或 ID...",
-      "cardEmpty": "没有找到卡牌",
-      "removeCardFilter": "移除该卡牌筛选",
-      "sortLabel": "排序",
-      "filtersTitle": "筛选",
-      "resetFilters": "重置筛选",
       "total": "共 {total} 个卡池",
       "empty": "没有符合当前筛选条件的卡池"
     },
     "detail": {
-      "back": "返回卡池一览",
       "notFound": "当前区服没有这个卡池（#{gachaId}），可切换区服再试",
       "pickups": "PICK UP 成员",
       "poolCards": "卡池全部卡牌",
       "rates": "提供概率",
       "rarity": "稀有度",
       "cardCount": "卡牌数",
-      "baseRate": "基础概率",
-      "guaranteedRate": "保底概率",
       "guaranteedNote": "十连第 10 抽保底 {rarity} 及以上",
       "behaviors": "招募方式",
       "behaviorType": "类型",
@@ -1057,7 +979,6 @@ export default {
       "cost": "消耗",
       "executeLimit": "次数限制",
       "colorfulPass": "彩色通行证",
-      "ceilItem": "兑换贴纸",
       "summary": "招募说明",
       "description": "注意事项"
     },
@@ -1094,13 +1015,8 @@ export default {
     "refresh": "刷新",
     "realtimeAsOf": "实时数据更新时间：{time}",
     "unknownCharacter": "未知角色",
-    "stats": {
-      "title": "游玩统计"
-    },
     "snapshotNote": "来自上传的数据 · 上传时间 {time}",
-    "unitAverage": "各团均值",
     "header": {
-      "title": "基本信息",
       "rank": "Lv.{rank}",
       "gameId": "游戏ID",
       "copy": "复制游戏ID",
@@ -1133,19 +1049,12 @@ export default {
       "challenge": "挑战"
     },
     "multiLive": {
-      "title": "多人 Live",
       "mvp": "MVP 次数",
       "superStar": "SuperStar 次数"
     },
     "characters": {
       "title": "角色等级",
-      "rank": "Rank {rank}",
       "empty": "暂无角色数据"
-    },
-    "challenge": {
-      "title": "挑战Live",
-      "summary": "最高分数：{name} · {score}",
-      "empty": "暂无挑战Live记录"
     },
     "links": {
       "eventRecords": "活动记录",
@@ -1153,9 +1062,7 @@ export default {
       "challengeDetail": "挑战信息"
     },
     "collection": {
-      "title": "角色卡牌收集",
-      "summary": "已收集 {owned}/{total} · {percent}%",
-      "empty": "暂无卡牌数据"
+      "title": "角色卡牌收集"
     },
     "partialUpload": {
       "title": "以下模块需要上传的游戏数据",
@@ -1181,7 +1088,6 @@ export default {
       "noAccountHint": "绑定并选择游戏账号后查看挑战信息",
       "loadError": "挑战数据加载失败",
       "retry": "重试",
-      "refresh": "刷新",
       "unknownCharacter": "未知角色",
       "summary": "最高:{name} · {score}",
       "charactersWithData": "已挑战角色:{count} / {total}",
@@ -1200,11 +1106,10 @@ export default {
       "noAccountHint": "绑定并选择游戏账号后查看加成信息",
       "loadError": "加成数据加载失败",
       "retry": "重试",
-      "refresh": "刷新",
       "unknownCharacter": "未知角色",
-      "sharedAreaTitle": "全角色区域道具",
       "allCharacterBonus": "全角色基础加成",
       "multiUnitBonus": "多团体条件加成",
+      "unresolvedBonus": "未识别的加成目标：{target}",
       "sharedAreaHint": "全角色加成已计入下方各角色；多团体加成是否生效看实际编成",
       "charactersTitle": "角色综合力加成",
       "unitsTitle": "组合加成",
@@ -1217,32 +1122,15 @@ export default {
       "characterColumn": "角色",
       "unitColumn": "团体",
       "attrColumn": "属性",
-      "gateHint": "虚拟歌手按已有门的最高等级计算；带支援团体的卡用该团体的门",
-      "units": {
-        "light_sound": "Leo/need",
-        "idol": "MORE MORE JUMP!",
-        "street": "Vivid BAD SQUAD",
-        "theme_park": "Wonderlands×Showtime",
-        "school_refusal": "25时,在Nightcord。",
-        "piapro": "VIRTUAL SINGER"
-      },
-      "attrs": {
-        "cute": "可爱",
-        "cool": "帅气",
-        "pure": "纯洁",
-        "happy": "快乐",
-        "mysterious": "神秘"
-      }
+      "gateHint": "虚拟歌手按已有门的最高等级计算；带支援团体的卡用该团体的门"
     },
     "bonds": {
       "title": "牵绊",
       "noAccountHint": "绑定并选择游戏账号后查看牵绊信息",
       "loadError": "牵绊数据加载失败",
       "retry": "重试",
-      "refresh": "刷新",
       "unknownCharacter": "未知角色",
       "filterLabel": "角色",
-      "filterAll": "全部角色",
       "count": "共 {count} 对",
       "level": "牵绊 Lv.{level}",
       "charaRank": "Rank {rank}",
@@ -1267,7 +1155,6 @@ export default {
     "area": {
       "title": "区域道具",
       "description": "各等级加成与所需材料",
-      "refresh": "刷新",
       "retry": "重试",
       "loadError": "区域道具数据加载失败",
       "noAccountHint": "绑定并选择游戏账号后即可查看区域道具",
@@ -1298,7 +1185,6 @@ export default {
     },
     "leader": {
       "title": "队长次数",
-      "refresh": "刷新",
       "retry": "重试",
       "loadError": "队长统计数据加载失败",
       "noAccountHint": "绑定并选择游戏账号后即可查看队长统计",
@@ -1312,7 +1198,6 @@ export default {
     },
     "missions": {
       "title": "角色任务",
-      "refresh": "刷新",
       "retry": "重试",
       "loadError": "角色任务数据加载失败",
       "noAccountHint": "绑定并选择游戏账号后即可查看角色任务",
@@ -1355,10 +1240,10 @@ export default {
     }
   },
   "searchAlias": {
-    "badge": "别名"
+    "badge": "别名",
+    "unavailable": "别名搜索暂不可用"
   },
   "sekaiRegion": {
-    "followAccount": "跟随当前账号",
     "followAccountResolved": "跟随当前账号（{region}）",
     "followBadge": "跟随账号",
     "labels": {
@@ -1374,12 +1259,10 @@ export default {
   },
   "navigation": {
     "groups": {
-      "recommendAndAbout": "推荐与关于",
       "friendshipRecommendation": "友情推荐",
       "eventRankingTools": "活动冲榜工具",
       "projectSekai": "Project SEKAI工具",
       "accountManagement": "账号与管理",
-      "harukiBot": "HarukiBot相关",
       "sekaiCatalog": "Sekai 图鉴",
       "sekaiPlayer": "我的游戏数据"
     },
@@ -1394,7 +1277,6 @@ export default {
       "ptCalculator": "控分计算",
       "uploadData": "上传数据",
       "sekaiStation": "协力车站",
-      "botNeoRegistration": "HarukiBot NEO 注册",
       "musicLibrary": "歌曲一览",
       "cards": "卡牌一览",
       "events": "活动图鉴",
@@ -1416,11 +1298,9 @@ export default {
   "webLayout": {
     "nav": {
       "home": "首页",
-      "harukiBotGroup": "HarukiBot相关",
       "admin": "管理后台",
       "myTickets": "我的工单",
-      "pendingTicketReplies": "{total} 个工单等待你回复",
-      "settings": "设置"
+      "pendingTicketReplies": "{total} 个工单等待你回复"
     },
     "scrollJump": {
       "top": "回到顶部",
@@ -1543,6 +1423,13 @@ export default {
     }
   },
   "musicLibrary": {
+    "select": {
+      "loading": "正在准备数据...",
+      "loadError": "歌曲数据加载失败",
+      "placeholder": "请选择歌曲",
+      "difficultyPlaceholder": "请选择难度",
+      "dialogTitle": "选择歌曲"
+    },
     "eventBox": {
       "short": "{name} {count}箱",
       "title": "{name}的第{count}箱活动曲"
@@ -1551,7 +1438,6 @@ export default {
       "description": "歌曲、难度与收录信息",
       "title": "曲库",
       "filters": {
-        "region": "区服",
         "search": "搜索",
         "searchPlaceholder": "按标题或别名搜索...",
         "searchPlaceholderNoAlias": "按标题搜索...",
@@ -1598,8 +1484,6 @@ export default {
         "empty": "没有符合当前筛选条件的歌曲",
         "aliasSearching": "正在匹配别名..."
       },
-      "downloading": "正在下载游戏数据库... {progress}%",
-      "loadError": "曲库数据加载失败：{message}",
       "unknownDate": "未知"
     },
     "difficulty": {
@@ -1636,9 +1520,7 @@ export default {
       "april_fool_2022": "2022 愚人节版"
     },
     "detail": {
-      "back": "返回曲库",
       "notFound": "当前区服没有这首歌曲（#{musicId}），可切换区服再试",
-      "loadError": "曲目数据加载失败：{message}",
       "unknownCharacter": "未知",
       "aliases": {
         "title": "歌曲别名",
@@ -1656,7 +1538,6 @@ export default {
       },
       "difficultiesTitle": "难度信息",
       "table": {
-        "difficulty": "难度",
         "level": "等级",
         "noteCount": "物量"
       },
@@ -1674,6 +1555,8 @@ export default {
         "speed": "流速",
         "zoomFit": "适应高度",
         "zoom": "缩放比例",
+        "save": "保存图片",
+        "saveError": "图片保存失败，请重试",
         "silent": "未找到音频，静音播放"
       },
       "eventsTitle": "关联活动"
@@ -1681,33 +1564,14 @@ export default {
   },
   "cards": {
     "common": {
-      "region": "区服",
-      "loadError": "卡牌数据加载失败",
-      "retry": "重试"
+      "loadError": "卡牌数据加载失败"
     },
     "list": {
       "description": "卡牌、技能与卡面",
       "title": "卡牌一览",
       "searchPlaceholder": "搜索卡牌称号…",
-      "sortLabel": "排序",
       "total": "共 {total} 张卡牌",
       "empty": "没有符合当前筛选条件的卡牌"
-    },
-    "filter": {
-      "title": "筛选",
-      "characters": "角色",
-      "units": "团体",
-      "attrs": "属性",
-      "rarity": "稀有度",
-      "supply": "供给类型",
-      "year": "年份",
-      "yearAll": "全部年份",
-      "clear": "清除筛选"
-    },
-    "sort": {
-      "releaseDesc": "最新优先",
-      "rarityDesc": "稀有度",
-      "idAsc": "卡牌 ID"
     },
     "unit": {
       "light_sound": "Leo/need",
@@ -1741,31 +1605,7 @@ export default {
       "collaboration_limited": "联动限定"
     },
     "detail": {
-      "back": "返回图鉴",
       "notFound": "当前区服没有这张卡牌（#{cardId}），可切换区服再试",
-      "artNormal": "特训前",
-      "artTrained": "特训后",
-      "artLoadFailed": "卡面加载失败",
-      "info": "卡牌信息",
-      "character": "角色",
-      "unit": "团体",
-      "supportUnit": "支援团体",
-      "attr": "属性",
-      "rarity": "稀有度",
-      "supply": "供给类型",
-      "releaseAt": "上线时间",
-      "gachaPhrase": "招募语音",
-      "skill": "技能",
-      "skillLevel": "等级",
-      "skillValue": "数值",
-      "skillDuration": "持续时间",
-      "skillBeforeTraining": "特训前",
-      "skillAfterTraining": "特训后",
-      "noSkill": "暂无技能数据",
-      "relatedEvents": "关联活动",
-      "relatedEventsEmpty": "没有关联活动",
-      "relatedGachas": "关联卡池",
-      "relatedGachasEmpty": "没有关联卡池",
       "costumes": "卡牌服装",
       "costumeDressup": "服装搭配",
       "costumePreviewHint": "3D 预览",
@@ -1773,11 +1613,16 @@ export default {
         "body": "服装",
         "hair": "发型",
         "head": "头饰"
-      },
-      "sameCharacter": "该角色的其他卡牌"
+      }
     }
   },
   "events": {
+    "select": {
+      "loading": "正在准备数据...",
+      "loadError": "活动数据加载失败",
+      "placeholder": "请选择活动",
+      "dialogTitle": "选择活动"
+    },
     "common": {
       "dateFallback": "—",
       "idLabel": "ID {id}"
@@ -1798,7 +1643,6 @@ export default {
     "list": {
       "description": "历届活动与加成、奖励",
       "title": "活动图鉴",
-      "regionLabel": "区服",
       "searchLabel": "搜索",
       "searchPlaceholder": "按活动名或 ID 搜索",
       "typeLabel": "活动类型",
@@ -1811,13 +1655,10 @@ export default {
       "resultsCount": "共 {count} 个活动",
       "resetFilters": "重置筛选",
       "loadFailed": "活动数据加载失败",
-      "retry": "重试",
       "empty": "没有符合当前筛选条件的活动"
     },
     "detail": {
-      "back": "返回活动图鉴",
       "loadFailed": "活动数据加载失败",
-      "retry": "重试",
       "notFound": "当前区服没有这个活动（#{eventId}），可切换区服再试",
       "timelineTitle": "时间线",
       "timeline": {
@@ -1825,9 +1666,6 @@ export default {
         "aggregate": "结算",
         "closed": "关闭"
       },
-      "countdownToStart": "距开始",
-      "countdownToAggregate": "距结算",
-      "countdownValue": "{days}天 {hours}小时 {minutes}分 {seconds}秒",
       "bonusTitle": "活动加成",
       "bonusEmpty": "该活动暂无加成数据",
       "bonusAttrOnly": "所有{attr}卡片",
@@ -1893,7 +1731,6 @@ export default {
     "error": "音频加载失败，请稍后重试",
     "singerSeparator": "、",
     "playSong": "播放 {title}",
-    "nowPlaying": "正在播放",
     "previous": "上一首",
     "next": "下一首",
     "playAll": "播放全部",
@@ -1908,6 +1745,7 @@ export default {
       "move": "移动 {title}",
       "remove": "将 {title} 移出队列",
       "removeShort": "移出队列",
+      "loadFailed": "歌曲数据加载失败",
       "unplayable": "连续多首歌曲无法播放，已停止",
       "count": "{count} 首",
       "playNext": "下一首播放",
@@ -2019,7 +1857,6 @@ export default {
       "dataType": "数据类型",
       "types": {
         "suite": "账号数据（Suite）",
-        "mysekai": "烤森数据（MySekai）",
         "profile": "个人档案（Profile）"
       },
       "cacheUpdatedAt": "本地缓存",
@@ -2078,8 +1915,6 @@ export default {
       "sessionExpiredDescription": "请重新登录",
       "accountBannedTitle": "账号已被封禁",
       "permissionDeniedTitle": "权限不足",
-      "loginRequiredTitle": "请先登录",
-      "loginRequiredDescription": "该页面需要登录后访问",
       "requireAdminDescription": "需要管理员权限",
       "requireSuperAdminDescription": "需要超级管理员权限",
       "apiRequestFailedTitle": "请求失败",
@@ -2087,6 +1922,10 @@ export default {
       "permissionDeniedDescription": "你没有执行这个操作的权限。如果你认为这是误判，请联系管理员。",
       "accountBannedDescription": "你的账号已被封禁，无法继续使用。如有疑问请联系管理员。",
       "accountBannedWithReason": "你的账号已被封禁，无法继续使用。封禁原因：{reason}",
+      "signOutFailedTitle": "退出登录失败",
+      "signOutFailedDescription": "你仍处于登录状态，请检查网络后重试",
+      "sessionUnconfirmedTitle": "暂时无法确认登录状态",
+      "sessionUnconfirmedDescription": "服务器没有响应，请检查网络后重试",
       "reauthRequired": "需要重新验证密码",
       "secondFactorRequiredTitle": "需要两步验证",
       "secondFactorRequiredDescription": "完成验证后请重新操作",
@@ -2097,15 +1936,31 @@ export default {
       "network": "网络连接失败，请检查网络后重试",
       "timeout": "请求超时，请稍后重试",
       "rateLimited": "操作太频繁，请稍等片刻后再试",
+      "rateLimitedFor": "操作太频繁，请在 {wait}后重试",
+      "busyFor": "服务器正忙，请在 {wait}后重试",
+      "tooLarge": "内容超出大小限制，请缩小后重试",
       "serverUnavailable": "服务器暂时不可用，请稍后重试（错误码 {status}）",
       "forbidden": "没有权限访问此内容。如果你认为这是误判，请联系管理员。",
       "unexpectedPayload": "服务器返回的数据格式不符合预期，请刷新重试；如果持续出现，请联系管理员",
+      "internal": "程序内部错误",
       "detail": "详情：{detail}"
+    },
+    "wait": {
+      "retryIn": "{wait}后可重试",
+      "seconds": "{n} 秒",
+      "minutes": "{n} 分钟",
+      "hours": "{n} 小时"
     },
     "loadError": {
       "title": "加载失败",
       "description": "请检查网络后重试",
       "retry": "重试"
+    },
+    "pageError": {
+      "title": "页面出错了",
+      "description": "请重试，或返回首页",
+      "openFailedTitle": "页面打开失败",
+      "home": "返回首页"
     },
     "sync": {
       "successTitle": "同步设置成功",
@@ -2115,19 +1970,15 @@ export default {
       "unexpectedStatusDescription": "云端设置请求返回了异常状态（{status}）"
     },
     "suitePrefetch": {
-      "progressTitle": "正在获取游戏数据",
-      "progressDescription": "已完成 {completed}/{total} 个绑定账号",
       "successTitle": "游戏数据已更新",
       "successDescription": "已更新 {updated}/{total} 个绑定账号的游戏数据",
       "partialTitle": "部分账号的游戏数据获取失败",
-      "partialDescription": "{failed}/{total} 个账号获取失败，进入相关页面时会自动重试",
-      "failedDescription": "获取绑定账号的游戏数据失败，进入相关页面时会自动重试"
+      "partialDescription": "{failed}/{total} 个账号获取失败，进入相关页面时会自动重试"
     },
     "unsupportedBrowser": {
       "title": "请用浏览器打开",
       "descriptionApp": "{app}自带的网页窗口用不了工具箱，换到浏览器打开就好",
       "descriptionGeneric": "App 自带的网页窗口用不了工具箱，换到浏览器打开就好",
-      "stepsTitle": "怎么换到浏览器打开",
       "stepMenu": "点右上角的{icon}按钮",
       "stepMenuAnywhere": "找到页面的菜单或分享按钮，图标多半是{icon}",
       "cornerLabel": "按钮就在这上面",
@@ -2174,9 +2025,11 @@ export default {
       "devDescription": "开发模式下不会注册 PWA 更新流程",
       "forcedUpdateTitle": "当前版本已停止支持",
       "forcedUpdateDescription": "正在更新到 {version}……",
-      "forcedUpdateWithInputDescription": "页面将在一分钟后刷新并更新到 {version}，请先复制需要保留的输入内容",
+      "forcedUpdateWithInputDescription": "页面将在一分钟后刷新并更新到 {version}，请先保存需要保留的内容",
       "chunkErrorTitle": "部分页面内容加载失败",
       "chunkErrorDescription": "可能已发布新版本，请刷新页面后继续",
+      "offlineChunkTitle": "当前处于离线状态",
+      "offlineChunkDescription": "这部分内容还没有下载过，联网后可重试",
       "reloadAction": "刷新页面"
     }
   },
@@ -2194,6 +2047,7 @@ export default {
       "clearAll": "清除全部",
       "done": "完成",
       "sheetDescription": "调整筛选条件，结果会立即更新",
+      "loadError": "部分筛选数据加载失败"
     },
     "results": {
       "count": "共 {count} 项",
@@ -2253,7 +2107,6 @@ export default {
       "breadcrumb": "页面路径",
       "notFound": "当前区服没有这个条目，可切换区服再试",
       "loadError": "详情数据加载失败",
-      "assetName": "内部名称",
       "copyAssetName": "复制内部名称",
       "assetNameCopied": "已复制内部名称",
       "period": "期间",

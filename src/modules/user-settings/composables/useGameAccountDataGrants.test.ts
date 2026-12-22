@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { createSSRApp, nextTick } from "vue"
 import { createI18n } from "vue-i18n"
-import { renderToString } from "@vue/server-renderer"
+import { renderToString } from "vue/server-renderer"
 import type { GameAccountDataGrant } from "@/types"
 
 const storage = { length: 0, clear() {}, getItem: () => null, key: () => null, removeItem() {}, setItem() {} }

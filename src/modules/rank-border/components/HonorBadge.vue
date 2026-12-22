@@ -7,9 +7,9 @@ import {
   honorRankSvgAttrs,
   honorSvgId,
 } from "../lib/honor-visuals"
-import { hideBrokenImage, resetRecoveredImage } from "../lib/image-retry"
 import { HONOR_BONDS_MASK_URL } from "../lib/rank-border-constants"
 import type { RankBorderHonorView } from "../lib/rank-border-types"
+import HonorImage from "./HonorImage.vue"
 
 /**
  * One composited profile honor (称号). Layers load lazily as plain SVG images
@@ -41,42 +41,31 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
         aria-hidden="true"
         focusable="false"
       >
-        <image
+        <HonorImage
           v-if="!honor.customBackgroundUrl"
-          :href="honor.baseUrl" x="0" y="0" width="180" height="80" preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
+          :href="honor.baseUrl" x="0" y="0" width="180" height="80"
         />
-        <image
+        <HonorImage
           v-if="honor.frameUrl"
           :href="honor.frameUrl"
           v-bind="frameAttrs"
-          preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
-        <image
+        <HonorImage
           v-if="honor.rankUrl"
           :href="honor.rankUrl"
           v-bind="rankAttrs"
-          preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
-        <image
+        <HonorImage
           v-if="honor.scrollUrl"
           :href="honor.scrollUrl"
           x="37"
           y="3"
           width="101"
           height="75"
-          preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
         <!-- Toolbox compact layout: 24px tall with the original 64:72 aspect
              ratio, just left of the stars; these are not Unity prefab offsets. -->
-        <image
+        <HonorImage
           v-if="honor.medalUrl"
           :href="honor.medalUrl"
           :x="48 - 24 * 64 / 72"
@@ -84,10 +73,8 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
           :width="24 * 64 / 72"
           height="24"
           preserveAspectRatio="xMidYMid meet"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
-        <image
+        <HonorImage
           v-for="star in stars"
           :key="star.key"
           :href="star.url"
@@ -95,9 +82,6 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
           y="61"
           width="16"
           height="16"
-          preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
         <text
           v-if="honor.fcApCount"
@@ -120,10 +104,8 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
       >
         <defs>
           <mask :id="honorSvgId(honor, 'mask')" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="80" style="mask-type: alpha">
-            <image
-              :href="HONOR_BONDS_MASK_URL" x="0" y="0" width="180" height="80" preserveAspectRatio="none"
-              @load="resetRecoveredImage"
-              @error="hideBrokenImage"
+            <HonorImage
+              :href="HONOR_BONDS_MASK_URL" x="0" y="0" width="180" height="80"
             />
           </mask>
           <clipPath :id="honorSvgId(honor, 'left-bg')">
@@ -137,56 +119,42 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
           </clipPath>
         </defs>
         <g :mask="`url(#${honorSvgId(honor, 'mask')})`">
-          <image
-            :href="honor.bondsRightBgUrl" x="0" y="0" width="180" height="80" preserveAspectRatio="none"
-            @load="resetRecoveredImage"
-            @error="hideBrokenImage"
+          <HonorImage
+            :href="honor.bondsRightBgUrl" x="0" y="0" width="180" height="80"
           />
-          <image
+          <HonorImage
             :href="honor.bondsLeftBgUrl"
             x="0"
             y="0"
             width="180"
             height="80"
-            preserveAspectRatio="none"
             :clip-path="`url(#${honorSvgId(honor, 'left-bg')})`"
-            @load="resetRecoveredImage"
-            @error="hideBrokenImage"
           />
-          <image
+          <HonorImage
             v-if="honor.bondsLeftIconUrl"
             :href="honor.bondsLeftIconUrl"
             x="-4"
             y="-29"
             width="128"
             height="109"
-            preserveAspectRatio="none"
             :clip-path="`url(#${honorSvgId(honor, 'left-icon')})`"
-            @load="resetRecoveredImage"
-            @error="hideBrokenImage"
           />
-          <image
+          <HonorImage
             v-if="honor.bondsRightIconUrl"
             :href="honor.bondsRightIconUrl"
             x="56"
             y="-29"
             width="128"
             height="109"
-            preserveAspectRatio="none"
             :clip-path="`url(#${honorSvgId(honor, 'right-icon')})`"
-            @load="resetRecoveredImage"
-            @error="hideBrokenImage"
           />
         </g>
-        <image
+        <HonorImage
           v-if="honor.frameUrl"
           :href="honor.frameUrl"
           v-bind="frameAttrs"
-          preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
-        <image
+        <HonorImage
           v-for="star in stars"
           :key="star.key"
           :href="star.url"
@@ -194,9 +162,6 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
           y="61"
           width="16"
           height="16"
-          preserveAspectRatio="none"
-          @load="resetRecoveredImage"
-          @error="hideBrokenImage"
         />
       </svg>
     </span>
@@ -210,7 +175,7 @@ const rankAttrs = computed(() => honorRankSvgAttrs(props.honor))
   font-display: swap;
   font-style: normal;
   font-weight: 700;
-  src: url("/rank-border/fonts/SourceHanSansSC-Bold.ttf") format("truetype");
+  src: url("/rank-border/fonts/SourceHanSansSC-Bold.woff2") format("woff2");
 }
 
 .rank-border-honor {
