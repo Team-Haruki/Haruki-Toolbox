@@ -50,7 +50,8 @@ function normalizeWebhookEndpoint(value: unknown): AdminWebhookEndpoint | null {
     id,
     credential,
     callbackUrl,
-    bearer: readString(record, ["bearer"]).trim(),
+    // Up to v9.8.1 the backend sent the token itself instead of `bearerSet`.
+    hasBearer: readBoolean(record, ["bearerSet"], false) || readString(record, ["bearer"]).trim() !== "",
     enabled: readBoolean(record, ["enabled"], true),
     subscriptionCount: readNumber(record, ["subscriptionCount", "subscription_count"]),
     createdAt: readString(record, ["createdAt", "created_at"]).trim(),
@@ -78,7 +79,7 @@ function normalizeWebhookMutationResponse(value: unknown): AdminWebhookMutationR
     id: "",
     credential: "",
     callbackUrl: "",
-    bearer: "",
+    hasBearer: false,
     enabled: true,
     subscriptionCount: 0,
     createdAt: "",
@@ -162,9 +163,11 @@ export async function deleteAdminWebhookEndpoint(webhookId: string) {
   })
 }
 
-export async function getAdminWebhookSubscribers(webhookId: string): Promise<AdminWebhookSubscriberListResponse> {
+/** One page of an endpoint's subscriptions, newest first; `beforeId` is the cursor of the page before it. */
+export async function getAdminWebhookSubscribers(webhookId: string, beforeId?: number): Promise<AdminWebhookSubscriberListResponse> {
   const response = await request<APIResponse<unknown>>(`${BASE}/${encodePathSegment(webhookId)}/subscribers`, {
     method: "GET",
+    params: beforeId ? { before_id: beforeId } : undefined,
   })
   const updatedData = unwrapUpdatedData(response, translate("adminWebhooks.toast.loadSubscribersFailedTitle"))
   const record = asRecord(updatedData)
@@ -177,5 +180,6 @@ export async function getAdminWebhookSubscribers(webhookId: string): Promise<Adm
     items: rawItems
       .map((item) => normalizeWebhookSubscriber(item))
       .filter((item): item is AdminWebhookSubscriber => item !== null),
+    nextBeforeId: (record && readNumber(record, ["nextBeforeId"])) || null,
   }
 }

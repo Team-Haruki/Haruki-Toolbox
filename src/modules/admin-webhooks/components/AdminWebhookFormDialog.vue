@@ -39,6 +39,8 @@ const props = defineProps<{
   formErrors: WebhookFormErrors
   /** False when an edit has nothing to save yet; the save button is then disabled. */
   formDirty: boolean
+  /** The edited endpoint has a bearer token stored. */
+  hasBearer: boolean
 }>()
 
 const emit = defineEmits<{
@@ -55,6 +57,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const editing = computed(() => props.formMode === "edit")
 const formTitle = computed(() =>
   props.formMode === "create"
     ? t("adminWebhooks.form.createTitle")
@@ -138,14 +141,14 @@ function errorId(field: WebhookFormField) {
                 :id="WEBHOOK_FIELD_IDS.credential"
                 class="bg-background font-mono"
                 :model-value="props.formCredential"
-                :placeholder="t('adminWebhooks.form.credentialPlaceholder')"
+                :placeholder="t(editing ? 'adminWebhooks.form.keepPlaceholder' : 'adminWebhooks.form.credentialPlaceholder')"
                 :disabled="props.formSaving"
                 :aria-invalid="!!props.formErrors.credential || undefined"
                 :aria-describedby="props.formErrors.credential ? errorId('credential') : undefined"
                 @update:model-value="emit('update:formCredential', String($event ?? '')); emit('clearError', 'credential')"
               />
               <FieldError :id="errorId('credential')" :message="props.formErrors.credential" />
-              <p class="text-xs text-muted-foreground">{{ t("adminWebhooks.form.credentialHelp") }}</p>
+              <p class="text-xs text-muted-foreground">{{ t(editing ? "adminWebhooks.form.credentialEditHelp" : "adminWebhooks.form.credentialHelp") }}</p>
             </div>
 
             <div class="grid gap-1.5 px-4 py-3">
@@ -154,7 +157,7 @@ function errorId(field: WebhookFormField) {
                 id="webhook-bearer"
                 :model-value="props.formBearer"
                 type="password"
-                :placeholder="t('adminWebhooks.form.bearerPlaceholder')"
+                :placeholder="t(props.hasBearer ? 'adminWebhooks.form.keepPlaceholder' : 'adminWebhooks.form.bearerPlaceholder')"
                 :disabled="props.formSaving || props.formClearBearer"
                 @update:model-value="emit('update:formBearer', String($event ?? ''))"
               />
@@ -162,7 +165,7 @@ function errorId(field: WebhookFormField) {
             </div>
 
             <SettingsRow
-              v-if="props.formMode === 'edit'"
+              v-if="props.hasBearer"
               :icon="LucideEraser"
               :tone="props.formClearBearer ? 'danger' : 'default'"
               :label="t('adminWebhooks.form.clearBearerLabel')"

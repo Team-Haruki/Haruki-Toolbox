@@ -625,6 +625,8 @@ export default {
       "groupUpdated": "分组已更新",
       "groupDeleted": "分组已删除",
       "itemUpdated": "项目已更新",
+      "itemLinkDroppedTitle": "项目已保存，但链接没有保存",
+      "itemLinkDropped": "当前后端版本还不能保存项目链接，更新后端后请重新填写",
       "itemCreated": "项目已创建",
       "itemDeleted": "项目已删除"
     }
@@ -991,7 +993,7 @@ export default {
       "globalStatus": "全局投递状态",
       "globalStatusHint": "只有全局开关和 endpoint 开关都开启时，才会真正发送回调",
       "jwtSecretStatus": "JWT 密钥状态",
-      "jwtSecretStatusHint": "只有配置好 JWT 密钥后，后端才会返回可直接使用的 webhook token",
+      "jwtSecretStatusHint": "配置好 JWT 密钥后，创建 endpoint 或更换凭证时才会返回可用的 token",
       "secretAlertTitle": "JWT 密钥尚未配置",
       "secretAlertDescription": "您仍然可以创建和编辑 endpoint，但在配置 JWT 密钥之前，后端不会返回可用的 webhook token",
       "enableSwitchLabel": "全局启用 webhook 投递",
@@ -1050,6 +1052,8 @@ export default {
       "credentialLabel": "凭证",
       "credentialPlaceholder": "可选，留空则自动生成",
       "credentialHelp": "如果留空，后端会自动生成随机凭证",
+      "credentialEditHelp": "更换凭证会让现有 token 立即失效，并生成新的 token",
+      "keepPlaceholder": "留空则保持不变",
       "bearerLabel": "Bearer Token",
       "bearerPlaceholder": "可选，留空则不附带 Authorization 头",
       "bearerHelp": "填写后，后端会在回调请求中附带 `Authorization: Bearer TOKEN`",
@@ -1067,7 +1071,7 @@ export default {
     },
     "tokenDialog": {
       "title": "Webhook Token",
-      "description": "请保存 endpoint {id} 当前可用的 webhook token",
+      "description": "请保存 endpoint {id} 的 webhook token，之后不会再次显示",
       "headerNameLabel": "请求头名称",
       "tokenLabel": "Webhook Token",
       "tokenHelp": "调用 webhook subscriber 接口时需要使用这个 token，请妥善保管",
@@ -1085,7 +1089,9 @@ export default {
       "totalLabel": "订阅数",
       "usersLabel": "订阅用户",
       "byServer": "按区服",
-      "byDataType": "按数据类型"
+      "byDataType": "按数据类型",
+      "partial": "已加载 {loaded} / {total} 个订阅，用户数与分布只统计已加载的部分",
+      "loadMore": "加载更多"
     },
     "toast": {
       "loadFailedFallback": "操作失败",

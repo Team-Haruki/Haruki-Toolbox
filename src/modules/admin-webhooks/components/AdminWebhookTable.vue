@@ -3,8 +3,7 @@
  * The endpoint list: one row per endpoint inside a bordered panel. On a wide
  * panel the rows read as a table (endpoint, callback, subscriptions, created,
  * actions) under a header line; on a narrow one each row stacks the same
- * parts. The bearer token the list response carries is never printed, only
- * whether one is set.
+ * parts. Of a bearer token the row only says that one is set.
  */
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -132,7 +131,7 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
                   :label="webhook.enabled ? t('adminWebhooks.status.enabled') : t('adminWebhooks.status.disabled')"
                 />
                 <span
-                  v-if="webhook.bearer"
+                  v-if="webhook.hasBearer"
                   class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
                   :title="t('adminWebhooks.table.bearerTitle')"
                 >

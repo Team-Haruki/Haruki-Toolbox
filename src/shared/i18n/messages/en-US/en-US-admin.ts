@@ -625,6 +625,8 @@ export default {
       "groupUpdated": "Group updated",
       "groupDeleted": "Group deleted",
       "itemUpdated": "Item updated",
+      "itemLinkDroppedTitle": "Item saved, but not its link",
+      "itemLinkDropped": "This backend version cannot store item links yet, enter it again after the backend is updated",
       "itemCreated": "Item created",
       "itemDeleted": "Item deleted"
     }
@@ -991,7 +993,7 @@ export default {
       "globalStatus": "Global delivery status",
       "globalStatusHint": "Both the global switch and endpoint switch must be enabled before callbacks are sent",
       "jwtSecretStatus": "JWT secret status",
-      "jwtSecretStatusHint": "Webhook subscription tokens are available only after the secret is configured",
+      "jwtSecretStatusHint": "With a JWT secret configured, creating an endpoint or changing its credential returns a usable token",
       "secretAlertTitle": "JWT secret is not configured",
       "secretAlertDescription": "You can still create and edit endpoints, but the backend will not return a usable webhook token until a JWT secret is configured",
       "enableSwitchLabel": "Enable webhook delivery globally",
@@ -1050,6 +1052,8 @@ export default {
       "credentialLabel": "Credential",
       "credentialPlaceholder": "Optional; leave empty to auto-generate",
       "credentialHelp": "If left empty, the backend will generate a random credential",
+      "credentialEditHelp": "A new credential makes the current token invalid at once and issues a new one",
+      "keepPlaceholder": "Leave empty to keep the current one",
       "bearerLabel": "Bearer token",
       "bearerPlaceholder": "Optional; leave empty for no Authorization header",
       "bearerHelp": "When set, the backend will send `Authorization: Bearer TOKEN` on callback requests",
@@ -1067,7 +1071,7 @@ export default {
     },
     "tokenDialog": {
       "title": "Webhook token",
-      "description": "Save the current webhook token for endpoint {id}",
+      "description": "Save the webhook token for endpoint {id}, it will not be shown again",
       "headerNameLabel": "Header name",
       "tokenLabel": "Webhook token",
       "tokenHelp": "This token is used when calling webhook subscriber APIs. Store it securely.",
@@ -1085,7 +1089,9 @@ export default {
       "totalLabel": "Subscriptions",
       "usersLabel": "Users",
       "byServer": "By region",
-      "byDataType": "By data type"
+      "byDataType": "By data type",
+      "partial": "{loaded} of {total} subscriptions loaded; users and splits count only these",
+      "loadMore": "Load more"
     },
     "toast": {
       "loadFailedFallback": "Operation failed",

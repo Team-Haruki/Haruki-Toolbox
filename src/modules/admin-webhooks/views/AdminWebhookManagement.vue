@@ -48,6 +48,7 @@ const {
   formSaving,
   formErrors,
   formDirty,
+  formHasBearer,
   deleteOpen,
   deleteTarget,
   tokenDialogOpen,
@@ -56,7 +57,11 @@ const {
   latestTokenWebhook,
   subscribersOpen,
   subscribersLoading,
+  subscribersLoadingMore,
+  subscribersError,
   subscribers,
+  subscribersTotal,
+  subscribersNextBeforeId,
   subscribersGeneratedAt,
   subscribersWebhook,
   refreshAll,
@@ -70,6 +75,8 @@ const {
   executeSaveSettings,
   updateJwtSecretInput,
   openSubscribers,
+  loadSubscribers,
+  loadMoreSubscribers,
   copyLatestToken,
   formatDate,
   serverLabel,
@@ -180,6 +187,7 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
       :form-saving="formSaving"
       :form-errors="formErrors"
       :form-dirty="formDirty"
+      :has-bearer="formHasBearer"
       @update:open="formOpen = $event"
       @update:form-id="formId = $event"
       @update:form-credential="formCredential = $event"
@@ -220,13 +228,19 @@ const rankedItems = computed<AdminMeterItem[]>(() =>
     <AdminWebhookSubscribersDialog
       :open="subscribersOpen"
       :subscribers-loading="subscribersLoading"
+      :subscribers-loading-more="subscribersLoadingMore"
+      :error="subscribersError"
       :subscribers="subscribers"
+      :subscribers-total="subscribersTotal"
+      :has-more="subscribersNextBeforeId !== null"
       :subscribers-generated-at="subscribersGeneratedAt"
       :webhook-id="subscribersWebhook?.id ?? ''"
       :format-date="formatDate"
       :server-label="serverLabel"
       :data-type-label="dataTypeLabel"
       @update:open="subscribersOpen = $event"
+      @retry="loadSubscribers"
+      @load-more="loadMoreSubscribers"
     />
   </div>
 </template>
