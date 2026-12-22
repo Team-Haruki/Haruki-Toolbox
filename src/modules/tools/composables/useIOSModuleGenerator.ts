@@ -1,6 +1,7 @@
 import { computed, ref, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
+import { currentSessionEpoch } from "@/core/session/local-session"
 import { useSettingsStore } from "@/shared/stores/settings"
 import { useUserStore } from "@/shared/stores/user"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
@@ -115,6 +116,14 @@ export function useIOSModuleGenerator() {
   // session only, not for the account this tab remembers.
   const uploadCode = computed(() => (userStore.isLoggedIn ? userStore.iosUploadCode : null))
   const hasUploadCode = computed(() => !!uploadCode.value)
+  // A new code replaces the old one, so "generate" must not be offered while
+  // nobody knows whether there is one: the account's record says so.
+  const isUploadCodeUnknown = computed(() => userStore.isLoggedIn && userStore.settingsSyncState === "failed")
+
+  /** Asks for the account's record again: App.vue fetches it in this state. */
+  function reloadAccount() {
+    userStore.setSettingsSyncState("loading")
+  }
 
   const isCnRestricted = computed(() => {
     const hasMysekaiType = selectedDataTypes.value.some((item) => isMySekaiUploadType(item))
@@ -180,9 +189,12 @@ export function useIOSModuleGenerator() {
       throw new Error(t("tools.iosModules.toast.loginRequired"))
     }
 
+    const epoch = currentSessionEpoch()
     isGeneratingCode.value = true
     try {
       const code = await generateIOSUploadCode(userId)
+      // It belongs to an account that is not the one on this page any more.
+      if (epoch !== currentSessionEpoch()) return
       userStore.setIOSUploadCode(code)
       toast.success(t("tools.iosModules.toast.generateCodeSuccess"), { id: "ios-upload-code" })
     } finally {
@@ -343,6 +355,8 @@ export function useIOSModuleGenerator() {
     dataTypeOptions,
     uploadCode,
     hasUploadCode,
+    isUploadCodeUnknown,
+    reloadAccount,
     isCnRestricted,
     moduleUrl,
     scriptUrl,

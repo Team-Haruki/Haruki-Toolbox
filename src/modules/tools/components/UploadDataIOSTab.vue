@@ -44,6 +44,8 @@ const {
   dataTypeOptions,
   uploadCode,
   hasUploadCode,
+  isUploadCodeUnknown,
+  reloadAccount,
   isCnRestricted,
   moduleUrl,
   scriptUrl,
@@ -308,8 +310,14 @@ function handleCopyScriptUrl() {
               {{ t("tools.iosModules.uploadCode.regenerate") }}
             </Button>
           </div>
-          <!-- A new code replaces the old one: not offered before it is known whether there is one. -->
           <Skeleton v-else-if="userStore.isAccountPending" class="mt-1 h-9 w-full" />
+          <div v-else-if="isUploadCodeUnknown" class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1" role="alert">
+            <span class="text-sm text-muted-foreground">{{ t("tools.iosModules.uploadCode.loadFailed") }}</span>
+            <Button variant="outline" size="sm" @click="reloadAccount">
+              <RefreshCw class="size-4" aria-hidden="true" />
+              {{ t("core.loadError.retry") }}
+            </Button>
+          </div>
           <div v-else class="pt-1">
             <Button
               v-if="userStore.isLoggedIn"

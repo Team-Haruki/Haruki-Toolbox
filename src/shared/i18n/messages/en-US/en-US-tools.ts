@@ -309,6 +309,7 @@ export default {
         "description": "Regenerate it if it leaks",
         "regenerate": "Regenerate",
         "generate": "Generate Upload Code",
+        "loadFailed": "Could not read your upload code",
         "loginRequired": "Sign in required",
         "loginAction": "Sign in",
         "regenerateDialog": {

@@ -309,6 +309,7 @@ export default {
         "description": "泄露后请重新生成",
         "regenerate": "重新生成",
         "generate": "生成上传码",
+        "loadFailed": "没能读取你的上传码",
         "loginRequired": "请先登录",
         "loginAction": "去登录",
         "regenerateDialog": {
