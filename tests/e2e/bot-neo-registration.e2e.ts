@@ -103,11 +103,18 @@ test("registers a bot and carries its credential into the config generator", asy
 
   // The generator opens with the bot filled in.
   await page.getByTestId("bot-neo-open-generator").click()
-  await expect(page).toHaveURL(/\/client-config-generator\?/)
   await expect(page.locator("#client-bot-id")).toHaveValue(BOT_ID, { timeout: 30_000 })
   await expect(page.locator("#client-credential")).toHaveValue(CREDENTIAL)
   await expect(page.getByTestId("client-config-prefill")).toContainText(QQ)
+  await expect(page.getByTestId("client-config-prefill-tag")).toBeVisible()
   await expect(page.getByTestId("client-config-yaml")).toContainText(`botId: ${BOT_ID}`)
+
+  // The credential never was part of an address, and reading it once used it up.
+  expect(new URL(page.url()).search).toBe("")
+  await page.goBack()
+  await page.goForward()
+  await expect(page.locator("#client-bot-id")).toHaveValue("0")
+  await expect(page.locator("#client-credential")).toHaveValue("")
 })
 
 test("checks the QQ number and the code next to their fields before asking the server", async ({ page }) => {

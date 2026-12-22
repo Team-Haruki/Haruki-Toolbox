@@ -37,6 +37,7 @@ import LoadErrorState from "@/shared/components/LoadErrorState.vue"
 import {
   canGrantWrite,
   isGrantDataType,
+  latestGrantExpiry,
 } from "@/modules/user-settings/lib/game-account-grants"
 import { GRANT_FORM_FIELD_IDS, type GrantFormField } from "@/modules/user-settings/composables/useGameAccountDataGrants"
 import type {
@@ -112,6 +113,7 @@ const dialogDescription = computed(() =>
     : t("userSettings.gameBinding.grants.receivedDescription")
 )
 
+const latestExpiry = computed(() => latestGrantExpiry(props.editingGrant))
 const writeAllowedForDataType = computed(() => canGrantWrite(props.dataType))
 
 const formTitle = computed(() => {
@@ -335,6 +337,9 @@ const revokeDescription = computed(() => {
                       ? t("userSettings.gameBinding.grants.form.writeHint")
                       : t("userSettings.gameBinding.grants.form.profileReadOnlyHint") }}
                   </p>
+                  <p v-if="writeAllowedForDataType" class="text-xs text-muted-foreground" data-testid="grant-reach">
+                    {{ t("userSettings.gameBinding.grants.form.reachHint") }}
+                  </p>
                   <!-- Write access is the one thing here that needs a second look. -->
                   <div
                     v-if="props.canWrite"
@@ -353,6 +358,7 @@ const revokeDescription = computed(() => {
                   <DateTimePicker24h
                     :id="FIELD_IDS.expiresAt"
                     :model-value="props.expiresAt"
+                    :max="latestExpiry"
                     :invalid="!!props.fieldErrors.expiresAt"
                     :described-by="props.fieldErrors.expiresAt ? ERROR_IDS.expiresAt : undefined"
                     @update:model-value="handleExpiresAtChange"

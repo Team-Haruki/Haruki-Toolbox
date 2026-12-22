@@ -8,6 +8,7 @@ import {
   resolveAuthPageRedirect,
   resolveBrowserOrigin,
   resolveRedirectFromFlowReturnTo,
+  resolveSettingsReturnOrigin,
 } from "./return-to"
 
 const ORIGIN = "https://haruki.seiunx.com"
@@ -158,5 +159,33 @@ describe("auth return_to helpers", () => {
 
   it("resolves no browser origin outside a browser", () => {
     expect(resolveBrowserOrigin()).toBe("")
+  })
+})
+
+describe("resolveSettingsReturnOrigin", () => {
+  const KRATOS = "https://auth.example"
+  const SITE = "https://site.example"
+  const resolve = (returnTo?: unknown, webUrl?: string) =>
+    resolveSettingsReturnOrigin({ currentOrigin: ORIGIN, kratosOrigin: KRATOS, returnTo, webUrl })
+
+  it("comes back to the current page unless a site is configured", () => {
+    expect(resolve()).toBe(ORIGIN)
+    expect(resolve("/user/settings")).toBe(ORIGIN)
+    expect(resolve(undefined, `${SITE}/`)).toBe(SITE)
+  })
+
+  it("takes the requested origin only when it is allowed", () => {
+    expect(resolve(`${SITE}/user/settings`, SITE)).toBe(SITE)
+    expect(resolve(`${ORIGIN}/user/settings`, SITE)).toBe(ORIGIN)
+    expect(resolve("https://evil.example/user/settings")).toBe(ORIGIN)
+    expect(resolve("https://evil.example/user/settings", SITE)).toBe(SITE)
+    expect(resolve("javascript:alert(1)")).toBe(ORIGIN)
+    expect(resolve(["https://evil.example"])).toBe(ORIGIN)
+  })
+
+  it("never takes the identity service for the site", () => {
+    expect(resolve(`${KRATOS}/ui`, KRATOS)).toBe(ORIGIN)
+    expect(resolve(`${SITE}/self-service/settings/browser`, SITE)).toBe(SITE)
+    expect(resolve(undefined, `${SITE}/self-service/settings`)).toBe(ORIGIN)
   })
 })

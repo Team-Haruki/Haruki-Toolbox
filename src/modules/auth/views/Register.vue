@@ -36,7 +36,10 @@ const {
 } = useKratosBrowserFlow("registration", {
   // Only a safe ?redirect (forwarded by the sign-in page) becomes return_to;
   // without one the flow keeps the Kratos default return URL.
-  getReturnTo: () => buildFlowReturnTo(route.query.redirect, resolveBrowserOrigin()),
+  getReturnTo: (expiredReturnTo) => buildFlowReturnTo(
+    resolveAuthPageRedirect(route.query.redirect, expiredReturnTo, resolveBrowserOrigin()),
+    resolveBrowserOrigin()
+  ),
 })
 const { t } = useI18n()
 

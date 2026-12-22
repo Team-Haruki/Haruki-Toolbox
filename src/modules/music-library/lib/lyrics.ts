@@ -7,6 +7,7 @@
  * included, so they are compared with the media clock as it is: never
  * subtract `fillerSec`. Every vocal version of a song shares that timeline.
  */
+import { normalizeExternalHttpUrl } from "@/lib/external-url"
 
 export type LyricLine = {
   /** Seconds on the media clock. */
@@ -196,14 +197,11 @@ function readSources(raw: unknown): LyricSource[] {
     if (!Array.isArray(entry)) {
       continue
     }
-    const [url, license, licenseUrl] = entry as unknown[]
+    const [link, license, licenseUrl] = entry as unknown[]
     // Rendered as links: nothing but http(s) gets through.
-    if (typeof url === "string" && /^https?:\/\//.test(url)) {
-      sources.push({
-        url,
-        license: text(license),
-        licenseUrl: typeof licenseUrl === "string" && /^https?:\/\//.test(licenseUrl) ? licenseUrl : null,
-      })
+    const url = normalizeExternalHttpUrl(text(link))
+    if (url) {
+      sources.push({ url, license: text(license), licenseUrl: normalizeExternalHttpUrl(text(licenseUrl)) })
     }
   }
   return sources

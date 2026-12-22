@@ -10,6 +10,8 @@ interface KratosBrowserFlowRedirectOptions {
    * instead of a first sign-in. Kratos refuses it without a session.
    */
   aal?: "aal2"
+  /** Login flows only: a signed-in person signs in once more, which renews `authenticated_at`. */
+  refresh?: boolean
 }
 
 export interface KratosUiMessage {
@@ -112,6 +114,9 @@ export function buildKratosBrowserFlowPath(
   if (flowType === "login" && options.aal) {
     query.set("aal", options.aal)
   }
+  if (flowType === "login" && options.refresh) {
+    query.set("refresh", "true")
+  }
   if (options.returnTo?.trim()) {
     query.set("return_to", options.returnTo.trim())
   }
@@ -133,6 +138,12 @@ export function redirectToKratosBrowserFlow(
   window.location.assign(buildKratosUrl(buildKratosBrowserFlowPath(flowType, options)))
 }
 
+/** An expired flow is refused with 410, and the answer still names its `return_to`. */
+export function readExpiredFlowReturnTo(body: unknown): string {
+  const details = asRecord(asRecord(asRecord(body)?.error)?.details)
+  return (details && readOptionalString(details, ["return_to"])) ?? ""
+}
+
 export async function fetchKratosBrowserFlow(flowType: KratosFlowType, flowId: string): Promise<KratosBrowserFlow> {
   const response = await fetch(
     buildKratosUrl(`/self-service/${flowType}/flows?id=${encodeURIComponent(flowId)}`),
@@ -145,7 +156,8 @@ export async function fetchKratosBrowserFlow(flowType: KratosFlowType, flowId: s
   )
 
   if (!response.ok) {
-    throw new KratosRequestError(`${flowType} flow`, response.status)
+    const body = await response.json().catch(() => null) as unknown
+    throw new KratosRequestError(`${flowType} flow`, response.status, readExpiredFlowReturnTo(body))
   }
 
   return await response.json() as KratosBrowserFlow

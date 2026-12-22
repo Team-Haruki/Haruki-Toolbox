@@ -3,7 +3,6 @@ import {
   buildMusicDetailExtras,
   buildMusicOriginalLinkMap,
   buildMusicReleaseConditionMap,
-  isSafeExternalLink,
   resolveExternalLinkHost,
 } from "./music-extras"
 
@@ -33,13 +32,6 @@ describe("buildMusicOriginalLinkMap", () => {
     expect(map.get(10)).toBe("https://youtu.be/abc")
     expect(map.has(11)).toBe(false)
     expect(map.has(12)).toBe(false)
-  })
-
-  it("validates links", () => {
-    expect(isSafeExternalLink("http://example.com/x")).toBe(true)
-    expect(isSafeExternalLink("https://youtu.be/abc")).toBe(true)
-    expect(isSafeExternalLink("ftp://example.com")).toBe(false)
-    expect(isSafeExternalLink("https://bad link")).toBe(false)
   })
 
   it("extracts the host for the collapsed summary", () => {

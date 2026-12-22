@@ -89,10 +89,12 @@ export const INHERIT_COMMAND_TIMEOUT_MS = 40_000
 /** After this many failed connects in a row the client says it is polling. */
 const FAILURES_BEFORE_POLLING = 3
 
-/** `wss://<api host>/api/inherit/jobs/{id}/ws?ticket=…` for the API endpoint in use. */
+export const INHERIT_JOBS_PATH = "/api/inherit/jobs"
+
+/** `wss://<api host>/api/inherit/jobs/{id}/ws?ticket=…` for the given API host. */
 export function resolveInheritJobSocketUrl(apiBase: string, jobId: string, ticket: string, origin = "http://localhost"): string {
   const base = apiBase.trim().replace(/\/+$/, "")
-  const path = `${base}/api/inherit/jobs/${encodeURIComponent(jobId)}/ws`
+  const path = `${base}${INHERIT_JOBS_PATH}/${encodeURIComponent(jobId)}/ws`
   const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(base) ? new URL(path) : new URL(path, origin)
   url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:"
   url.searchParams.set("ticket", ticket)

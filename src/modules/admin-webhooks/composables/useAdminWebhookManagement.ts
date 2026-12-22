@@ -7,6 +7,7 @@ import { focusInvalidField } from "@/lib/form-focus"
 import { normalizeSekaiRegion } from "@/lib/sekai-region"
 import { toastErrorWithExtractedMessage } from "@/lib/toast-utils"
 import { describeError, type ErrorDescription } from "@/lib/error-utils"
+import { normalizeExternalHttpUrl } from "@/lib/external-url"
 import { buildWebhookUpdate, type WebhookFormValues } from "@/modules/admin-webhooks/lib/webhook-form"
 import {
   createAdminWebhookEndpoint,
@@ -38,15 +39,6 @@ export const WEBHOOK_FIELD_IDS: Record<WebhookFormField, string> = {
 export const WEBHOOK_JWT_SECRET_FIELD_ID = "admin-webhooks-jwt-secret"
 
 const DEFAULT_TOKEN_HEADER_NAME = "X-Haruki-Suite-Webhook-Token"
-
-function isHttpUrl(value: string): boolean {
-  try {
-    const url = new URL(value)
-    return url.protocol === "http:" || url.protocol === "https:"
-  } catch {
-    return false
-  }
-}
 
 export function useAdminWebhookManagement() {
   const { t } = useI18n()
@@ -199,7 +191,7 @@ export function useAdminWebhookManagement() {
     const callbackUrl = formCallbackUrl.value.trim()
     if (!callbackUrl) {
       errors.callbackUrl = t("adminWebhooks.toast.validation.callbackRequired")
-    } else if (!isHttpUrl(callbackUrl)) {
+    } else if (!normalizeExternalHttpUrl(callbackUrl)) {
       errors.callbackUrl = t("adminWebhooks.toast.validation.callbackInvalid")
     }
 

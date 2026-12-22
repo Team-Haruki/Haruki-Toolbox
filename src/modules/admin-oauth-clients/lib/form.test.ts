@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import {
   AVAILABLE_SCOPE_IDS,
-  WRITE_SCOPE_IDS,
   diffGrantFields,
   normalizeRedirectUris,
   resolveDevicePolicy,
@@ -103,12 +102,6 @@ describe("admin oauth form helpers", () => {
     expect(AVAILABLE_SCOPE_IDS).toContain("profile")
     expect(AVAILABLE_SCOPE_IDS).toContain("email")
     expect(AVAILABLE_SCOPE_IDS).toContain("station:room:write")
-  })
-
-  test("station:room:write is a write scope like game-data:write", () => {
-    expect(WRITE_SCOPE_IDS.has("game-data:write")).toBe(true)
-    expect(WRITE_SCOPE_IDS.has("station:room:write")).toBe(true)
-    expect(WRITE_SCOPE_IDS.has("game-data:read")).toBe(false)
   })
 })
 

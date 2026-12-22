@@ -29,9 +29,6 @@ export const AVAILABLE_SCOPE_IDS = [
   "offline_access",
 ] as const
 
-/** Scopes that let a client act, not only read, on the user's behalf. */
-export const WRITE_SCOPE_IDS: ReadonlySet<string> = new Set(["game-data:write", "station:room:write"])
-
 /** The form controls an inline validation message can point at. */
 export type OAuthClientFormField =
   | "clientId"

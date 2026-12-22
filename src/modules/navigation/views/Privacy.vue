@@ -11,12 +11,12 @@ const sections = [
   {
     key: "collection",
     paragraphKeys: ["summary"],
-    bulletKeys: ["account", "game", "profile", "logs", "storage"],
+    bulletKeys: ["account", "game", "upload", "proxy", "profile", "logs", "storage", "storageOptional"],
   },
   {
     key: "usage",
     paragraphKeys: ["summary"],
-    bulletKeys: ["service", "security", "support", "advanced", "compliance"],
+    bulletKeys: ["service", "security", "support", "analytics", "advanced", "compliance"],
   },
   {
     key: "retention",
@@ -31,7 +31,7 @@ const sections = [
   {
     key: "sharing",
     paragraphKeys: ["summary"],
-    bulletKeys: ["noSale", "harukiServices", "google", "cdn", "email"],
+    bulletKeys: ["noSale", "harukiServices", "botSync", "grants", "analytics", "google", "cdn", "email"],
   },
   {
     key: "security",

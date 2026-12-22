@@ -3,6 +3,7 @@ import {
   normalizeCatalogRecords,
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
+import { normalizeExternalHttpUrl } from "@/lib/external-url"
 import { buildOutsideCharacterNameMap } from "@/shared/sekai/indexes/music-data"
 
 /** One `releaseConditions` row (jp: `id, sentence, releaseConditionType[, …]`). */
@@ -45,17 +46,12 @@ export function buildMusicOriginalLinkMap(rawMusicOriginals: unknown): Map<numbe
   const map = new Map<number, string>()
   for (const record of normalizeCatalogRecords(rawMusicOriginals)) {
     const musicId = normalizeCatalogNumber(record.musicId)
-    const link = normalizeCatalogString(record.videoLink)
-    if (musicId && isSafeExternalLink(link) && !map.has(musicId)) {
+    const link = normalizeExternalHttpUrl(normalizeCatalogString(record.videoLink))
+    if (musicId && link && !map.has(musicId)) {
       map.set(musicId, link)
     }
   }
   return map
-}
-
-/** Only http(s) links are rendered as anchors. */
-export function isSafeExternalLink(value: string): boolean {
-  return /^https?:\/\/\S+$/i.test(value)
 }
 
 export function buildMusicDetailExtras(files: Record<string, unknown>): MusicDetailExtras {

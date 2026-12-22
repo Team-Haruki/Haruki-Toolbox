@@ -1,8 +1,8 @@
 import {
   DEFAULT_CLIENT_CONFIG_FORM,
-  resolveClientConfigPrefillParams,
   type ClientConfigForm,
 } from "@/modules/client-config-generator/lib/client-config"
+import type { RegisteredBot } from "@/modules/client-config-generator/lib/registered-bot"
 
 /**
  * What the generator page says about the form besides the file itself: which
@@ -96,21 +96,18 @@ export function countAdvancedChanges(form: ClientConfigForm): Record<ClientConfi
 }
 
 /**
- * Whether the form still carries what the registration page handed over in
- * the URL: false once both values were edited away or the form was reset.
+ * Whether the form still carries what the registration page handed over: false
+ * once both values were edited away or the form was reset.
  */
 export function isPrefillStillApplied(
-  query: Record<string, unknown>,
+  bot: RegisteredBot | null,
   form: Pick<ClientConfigForm, "botId" | "credential">,
 ): boolean {
-  const prefill = resolveClientConfigPrefillParams(query)
-  if (!prefill.hasPrefill) {
+  if (!bot) {
     return false
   }
 
-  // Only an owner id came along: nothing was filled in, so nothing can be lost.
-  const carriedValues = prefill.botId !== null || prefill.credential !== ""
-  const botIdKept = prefill.botId !== null && Number(form.botId) === prefill.botId
-  const credentialKept = prefill.credential !== "" && form.credential === prefill.credential
-  return !carriedValues || botIdKept || credentialKept
+  const botIdKept = bot.botId !== null && Number(form.botId) === bot.botId
+  const credentialKept = bot.credential !== "" && form.credential === bot.credential
+  return botIdKept || credentialKept
 }

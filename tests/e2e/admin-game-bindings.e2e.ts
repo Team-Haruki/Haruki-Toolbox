@@ -146,7 +146,7 @@ test.describe("admin game bindings", () => {
     await expect(first).toContainText("Seiun")
     await expect(first).toContainText(/管理员|Admin/)
     await expect(first).toContainText(/已验证|Verified/)
-    await expect(first).toContainText(/账号 2\/5 · 烤森 1\/5|Suite 2\/5 · MySekai 1\/5/)
+    await expect(first).toContainText(/账号 2\/5 · 烤森 0\/4|Suite 2\/5 · MySekai 0\/4/)
     await expect(first).toContainText(/已开启公开查询|Public query on/)
     await expect(bindingRow(page, "cn:7480000000000002")).toContainText(/未验证|Unverified/)
     // No name: the user id stands in for it.
@@ -192,7 +192,7 @@ test.describe("admin game bindings", () => {
         query: {},
         body: {
           suite: { allowPublicApi: false, allowSakura: true, allow8823: false, allowResona: false, allowLuna: true },
-          mysekai: { allowPublicApi: false, allowFixtureApi: true, allow8823: false, allowResona: false, allowLuna: false },
+          mysekai: { allowPublicApi: false, allow8823: false, allowResona: false, allowLuna: false },
         },
       },
     ])

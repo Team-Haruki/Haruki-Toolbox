@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test"
-import { buildSwitchAccountAuthorizeUrl, isConsentSubjectMismatch } from "./oauth-consent"
+import {
+  buildSwitchAccountAuthorizeUrl,
+  isConsentSubjectMismatch,
+  isPublicClient,
+  isSilentRequest,
+  readReturnTarget,
+} from "./authorize-request"
 
 describe("isConsentSubjectMismatch", () => {
   it("accepts a subject equal to the Kratos identity id or the user id", () => {
@@ -48,5 +54,37 @@ describe("buildSwitchAccountAuthorizeUrl", () => {
     expect(buildSwitchAccountAuthorizeUrl("")).toBeNull()
     expect(buildSwitchAccountAuthorizeUrl("/oauth2/auth?client_id=web")).toBeNull()
     expect(buildSwitchAccountAuthorizeUrl("javascript:alert(1)")).toBeNull()
+  })
+})
+
+describe("what the authorize request says", () => {
+  const withRedirect = (redirectUri: string) => `https://auth.example/oauth2/auth?${new URLSearchParams({ redirect_uri: redirectUri })}`
+
+  it("names the website the answer goes to", () => {
+    expect(readReturnTarget(withRedirect("https://bot.example/cb?x=1"))).toEqual({ kind: "website", host: "bot.example" })
+    expect(readReturnTarget(withRedirect("http://127.0.0.1.evil.example/cb"))).toEqual({ kind: "website", host: "127.0.0.1.evil.example" })
+    // What the browser goes to, not what a user:password part pretends.
+    expect(readReturnTarget(withRedirect("https://haruki.seiunx.com@evil.example/cb"))).toEqual({ kind: "website", host: "evil.example" })
+  })
+
+  it("takes loopback addresses and app schemes for a program on this device", () => {
+    for (const uri of ["http://127.0.0.1:43829/oauth2/callback", "http://localhost/cb", "http://[::1]:9/cb", "com.example.app:/oauth2/callback"]) {
+      expect(readReturnTarget(withRedirect(uri))).toEqual({ kind: "device" })
+    }
+  })
+
+  it("says nothing about a request without a usable address", () => {
+    expect(readReturnTarget("https://auth.example/oauth2/auth?client_id=web")).toBeNull()
+    expect(readReturnTarget(withRedirect("/relative"))).toBeNull()
+    expect(readReturnTarget(undefined)).toBeNull()
+  })
+
+  it("tells a silent request and a public client", () => {
+    expect(isSilentRequest("https://auth.example/oauth2/auth?prompt=none&max_age=60")).toBe(true)
+    expect(isSilentRequest("https://auth.example/oauth2/auth?prompt=login")).toBe(false)
+    expect(isSilentRequest(undefined)).toBe(false)
+    expect(isPublicClient({ client_id: "a", token_endpoint_auth_method: "none" })).toBe(true)
+    expect(isPublicClient({ client_id: "a", token_endpoint_auth_method: "client_secret_basic" })).toBe(false)
+    expect(isPublicClient({ client_id: "a" })).toBe(false)
   })
 })

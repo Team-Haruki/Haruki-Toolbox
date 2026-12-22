@@ -1,12 +1,12 @@
 import { describe, expect, it } from "bun:test"
 import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from "axios"
 import {
-  buildConfigGeneratorLocation,
   checkQQNumber,
   checkVerificationCode,
   parseRetryAfterSeconds,
   readErrorStatus,
   resolveStepState,
+  toRegisteredBot,
 } from "./registration"
 
 function httpError(status: number, headers: Record<string, string> = {}): AxiosError {
@@ -62,19 +62,14 @@ describe("bot neo registration helpers", () => {
     expect(resolveStepState("result", "result")).toBe("current")
   })
 
-  it("links to the config generator with the new bot filled in", () => {
-    expect(buildConfigGeneratorLocation({ bot_id: "91145149", credential: "fake-credential", owner_id: 10001 }, "20002")).toEqual({
-      path: "/client-config-generator",
-      query: { ownerId: "10001", botId: "91145149", credential: "fake-credential" },
-    })
-    expect(buildConfigGeneratorLocation({ bot_id: "91145149", credential: "fake-credential", ownerId: " 30003 " }, "20002").query.ownerId).toBe("30003")
+  it("hands the new bot to the config generator", () => {
+    expect(toRegisteredBot({ bot_id: "91145149", credential: "fake-credential", owner_id: 10001 }, "20002"))
+      .toEqual({ ownerId: "10001", botId: 91145149, credential: "fake-credential" })
+    expect(toRegisteredBot({ bot_id: "91145149", credential: "fake-credential", ownerId: " 30003 " }, "20002").ownerId).toBe("30003")
+    expect(toRegisteredBot({ bot_id: "not a number", credential: "fake-credential" }, "20002").botId).toBeNull()
   })
 
   it("falls back to the registered QQ number as the owner", () => {
-    expect(buildConfigGeneratorLocation({ bot_id: "91145149", credential: "fake-credential" }, " 20002 ").query.ownerId).toBe("20002")
-    expect(buildConfigGeneratorLocation(null, "")).toEqual({
-      path: "/client-config-generator",
-      query: { ownerId: "", botId: "", credential: "" },
-    })
+    expect(toRegisteredBot({ bot_id: "91145149", credential: "fake-credential" }, " 20002 ").ownerId).toBe("20002")
   })
 })

@@ -521,10 +521,14 @@ test.describe("transfer-code upload", () => {
     await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
       ws.send(JSON.stringify({ type: "snapshot", job: job("running", { bootstrap: "running" }) }))
     })
+    // Any page clears it, not only the one that used to store it.
+    await page.goto("/about")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem("haruki_inherit"))).toBeNull()
+
     await page.goto("/upload-data?tab=inherit")
     await selectGlobalServer(page)
     await expect(page.locator("#inherit-id")).toBeVisible()
-    expect(await page.evaluate(() => localStorage.getItem("haruki_inherit"))).toBeNull()
 
     // One prominent notice; the rest are short notes or under "learn more".
     await expect(page.getByTestId("inherit-form-warning")).toBeVisible()

@@ -306,20 +306,20 @@ export default {
       },
       "uploadCode": {
         "title": "上传码",
-        "description": "泄露后请重新生成",
+        "description": "拿到它的人可以替你上传数据，泄露后请重新生成",
         "regenerate": "重新生成",
         "generate": "生成上传码",
         "loginRequired": "请先登录",
         "loginAction": "去登录",
         "regenerateDialog": {
           "title": "重新生成上传码？",
-          "description": "旧的上传码会立即失效，已安装的模块需要用新 URL 重新安装才能继续上传",
+          "description": "旧的上传码会立即失效，脚本上传的模块需要用新 URL 重新安装。代理上传的模块不受影响，要停止上传请在代理软件里删除模块。",
           "confirm": "重新生成"
         }
       },
       "generatedUrls": {
         "title": "手动安装",
-        "description": "快速安装打不开代理软件时，把 URL 复制到代理软件里添加",
+        "description": "快速安装打不开代理软件时，把 URL 复制到代理软件里添加。URL 含有你的上传码，不要发给别人。",
         "moduleUrl": "模块 URL",
         "scriptUrl": "脚本 URL"
       },
@@ -339,7 +339,7 @@ export default {
         "script": "脚本上传"
       },
       "modeHints": {
-        "proxy": "更稳定，但同时只能装一个工具箱模块。不确定就选这个。",
+        "proxy": "更稳定，但同时只能装一个工具箱模块。不确定就选这个。获取数据的游戏请求会经工具箱服务器转发，其中带有游戏登录令牌。",
         "script": "可与其他 Bot 的模块同时使用，但偶尔不稳定。小火箭（Shadowrocket）请勿使用。"
       },
       "advanced": {

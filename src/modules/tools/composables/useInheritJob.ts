@@ -22,6 +22,7 @@ import {
   type InheritNewCode,
 } from "@/modules/tools/lib/inherit-job"
 import {
+  INHERIT_JOBS_PATH,
   InheritCommandLostError,
   InheritJobConnection,
   InheritSocketUnavailableError,
@@ -32,7 +33,6 @@ import {
 } from "@/modules/tools/lib/inherit-job-connection"
 import {
   clearActiveInheritJob,
-  clearLegacyInheritStorage,
   loadActiveInheritJob,
   saveActiveInheritJob,
 } from "@/modules/tools/lib/inherit-job-storage"
@@ -100,9 +100,6 @@ export function useInheritJob(userId: () => string | null | undefined) {
     moment.value = { kind, seq: ++momentSeq }
   }
 
-  // The retired "remember" option kept the code in plaintext; drop any copy.
-  clearLegacyInheritStorage()
-
   function persist() {
     const owner = userId()
     const current = job.value
@@ -141,7 +138,7 @@ export function useInheritJob(userId: () => string | null | undefined) {
         fetchTicket: fetchInheritJobWsTicket,
         fetchSnapshot: fetchInheritJob,
         socketUrl: (id, ticket) => resolveInheritJobSocketUrl(
-          settingsStore.currentEndpoint,
+          settingsStore.resolveApiBaseUrl(INHERIT_JOBS_PATH),
           id,
           ticket,
           typeof window !== "undefined" ? window.location.origin : undefined,

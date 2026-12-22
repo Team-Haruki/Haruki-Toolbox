@@ -9,6 +9,7 @@ import {
   type InheritJob,
   type InheritNewPasswordMode,
 } from "@/modules/tools/lib/inherit-job"
+import { INHERIT_JOBS_PATH } from "@/modules/tools/lib/inherit-job-connection"
 import {
   normalizeRevealedCode,
   normalizeVaultEntries,
@@ -74,7 +75,6 @@ function requireJob(value: unknown): InheritJob {
   return job
 }
 
-const JOBS = "/api/inherit/jobs"
 const VAULT = "/api/inherit/vault"
 
 export interface CreateInheritJobInput {
@@ -86,7 +86,7 @@ export interface CreateInheritJobInput {
 }
 
 export async function createInheritJob(input: CreateInheritJobInput): Promise<InheritJob> {
-  const data = await call<{ job_id?: string; job?: unknown }>(JOBS, {
+  const data = await call<{ job_id?: string; job?: unknown }>(INHERIT_JOBS_PATH, {
     method: "POST",
     data: {
       server: input.server,
@@ -100,23 +100,23 @@ export async function createInheritJob(input: CreateInheritJobInput): Promise<In
 }
 
 export async function fetchInheritJob(jobId: string): Promise<InheritJob> {
-  return requireJob(await call<unknown>(`${JOBS}/${encodePathSegment(jobId)}`))
+  return requireJob(await call<unknown>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}`))
 }
 
 export async function confirmInheritJob(jobId: string, unlock: InheritUnlockInput): Promise<InheritJob> {
-  return requireJob(await call<unknown>(`${JOBS}/${encodePathSegment(jobId)}/confirm`, {
+  return requireJob(await call<unknown>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}/confirm`, {
     method: "POST",
     data: toUnlockBody(unlock),
   }))
 }
 
 export async function cancelInheritJob(jobId: string): Promise<InheritJob> {
-  return requireJob(await call<unknown>(`${JOBS}/${encodePathSegment(jobId)}/cancel`, { method: "POST" }))
+  return requireJob(await call<unknown>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}/cancel`, { method: "POST" }))
 }
 
 /** A one-time, 30-second ticket for the job's WebSocket. */
 export async function fetchInheritJobWsTicket(jobId: string): Promise<string> {
-  const data = await call<{ ticket?: unknown }>(`${JOBS}/${encodePathSegment(jobId)}/ws-ticket`, { method: "POST" })
+  const data = await call<{ ticket?: unknown }>(`${INHERIT_JOBS_PATH}/${encodePathSegment(jobId)}/ws-ticket`, { method: "POST" })
   const ticket = typeof data?.ticket === "string" ? data.ticket : ""
   if (!ticket) throw new InheritApiError("invalid_response", "invalid ws ticket")
   return ticket

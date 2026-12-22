@@ -1,5 +1,6 @@
 // Ported from Sekai Station (MIT © middlered), frontend src/utils/parse.ts.
 // Payloads come from another backend, so every field is checked before use.
+import { normalizeExternalHttpUrl } from "@/lib/external-url"
 import type { PinnedStationRoom } from "@/modules/sekai-station/lib/room-filter"
 import { BLOCK_DURATION_MS } from "@/modules/sekai-station/lib/sekai-station-constants"
 import type {
@@ -25,8 +26,7 @@ function num(value: unknown): number | null {
 
 /** Links end up in href and window.open, so only web addresses are kept */
 export function webUrl(value: unknown): string {
-  const url = str(value).trim()
-  return /^https?:\/\//i.test(url) ? url : ""
+  return normalizeExternalHttpUrl(str(value)) ?? ""
 }
 
 function parseInfo(raw: unknown): StationRoomInfo {

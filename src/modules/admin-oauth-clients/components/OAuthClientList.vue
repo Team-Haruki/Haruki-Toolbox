@@ -39,7 +39,7 @@ import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
 import { formatLocalizedDate } from "@/lib/date-time"
 import type { OAuthClient } from "@/types/admin"
 import { canRotateClientSecret } from "@/modules/admin-oauth-clients/lib/client-actions"
-import { WRITE_SCOPE_IDS } from "@/modules/admin-oauth-clients/lib/form"
+import { getScopeRisk } from "@/modules/user-settings/lib/oauth-scopes"
 import { GRANT_TYPE_DEVICE_CODE } from "@/modules/admin-oauth-clients/lib/grant-types"
 
 interface Props {
@@ -207,11 +207,11 @@ const ICON_BUTTON = "size-8 shrink-0 pointer-coarse:size-10"
               :key="scope"
               :class="[
                 'rounded-full px-2 py-0.5 font-mono text-[11px]',
-                WRITE_SCOPE_IDS.has(scope)
+                getScopeRisk(scope) === 'write'
                   ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
                   : 'bg-secondary text-secondary-foreground',
               ]"
-              :title="WRITE_SCOPE_IDS.has(scope) ? t('adminOAuthClients.form.writeScopeHint') : undefined"
+              :title="getScopeRisk(scope) === 'write' ? t('adminOAuthClients.form.writeScopeHint') : undefined"
             >
               {{ scope }}
             </li>

@@ -20,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { LucideArmchair, LucideBot, LucideGlobe, LucideShieldAlert } from "lucide-vue-next"
+import { LucideBot, LucideGlobe, LucideShieldAlert } from "lucide-vue-next"
 import { useI18n } from "vue-i18n"
 import {
   isMysekaiPermissionKey,
@@ -92,11 +92,6 @@ type PermissionGroupView = {
   update: (key: string, value: boolean) => void
 }
 
-const ROW_ICONS: Record<string, Component> = {
-  allowPublicApi: LucideGlobe,
-  allowFixtureApi: LucideArmchair,
-}
-
 /** Switches that expose the upload to anyone who knows the UID. */
 const UNSAFE_ROW_KEYS: ReadonlySet<string> = new Set(["allowPublicApi"])
 
@@ -119,7 +114,7 @@ function buildGroup(
     } else {
       rows.push({
         key: option.key,
-        icon: ROW_ICONS[option.key] ?? LucideGlobe,
+        icon: LucideGlobe,
         title,
         help: t(`adminGameBindings.editDialog.permissionHelp.${key}.${option.key}`),
         value,

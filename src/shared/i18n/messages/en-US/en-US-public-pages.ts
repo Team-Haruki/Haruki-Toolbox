@@ -229,7 +229,7 @@ export default {
     },
     "privacy": {
       "title": "Privacy Policy",
-      "lastUpdated": "Last updated: 2026-10-30",
+      "lastUpdated": "Last updated: 2026-12-22",
       "intro": "This Privacy Policy explains how Haruki Toolbox collects, uses, stores, shares, and protects your information. Haruki Dev Team is a fan-run volunteer development and maintenance group, and we aim to handle data in a clear, limited, and necessary way.",
       "contactLead": "For privacy questions, contact: ",
       "sections": {
@@ -253,9 +253,12 @@ export default {
           "bullets": {
             "account": "Account and authentication information, such as email address, username, avatar, OAuth or third-party login identifiers, MFA status, login sessions, IP address, User-Agent, and other required authentication data.",
             "game": "Game account and uploaded data, such as region, game UID, player nickname, suite data, MySekai data, upload time, cached data, and settings related to bound game accounts.",
+            "upload": "What an upload contains: the complete data the game returned, which may include the date of birth you entered when registering in the game, your device model and operating system, a login token, linked platforms, and transfer information. The toolbox receives these parts but does not write them to its database; they are included when data is synchronized to third-party bots, see section 6.",
+            "proxy": "Proxy mode of the iOS module: once installed, the requests with which the game loads account data or MySekai data pass through the toolbox server and carry the game's login token. Remove the module in your proxy app to stop this.",
             "profile": "User profile data may be used for display and feature calculation, but it is not stored on Haruki Toolbox servers.",
             "logs": "Operation and security logs, such as access logs, error logs, upload logs, risk-control logs, admin operation logs, and required API call records.",
-            "storage": "Local data. We use cookies, localStorage, IndexedDB, and PWA cache to store login state, settings, cached data, and offline resources. These storage mechanisms are required for the current service and cannot be disabled."
+            "storage": "Required local data: cookies and browser storage keep you signed in, protect against forged requests, complete authorization redirects, and remember your account and settings such as language and theme. You cannot sign in if they are blocked.",
+            "storageOptional": "Local data that is not required, for example your last filters and view options, frequently used tools, recent searches, play queue and volume, story progress, pinned and blocked rooms in Sekai Station, what you entered in calculators, the game data, images and offline files cached to open pages faster, and the Google Analytics cookies. You can clear or block these in your browser at any time; the site keeps working and just no longer remembers them."
           }
         },
         "usage": {
@@ -267,6 +270,7 @@ export default {
             "service": "To provide account login, game account binding, data upload, deck recommendation, score control, ticket handling, and preference synchronization.",
             "security": "To perform authentication, account protection, API rate limiting, abuse detection, risk-control auditing, and incident investigation.",
             "support": "To diagnose issues, respond to feedback, handle tickets, improve product experience, and maintain service stability.",
+            "analytics": "To count visits to public pages and learn which features are used.",
             "advanced": "To provide advanced features in Haruki Toolbox and HarukiBot NEO based on data you upload or authorize.",
             "compliance": "To process information where required by law, regulation, or the safety of users and the service."
           }
@@ -301,13 +305,16 @@ export default {
         "sharing": {
           "title": "6. Sharing and third-party services",
           "paragraphs": {
-            "summary": "We do not sell your personal information or use it for advertising profiles. We do not disclose your information to unrelated third parties except where necessary to provide the service, where you authorize it, or where required by law."
+            "summary": "We do not sell your personal information or use it for advertising profiles. We do not disclose your information to unrelated third parties except where necessary to provide the service, for the visit statistics described below, where you turn on or authorize sharing, or where required by law."
           },
           "bullets": {
             "noSale": "We do not sell, rent, or share your personal information for advertising profiling.",
-            "harukiServices": "Uploaded or bound data is used by default only to provide advanced features in Haruki Toolbox and HarukiBot NEO. Third-party services cannot access this data unless you enable public API queries or grant OAuth authorization yourself.",
+            "harukiServices": "Uploaded or bound data is used by default only to provide advanced features in Haruki Toolbox and HarukiBot NEO. Others receive this data only after you turn it on or authorize it yourself, through third-party QQ group bot sync, public API queries, OAuth authorization, game account data grants, or QQ query authorization.",
+            "botSync": "Third-party QQ group bot sync: after you switch on Kaosen Bot, SakuraBot, ResonaBot, or LunaBot in the binding settings, we send the complete uploaded data, with the region and game UID, to the operator of that bot on every upload. The date of birth, device information, login token, linked platforms, and transfer information contained in account data are sent too, whatever your public API and OAuth settings say. Switching it off only stops later uploads. Data already sent is kept by the operator and we cannot take it back; ask the operator of the bot to delete it.",
+            "grants": "Data grants: a user you grant game account data to, the apps they have authorized, and their iOS module can use the granted data until the grant expires or you revoke it. A person with QQ query authorization can query all your verified game accounts, including ones you bind later, until you delete the authorization.",
+            "analytics": "Visit statistics: public pages use Google Analytics. Google receives the page address, the referring site, actions such as scrolling and clicking external links, browser and device information, and your IP address, sets cookies whose names start with _ga, and may process this outside mainland China. Sign-in, account settings, authorization, ticket, and admin pages are not counted, and we do not send your account or game data to it. You can turn this off with your browser's content blocking or the opt-out add-on Google provides, without affecting the service.",
             "google": "If you sign in with Google, Google processes the relevant third-party login information under its own policies.",
-            "cdn": "We use Cloudflare, EdgeOne, and CDN services to distribute static assets and improve performance and availability.",
+            "cdn": "We use Cloudflare, EdgeOne, and CDN services to distribute static assets and improve performance and availability. If you select the CDN route in settings, signed-in requests and uploads also pass through the CDN; OAuth, admin, and transfer-code requests do not use the CDN route.",
             "email": "We use email services to send account, security, and service-related emails. Ory Kratos/Hydra is self-hosted for authentication and authorization."
           }
         },
@@ -350,7 +357,7 @@ export default {
     },
     "tos": {
       "title": "Terms of Service",
-      "lastUpdated": "Last updated: 2026-10-30",
+      "lastUpdated": "Last updated: 2026-12-22",
       "intro": "By using Haruki Toolbox, you agree to these terms. If you do not agree, please stop using the service.",
       "contactLead": "For questions about these terms, contact: ",
       "sections": {
@@ -394,7 +401,8 @@ export default {
             "summary": "Data you upload, bind, or authorize is used by default only to provide advanced features in Haruki Toolbox and HarukiBot NEO."
           },
           "bullets": {
-            "harukiServices": "Third-party services cannot access your bound or uploaded Haruki Toolbox data unless you enable public API queries or grant OAuth authorization yourself.",
+            "harukiServices": "Third-party services cannot access your bound or uploaded Haruki Toolbox data unless you turn on third-party QQ group bot sync or public API queries, or give an OAuth, game account data, or QQ query authorization yourself.",
+            "botSync": "By turning on third-party QQ group bot sync, you agree that the complete data of every later upload is given to the operator of that bot; section 6 of the Privacy Policy lists what it contains. These bots are run by third parties, so turn it on only for bots you trust.",
             "thirdParty": "Data generated through third-party login, CDN, or email services may also be subject to those providers' terms and privacy policies.",
             "oauth": "If you authorize another application to access your account or data, you are responsible for reviewing the authorization scope and trustworthiness of that third party."
           }

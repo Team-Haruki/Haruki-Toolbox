@@ -73,7 +73,7 @@ export function hasPublicApiSharing(binding: SharingBinding): boolean {
   return isOn(binding.suite, "allowPublicApi") || isOn(binding.mysekai, "allowPublicApi")
 }
 
-export const PAGE_SHARING_KEYS = ["suitePublicApi", "suiteBots", "mysekaiPublicApi", "mysekaiFixtureApi", "mysekaiBots"] as const
+export const PAGE_SHARING_KEYS = ["suitePublicApi", "suiteBots", "mysekaiPublicApi", "mysekaiBots"] as const
 export type PageSharingKey = (typeof PAGE_SHARING_KEYS)[number]
 
 /** For each kind of sharing, how many of the given bindings have it on. */
@@ -82,14 +82,12 @@ export function summarizePageSharing(bindings: readonly SharingBinding[]): Recor
     suitePublicApi: 0,
     suiteBots: 0,
     mysekaiPublicApi: 0,
-    mysekaiFixtureApi: 0,
     mysekaiBots: 0,
   }
   for (const binding of bindings) {
     if (isOn(binding.suite, "allowPublicApi")) summary.suitePublicApi += 1
     if (hasBotSync(binding.suite)) summary.suiteBots += 1
     if (isOn(binding.mysekai, "allowPublicApi")) summary.mysekaiPublicApi += 1
-    if (isOn(binding.mysekai, "allowFixtureApi")) summary.mysekaiFixtureApi += 1
     if (hasBotSync(binding.mysekai)) summary.mysekaiBots += 1
   }
   return summary

@@ -7,13 +7,17 @@ const BOT_ID = "91145149"
 // Fake, and long enough to overflow a narrow box if it did not scroll.
 const CREDENTIAL = `fake-credential-${"abcdefghijklmnopqrstuvwxyz0123456789".repeat(4)}`
 
-async function openGenerator(page: Page, query = "") {
+async function openGenerator(page: Page, { filled = false } = {}) {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url())
     return url.host === "127.0.0.1:4173" ? route.continue() : route.abort()
   })
-  await page.goto(`/client-config-generator${query}`)
+  await page.goto("/client-config-generator")
   await expect(page.locator("#client-bot-id")).toBeVisible({ timeout: 30_000 })
+  if (filled) {
+    await page.locator("#client-bot-id").fill(BOT_ID)
+    await page.locator("#client-credential").fill(CREDENTIAL)
+  }
 }
 
 const yaml = (page: Page) => page.getByTestId("client-config-yaml")
@@ -145,14 +149,7 @@ test("keeps the advanced options folded until asked for", async ({ page }) => {
 
 test("copies and downloads exactly the file on screen", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
-  await openGenerator(page, `?ownerId=1234567890&botId=${BOT_ID}&credential=${CREDENTIAL}`)
-
-  // The registration page's link fills the bot in and says where it came from.
-  await expect(page.locator("#client-bot-id")).toHaveValue(BOT_ID)
-  await expect(page.locator("#client-credential")).toHaveValue(CREDENTIAL)
-  await expect(page.getByTestId("client-config-prefill-tag")).toBeVisible()
-  await expect(page.getByTestId("client-config-prefill")).toContainText("1234567890")
-  await expect(yaml(page)).not.toContainText("1234567890")
+  await openGenerator(page, { filled: true })
 
   const shown = await yaml(page).locator("code").textContent()
   expect(shown).toContain(`botId: ${BOT_ID}\ncredential: "${CREDENTIAL}"\n`)
@@ -170,7 +167,7 @@ test("copies and downloads exactly the file on screen", async ({ page, context }
 })
 
 test("resets only after confirming", async ({ page }) => {
-  await openGenerator(page, `?botId=${BOT_ID}&credential=${CREDENTIAL}`)
+  await openGenerator(page, { filled: true })
   await page.locator("#client-host").fill("0.0.0.0")
   await page.getByTestId("client-config-admins").getByRole("textbox").fill("1145")
 
@@ -185,9 +182,16 @@ test("resets only after confirming", async ({ page }) => {
   await expect(page.locator("#client-host")).toHaveValue("127.0.0.1")
   await expect(page.getByTestId("client-config-admins").getByRole("textbox")).toHaveValue("")
   await expect(yaml(page)).toContainText("botId: 0")
-  // The values handed over by the registration link are gone, so is the note about them.
-  await expect(page.getByTestId("client-config-prefill-tag")).toHaveCount(0)
   await expect(page.getByTestId("client-config-missing")).toBeVisible()
+})
+
+test("drops the credential of an old registration link from the address and does not fill it in", async ({ page }) => {
+  await page.route("**/*", (route) => new URL(route.request().url()).host === "127.0.0.1:4173" ? route.continue() : route.abort())
+  await page.goto(`/client-config-generator?ownerId=1234567890&botId=${BOT_ID}&credential=${CREDENTIAL}`)
+  await expect(page.locator("#client-bot-id")).toHaveValue("0", { timeout: 30_000 })
+  await expect(page.locator("#client-credential")).toHaveValue("")
+  await expect(page.getByTestId("client-config-prefill-tag")).toHaveCount(0)
+  expect(new URL(page.url()).search).toBe("")
 })
 
 test("puts the file beside the form on a wide screen", async ({ page }) => {
@@ -208,7 +212,7 @@ test("puts the file beside the form on a wide screen", async ({ page }) => {
 for (const width of [390, 320]) {
   test(`stacks on a ${width}px phone without sideways scrolling`, async ({ page }) => {
     await page.setViewportSize({ width, height: 760 })
-    await openGenerator(page, `?botId=${BOT_ID}&credential=${CREDENTIAL}`)
+    await openGenerator(page, { filled: true })
     for (const name of ["routing", "security", "rateLimit", "birthday"]) {
       await fold(page, name).getByRole("button").first().click()
     }

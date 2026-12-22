@@ -10,6 +10,7 @@ import {
   type KratosUiMessage,
   type KratosUiNode,
 } from "@/modules/auth/lib/kratos"
+import { KratosRequestError } from "@/core/session/kratos-errors"
 import {
   describeKratosFlowLoadError,
   formatKratosLookupSecretList,
@@ -27,7 +28,12 @@ import { interceptKratosWebAuthnAlerts } from "@/modules/auth/lib/kratos-webauth
 const logger = createLogger("kratos-flow")
 
 interface UseKratosBrowserFlowOptions {
-  getReturnTo?: () => string
+  /**
+   * The return_to of a new flow. `expiredReturnTo` is that of the flow it
+   * replaces, when that one expired: a page opened from Kratos has only
+   * `?flow=` in its address. It comes from outside, so check it.
+   */
+  getReturnTo?: (expiredReturnTo: string) => string
   /**
    * Replaces the default hard navigation to Kratos when no flow id is in the
    * URL (e.g. to show an interstitial or probe reachability first). Receives
@@ -385,6 +391,7 @@ export function useKratosBrowserFlow(
   const loading = ref(true)
   const loadError = ref("")
   const flow = ref<KratosBrowserFlow | null>(null)
+  const expiredReturnTo = ref("")
   const fieldValues = reactive<Record<string, string>>({})
   // Client-side "required" errors keyed by node name; Kratos still validates
   // server-side, this only saves the round-trip for an obviously empty form.
@@ -478,7 +485,7 @@ export function useKratosBrowserFlow(
   }
 
   function resolveReturnTo(): string {
-    const value = options.getReturnTo?.()
+    const value = options.getReturnTo?.(expiredReturnTo.value)
     return typeof value === "string" ? value.trim() : ""
   }
 
@@ -505,9 +512,11 @@ export function useKratosBrowserFlow(
     try {
       const nextFlow = await fetchKratosBrowserFlow(flowType, flowId.value)
       flow.value = nextFlow
+      expiredReturnTo.value = ""
       seedFieldValues(nextFlow)
     } catch (error: unknown) {
       flow.value = null
+      expiredReturnTo.value = error instanceof KratosRequestError ? error.returnTo : ""
       resetFieldValues()
       loadError.value = describeKratosFlowLoadError(flowType)
       logger.warn(`Failed to load ${flowType} flow`, error)
@@ -873,7 +882,7 @@ export function useKratosBrowserFlow(
   /** Login flows: true when Kratos asks for the second factor of a session that passed the first. */
   const isSecondFactorFlow = computed(() => flow.value?.requested_aal?.trim().toLowerCase() === "aal2")
   const flowReturnTo = computed(() =>
-    typeof flow.value?.return_to === "string" ? flow.value.return_to : ""
+    typeof flow.value?.return_to === "string" ? flow.value.return_to : expiredReturnTo.value
   )
   const flowState = computed(() =>
     typeof flow.value?.state === "string" ? flow.value.state : ""

@@ -27,7 +27,6 @@ import { localizeKratosWebAuthnAlert } from "@/modules/auth/lib/kratos-webauthn-
 import { waitForSession } from "@/core/session/bootstrap"
 import { endSession } from "@/core/session/end-session"
 import { adoptKratosSession } from "@/core/session/local-session"
-import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
 import AuthPageShell from "@/modules/auth/components/AuthPageShell.vue"
 import KratosAuthForm from "@/modules/auth/components/KratosAuthForm.vue"
 import { resolveLoginReason } from "@/core/session/login-reason"
@@ -74,7 +73,7 @@ async function startLoginFlow(returnTo: string) {
     // Signed in already: Kratos would answer a new flow with that and send the
     // browser straight back, round and round while the backend is slow.
     adoptKratosSession(state.session)
-    await router.replace(resolveSafeRedirectTarget(route.query.redirect) ?? "/")
+    await router.replace(resolveRedirectFromFlowReturnTo(returnTo, resolveBrowserOrigin(), [LOGIN_SUCCESS_QUERY_PARAM]) ?? "/")
     return
   }
   const aal = resolveLoginFlowAal(queryAal, state)
@@ -104,14 +103,18 @@ const {
   invokeVisibleFieldAction,
   restartFlow,
 } = useKratosBrowserFlow("login", {
-  getReturnTo: () => buildFlowReturnTo(route.query.redirect, resolveBrowserOrigin(), {
-    fallbackPath: "/",
-    params: {
-      [LOGIN_SUCCESS_QUERY_PARAM]: "1",
-      // Lets the page that asked tell a finished second factor from a round trip that changed nothing.
-      ...(wantsSecondFactor.value ? { [SECOND_FACTOR_RETURN_PARAM]: "1" } : {}),
-    },
-  }),
+  getReturnTo: (expiredReturnTo) => buildFlowReturnTo(
+    resolveAuthPageRedirect(route.query.redirect, expiredReturnTo, resolveBrowserOrigin()),
+    resolveBrowserOrigin(),
+    {
+      fallbackPath: "/",
+      params: {
+        [LOGIN_SUCCESS_QUERY_PARAM]: "1",
+        // Lets the page that asked tell a finished second factor from a round trip that changed nothing.
+        ...(wantsSecondFactor.value ? { [SECOND_FACTOR_RETURN_PARAM]: "1" } : {}),
+      },
+    }
+  ),
   startFlow: (returnTo) => {
     void startLoginFlow(returnTo)
   },

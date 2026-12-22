@@ -5,6 +5,7 @@ import { DEFAULT_SEKAI_ASSET_ENDPOINT, SEKAI_ASSET_ENDPOINT_ROOTS } from "@/shar
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { SekaiRegion } from "@/types"
 import { normalizeSekaiRegion } from "@/lib/sekai-region"
+import { isDirectOnlyPath } from "@/core/http/url"
 
 export type SekaiCatalogRegionMode = 'follow' | 'manual'
 
@@ -188,6 +189,11 @@ export const useSettingsStore = defineStore("settings", () => {
     const currentEndpoint = computed(() => {
         return getEndpointUrl(resolvedPreferredEndpoint.value)
     })
+    /** The API host of one request: the selected endpoint, or the direct one for paths that must not pass the CDN. */
+    function resolveApiBaseUrl(path: string): string {
+        return isDirectOnlyPath(path) && hasDirectEndpoint.value ? directEndpoint.value : currentEndpoint.value
+    }
+
     const currentAssetEndpoint = computed(() => normalizeAssetEndpointPreference(preferredAssetEndpoint.value))
 
     function setPreferredEndpoint(type: EndpointType) {
@@ -404,6 +410,7 @@ export const useSettingsStore = defineStore("settings", () => {
         preferredEndpoint,
         resolvedPreferredEndpoint,
         currentEndpoint,
+        resolveApiBaseUrl,
         endpointLatencyMeasuredAt,
         endpointLatencyChecking,
         endpointLatencyResults,

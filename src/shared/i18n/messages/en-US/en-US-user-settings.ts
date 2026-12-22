@@ -342,7 +342,7 @@ export default {
       "unbindButton": "Unbind",
       "unbindDialog": {
         "title": "Confirm unbind?",
-        "description": "After unbinding, you can no longer use this social account in HarukiBot to query uploaded data",
+        "description": "You can no longer query your data through HarukiBot with this account, and everyone under “Allow other QQ accounts to query my data” is removed too",
         "confirm": "Confirm"
       },
       "selectPlatformPlaceholder": "Select platform",
@@ -402,7 +402,7 @@ export default {
         "account": "Account",
         "remark": "Remark",
         "allowFastVerification": "Allow Fast Verification",
-        "allowFastVerificationHint": "This user can pass account verification in HarukiBot quickly",
+        "allowFastVerificationHint": "This user can see your verified game UIDs and pass account verification in HarukiBot quickly",
         "qqbotAccountHint": "The official QQ bot user ID (QID): get it from the bot per the guide and copy it in full"
       },
       "fastVerificationBadge": "Fast verification",
@@ -413,7 +413,7 @@ export default {
       "dialog": {
         "createTitle": "Add query authorization",
         "editTitle": "Edit query authorization",
-        "createDescription": "A QQ account that may query your game data",
+        "createDescription": "They can query all your verified game accounts, including ones you bind later, until you delete this",
         "editDescription": "Change the account, remark or fast verification",
         "bindFirstHint": "Bind your own QQ above first"
       },
@@ -539,7 +539,7 @@ export default {
       },
       "deleteDialog": {
         "title": "Confirm deletion",
-        "description": "Delete game UID {userId} on {server}? This action cannot be undone."
+        "description": "Game UID {userId} on {server} will be unbound. Uploaded data stays on the server, and whoever verifies and binds this UID next can read it."
       },
       "verifyDialog": {
         "title": "Verification code generated",
@@ -557,6 +557,10 @@ export default {
       },
       "permissions": {
         "botsTitle": "Sync to QQ group bots",
+        "botsHelp": {
+          "suite": "Every upload goes in full to the third-party bots you pick, including birthday, device details and login token; switching off stops new uploads but takes nothing back",
+          "mysekai": "Every upload goes in full to the third-party bots you pick; switching off stops new uploads but takes nothing back"
+        },
         "unsafeBadge": "Unsafe",
         "bots": {
           "allowSakura": "SakuraBot",
@@ -590,10 +594,6 @@ export default {
           "allowPublicApi": {
             "title": "Allow public lookups by other sites/bots",
             "description": "Anyone who knows your UID can view your uploaded MySekai data through the toolbox API"
-          },
-          "allowFixtureApi": {
-            "title": "Join fixture sharing",
-            "description": "Your UID appears in the fixture-sharing list and other players can visit your MySekai"
           },
           "allow8823": {
             "title": "Sync to Kaosen Bot (QQ group bot)",
@@ -652,10 +652,11 @@ export default {
           "granteeUserIdPlaceholder": "For example 1234567890",
           "dataType": "Data type",
           "expiresAt": "Expires at",
-          "expiresAtHelp": "Permanent grants are not available",
+          "expiresAtHelp": "Up to one year",
           "profileHint": "Each view by the grantee fetches live from the game server through your account",
           "permissions": "Permissions",
           "writeHint": "“Allow uploads” only uploads and updates data: no reading, binding or privacy changes, or re-granting",
+          "reachHint": "Apps the grantee has authorized and their iOS module can use this grant too",
           "profileReadOnlyHint": "Profile grants are read-only",
           "writeTargetNotice": "Uploads by the grantee will directly update {dataType} for {account}. Double-check the server and game account.",
           "writeOnlyNotice": "Read is unchecked: the grantee can upload but cannot view this account's existing data"
@@ -665,7 +666,7 @@ export default {
         },
         "revokeDialog": {
           "title": "Revoke data grant",
-          "description": "This revokes {grantee}'s “{dataType}” grant ({permissions}) for {account}. They lose access immediately; you can grant it again later.",
+          "description": "This revokes {grantee}'s “{dataType}” grant ({permissions}) for {account}. They lose access immediately, but data already fetched is not deleted.",
           "confirm": "Revoke grant"
         },
         "validation": {
@@ -676,7 +677,8 @@ export default {
           "permissionRequired": "Tick at least one permission; use “Revoke grant” in the list to remove a grant",
           "profileReadOnly": "Profile does not support upload permission",
           "expiryRequired": "Pick an expiry time",
-          "futureExpiry": "Expiry must be a future time"
+          "futureExpiry": "Expiry must be a future time",
+          "maxExpiry": "Expiry can be at most one year from now"
         },
         "toast": {
           "loadFailedTitle": "Failed to load data grants",
@@ -739,6 +741,9 @@ export default {
       "switchAccount": "Switch account",
       "backHome": "Back to home",
       "loading": "Loading the request…",
+      "leaving": "Moving on… If nothing happens, go back to the app",
+      "loadFailed": "Could not load the request",
+      "retry": "Retry",
       "scopesTitle": "This app will be able to",
       "noScopes": "This app requested no extra permissions",
       "writeWarning": "The app will be able to submit data as you; only agree if you trust it"
@@ -748,12 +753,13 @@ export default {
       "title": "Sign in to continue",
       "signInButton": "Sign in",
       "continueButton": "Continue",
+      "freshLogin": "This app asks you to sign in once more",
+      "signInAgain": "Sign in again",
       "cancel": "Cancel",
       "rejectDescription": "The authorization request was cancelled before login",
       "invalidTitle": "Invalid sign-in request",
       "invalidDescription": "Go back to the app that started it and sign in again",
       "toast": {
-        "failedTitle": "Unable to continue sign-in",
         "missingRedirect": "Redirect URL was not returned",
         "retry": "Unable to continue sign-in. Please try again."
       }
@@ -761,6 +767,10 @@ export default {
     "consent": {
       "unknownApp": "Unknown app",
       "title": "Authorization request",
+      "returnTo": "Then goes to",
+      "returnToDevice": "A program on this device",
+      "returnToUnknown": "Not stated by the app",
+      "audience": "Access is meant for",
       "switchAccountRejectDescription": "The user chose to switch account; start the sign-in again",
       "subjectMismatchTitle": "This authorization request belongs to another account",
       "subjectMismatchDescription": "Start the sign-in again from the app, or switch to the account that started it",
@@ -777,7 +787,7 @@ export default {
     },
     "logout": {
       "title": "Sign out",
-      "confirmHint": "This signs you out of this site and of connected third-party apps",
+      "confirmHint": "This signs you out of this site; access you gave to apps stays valid until you revoke it in Authorized apps",
       "cancel": "Cancel",
       "confirm": "Sign out",
       "loggingOut": "Signing out...",
@@ -785,7 +795,6 @@ export default {
       "invalidDescription": "Go back to the app that started it and try again",
       "localSignedOutDescription": "You are not signed in right now",
       "toast": {
-        "failedTitle": "Sign-out failed",
         "missingRedirect": "Redirect URL was not returned",
         "retry": "Unable to complete sign-out. Please try again."
       }
