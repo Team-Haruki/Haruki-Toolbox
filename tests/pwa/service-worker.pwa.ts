@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
-import { expect, pageInstead, test } from "./site"
+import { leavePausedSong, player, playSong } from "../e2e/song"
+import { expect, pageInstead, test, type Answer } from "./site"
 
 const HOME = /^(Haruki 工具箱|Haruki Toolbox)$/
 const ABOUT = /^(关于|About)/
@@ -8,6 +9,13 @@ const UPDATE_ACTION = /^(更新应用|Update app)$/
 const PAGE_ERROR = "页面出错了"
 const OFFLINE_CHUNK = "当前处于离线状态"
 const CHUNK_ERROR = /^(部分页面内容加载失败|Part of the page failed to load)$/
+const RELOAD_ACTION = "刷新页面"
+const OPEN_FAILED = "页面打开失败"
+
+/** A chunk whose own code fails while it is loaded. */
+const brokenChunk: Answer = (response) => {
+  response.writeHead(200, { "content-type": "text/javascript" }).end("missingName()")
+}
 
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
 
@@ -42,6 +50,14 @@ function countDocuments(page: Page) {
 
 function cachedType(page: Page, path: string) {
   return page.evaluate(async (url) => (await caches.match(url))?.headers.get("content-type") ?? null, path)
+}
+
+/** What an older worker did with the page a host sent for a missing chunk. */
+function storePageAs(page: Page, path: string) {
+  return page.evaluate(async (url) => {
+    const cache = await caches.open("app-assets-v1")
+    await cache.put(url, new Response("<!doctype html>", { headers: { "content-type": "text/html" } }))
+  }, path)
 }
 
 /** The pages the workers keep for starting without a connection. */
@@ -95,10 +111,7 @@ test("never keeps a page the host sent for a missing chunk", async ({ page, site
 test("does not use a page that an older worker stored as a chunk", async ({ page, site }) => {
   const chunk = site.chunk("About")
   await openControlled(page)
-  await page.evaluate(async (url) => {
-    const cache = await caches.open("app-assets-v1")
-    await cache.put(url, new Response("<!doctype html>", { headers: { "content-type": "text/html" } }))
-  }, chunk)
+  await storePageAs(page, chunk)
   const documents = countDocuments(page)
 
   await openAbout(page)
@@ -110,6 +123,9 @@ test("does not use a page that an older worker stored as a chunk", async ({ page
 test("offers a new build and changes to it", async ({ page, site }) => {
   await openControlled(page)
   const before = await entryScript(page)
+  // From a build before this one, so nobody asks for it: only the change to the new build drops it.
+  const gone = "/assets/Gone-0a1b2c3d.js"
+  await storePageAs(page, gone)
 
   site.deploy()
   await page.evaluate(() => window.dispatchEvent(new Event("online")))
@@ -119,6 +135,7 @@ test("offers a new build and changes to it", async ({ page, site }) => {
   await page.getByRole("button", { name: UPDATE_ACTION }).click()
   await expect.poll(() => entryScript(page).catch(() => before)).not.toBe(before)
   await expect(page.getByRole("heading", { name: HOME })).toBeVisible()
+  expect(await cachedType(page, gone)).toBeNull()
   // The new worker is installed as well, with the new page for the next time without a connection.
   // (Chromium lets it take over only once the old one has nothing left to do, which can take a while.)
   await expect.poll(() => storedShells(page)).toContain(await entryScript(page))
@@ -136,6 +153,69 @@ test("opens a page whose chunk went with the previous build", async ({ page, sit
   await expect(page.getByRole("heading", { name: ABOUT, level: 1 })).toBeVisible()
   await expect(page.getByText(CHUNK_ERROR)).toHaveCount(0)
   expect(documents.loads).toBe(1)
+})
+
+test("asks before the missing chunk of a page ends the music", async ({ page, site }) => {
+  const restore = site.override(site.chunk("About"), pageInstead)
+  await leavePausedSong(page)
+  await openControlled(page)
+  await playSong(page)
+  const documents = countDocuments(page)
+
+  await openAbout(page)
+  await expect(page.getByText(CHUNK_ERROR)).toBeVisible()
+  await expect(player(page)).toHaveAttribute("data-status", "playing")
+  expect(documents.loads).toBe(0)
+
+  // The answer goes to the page that was asked for.
+  restore()
+  await page.getByRole("button", { name: RELOAD_ACTION }).click()
+  await expect(page.getByRole("heading", { name: ABOUT, level: 1 })).toBeVisible()
+  expect(documents.loads).toBe(1)
+})
+
+test("keeps typed text when a chunk is missing after a navigation that failed", async ({ context, page, site }) => {
+  site.override(site.chunk("GlobalSearchDialog"), pageInstead)
+  site.override(site.chunk("About"), (response) => response.destroy())
+  await openControlled(page)
+  const documents = countDocuments(page)
+
+  await context.setOffline(true)
+  await openAbout(page)
+  await expect(page.getByText(OFFLINE_CHUNK)).toBeVisible()
+  await context.setOffline(false)
+
+  // Any text field counts; this one stands in for a form.
+  await page.evaluate(() => {
+    const field = document.createElement("textarea")
+    field.setAttribute("aria-label", "draft")
+    document.body.append(field)
+  })
+  await page.getByLabel("draft").fill("half-written ticket")
+  await page.getByRole("button", { name: "快速搜索" }).click()
+  await expect(page.getByText(CHUNK_ERROR)).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(documents.loads).toBe(0)
+  await expect(page).toHaveURL("/")
+  await expect(page.getByLabel("draft")).toHaveValue("half-written ticket")
+})
+
+test("does not reload for an error in a chunk's own code", async ({ page, site }) => {
+  site.override(site.chunk("About"), brokenChunk)
+  await openControlled(page)
+  const documents = countDocuments(page)
+
+  await openAbout(page)
+  await expect(page.getByText(OPEN_FAILED)).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(documents.loads).toBe(0)
+  await expect(page).toHaveURL("/")
+})
+
+test("leaves the address with the Afdian code to the browser", async ({ page }) => {
+  await openControlled(page)
+  expect((await page.goto("/about"))?.fromServiceWorker()).toBe(true)
+  expect((await page.goto("/user/afdian/callback?code=c&state=s"))?.fromServiceWorker()).toBe(false)
 })
 
 test("asks again for a dialog that could not be loaded without a connection", async ({ context, page, site }) => {

@@ -1,5 +1,5 @@
 import { reactive } from "vue"
-import type { Router } from "vue-router"
+import type { RouteLocationNormalized, Router } from "vue-router"
 import { toast } from "vue-sonner"
 import {
   APP_UPDATE_MESSAGE_ACK,
@@ -582,9 +582,10 @@ function showOfflineChunkNotice(target?: string) {
 /**
  * A lazily-loaded chunk of the running build is gone (a deployment replaced
  * it). Reload into the deployed build once per build and guard window; a
- * route navigation reloads straight into its target. Outside a navigation a
- * reader with something to lose is asked first. Offline a reload brings
- * nothing: whoever asked for the chunk says so (`reportChunkLoadError`).
+ * route navigation reloads straight into its target. A reader with something
+ * to lose is asked first; what they typed does not count when they are leaving
+ * the page anyway, but playing music would have gone on. Offline a reload
+ * brings nothing: whoever asked for the chunk says so (`reportChunkLoadError`).
  */
 function recoverFromChunkLoadError(error: unknown, target?: string) {
   if (reloading || !navigator.onLine) {
@@ -592,7 +593,8 @@ function recoverFromChunkLoadError(error: unknown, target?: string) {
   }
 
   logger.warn("A chunk failed to load", error)
-  if ((target === undefined && isBusy()) || !consumeReloadGuard(`chunk:${currentBuildInfo.gitCommit}`)) {
+  const wouldLose = target === undefined ? isBusy() : isAppUpdateHeld()
+  if (wouldLose || !consumeReloadGuard(`chunk:${currentBuildInfo.gitCommit}`)) {
     showChunkErrorPrompt(target)
     return
   }
@@ -625,9 +627,15 @@ export function installChunkLoadRecovery(router: Router) {
   router.beforeEach((to) => {
     pendingNavigation = to.fullPath
   })
-  router.afterEach(() => {
-    pendingNavigation = null
-  })
+  // One that throws ends in `onError` only, and one that was overtaken ends
+  // after the next has begun.
+  const settle = (to: RouteLocationNormalized) => {
+    if (pendingNavigation === to.fullPath) {
+      pendingNavigation = null
+    }
+  }
+  router.afterEach(settle)
+  router.onError((_error, to) => settle(to))
 
   // Vite reports whatever makes a dynamic import fail, so also an error in the
   // chunk's own code. The event is left alone: the import still rejects, and
