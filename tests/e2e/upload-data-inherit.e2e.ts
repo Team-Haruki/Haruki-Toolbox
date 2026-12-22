@@ -1,5 +1,6 @@
-import { expect, test, type Page, type Route, type WebSocketRoute } from "@playwright/test"
+import { countDocumentLoads, hideForLong, isUpdateHeld, mockBuildInfo, NEWER_BUILD, UPDATE_PROMPT, type BuildInfoPayload } from "./app-update"
 import { signIn as signInAs, visitSignedOut } from "./session"
+import { expect, test, type Page, type Route, type WebSocketRoute } from "./test"
 
 // The transfer-code upload runs as a backend job followed over a ticketed
 // WebSocket (docs/inherit-jobs.md in the backend). Every backend call is
@@ -668,6 +669,34 @@ test.describe("transfer-code upload", () => {
     expect(await page.evaluate(() => localStorage.getItem("haruki_inherit_job"))).toBeNull()
   })
 
+  test("keeps a new code the vault could not store on screen when a new version comes out", async ({ page }) => {
+    const unstored = () => job("succeeded", { issue_new_code: "done", vault_store_code: "failed", done: "done" }, {
+      preview: PREVIEW,
+      new_code: NEW_CODE,
+      warnings: [{ code: "vault_store_failed", message: "保存失败" }],
+      finished_at: new Date().toISOString(),
+    })
+    await page.clock.install()
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: unstored })
+    let deployed: BuildInfoPayload | null = null
+    await mockBuildInfo(page, () => deployed)
+    const documents = countDocumentLoads(page)
+    await page.goto("/upload-data")
+    const code = page.getByTestId("inherit-job-code-id")
+    await expect(code).toHaveText(NEW_CODE.inherit_id)
+
+    deployed = NEWER_BUILD
+    await hideForLong(page)
+    await expect(page.getByText(UPDATE_PROMPT)).toBeVisible()
+    await expect(code).toHaveText(NEW_CODE.inherit_id)
+    expect(documents.loads).toBe(1)
+
+    // Written down: the page may go.
+    await page.getByRole("button", { name: /我已记下|I have written it down/ }).click()
+    expect(await isUpdateHeld(page)).toBe(false)
+  })
+
   for (const scenario of [
     { name: "at the confirm step", snapshot: AWAITING, visible: "inherit-confirm" },
     { name: "with its new code", snapshot: AFTER_CODE, visible: "inherit-new-code" },
@@ -888,12 +917,14 @@ test.describe("transfer-code upload", () => {
     await expect(page.getByTestId("inherit-vault-code-entry-1-id")).toHaveText("REISSUED12345678")
     // The vault could not keep it: the card insists on writing it down.
     await expect(row.getByText(/立即记下这组引继码|Write this code down now/)).toBeVisible()
+    expect(await isUpdateHeld(page)).toBe(true)
     const reissue = calls.find((call) => call.path.endsWith("/reissue"))
     expect(reissue?.body).toEqual({ password: "toolbox-pw", new_password_mode: "random" })
 
     await row.getByRole("button", { name: /我已在设备上恢复|I recovered it on my device/ }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: /确认删除|Delete/ }).click()
     await expect(page.getByTestId("inherit-vault-entry")).toHaveCount(0)
+    expect(await isUpdateHeld(page)).toBe(false)
     expect(calls.some((call) => call.method === "DELETE" && call.path === "/api/inherit/vault/entries/entry-1")).toBe(true)
   })
 })

@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { useSettingsStore } from "@/shared/stores/settings"
+import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
 import { resetUploadedDataAvailability } from "@/shared/sekai/user-snapshot/upload-availability"
 import {
   cancelInheritJob,
@@ -79,6 +80,7 @@ export function useInheritJob(userId: () => string | null | undefined) {
    */
   const newCode = shallowRef<InheritNewCode | null>(null)
   const codeAcknowledged = ref(false)
+  useAppUpdateHold(() => newCode.value !== null && !codeAcknowledged.value)
   /**
    * The latest turn of the followed job worth bringing into view (the panel
    * replacing the form, the preview waiting for the owner, the new code).
