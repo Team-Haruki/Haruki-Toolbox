@@ -4,7 +4,7 @@ import { RouterLink } from "vue-router"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
 import { LucideChevronRight, LucideCopy, LucideRotateCcw, LucideUsers } from "lucide-vue-next"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -166,7 +166,6 @@ async function copyUserId(userId: string) {
         </span>
 
         <Avatar class="size-8 border" aria-hidden="true">
-          <AvatarImage v-if="user.avatarPath" :src="user.avatarPath" alt="" />
           <AvatarFallback class="text-xs font-semibold text-muted-foreground">{{ avatarInitial(user.name) }}</AvatarFallback>
         </Avatar>
 

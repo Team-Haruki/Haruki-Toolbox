@@ -7,7 +7,8 @@ import {
   readString,
 } from "@/lib/record-utils"
 import { normalizeSekaiRegion } from "@/lib/sekai-region"
-import type { AdminGameAccountBinding, AuthorizedSocialPlatform } from "@/types/admin"
+import type { AuthorizedSocialPlatform } from "@/types/admin"
+import type { MysekaiDataPrivacySettings, SekaiRegion, SuiteDataPrivacySettings } from "@/types/store"
 
 export const BASE = "/api/admin/users"
 
@@ -32,10 +33,15 @@ export interface UserOAuthAuthorization {
 }
 
 /**
- * A binding as the admin endpoints return it: the shared binding plus the
- * two flags the list shows. Both are absent on payloads that do not say.
+ * A binding as the admin user page holds it, with the game ID under a name
+ * that cannot be taken for the Toolbox user's. The two flags are absent on
+ * payloads that do not say.
  */
-export interface AdminUserGameBinding extends AdminGameAccountBinding {
+export interface AdminUserGameBinding {
+  server: SekaiRegion
+  gameUserId: string
+  suite?: SuiteDataPrivacySettings | null
+  mysekai?: MysekaiDataPrivacySettings | null
   verified?: boolean
   isDefault?: boolean
 }

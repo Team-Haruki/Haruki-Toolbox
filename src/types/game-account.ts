@@ -1,16 +1,9 @@
 import type {
-    GameAccountBinding as StoreGameAccountBinding,
+    GameAccountBinding,
     MysekaiDataPrivacySettings,
     SekaiRegion,
     SuiteDataPrivacySettings,
 } from "@/types/store"
-
-export interface GameAccountBindingPayload {
-    server: SekaiRegion
-    userId: string
-    suite?: SuiteDataPrivacySettings | null
-    mysekai?: MysekaiDataPrivacySettings | null
-}
 
 export type UploadDataType = "suite" | "mysekai"
 export type InheritServer = Extract<SekaiRegion, "jp" | "en">
@@ -22,10 +15,6 @@ export interface CreateGameAccountBindingPayload {
     suite?: SuiteDataPrivacySettings | null
     mysekai?: MysekaiDataPrivacySettings | null
     isDefault?: boolean
-}
-
-export interface GameAccountBinding extends StoreGameAccountBinding {
-    id: number
 }
 
 export type GameAccountBindingsUpdatedData = {

@@ -28,7 +28,7 @@ This repository is the web UI for the Haruki ecosystem. It integrates with Ory K
 - `src/components/ui/`: reusable UI primitives (shadcn-vue style, `components.json`)
 - `src/composables/`, `src/lib/`, `src/config/`: cross-feature composables, pure helpers, and app config
 - `src/modules/<feature>/`: feature-local `api`, `components`, `composables`, `lib`, `views`, and `routes`
-- `src/types/`: shared API and domain typings
+- `src/types/`: shared API and domain typings; `.ts` files, since `skipLibCheck` skips `.d.ts`
 - `scripts/`: repo tooling — `check-imports.mjs` (import guard), `sync-i18n-zh-tw.mjs` (zh-TW locale fill), `build-unit-emblems.mjs` (regenerates `src/shared/sekai/unit-emblems.data.ts` from `assets/unit-emblems/*.svg`; see `assets/unit-emblems/README.md`), `verify-jp7-deck-engine.mjs` (JP 7.0 deck-engine validation against a private baseline; see `docs/jp-7.0.0-engine-validation.md`)
 - `docs/`: JP 7.0.0 adaptation and deck-engine validation notes
 - `tests/e2e/`: Playwright browser tests (`*.e2e.ts`)

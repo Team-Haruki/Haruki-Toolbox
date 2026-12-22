@@ -1,17 +1,15 @@
-import type { MysekaiDataPrivacySettings, SekaiRegion, SuiteDataPrivacySettings } from "@/types/store"
+import type { AuthorizeSocialPlatformInfo, GameAccountBinding } from "@/types/store"
 import type { EntityId, UserRole } from "@/types/common"
 import type { UploadLog } from "./statistics"
 
 export interface AdminUser {
   userId: string
   name: string
-  avatarPath?: string
   email?: string
   role: UserRole
   banned: boolean
   banReason?: string
   createdAt?: string
-  lastLoginAt?: string
   /** Derived client-side from `banReason` (see admin-users/lib/soft-delete). */
   deleted?: boolean
   allowCNMysekai?: boolean
@@ -26,12 +24,6 @@ export interface AdminTicketNotificationRecipient {
   ticketEmailNotificationsEnabled: boolean
 }
 
-export interface AdminTicketNotificationRecipientsResponse {
-  generatedAt: string
-  total: number
-  items: AdminTicketNotificationRecipient[]
-}
-
 export interface AdminUserDetail {
   userData: {
     userId: string
@@ -43,8 +35,8 @@ export interface AdminUserDetail {
       email: string
       verified: boolean
     }
-    authorizeSocialPlatformInfo?: AuthorizedSocialPlatform[] | null
-    gameAccountBindings?: AdminGameAccountBinding[] | null
+    authorizeSocialPlatformInfo?: AuthorizeSocialPlatformInfo[] | null
+    gameAccountBindings?: GameAccountBinding[] | null
     iosUploadCode?: string | null
   }
   banned: boolean
@@ -61,6 +53,7 @@ export interface AdminUserDetail {
     uploadSuccess: number
     uploadFailure: number
     lastSystemLog?: string
+    lastUploadLog?: string
   }
 }
 
@@ -103,16 +96,10 @@ export interface UserSocialPlatform {
   verified: boolean
 }
 
+/** An authorised account as the user page holds it; `id` is the backend's `platformId` slot. */
 export interface AuthorizedSocialPlatform {
   id: EntityId
   platform: string
   userId: string
   comment?: string
-}
-
-export interface AdminGameAccountBinding {
-  server: SekaiRegion
-  gameUserId: string
-  suite?: SuiteDataPrivacySettings | null
-  mysekai?: MysekaiDataPrivacySettings | null
 }
