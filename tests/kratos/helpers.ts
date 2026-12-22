@@ -8,6 +8,8 @@ const BACKEND_ORIGIN = "http://127.0.0.1:9"
 
 export interface TestIdentity {
   id: string
+  /** The toolbox account's id. */
+  userId: string
   email: string
   password: string
 }
@@ -35,7 +37,7 @@ export async function createIdentity(
   })
   expect(response.status(), await response.text()).toBe(201)
   const body = await response.json() as { id: string }
-  return { id: body.id, email, password }
+  return { id: body.id, userId: `e2e-${tag}`, email, password }
 }
 
 export async function deleteIdentity(request: APIRequestContext, identity: TestIdentity) {
@@ -71,11 +73,20 @@ export async function probeSession(page: Page): Promise<SessionProbe> {
 /**
  * Answers the toolbox backend, which is not running: the app then takes the
  * account from the Kratos session alone. Admin API calls get the answer the
- * real backend gives a session of that level.
+ * real backend gives a session of that level. With `account`, the backend
+ * knows this normal user while the session lasts: only its record says for
+ * sure that a role is missing.
  */
-export async function mockBackend(page: Page) {
+export async function mockBackend(page: Page, { account }: { account?: TestIdentity } = {}) {
   await page.route(`${BACKEND_ORIGIN}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname
+    if (account && path === "/api/user/me") {
+      const signedIn = (await probeSession(page)).status === 200
+      await route.fulfill(signedIn
+        ? { json: { status: 200, message: "ok", updatedData: { userId: account.userId, name: account.email, role: "user", gameAccountBindings: [] } } }
+        : { status: 401, json: { status: 401, message: "unauthorized" } })
+      return
+    }
     if (path.startsWith("/api/admin/")) {
       const session = await probeSession(page)
       if (session.aal !== "aal2") {
