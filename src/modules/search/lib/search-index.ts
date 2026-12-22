@@ -1,4 +1,5 @@
 import { buildCommandSearchEntries, matchesCommandSearchEntries } from "@/lib/search-match"
+import { musicLevelLabel, type MusicLevel } from "@/modules/music-library/lib/music-level"
 
 /**
  * The global search index: what can be found, how a query ranks it, and how
@@ -45,7 +46,7 @@ export type SearchMusicEntry = SearchEntryBase & {
     composer: string
     assetbundleName: string
     /** Play level per difficulty, for the ones the song has. */
-    levels: Record<string, number>
+    levels: Record<string, string>
   }
 }
 
@@ -187,15 +188,16 @@ export type SearchMusicSource = {
   lyricist: string
   assetbundleName: string
   publishedAt: number | null
-  difficulties: Record<string, { playLevel: number | null } | undefined>
+  difficulties: Record<string, MusicLevel | undefined>
 }
 
 export function buildMusicSearchEntries(musics: readonly SearchMusicSource[]): SearchMusicEntry[] {
   return musics.map((music) => {
-    const levels: Record<string, number> = {}
+    const levels: Record<string, string> = {}
     for (const [difficulty, stat] of Object.entries(music.difficulties)) {
-      if (stat?.playLevel != null) {
-        levels[difficulty] = stat.playLevel
+      const label = musicLevelLabel(stat)
+      if (label != null) {
+        levels[difficulty] = label
       }
     }
     return {

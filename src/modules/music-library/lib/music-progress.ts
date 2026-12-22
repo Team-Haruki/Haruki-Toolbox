@@ -8,6 +8,8 @@ import {
   normalizeMusicDifficulty,
   type MusicDifficulty,
 } from "./music-difficulties"
+import { buildMusicDifficultyMap } from "./music-data"
+import { musicLevelOrder, type MusicLevel } from "./music-level"
 
 /** Per-(music, difficulty) flags merged across all play types / result rows. */
 export type MusicProgressFlags = {
@@ -26,16 +28,14 @@ export const MUSIC_PROGRESS_STATUS_COLORS: Record<MusicProgressStatus, string> =
   unplayed: "var(--muted-foreground)",
 }
 
-export type MusicProgressSong = {
+export type MusicProgressSong = MusicLevel & {
   musicId: number
   title: string
   assetbundleName: string
-  playLevel: number | null
   status: MusicProgressStatus
 }
 
-export type MusicProgressLevelRow = {
-  playLevel: number | null
+export type MusicProgressLevelRow = MusicLevel & {
   total: number
   /** Songs with all perfect. */
   allPerfect: number
@@ -141,7 +141,7 @@ export type BuildMusicProgressOptions = {
 export function buildMusicProgress(options: BuildMusicProgressOptions): MusicProgress {
   const now = options.now ?? Date.now()
   const resultFlags = aggregateMusicResultFlags(options.rawUserMusicResults)
-  const difficultyMap = buildPlayLevelMap(options.rawMusicDifficulties)
+  const difficultyMap = buildMusicDifficultyMap(options.rawMusicDifficulties)
 
   const songsByDifficulty = new Map<MusicDifficulty, MusicProgressSong[]>()
   for (const difficulty of MUSIC_DIFFICULTIES) {
@@ -167,8 +167,8 @@ export function buildMusicProgress(options: BuildMusicProgressOptions): MusicPro
     const title = normalizeCatalogString(record.title) || `#${musicId}`
     const assetbundleName = normalizeCatalogString(record.assetbundleName)
     for (const difficulty of MUSIC_DIFFICULTIES) {
-      const playLevel = playLevels[difficulty]
-      if (playLevel === undefined) {
+      const stat = playLevels[difficulty]
+      if (!stat) {
         continue
       }
 
@@ -176,7 +176,8 @@ export function buildMusicProgress(options: BuildMusicProgressOptions): MusicPro
         musicId,
         title,
         assetbundleName,
-        playLevel,
+        playLevel: stat.playLevel,
+        isPlus: stat.isPlus,
         status: resolveMusicProgressStatus(resultFlags.get(musicId)?.[difficulty]),
       })
     }
@@ -216,9 +217,10 @@ function summarizeSongs(songs: readonly MusicProgressSong[]): MusicProgressSumma
 function groupSongsByLevel(songs: readonly MusicProgressSong[]): MusicProgressLevelRow[] {
   const rows = new Map<number | null, MusicProgressLevelRow>()
   for (const song of songs) {
-    const key = song.playLevel
+    const key = musicLevelOrder(song)
     const row = rows.get(key) ?? {
-      playLevel: key,
+      playLevel: song.playLevel,
+      isPlus: song.isPlus,
       total: 0,
       allPerfect: 0,
       fullComboOnly: 0,
@@ -241,41 +243,15 @@ function groupSongsByLevel(songs: readonly MusicProgressSong[]): MusicProgressLe
     rows.set(key, row)
   }
 
-  const sorted = [...rows.values()].sort((a, b) => {
-    if (a.playLevel == null) {
-      return b.playLevel == null ? 0 : 1
-    }
-    if (b.playLevel == null) {
-      return -1
-    }
-    return b.playLevel - a.playLevel
-  })
+  const sorted = [...rows.values()].sort((a, b) =>
+    (musicLevelOrder(b) ?? -1) - (musicLevelOrder(a) ?? -1),
+  )
 
   for (const row of sorted) {
     row.songs.sort((a, b) => a.musicId - b.musicId)
   }
 
   return sorted
-}
-
-/** playLevel per (musicId, difficulty); `null` when the level is unknown. */
-function buildPlayLevelMap(
-  rawMusicDifficulties: unknown,
-): Map<number, Partial<Record<MusicDifficulty, number | null>>> {
-  const map = new Map<number, Partial<Record<MusicDifficulty, number | null>>>()
-  for (const record of normalizeCatalogRecords(rawMusicDifficulties)) {
-    const musicId = normalizeCatalogNumber(record.musicId)
-    const difficulty = normalizeMusicDifficulty(record.musicDifficulty)
-    if (!musicId || !difficulty) {
-      continue
-    }
-
-    const levels = map.get(musicId) ?? {}
-    levels[difficulty] = normalizeCatalogNumber(record.playLevel)
-    map.set(musicId, levels)
-  }
-
-  return map
 }
 
 /** "Show me what is left" filters over a level's songs. */

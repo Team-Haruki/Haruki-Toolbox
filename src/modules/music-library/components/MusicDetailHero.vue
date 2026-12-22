@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { resolveSekaiDifficultyLabel } from "@/shared/sekai/labels"
 import { formatMusicDurationLabel, type MusicLibraryEntry } from "@/modules/music-library/lib/music-data"
 import { resolveExternalLinkHost } from "@/modules/music-library/lib/music-extras"
+import { musicLevelLabel } from "@/modules/music-library/lib/music-level"
 import { listMusicDifficultyRows } from "@/modules/music-library/lib/music-view"
 import MusicJacket from "./MusicJacket.vue"
 
@@ -198,7 +199,7 @@ async function copyAssetName() {
             </dt>
             <dd class="flex flex-col items-center gap-0.5 px-1 py-2">
               <span class="sr-only">{{ t("musicLibrary.detail.table.level") }}</span>
-              <span class="text-xl leading-none font-semibold tabular-nums">{{ row.playLevel ?? "—" }}</span>
+              <span class="text-xl leading-none font-semibold tabular-nums">{{ musicLevelLabel(row) ?? "—" }}</span>
               <span class="text-[11px] text-muted-foreground">
                 {{ t("musicLibrary.detail.table.noteCount") }}
                 <span class="font-mono tabular-nums">{{ row.totalNoteCount ?? "—" }}</span>

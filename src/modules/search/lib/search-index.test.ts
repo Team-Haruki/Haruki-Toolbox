@@ -29,7 +29,7 @@ function music(id: number, title: string, extra: Partial<Parameters<typeof build
     lyricist: "",
     assetbundleName: `jacket_s_${id}`,
     publishedAt: id * DAY,
-    difficulties: { expert: { playLevel: 25 }, master: { playLevel: 30 }, append: undefined },
+    difficulties: { expert: { playLevel: 25 }, master: { playLevel: 30, isPlus: true }, append: undefined },
     ...extra,
   }
 }
@@ -93,7 +93,7 @@ describe("builders", () => {
     const [entry] = buildMusicSearchEntries([music(1, "Tell Your World", { pronunciation: "てる", composer: "kz", arranger: "kz", lyricist: "kz" })])
     expect(entry).toMatchObject({ key: "music-1", to: "/music/1", releaseAt: DAY })
     expect(entry.parts).toEqual(["てる", "kz"])
-    expect(entry.music.levels).toEqual({ expert: 25, master: 30 })
+    expect(entry.music.levels).toEqual({ expert: "25", master: "30+" })
   })
 
   test("a card without a name is left out; the rest carry their character", () => {

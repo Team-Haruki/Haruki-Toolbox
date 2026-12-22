@@ -4,9 +4,9 @@ import {
   normalizeCatalogString,
 } from "@/shared/sekai/catalog"
 import { normalizeMusicDifficulty, type MusicDifficulty } from "./music-difficulties"
+import type { MusicLevel } from "./music-level"
 
-export type MusicDifficultyStat = {
-  playLevel: number | null
+export type MusicDifficultyStat = MusicLevel & {
   totalNoteCount: number | null
 }
 
@@ -289,7 +289,7 @@ export function formatMusicDurationLabel(seconds: number | null): string | null 
   return `${minutes}:${String(remainder).padStart(2, "0")}`
 }
 
-function buildMusicDifficultyMap(
+export function buildMusicDifficultyMap(
   rawDifficulties: unknown,
 ): Map<number, Partial<Record<MusicDifficulty, MusicDifficultyStat>>> {
   const map = new Map<number, Partial<Record<MusicDifficulty, MusicDifficultyStat>>>()
@@ -303,6 +303,7 @@ function buildMusicDifficultyMap(
     const stats = map.get(musicId) ?? {}
     stats[difficulty] = {
       playLevel: normalizeCatalogNumber(record.playLevel),
+      ...(record.isPlus === true && { isPlus: true }),
       totalNoteCount: normalizeCatalogNumber(record.totalNoteCount),
     }
     map.set(musicId, stats)

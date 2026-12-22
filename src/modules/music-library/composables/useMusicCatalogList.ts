@@ -8,7 +8,7 @@ import {
   listMusicCategoryOptions,
   listMusicTagOptions,
   listMusicYearOptions,
-  resolveMusicLevelBounds,
+  listMusicLevelOptions,
 } from "@/modules/music-library/lib/music-filter"
 import { MUSIC_CATEGORY_ORDER, MUSIC_TAG_ORDER } from "@/modules/music-library/lib/music-labels"
 import { useMusicEventContext } from "./useMusicEventContext"
@@ -30,7 +30,7 @@ export type MusicCatalogList = {
   tagOptions: ComputedRef<string[]>
   categoryOptions: ComputedRef<string[]>
   yearOptions: ComputedRef<number[]>
-  levelBounds: ComputedRef<{ min: number; max: number } | null>
+  levelOptions: ComputedRef<number[]>
   /** jp ships no `categories`; the MV filter hides itself when false. */
   hasCategories: ComputedRef<boolean>
   /** The characters index has data (its ids can be resolved, or found missing). */
@@ -77,7 +77,7 @@ export function useMusicCatalogList(region: Ref<SekaiRegion>): MusicCatalogList 
     tagOptions: computed(() => listMusicTagOptions(entries.value, MUSIC_TAG_ORDER)),
     categoryOptions: computed(() => listMusicCategoryOptions(entries.value, MUSIC_CATEGORY_ORDER)),
     yearOptions: computed(() => listMusicYearOptions(entries.value)),
-    levelBounds: computed(() => resolveMusicLevelBounds(entries.value)),
+    levelOptions: computed(() => listMusicLevelOptions(entries.value)),
     hasCategories: computed(() => musics.data.value?.hasCategories ?? false),
     charactersReady: computed(() => characters.data.value != null),
     loading: computed(() => musics.loading.value),

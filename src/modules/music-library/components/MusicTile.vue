@@ -27,7 +27,7 @@ const { t } = useI18n()
 <template>
   <!-- The title link stretches over the whole tile; the play button sits above it. -->
   <article
-    class="group relative flex flex-col gap-2 rounded-xl border bg-card p-2.5 shadow-xs transition-colors hover:bg-accent/50 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50 sm:p-3 dark:hover:bg-accent/30"
+    class="@container/music-tile group relative flex flex-col gap-2 rounded-xl border bg-card p-2.5 shadow-xs transition-colors hover:bg-accent/50 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50 sm:p-3 dark:hover:bg-accent/30"
     data-slot="music-tile"
   >
     <div class="relative aspect-square w-full overflow-hidden rounded-lg">

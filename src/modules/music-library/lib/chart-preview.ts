@@ -40,7 +40,7 @@ export type ChartSvgRequest = {
   title?: string | null
   artist?: string | null
   difficulty?: string | null
-  playLevel?: number | null
+  playLevel?: string | number | null
   musicId?: number | null
   jacketUrl?: string | null
 }
