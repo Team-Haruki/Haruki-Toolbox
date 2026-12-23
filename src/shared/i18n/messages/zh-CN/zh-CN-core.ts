@@ -852,6 +852,7 @@ export default {
       "reset": "恢复默认",
       "rotateLeft": "向左转",
       "rotateRight": "向右转",
+      "more": "更多操作",
       "resetView": "回正",
       "zoomIn": "放大",
       "zoomOut": "缩小",

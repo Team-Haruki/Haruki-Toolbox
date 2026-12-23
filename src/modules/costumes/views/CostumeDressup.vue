@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, useId, watch } from "vue"
+import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { useRoute, useRouter } from "vue-router"
 import {
   LucideChevronDown,
   LucideCrown,
+  LucideEllipsis,
   LucideImage,
   LucideImageDown,
   LucideFlaskConical,
@@ -27,7 +28,7 @@ import { describeErrorCause } from "@/lib/error-utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -1077,6 +1078,53 @@ function reloadFailedLists() {
   }
 }
 
+// On a phone the cast runs off the strip's side: bring the current character into it, without moving the page.
+const castStrip = useTemplateRef<HTMLElement>("castStrip")
+watch([castStrip, characterId, () => characters.value.length], ([strip]) => {
+  const current = strip?.querySelector<HTMLElement>("[aria-checked=true]")
+  if (strip && current) {
+    const offset = current.getBoundingClientRect().left - strip.getBoundingClientRect().left
+    strip.scrollLeft += offset - (strip.clientWidth - current.offsetWidth) / 2
+  }
+}, { flush: "post" })
+
+/**
+ * On narrow screens the pinned stage lets go while the search is typed in: the phone's keyboard needs the room.
+ * It comes back only after the tap that ended the typing, or it would slide under the finger and take the tap.
+ */
+const searching = ref(false)
+const stageRef = useTemplateRef<HTMLElement>("stageRef")
+const SEARCH_TAP_MS = 300
+let searchEnd: number | undefined
+let wornBeforeSearch: number | null = null
+
+function startSearch() {
+  window.clearTimeout(searchEnd)
+  if (!searching.value) {
+    searching.value = true
+    wornBeforeSearch = selectedId.value
+  }
+}
+
+function endSearch() {
+  window.clearTimeout(searchEnd)
+  searchEnd = window.setTimeout(async () => {
+    searching.value = false
+    await nextTick()
+    const rack = rackAnchor.value
+    if (rack == null || stageRef.value == null || getComputedStyle(stageRef.value).position !== "sticky") {
+      return
+    }
+    // What the stage now covers comes out from under it: the costume just picked, else the first results.
+    if (selectedId.value !== wornBeforeSearch) {
+      rack.querySelector("[aria-checked=true]")?.scrollIntoView({ block: "nearest" })
+    } else if (rack.getBoundingClientRect().top > 0 && rack.getBoundingClientRect().top < stageRef.value.getBoundingClientRect().bottom) {
+      rack.scrollIntoView({ block: "start" })
+    }
+  }, SEARCH_TAP_MS)
+}
+onScopeDispose(() => window.clearTimeout(searchEnd))
+
 // Keep the URL shareable without polluting history.
 watch([characterId, bodyId, headId, hairId, unitOverride, motionChoice, background, accessoryOnly, hairFrom, hairFromHair, headFrom, headFromHead, bodyFrom, bodyFromUnit, bodyFromBody], ([nextCharacter, nextBody, nextHead, nextHair, nextUnit, nextMotion, nextBackground, nextAccessoryOnly, nextHairFrom, nextHairFromHair, nextHeadFrom, nextHeadFromHead, nextBodyFrom, nextBodyFromUnit, nextBodyFromBody]) => {
   void router.replace({
@@ -1146,7 +1194,7 @@ watch(() => route.query, () => {
       <CatalogDownloadProgress :region="region" />
       <Skeleton class="h-12 w-full rounded-lg" />
       <div class="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <Skeleton class="aspect-[4/5] w-full rounded-lg sm:aspect-[7/5]" />
+        <Skeleton class="h-[max(38svh,11rem)] w-full rounded-lg lg:h-[calc(100vh-11rem)] lg:min-h-96" />
         <Skeleton class="h-96 w-full rounded-lg" />
       </div>
     </template>
@@ -1155,6 +1203,7 @@ watch(() => route.query, () => {
       <!-- Who: every character in one strip, the current one ringed in their
            colour. A dropdown hid the cast; a strip shows it. -->
       <div
+        ref="castStrip"
         class="flex gap-1.5 overflow-x-auto rounded-lg border bg-card px-3 py-2 lg:flex-wrap"
         role="radiogroup"
         :aria-label="t('costumes.dressup.character')"
@@ -1177,129 +1226,182 @@ watch(() => route.query, () => {
         </button>
       </div>
 
-      <div class="grid gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start">
-        <!-- The stage. Tall, and pinned on wide screens so the model stays in
-             view while the rack scrolls. -->
-        <div class="flex flex-col gap-2 lg:sticky lg:top-17">
-          <CostumeViewer
-            ref="viewerRef"
-            :region="region"
-            :recipe="recipe"
-            :pending="recipePending"
-            :error="roleError ?? lenderError"
-            :background="background"
-            class="aspect-[4/5] sm:aspect-[7/5] lg:aspect-auto lg:h-[calc(100vh-11rem)] lg:min-h-96"
-            @retry="reloadFailedLists"
-          />
-          <div class="flex flex-wrap items-center gap-1.5">
-            <Button variant="outline" size="sm" :title="t('costumes.dressup.rotateLeft')" @click="viewerRef?.rotateBy(-45)">
-              <LucideRotateCcw class="size-4" />
-              <span class="sr-only">{{ t("costumes.dressup.rotateLeft") }}</span>
-            </Button>
-            <Button variant="outline" size="sm" :title="t('costumes.dressup.rotateRight')" @click="viewerRef?.rotateBy(45)">
-              <LucideRotateCw class="size-4" />
-              <span class="sr-only">{{ t("costumes.dressup.rotateRight") }}</span>
-            </Button>
-            <Button variant="outline" size="sm" :title="t('costumes.dressup.zoomIn')" @click="viewerRef?.zoomBy(1.25)">
-              <LucideZoomIn class="size-4" />
-              <span class="sr-only">{{ t("costumes.dressup.zoomIn") }}</span>
-            </Button>
-            <Button variant="outline" size="sm" :title="t('costumes.dressup.zoomOut')" @click="viewerRef?.zoomBy(1 / 1.25)">
-              <LucideZoomOut class="size-4" />
-              <span class="sr-only">{{ t("costumes.dressup.zoomOut") }}</span>
-            </Button>
-            <Button variant="outline" size="sm" @click="viewerRef?.resetView()">
-              <LucideUndo2 class="size-4" /> {{ t("costumes.dressup.resetView") }}
-            </Button>
-            <span class="flex-1" />
-            <DropdownMenu>
-              <DropdownMenuTrigger as-child>
-                <Button variant="outline" size="sm">
-                  <LucideFlaskConical class="size-4" /> {{ t("costumes.dressup.experimental.title") }}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" class="w-72">
-                <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
-                  {{ t("costumes.dressup.experimental.note") }}
-                </DropdownMenuLabel>
-                <DropdownMenuCheckboxItem
-                  :model-value="borrowHairEnabled"
-                  @update:model-value="setBorrowHair(!!$event)"
-                  @select.prevent
-                >
-                  {{ t("costumes.dressup.experimental.borrowHair") }}
-                </DropdownMenuCheckboxItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <Button variant="outline" size="sm" :disabled="savingImage" @click="saveImage">
-              <LucideImageDown class="size-4" /> {{ t("costumes.dressup.saveImage") }}
-            </Button>
-            <Button variant="outline" size="sm" @click="copyLink">
-              <LucideLink class="size-4" /> {{ t("costumes.dressup.copyLink") }}
-            </Button>
-            <Button variant="ghost" size="sm" class="text-muted-foreground" @click="resetToDefaults">
-              <LucideRefreshCcw class="size-4" /> {{ t("costumes.dressup.reset") }}
-            </Button>
-          </div>
-          <!-- What the stage shows: the unit version (Virtual Singers), the motion and the backdrop. -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <!-- A Virtual Singer's unit version: its own models of the same costumes, preset and motion. -->
-            <Select v-if="unitOptions.length > 0" :model-value="roleUnit ?? undefined" @update:model-value="setUnit">
-              <SelectTrigger size="sm" class="w-auto gap-1.5" :aria-label="t('costumes.dressup.unit')" :title="t('costumes.dressup.unit')">
-                <LucideUsers class="size-4" aria-hidden="true" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="unit in unitOptions" :key="unit" :value="unit">
-                  {{ resolveSekaiUnitLabel({ t, te }, unit) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <span id="costume-motion-label" class="sr-only">{{ t("costumes.dressup.motion") }}</span>
-            <Combobox
-              :model-value="motionChoice"
-              :options="motionOptions"
-              :clearable="false"
-              :placeholder="t('costumes.dressup.motion')"
-              :search-placeholder="t('costumes.dressup.motionSearch')"
-              :empty-text="t('costumes.dressup.motionEmpty')"
-              :icon-component="LucidePersonStanding"
-              trigger-aria-labelledby="costume-motion-label"
-              trigger-class="h-8 w-auto max-w-72 px-3 font-normal"
-              content-class="w-72"
-              @update:model-value="setMotion"
+      <!-- One column on narrow screens: the stage stays under the app header there, so a pick shows at once, and the
+           slot tabs under it (--stage-bottom). Not on a phone held sideways, which has no height to spare. -->
+      <div
+        :data-searching="searching"
+        class="group/dressup flex flex-col gap-3 [--stage-bottom:calc(4.25rem+var(--stage-height))] [--stage-height:max(38svh,11rem)] lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-4 [@media(max-height:30rem)]:[--stage-bottom:3.25rem]"
+      >
+        <!-- The stage. Tall, and pinned with its controls on wide screens so
+             the model stays in view while the rack scrolls. -->
+        <div class="contents lg:sticky lg:top-17 lg:flex lg:flex-col lg:gap-2">
+          <div
+            ref="stageRef"
+            data-testid="costume-stage"
+            class="sticky top-13 z-20 -mx-1 -my-2 bg-background px-1 py-2 group-data-[searching=true]/dressup:static lg:static lg:m-0 lg:p-0 [@media(max-height:30rem)]:static"
+          >
+            <CostumeViewer
+              ref="viewerRef"
+              :region="region"
+              :recipe="recipe"
+              :pending="recipePending"
+              :error="roleError ?? lenderError"
+              :background="background"
+              class="aspect-auto h-(--stage-height) lg:h-[calc(100vh-11rem)] lg:min-h-96"
+              @retry="reloadFailedLists"
             />
-            <!-- The accessory's model alone; only for an accessory of its own (a full head carries the hair). -->
-            <Button
-              variant="outline"
-              size="sm"
-              :aria-pressed="showingAccessoryOnly"
-              :disabled="!hasStandaloneAccessory"
-              :title="hasStandaloneAccessory ? t('costumes.dressup.accessoryOnlyHint') : t('costumes.dressup.accessoryOnlyUnavailable')"
-              :class="showingAccessoryOnly ? 'bg-accent text-accent-foreground' : undefined"
-              @click="accessoryOnly = !accessoryOnly"
-            >
-              <LucideCrown class="size-4" /> {{ t("costumes.dressup.accessoryOnly") }}
-            </Button>
-            <Select :model-value="background" @update:model-value="setBackground">
-              <SelectTrigger size="sm" class="w-auto gap-1.5" :aria-label="t('costumes.dressup.background')" :title="t('costumes.dressup.background')">
-                <LucideImage class="size-4" aria-hidden="true" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem v-for="option in BACKGROUNDS" :key="option" :value="option">
-                  {{ t(`costumes.dressup.backgrounds.${option}`) }}
-                </SelectItem>
-              </SelectContent>
-            </Select>
           </div>
-          <p v-if="currentCharacter && recipe" class="text-xs text-muted-foreground">
-            <span class="font-medium text-foreground">{{ currentCharacter.name }}</span>
-            <template v-for="slot in COSTUME_SLOTS" :key="slot">
-              <span class="mx-1.5 opacity-50">/</span>
-              <span>{{ t(`costumes.dressup.${slot}`) }} {{ currentOutfit[slot] ?? "—" }}</span>
-            </template>
-          </p>
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <Button variant="outline" size="sm" :title="t('costumes.dressup.rotateLeft')" @click="viewerRef?.rotateBy(-45)">
+                <LucideRotateCcw class="size-4" />
+                <span class="sr-only">{{ t("costumes.dressup.rotateLeft") }}</span>
+              </Button>
+              <Button variant="outline" size="sm" :title="t('costumes.dressup.rotateRight')" @click="viewerRef?.rotateBy(45)">
+                <LucideRotateCw class="size-4" />
+                <span class="sr-only">{{ t("costumes.dressup.rotateRight") }}</span>
+              </Button>
+              <Button variant="outline" size="sm" :title="t('costumes.dressup.zoomIn')" @click="viewerRef?.zoomBy(1.25)">
+                <LucideZoomIn class="size-4" />
+                <span class="sr-only">{{ t("costumes.dressup.zoomIn") }}</span>
+              </Button>
+              <Button variant="outline" size="sm" :title="t('costumes.dressup.zoomOut')" @click="viewerRef?.zoomBy(1 / 1.25)">
+                <LucideZoomOut class="size-4" />
+                <span class="sr-only">{{ t("costumes.dressup.zoomOut") }}</span>
+              </Button>
+              <Button variant="outline" size="sm" @click="viewerRef?.resetView()">
+                <LucideUndo2 class="size-4" /> {{ t("costumes.dressup.resetView") }}
+              </Button>
+              <span class="flex-1" />
+              <!-- Phones: the rarer actions in one menu, so the rack starts higher. -->
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="outline" size="sm" class="sm:hidden" :title="t('costumes.dressup.more')">
+                    <LucideEllipsis class="size-4" />
+                    <span class="sr-only">{{ t("costumes.dressup.more") }}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-72">
+                  <DropdownMenuItem :disabled="savingImage" @select="saveImage">
+                    <LucideImageDown /> {{ t("costumes.dressup.saveImage") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="copyLink">
+                    <LucideLink /> {{ t("costumes.dressup.copyLink") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem @select="resetToDefaults">
+                    <LucideRefreshCcw /> {{ t("costumes.dressup.reset") }}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuCheckboxItem
+                    :model-value="showingAccessoryOnly"
+                    :disabled="!hasStandaloneAccessory"
+                    @update:model-value="accessoryOnly = !!$event"
+                    @select.prevent
+                  >
+                    {{ t("costumes.dressup.accessoryOnly") }}
+                  </DropdownMenuCheckboxItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
+                    {{ t("costumes.dressup.experimental.note") }}
+                  </DropdownMenuLabel>
+                  <DropdownMenuCheckboxItem
+                    :model-value="borrowHairEnabled"
+                    @update:model-value="setBorrowHair(!!$event)"
+                    @select.prevent
+                  >
+                    {{ t("costumes.dressup.experimental.borrowHair") }}
+                  </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="outline" size="sm" class="max-sm:hidden">
+                    <LucideFlaskConical class="size-4" /> {{ t("costumes.dressup.experimental.title") }}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-72">
+                  <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">
+                    {{ t("costumes.dressup.experimental.note") }}
+                  </DropdownMenuLabel>
+                  <DropdownMenuCheckboxItem
+                    :model-value="borrowHairEnabled"
+                    @update:model-value="setBorrowHair(!!$event)"
+                    @select.prevent
+                  >
+                    {{ t("costumes.dressup.experimental.borrowHair") }}
+                  </DropdownMenuCheckboxItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button variant="outline" size="sm" class="max-sm:hidden" :disabled="savingImage" @click="saveImage">
+                <LucideImageDown class="size-4" /> {{ t("costumes.dressup.saveImage") }}
+              </Button>
+              <Button variant="outline" size="sm" class="max-sm:hidden" @click="copyLink">
+                <LucideLink class="size-4" /> {{ t("costumes.dressup.copyLink") }}
+              </Button>
+              <Button variant="ghost" size="sm" class="text-muted-foreground max-sm:hidden" @click="resetToDefaults">
+                <LucideRefreshCcw class="size-4" /> {{ t("costumes.dressup.reset") }}
+              </Button>
+            </div>
+            <!-- What the stage shows: the unit version (Virtual Singers), the motion and the backdrop. -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- A Virtual Singer's unit version: its own models of the same costumes, preset and motion. -->
+              <Select v-if="unitOptions.length > 0" :model-value="roleUnit ?? undefined" @update:model-value="setUnit">
+                <SelectTrigger size="sm" class="w-auto gap-1.5" :aria-label="t('costumes.dressup.unit')" :title="t('costumes.dressup.unit')">
+                  <LucideUsers class="size-4" aria-hidden="true" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="unit in unitOptions" :key="unit" :value="unit">
+                    {{ resolveSekaiUnitLabel({ t, te }, unit) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <span id="costume-motion-label" class="sr-only">{{ t("costumes.dressup.motion") }}</span>
+              <Combobox
+                :model-value="motionChoice"
+                :options="motionOptions"
+                :clearable="false"
+                :placeholder="t('costumes.dressup.motion')"
+                :search-placeholder="t('costumes.dressup.motionSearch')"
+                :empty-text="t('costumes.dressup.motionEmpty')"
+                :icon-component="LucidePersonStanding"
+                trigger-aria-labelledby="costume-motion-label"
+                trigger-class="h-8 w-auto max-w-72 px-3 font-normal"
+                content-class="w-72"
+                @update:model-value="setMotion"
+              />
+              <!-- The accessory's model alone; only for an accessory of its own (a full head carries the hair). -->
+              <Button
+                variant="outline"
+                size="sm"
+                :aria-pressed="showingAccessoryOnly"
+                :disabled="!hasStandaloneAccessory"
+                :title="hasStandaloneAccessory ? t('costumes.dressup.accessoryOnlyHint') : t('costumes.dressup.accessoryOnlyUnavailable')"
+                :class="['max-sm:hidden', showingAccessoryOnly && 'bg-accent text-accent-foreground']"
+                @click="accessoryOnly = !accessoryOnly"
+              >
+                <LucideCrown class="size-4" /> {{ t("costumes.dressup.accessoryOnly") }}
+              </Button>
+              <Select :model-value="background" @update:model-value="setBackground">
+                <SelectTrigger size="sm" class="w-auto gap-1.5" :aria-label="t('costumes.dressup.background')" :title="t('costumes.dressup.background')">
+                  <LucideImage class="size-4" aria-hidden="true" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="option in BACKGROUNDS" :key="option" :value="option">
+                    {{ t(`costumes.dressup.backgrounds.${option}`) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <p v-if="currentCharacter && recipe" class="text-xs text-muted-foreground">
+              <span class="font-medium text-foreground">{{ currentCharacter.name }}</span>
+              <template v-for="slot in COSTUME_SLOTS" :key="slot">
+                <span class="mx-1.5 opacity-50">/</span>
+                <span>{{ t(`costumes.dressup.${slot}`) }} {{ currentOutfit[slot] ?? "—" }}</span>
+              </template>
+            </p>
+          </div>
         </div>
 
         <!-- The rack: one slot at a time, every option as a thumbnail. -->
@@ -1324,21 +1426,23 @@ watch(() => route.query, () => {
               </div>
             </template>
             <template v-else>
-              <ToggleGroup
-                type="single"
-                variant="segment"
-                size="sm"
-                :model-value="activeSlot"
-                class="w-full"
-                :aria-label="t('costumes.dressup.partPlaceholder')"
-                @update:model-value="setActiveSlot"
-              >
-                <ToggleGroupItem v-for="slot in COSTUME_SLOTS" :key="slot" :value="slot" class="flex-1 gap-1.5">
-                  <component :is="SLOT_ICONS[slot]" class="size-3.5" aria-hidden="true" />
-                  {{ t(`costumes.dressup.${slot}`) }}
-                  <span class="text-[11px] text-muted-foreground tabular-nums">{{ slotOptions(slot).length }}</span>
-                </ToggleGroupItem>
-              </ToggleGroup>
+              <div class="sticky top-(--stage-bottom) z-10 -my-1 bg-card py-1 group-data-[searching=true]/dressup:static lg:static">
+                <ToggleGroup
+                  type="single"
+                  variant="segment"
+                  size="sm"
+                  :model-value="activeSlot"
+                  class="w-full"
+                  :aria-label="t('costumes.dressup.partPlaceholder')"
+                  @update:model-value="setActiveSlot"
+                >
+                  <ToggleGroupItem v-for="slot in COSTUME_SLOTS" :key="slot" :value="slot" class="flex-1 gap-1.5">
+                    <component :is="SLOT_ICONS[slot]" class="size-3.5" aria-hidden="true" />
+                    {{ t(`costumes.dressup.${slot}`) }}
+                    <span class="text-[11px] text-muted-foreground tabular-nums">{{ slotOptions(slot).length }}</span>
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
 
               <div class="relative">
                 <LucideSearch class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -1346,6 +1450,8 @@ watch(() => route.query, () => {
                   v-model="query"
                   type="search"
                   class="h-9 pl-9"
+                  @focus="startSearch"
+                  @blur="endSearch"
                   :placeholder="t('costumes.dressup.searchPlaceholder')"
                   :aria-label="t('costumes.dressup.searchPlaceholder')"
                 />
@@ -1510,7 +1616,7 @@ watch(() => route.query, () => {
                       </span>
                     </button>
                     <!-- Colour variants, one tap each; the borrowed one is ringed. -->
-                    <div v-if="group.options.length > 1" class="flex flex-wrap gap-1" role="radiogroup" :aria-label="group.name">
+                    <div v-if="group.options.length > 1" class="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap" role="radiogroup" :aria-label="group.name">
                       <button
                         v-for="option in group.options"
                         :key="option.id"
@@ -1519,7 +1625,7 @@ watch(() => route.query, () => {
                         :aria-checked="isDonorOptionSelected(option)"
                         :title="option.colorName || option.name"
                         :class="[
-                          'relative size-6 shrink-0 overflow-hidden rounded bg-muted/40 ring-2 transition',
+                          'relative aspect-square shrink-0 overflow-hidden rounded bg-muted/40 sm:size-6 ring-2 transition',
                           isDonorOptionSelected(option) ? 'ring-primary' : 'ring-transparent hover:ring-border',
                         ]"
                         @click="shownDonor != null && selectBorrowed(shownDonor, option.id)"
@@ -1600,7 +1706,7 @@ watch(() => route.query, () => {
               <div
                 v-else
                 ref="rackAnchor"
-                class="grid grid-cols-3 gap-2 sm:grid-cols-4"
+                class="grid scroll-mt-[calc(var(--stage-bottom)+3.5rem)] grid-cols-3 gap-2 sm:grid-cols-4 lg:scroll-mt-18"
                 role="radiogroup"
                 :aria-label="t(`costumes.dressup.${activeSlot}`)"
               >
@@ -1614,7 +1720,7 @@ watch(() => route.query, () => {
                     role="radio"
                     :aria-checked="isGroupSelected(group)"
                     :title="activeOption(group).colorName ? `${group.name} · ${activeOption(group).colorName}` : group.name"
-                    class="group flex min-w-0 flex-col gap-1 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    class="group flex min-w-0 scroll-mt-[calc(var(--stage-bottom)+3.5rem)] scroll-mb-12 flex-col gap-1 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 lg:scroll-mt-18"
                     @click="selectOption(activeOption(group).id)"
                   >
                     <span
@@ -1656,7 +1762,7 @@ watch(() => route.query, () => {
                     </span>
                   </button>
                   <!-- Colour variants, one tap each; the worn one is ringed. -->
-                  <div v-if="group.options.length > 1" class="flex flex-wrap gap-1" role="radiogroup" :aria-label="group.name">
+                  <div v-if="group.options.length > 1" class="grid grid-cols-4 gap-1 sm:flex sm:flex-wrap" role="radiogroup" :aria-label="group.name">
                     <button
                       v-for="option in group.options"
                       :key="option.id"
@@ -1665,7 +1771,7 @@ watch(() => route.query, () => {
                       :aria-checked="isOptionWorn(option)"
                       :title="option.colorName || option.name"
                       :class="[
-                        'relative size-6 shrink-0 overflow-hidden rounded bg-muted/40 ring-2 transition disabled:cursor-not-allowed',
+                        'relative aspect-square shrink-0 overflow-hidden rounded bg-muted/40 sm:size-6 ring-2 transition disabled:cursor-not-allowed',
                         isOptionWorn(option) ? 'ring-primary' : 'ring-transparent hover:ring-border',
                       ]"
                       @click="selectOption(option.id)"
