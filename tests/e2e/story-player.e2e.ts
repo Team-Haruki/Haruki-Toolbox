@@ -5,12 +5,13 @@ const talk = (body: string) => ({
   TalkCharacters: [], WindowDisplayName: "", Body: body, LipSync: 0, MotionChangeFrom: 0, Motions: [], Voices: [],
   Speed: 0, FontSize: 0, WhenFinishCloseWindow: 1, TargetValueScale: 0,
 })
+interface Extras { costume?: string; voice?: string }
 /**
  * An episode of plain lines: no costumes, voices or pictures to load. As in most of the game's lines,
  * a motion with a delay follows each and starts beside it, before the line is over.
  */
-const scenario = (line: string, costume?: string) => ({
-  ScenarioId: "unit_01",
+const scenario = (line: string, { costume, voice }: Extras = {}) => ({
+  ScenarioId: "working title",
   AppearCharacters: costume ? [{ Character2dId: 1, CostumeType: costume }] : [],
   FirstLayout: costume ? [{ PositionSide: 4, Character2dId: 1, CostumeType: costume, MotionName: "", FacialName: "", OffsetX: 0 }] : [],
   FirstBgm: "", FirstBackground: "", FirstCharacterLayoutMode: 0,
@@ -18,7 +19,7 @@ const scenario = (line: string, costume?: string) => ({
     { Index: 2 * i, Action: 1, ProgressBehavior: 1, ReferenceIndex: i, Delay: 0 },
     { Index: 2 * i + 1, Action: 4, ProgressBehavior: 0, ReferenceIndex: 0, Delay: 1.5 },
   ]).flat(),
-  TalkData: Array.from({ length: LINES }, (_, i) => talk(`${line} ${i + 1}`)),
+  TalkData: Array.from({ length: LINES }, (_, i) => ({ ...talk(`${line} ${i + 1}`), Voices: voice && i === 0 ? [{ Character2dId: 1, VoiceId: voice, Volume: 1 }] : [] })),
   LayoutData: [], SoundData: [], SpecialEffectData: [], ScenarioSnippetCharacterLayoutModes: [],
 })
 const files: Record<string, unknown> = {
@@ -32,7 +33,7 @@ const files: Record<string, unknown> = {
 }
 
 /** Answers every host from here; `scripts` collects the addresses the page runs code from. */
-async function serve(page: Page, baseURL: string | undefined, costume?: string) {
+async function serve(page: Page, baseURL: string | undefined, extras?: Extras) {
   const scripts: string[] = []
   const hashes = Object.fromEntries(Object.keys(files).map((name, index) => [index.toString(16).padStart(2, "0").repeat(32), name]))
   await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" })))
@@ -54,7 +55,7 @@ async function serve(page: Page, baseURL: string | undefined, costume?: string) 
     if (url.host === "sekai-api-cdn.haruki.seiunx.com") return json(files[hashes[url.pathname.split("/").at(-1) ?? ""] ?? ""] ?? [])
     if (url.pathname.endsWith("/story-player/index.json")) return json({ version: "1", models: {}, movies: {}, se: {} })
     const region = /^\/(jp|cn)-assets\/.*\/unit_0\d\.json$/.exec(url.pathname)?.[1]
-    if (region) return json(scenario(region === "jp" ? "日本語" : "中文", costume))
+    if (region) return json(scenario(region === "jp" ? "日本語" : "中文", extras))
     return route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" })
   })
   return scripts
@@ -104,11 +105,21 @@ test("another Toolbox language rebuilds the player at the same line", async ({ p
 })
 
 test("a jump goes on without a character whose costume cannot be loaded", async ({ page, baseURL }) => {
-  await serve(page, baseURL, "nowhere")
+  await serve(page, baseURL, { costume: "nowhere" })
   await page.goto("/story?scenario=unit_01")
   await begin(page, "中文 1")
   await page.locator(".sl-cell").nth(6).click()
   await expect(talkWindow(page)).toHaveText("中文 7")
+})
+
+test("voices are looked for under the episode's name, not the one inside its file", async ({ page, baseURL }) => {
+  await serve(page, baseURL, { voice: "voice_01" })
+  const voices: string[] = []
+  page.on("request", (request) => { if (request.url().endsWith("/voice_01.mp3")) voices.push(new URL(request.url()).pathname) })
+  await page.goto("/story?scenario=unit_01")
+  await begin(page, "中文 1")
+  await expect.poll(() => voices).toContain("/jp-assets/ondemand/sound/scenario/voice/unit_01/voice_01.mp3")
+  expect(voices.filter((path) => !path.includes("/unit_01/"))).toEqual([])
 })
 
 test("continuing a remembered episode shows the line that was on screen", async ({ page, baseURL }) => {
