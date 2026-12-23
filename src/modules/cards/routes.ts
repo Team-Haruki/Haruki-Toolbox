@@ -11,7 +11,7 @@ export const cardsRoutes: RouteRecordRaw[] = [
         path: "/cards/box",
         name: "cards.box",
         component: () => import("@/modules/cards/views/CardBox.vue"),
-        meta: { titleKey: "route.cards.box", requiresAuth: true },
+        meta: { titleKey: "route.cards.box", requiresAuth: true, keepsScrollOnQueryChange: true },
     },
     {
         path: "/cards/:cardId",

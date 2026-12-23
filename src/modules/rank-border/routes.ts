@@ -9,6 +9,7 @@ export const rankBorderRoutes: RouteRecordRaw[] = [
   {
     path: "/rank-border/detail",
     component: () => import("@/modules/rank-border/views/RankBorderDetail.vue"),
-    meta: { titleKey: "route.rankBorderDetail" },
+    // `target` is not among them: the page links to other players, who open at the top.
+    meta: { titleKey: "route.rankBorderDetail", keepsScrollOnQueryChange: ["interval", "mode", "wl"] },
   },
 ]

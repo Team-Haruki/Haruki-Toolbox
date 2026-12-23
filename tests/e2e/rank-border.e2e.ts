@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route, type WebSocketRoute } from "./test"
+import { press, scrollTo, topOf } from "./scroll"
 import { signIn, visitSignedOut, type SignedInAccount } from "./session"
 
 const APP_HOST = "127.0.0.1:4173"
@@ -269,4 +270,29 @@ test("the page of a player shows where they stand, and stops with the visit", as
   await page.clock.fastForward(120_000)
   await page.clock.fastForward(120_000)
   expect(tracker.all()).toBe(left)
+})
+
+test.describe("the page of a player on a phone", () => {
+  test.use({ viewport: { width: 390, height: 664 } })
+
+  test("another interval leaves the page where it is, another player opens at the top", async ({ page }) => {
+    await openWithTracker(page)
+    await visitSignedOut(page)
+    await page.goto("/rank-border/detail?region=jp&event=180&interval=3600&target=user:ann")
+    const hero = page.getByTestId("rank-detail-hero")
+    await expect(hero).toContainText("Bea jp 180", { timeout: 30_000 })
+
+    const interval = page.getByRole("combobox").first()
+    await scrollTo(page, interval, 60)
+    await interval.press("ArrowDown")
+    await page.getByRole("option").last().click()
+    await expect(page).not.toHaveURL(/[?&]interval=3600(?:&|$)/)
+    expect(Math.abs(await topOf(page, interval) - 60)).toBeLessThan(2)
+
+    const other = page.getByTestId("rank-detail-neighbours").getByRole("link", { name: /Bea/ })
+    await scrollTo(page, other, 300)
+    await press(page, other)
+    await expect(page).toHaveURL(/[?&]target=user(?::|%3A)bea(?:&|$)/)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
 })

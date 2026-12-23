@@ -1405,8 +1405,8 @@ watch(() => route.query, () => {
         </div>
 
         <!-- The rack: one slot at a time, every option as a thumbnail. -->
-        <Card class="min-w-0">
-          <CardContent class="flex min-w-0 flex-col gap-3 px-3 pt-4 sm:px-4 sm:pt-4">
+        <Card size="compact" class="min-w-0">
+          <CardContent class="flex min-w-0 flex-col gap-3">
             <div
               v-if="roleError"
               class="flex flex-col gap-2 rounded-md border border-dashed p-3 text-center"
