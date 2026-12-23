@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router"
 import { webRoutes } from "@/modules/web/routes"
 import { setupRouteGuards } from "@/core/router/guards"
+import { isPickOnSamePage } from "./scroll"
 import { recordScrollMemoryArrival } from "@/lib/scroll-memory"
 
 declare module 'vue-router' {
@@ -22,8 +23,12 @@ declare module 'vue-router' {
          * rendered (see useCatalogScrollMemory); the router must not scroll.
          */
         scrollMemory?: boolean
-        /** The page writes its state into the query as the user picks things; the router leaves the scroll position alone then. */
-        keepsScrollOnQueryChange?: boolean
+        /**
+         * The page writes its state into the query as the user picks things;
+         * the router leaves the scroll position alone then. A list of keys
+         * limits that to them, for a page that also links to itself.
+         */
+        keepsScrollOnQueryChange?: true | readonly string[]
         /** The page downloads the catalog region's master data as it opens; the start-up asks for it ahead (see preload.ts). */
         masterData?: boolean
         /** `/settings` renders the home page and opens the settings dialog on arrival. */
@@ -53,11 +58,10 @@ const router = createRouter({
                 window.setTimeout(() => resolve({ ...savedPosition, behavior: "instant" }), PAGE_TRANSITION_SETTLE_MS)
             })
         }
-        if ((to.meta.scrollMemory || to.meta.keepsScrollOnQueryChange) && to.path === from.path && !to.hash) {
-            // Query-only navigation on catalog lists (filters, sort, page
-            // written with router.replace) and in the costume rack keeps the
-            // reader where they are; the list scrolls to its own results
-            // anchor when it matters.
+        if (isPickOnSamePage(to, from)) {
+            // Filters, sort, page and the like, written with router.replace,
+            // keep the reader where they are; a list scrolls to its own
+            // results anchor when it matters.
             // Other pages keep the historical scroll-to-top behaviour.
             return false
         }

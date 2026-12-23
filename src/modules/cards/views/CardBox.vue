@@ -393,6 +393,7 @@ function handleRosterSelect(characterId: number) {
     query.patch({
       characterIds: filters.characterIds.length === 1 && filters.characterIds[0] === characterId ? [] : [characterId],
     })
+    void nextTick(scrollToListTop)
     return
   }
 
@@ -408,8 +409,16 @@ function handleRosterSelect(characterId: number) {
   void nextTick(() => scrollToSection(key))
 }
 
-/** Sticky app header + roster strip; matches the sections' `scroll-mt-28`. */
+/** Sticky app header + roster strip; matches the `scroll-mt-28` of the sections and the toolbar. */
 const SECTION_SCROLL_OFFSET = 112
+
+/** The roster is in reach far down the list, which is another one after a pick: back to its start. */
+function scrollToListTop() {
+  const toolbar = paginationAnchor.value
+  if (toolbar != null && toolbar.getBoundingClientRect().top < SECTION_SCROLL_OFFSET) {
+    toolbar.scrollIntoView()
+  }
+}
 
 /**
  * Sections above the target are `content-visibility: auto` placeholders
@@ -576,7 +585,7 @@ const paginationAnchor = ref<HTMLElement | null>(null)
       <CardBoxOverview :summary="overall" :groups="overviewGroups" />
 
       <!-- View toolbar: grouping, sort, collapse -->
-      <div ref="paginationAnchor" class="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <div ref="paginationAnchor" class="flex scroll-mt-28 flex-wrap items-center gap-x-6 gap-y-2">
         <div class="flex flex-wrap items-center gap-1.5">
           <span class="mr-1 text-xs font-medium text-muted-foreground">{{ t("cardBox.group.label") }}</span>
           <ToggleGroup type="single" variant="segment" size="sm" :model-value="groupMode" :aria-label="t('cardBox.group.label')" @update:model-value="setGroupMode">

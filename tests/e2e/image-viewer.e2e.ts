@@ -76,12 +76,6 @@ async function mockSong(page: Page) {
     if (!localStorage.getItem("settings")) {
       localStorage.setItem("settings", JSON.stringify({ locale: "zh-CN" }))
     }
-    // The dev server's Vue devtools button sits at the bottom centre, over the viewer's bar.
-    document.addEventListener("DOMContentLoaded", () => {
-      const style = document.createElement("style")
-      style.textContent = "#__vue-devtools-container__ { display: none !important; }"
-      document.head.append(style)
-    })
   })
   const jacket = jacketPng()
   const hashes = Object.fromEntries(
