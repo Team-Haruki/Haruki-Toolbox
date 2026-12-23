@@ -132,6 +132,23 @@ describe("a table in columns as a whole", () => {
       .toStrictEqual([{ id: 1, kind: "x" }, { id: 2, kind: null }])
   })
 
+  it("adds up the columns written as differences", () => {
+    expect(restoreCompactTable({ __ENUM__: { type: ["a"] }, __DELTA__: { id: true, seq: true }, id: [101, 1, 898, -500], seq: [-3, 0, 5, 1], type: [0, 0, 0, null] }))
+      .toStrictEqual([{ id: 101, seq: -3, type: "a" }, { id: 102, seq: -3, type: "a" }, { id: 1000, seq: 2, type: "a" }, { id: 500, seq: 3, type: null }])
+    expect(restoreCompactTable({ __ENUM__: {}, __DELTA__: { id: true }, id: [] })).toEqual([])
+  })
+
+  it("rejects differences that are no safe integers, and a column that is also something else", () => {
+    for (const id of [[1, null], [1, 0.5], [1, "2"], [null, 1], [Number.MAX_SAFE_INTEGER, 1], ["1"], "12", undefined]) {
+      expect(() => restoreCompactTable({ __ENUM__: {}, __DELTA__: { id: true }, id })).toThrow()
+    }
+    const columns = { __ENUM__: {}, id: [1, 1] }
+    for (const notes of [{ __DELTA__: ["id"] }, { __DELTA__: { other: true } }, { __DELTA__: { id: true }, __OPTIONAL__: { id: true } },
+      { __DELTA__: { id: true }, __ENUM__: { id: [5, 6] } }]) {
+      expect(() => restoreCompactTable({ ...columns, ...notes })).toThrow()
+    }
+  })
+
   it("gives way to the original when it is in another shape", async () => {
     for (const invalid of [rows, [], null, {}, { id: [1] }, { ...table, __OPTIONAL__: ["name"] }, { ...table, id: [1, 2] },
       { ...table, type: [0, 0, 2] }, { ...table, name: "A" }]) {

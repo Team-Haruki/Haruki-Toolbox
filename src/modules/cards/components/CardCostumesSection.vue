@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import CatalogDetailSection from "@/shared/components/catalog/CatalogDetailSection.vue"
 import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
-import { resolveCostumeThumbnailUrl } from "@/shared/sekai/data-sources"
+import { resolveCostumeThumbnailUrls } from "@/shared/sekai/data-sources"
 import { useCardCostumes } from "@/modules/cards/composables/useCardCostumes"
 import type { CardCostumeColor, CardCostumeGroup } from "@/modules/cards/lib/card-detail"
 
@@ -44,12 +44,8 @@ function groupName(group: CardCostumeGroup): string {
   return slot ? t(`cards.detail.costumeSlot.${slot}`) : `#${group.costume3dGroupId}`
 }
 
-// Regional mirrors miss some costume thumbnails; the jp mirror is the fallback.
-function thumbnailSources(color: CardCostumeColor): (string | null)[] {
-  return [
-    resolveCostumeThumbnailUrl(props.region, color.assetbundleName, props.assetEndpoint),
-    props.region === "jp" ? null : resolveCostumeThumbnailUrl("jp", color.assetbundleName, props.assetEndpoint),
-  ]
+function thumbnailSources(color: CardCostumeColor): string[] {
+  return resolveCostumeThumbnailUrls(props.region, color.assetbundleName, props.assetEndpoint)
 }
 
 const selectedCostume3dId = ref<number | null>(null)

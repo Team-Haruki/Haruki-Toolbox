@@ -53,6 +53,21 @@ function setCell(row: Row, key: string, value: unknown) {
   }
 }
 
+/** A column of differences: its first cell is the value, each later one is added to the value before it. */
+function sumDifferences(cells: unknown): unknown {
+  if (!Array.isArray(cells)) {
+    return cells
+  }
+  let value = 0
+  return cells.map((difference: unknown) => {
+    value += typeof difference === "number" ? difference : Number.NaN
+    if (!Number.isSafeInteger(difference) || !Number.isSafeInteger(value)) {
+      throw new Error("Invalid compact master difference")
+    }
+    return value
+  })
+}
+
 /** `optional`: a null cell says that the row has no such field. */
 function fillColumn(rows: Row[], key: string, cells: unknown, dictionary: unknown, optional: boolean) {
   if (!Array.isArray(cells) || cells.length !== rows.length) {
@@ -76,26 +91,36 @@ function fillColumn(rows: Row[], key: string, cells: unknown, dictionary: unknow
   }
 }
 
+/** What a table in columns says about them; no column has such a name. */
+const COLUMN_NOTES: ReadonlySet<string> = new Set(["__ENUM__", "__OPTIONAL__", "__DELTA__"])
+
 /**
  * Nuverse columns + optional __ENUM__ dictionaries, decoded without
- * truncation. __OPTIONAL__ names the columns that some rows do not have.
+ * truncation. __OPTIONAL__ names the columns that some rows do not have,
+ * __DELTA__ the columns of integers written as differences: every row has a
+ * value there, so such a column is neither optional nor in a dictionary.
  */
 function restoreColumns(value: Record<string, unknown>): Row[] {
-  const { __ENUM__: enums = {}, __OPTIONAL__: optional = {} } = value
+  const { __ENUM__: enums = {}, __OPTIONAL__: optional = {}, __DELTA__: differences = {} } = value
   if (!isRecord(enums)) {
     throw new Error("Invalid compact master enum dictionary")
   }
   if (!isRecord(optional)) {
     throw new Error("Invalid compact master optional columns")
   }
-  const columns = Object.entries(value).filter(([key]) => key !== "__ENUM__" && key !== "__OPTIONAL__")
+  if (!isRecord(differences)
+    || Object.keys(differences).some((key) => !Object.hasOwn(value, key) || Object.hasOwn(enums, key) || Object.hasOwn(optional, key))) {
+    throw new Error("Invalid compact master difference columns")
+  }
+  const columns = Object.entries(value).filter(([key]) => !COLUMN_NOTES.has(key))
   const first = columns[0]?.[1]
   if (!Array.isArray(first)) {
     throw new Error("Invalid compact master columns")
   }
   const rows: Row[] = Array.from({ length: first.length }, () => ({}))
   for (const [key, cells] of columns) {
-    fillColumn(rows, key, cells, Object.hasOwn(enums, key) ? enums[key] : undefined, Object.hasOwn(optional, key))
+    const values = Object.hasOwn(differences, key) ? sumDifferences(cells) : cells
+    fillColumn(rows, key, values, Object.hasOwn(enums, key) ? enums[key] : undefined, Object.hasOwn(optional, key))
   }
   return rows
 }

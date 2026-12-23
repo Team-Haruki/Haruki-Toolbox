@@ -63,7 +63,15 @@ afterEach(async () => {
   await wait()
 })
 
-type Mirror = { version?: string; status?: number; missing?: string[] }
+type Mirror = {
+  version?: string
+  status?: number
+  missing?: string[]
+  /** More of its `current.json`. */
+  current?: Record<string, unknown>
+  /** Files with a content of their own, by path. */
+  files?: Record<string, unknown>
+}
 
 /** Mirrors by base URL: the version each is at, or how it fails. A path in `missing` is a 404 there. */
 function serve(mirrors: Record<string, Mirror>, cacheModes: (RequestCache | undefined)[] = []) {
@@ -80,8 +88,8 @@ function serve(mirrors: Record<string, Mirror>, cacheModes: (RequestCache | unde
       return new Response("", { status: mirror?.status ?? 404 })
     }
     return path === "current.json"
-      ? Response.json({ catalog: `catalogs/${mirror.version}.msgpack` })
-      : Response.json({ served: path })
+      ? Response.json({ catalog: `catalogs/${mirror.version}.msgpack`, ...mirror.current })
+      : Response.json(mirror.files?.[path] ?? { served: path })
   }) as typeof fetch
   return requested
 }
@@ -322,4 +330,57 @@ describe("showArchiveBackdrop", () => {
     await showArchiveBackdrop(kernel, content, china, () => false)
     expect(asked).toEqual([china])
   })
+})
+
+describe("the characters' rows in columns", () => {
+  const current = { compactMaster: "master/compact/", dataVersion: "7", assetVersion: "6" }
+  const table = { __ENUM__: {}, __DELTA__: { id: true }, id: [5, 1] }
+  const file = {
+    gameCharacters: table, gameCharacterUnits: table, gameCharacterUnit3dMotions: table, character3ds: table, costume3ds: table,
+    costume3dModels: table, costume3dModelNotAvailablePatterns: [], costume3dModelDefaultHairs: [], costume3dSources: [],
+  }
+
+  let mirrors = 0
+
+  /** Character 3's rows from a mirror of its own, and the files asked for after `current.json`. */
+  async function read(mirror: Mirror) {
+    const root = `https://compact-${++mirrors}.example/raw-bundles/jp/android/`
+    const requested = serve({ [root]: { version: "1", ...mirror } })
+    const { content } = await acquire(root).open()
+    const rows: unknown = await content.provideMasterData(3)
+    return { rows, requested: requested.slice(1).map((url) => url.replace(root, "")) }
+  }
+
+  it("come from the directory current.json names, with its version", async () => {
+    const { rows, requested } = await read({ current, files: { "master/compact/3.json": file } })
+    expect(requested).toEqual(["master/compact/3.json"])
+    expect(rows).toMatchObject({ version: "7", costume3ds: [{ id: 5 }, { id: 6 }], costume3dModelDefaultHairs: [], costume3dSources: [] })
+  })
+
+  it("give way to the plain file when they are missing or malformed", async () => {
+    const both = ["master/compact/3.json", "master/characters/3.json"]
+    const plain = { served: "master/characters/3.json" }
+    expect(await read({ current, missing: ["master/compact/"] })).toEqual({ rows: plain, requested: both })
+    for (const broken of [[], { ...file, costume3ds: undefined }, { ...file, costume3ds: [{ id: 1 }] }, { ...file, costume3dSources: {} }]) {
+      expect(await read({ current, files: { "master/compact/3.json": broken } })).toEqual({ rows: plain, requested: both })
+    }
+  })
+
+  it("are not asked for where current.json names no directory of the mirror", async () => {
+    for (const compactMaster of [undefined, "", 1, "master/compact", "/master/compact/", "../compact/", "https://elsewhere.example/"]) {
+      expect((await read({ current: { ...current, compactMaster } })).requested).toEqual(["master/characters/3.json"])
+    }
+  })
+})
+
+it("asks for a bundle's smaller copy by its catalog row where current.json names their directory", async () => {
+  const row = { bundleName: "shader/live", hash: "h", crc: -1, fileSize: 2 } as HarukiOriginalAssetBundleElement
+  for (const [packedBundles, copies] of [["packed/", ["packed/shader/live-4294967295-2.bundle.br"]], [undefined, []], ["https://elsewhere.example/", []]] as const) {
+    const base = `https://packed-${copies.length}-${typeof packedBundles}.example/raw-bundles/jp/android/`
+    const requested = serve({ [base]: { version: "1", current: { packedBundles } } })
+    const { content } = await acquire(base).open()
+    // What the test mirror serves is no bundle, so the plain one follows.
+    await content.provideBundle(row, context())
+    expect(requested.slice(1).map((url) => url.replace(base, ""))).toEqual([...copies, "bundles/shader/live.bundle?h=h"])
+  }
 })
