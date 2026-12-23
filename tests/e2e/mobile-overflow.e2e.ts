@@ -397,11 +397,38 @@ test.describe("iPhone", () => {
   }
 })
 
-// A mouse-driven desktop gets a near-opaque surface too: at 78% the page's
-// text stayed legible through a dialog's form and competed with its labels.
 test.describe("desktop", () => {
   test.use({ hasTouch: false, isMobile: false })
 
+  async function openDeckConfig(page: Page, height: number) {
+    await page.setViewportSize({ width: 1440, height })
+    await mockMobileData(page)
+    await page.goto("/deck-recommend")
+    const config = page.getByTestId("deck-config")
+    await expect(config.getByRole("button", { name: new RegExp(EVENT_NAME) })).toBeEnabled()
+    return { config, pane: config.locator("..") }
+  }
+
+  for (const { height, overflows } of [{ height: 900, overflows: false }, { height: 600, overflows: true }]) {
+    test(`the wheel scrolls the page when the deck config ${overflows ? "reaches the bottom" : "fits in its pane"}`, async ({ page }) => {
+      const { config, pane } = await openDeckConfig(page, height)
+      const maxScroll = await pane.evaluate((element) => element.scrollHeight - element.clientHeight)
+      expect(maxScroll > 0).toBe(overflows)
+      await config.getByRole("tablist").hover()
+      if (overflows) {
+        await page.mouse.wheel(0, maxScroll)
+        await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(maxScroll)
+      }
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+      await page.mouse.wheel(0, 240)
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
+      await expect(config.getByRole("button", { name: "开始推荐" })).toBeInViewport({ ratio: 1 })
+    })
+  }
+
+  // A mouse-driven desktop gets a near-opaque surface too: at 78% the page's
+  // text stayed legible through a dialog's form and competed with its labels.
   test("dialogs do not let the page show through on desktop", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await keepFullVisualEffects(page)

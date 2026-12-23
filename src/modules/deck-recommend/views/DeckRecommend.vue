@@ -205,7 +205,7 @@ function clearDeckRecommendConfig() {
       <PageHeader :title="t('deckRecommend.title')" :description="t('deckRecommend.description')" class="px-3 sm:px-0" />
       <!-- Wide screens: config pane on the left stays put while the results scroll on the right. -->
       <div class="grid min-w-0 grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start">
-        <div class="min-w-0 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] xl:overflow-y-auto xl:overscroll-contain xl:rounded-xl">
+        <div class="min-w-0 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] xl:overflow-y-auto xl:rounded-xl">
           <!-- Compact card with its own header/footer paddings: the vertical padding and gap are owned by the sections. -->
           <section v-show="showConfigCard" class="rounded-xl border bg-card" data-testid="deck-config">
             <div class="@container border-b border-border/60 px-3 py-3 sm:px-4">
