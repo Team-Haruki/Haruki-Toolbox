@@ -2,6 +2,7 @@
 import { computed } from "vue"
 import { Music } from "lucide-vue-next"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
+import { smallMusicJacketUrls } from "@/shared/sekai/indexes/music-assets"
 
 /**
  * Square jacket art over the shared Sekai image pipeline (purge-and-retry
@@ -15,12 +16,15 @@ const props = withDefaults(defineProps<{
   blur?: boolean
   /** Above-the-fold hero art. */
   eager?: boolean
+  /** Load the full 740 px jacket; lists and bars get the small copy. */
+  full?: boolean
 }>(), {
   blur: false,
   eager: false,
+  full: false,
 })
 
-const sources = computed(() => [props.url])
+const sources = computed(() => (props.full ? [props.url] : smallMusicJacketUrls(props.url)))
 </script>
 
 <template>

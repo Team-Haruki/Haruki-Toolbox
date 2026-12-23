@@ -20,7 +20,7 @@ describe("resolveSearchThumb", () => {
     }])
     const result = thumb(entry)
     expect(result).toMatchObject({ shape: "square", fit: "cover" })
-    expect(result?.sources[0]).toContain("startapp/music/jacket/jacket_s_001/jacket_s_001.png")
+    expect(result?.sources[0]).toContain("startapp/thumbnail/music_jacket/jacket_s_001.png")
   })
 
   test("a card shows the art it has: trained only when that is all there is", () => {

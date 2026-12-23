@@ -3,7 +3,7 @@ import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { resolveSekaiCardThumbnailUrl, resolveSekaiGameAssetUrl } from "@/shared/sekai/data-sources"
 import { resolveEventBannerUrl, resolveEventLogoUrl } from "@/shared/sekai/indexes/event-assets"
 import { buildGachaImageCandidates, buildGachaLogoCandidates } from "@/shared/sekai/indexes/gacha-catalog"
-import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { resolveMusicJacketUrl, smallMusicJacketUrls } from "@/shared/sekai/indexes/music-assets"
 import type { SearchIndexEntry } from "./search-index"
 
 export type SearchThumb = {
@@ -26,7 +26,7 @@ export function resolveSearchThumb(
   switch (entry.type) {
     case "music":
       return {
-        sources: [resolveMusicJacketUrl(region, entry.music.assetbundleName, preference)],
+        sources: smallMusicJacketUrls(resolveMusicJacketUrl(region, entry.music.assetbundleName, preference)),
         shape: "square",
         fit: "cover",
       }
