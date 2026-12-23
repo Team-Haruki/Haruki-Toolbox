@@ -110,8 +110,11 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
   // once the index moved the session to the fallback host.
   const scenarioOf = (region: SekaiRegion, episode: StoryEpisode) => {
     const root = activeRoot.value
-    return scenarios.get(`${root}|${region}:${episode.sid}`, () =>
-      fetchScenarioJson<ScenarioSceneData>(root, region, scenarioPathsIn(region, episode), undefined, activeFallback.value))
+    return scenarios.get(`${root}|${region}:${episode.sid}`, async () => {
+      const scn = await fetchScenarioJson<ScenarioSceneData>(root, region, scenarioPathsIn(region, episode), undefined, activeFallback.value)
+      // The player looks for voices under this id, and their folder has the episode's: some files carry another one.
+      return scn && { ...scn, ScenarioId: episode.sid }
+    })
   }
 
   /**
