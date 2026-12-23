@@ -361,6 +361,7 @@ export default {
       "ko": "한국어",
       "zhHansAi": "簡體中文（AI 翻譯）"
     },
+    "textFailed": "{lang}文本載入失敗，已改為顯示{shown}",
     "aiPending": "這一話的 AI 翻譯還在生成，稍後再來",
     "aiNotice": "AI 翻譯，可能與官方譯文有出入",
     "aiFailed": "AI 翻譯暫不可用，已顯示日文原文",

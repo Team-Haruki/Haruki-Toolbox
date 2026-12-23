@@ -351,6 +351,12 @@ function retryEpisode() {
 }
 
 const playingLang = computed(() => (state.value.phase === "playing" ? state.value.lang : null))
+/** The reader's language could not be downloaded; the episode plays in another one. */
+const textFailure = computed(() => {
+  const s = state.value
+  if (s.phase !== "playing" || !s.failedLang) return null
+  return t("storyPlayer.textFailed", { lang: langLabel(s.failedLang), shown: langLabel(s.lang) })
+})
 /** The reader wanted the AI translation; this episode plays without it. */
 const aiNotice = computed(() => {
   if (!langChain.value.includes("zh-Hans-ai")) return null
@@ -500,6 +506,15 @@ const langOptions = computed(() => [
 
     <div v-if="engineError" class="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
       {{ t("storyPlayer.errors.engine", { detail: engineError }) }}
+    </div>
+    <div
+      v-else-if="textFailure"
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
+      aria-live="polite"
+      data-testid="story-text-failure"
+    >
+      <span>{{ textFailure }}</span>
+      <Button size="sm" variant="outline" @click="replay()">{{ t("storyPlayer.stage.retry") }}</Button>
     </div>
     <p v-else-if="aiNotice" class="text-sm text-muted-foreground" aria-live="polite">
       {{ aiNotice }}
