@@ -27,6 +27,18 @@ describe("resolveImageRetryDelayMs", () => {
 })
 
 describe("handleSekaiImageError", () => {
+  it("gives a failed WebP copy up for its PNG at once, then recovers the PNG as usual", () => {
+    const root = "https://sekai-assets-haruki.seiunx.net"
+    const png = `${root}/jp-assets/startapp/thumbnail/chara/a.png`
+    const image = { src: `${root}/webp/jp-assets/startapp/thumbnail/chara/a.webp`, crossOrigin: "anonymous" as string | null, dataset: {} as DOMStringMap }
+    const event = { target: image } as unknown as Event
+
+    expect(handleSekaiImageError(event, png, "/b.png")).toBe(true)
+    expect(image).toMatchObject({ src: png, crossOrigin: "anonymous", dataset: {} })
+    expect(handleSekaiImageError(event, png, "/b.png")).toBe(true)
+    expect(image.src).toBe("/b.png")
+  })
+
   it("asks each host in the mode it allows", () => {
     const assetUrl = "https://sekai-assets-haruki.seiunx.net/jp-assets/a.png"
     const hostedUrl = "https://images.haruki.seiunx.com/sekai-toolbox/a.png"

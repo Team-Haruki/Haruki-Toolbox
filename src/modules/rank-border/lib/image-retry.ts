@@ -43,6 +43,10 @@ function retryRecoverableImage(target: RecoverableImageTarget) {
 
   const picture = pictureOriginalUrl(currentSource)
   if (picture) {
+    void purgeCachedSekaiImage(currentSource)
+    // A retry still waiting for the picture shown before must not come back over this one.
+    target.removeAttribute(IMAGE_RETRY_COUNT_ATTRIBUTE)
+    target.removeAttribute(IMAGE_RETRY_ORIGINAL_ATTRIBUTE)
     setRecoverableImageSource(target, picture)
     return
   }
