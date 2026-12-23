@@ -1,3 +1,4 @@
+import type { SekaiRegion } from "@/types"
 import { normalizeCatalogNumber, normalizeCatalogRecords, normalizeCatalogString } from "@/shared/sekai/catalog"
 
 /** Story browser tabs, in the game's order. */
@@ -29,7 +30,7 @@ export type StoryEpisode = {
   kind: StoryTab
   label: StoryEpisodeLabel
   title: string
-  /** Candidate scenario paths inside "<region>-assets/". */
+  /** Candidate scenario paths inside "<region>-assets/"; ask `scenarioPathsIn` for a region's own. */
   paths: string[]
   /** Episode image path inside "jp-assets/". */
   thumb?: string
@@ -41,6 +42,12 @@ export type StoryEpisode = {
   at?: number
   /** The title region has no text for this episode: its title is the JP one. */
   jpOnly?: boolean
+}
+
+/** The episode's candidate paths in one region: EN keeps the card scenarios in a folder of their own. */
+export function scenarioPathsIn(region: SekaiRegion, episode: Pick<StoryEpisode, "kind" | "paths">): string[] {
+  if (region !== "en" || episode.kind !== "card") return episode.paths
+  return episode.paths.map((path) => path.replace("/character/member/", "/character/member_scenario/"))
 }
 
 export type StorySeries = {
