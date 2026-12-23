@@ -215,12 +215,21 @@ test("the dressup opens on the stock outfit and resets to it", async ({ page }) 
   await expect(page.getByText("3D 模型加载失败")).toBeVisible()
 })
 
-/** Scrolls until `target` is `top` pixels below the window's top, and says where the page is then. */
+/** Scrolls until `target` is `top` pixels below the window's top, on a page long enough for that, and says where the page is then. */
 async function scrollTo(page: Page, target: Locator, top: number) {
-  await target.evaluate((element, offset) => window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - offset), top)
-  const y = await page.evaluate(() => window.scrollY)
-  expect(y).toBeGreaterThan(0)
-  return y
+  const reached = await target.evaluate((element, offset) => {
+    document.body.style.paddingBottom = "100vh"
+    window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - offset)
+    return element.getBoundingClientRect().top
+  }, top)
+  expect(Math.abs(reached - top)).toBeLessThan(2)
+  return page.evaluate(() => window.scrollY)
+}
+
+/** Presses `target` where it is; `click()` would scroll the page first. */
+async function press(page: Page, target: Locator) {
+  const box = (await target.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + 40)
 }
 
 test.describe("on a phone", { tag: "@webkit" }, () => {
@@ -230,10 +239,11 @@ test.describe("on a phone", { tag: "@webkit" }, () => {
     await open(page, "/costumes")
     await dressed(page, { characterId: "1", body: "101", head: "1", hair: "121" })
     const y = await scrollTo(page, tile(page, "便服 1"), 350)
-    await tile(page, "便服 1").click()
+    await press(page, tile(page, "便服 1"))
     await expect.poll(() => query(page).body).toBe("102")
     // The router scrolls right after the address changed.
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    expect(y).toBeGreaterThan(0)
     expect(await page.evaluate(() => window.scrollY)).toBe(y)
     await expect(page.getByTestId("costume-stage")).toBeInViewport({ ratio: 0.9 })
     await expect(slot(page, "发型")).toBeInViewport()
@@ -249,10 +259,15 @@ test.describe("on a phone", { tag: "@webkit" }, () => {
     // Where the stage would be: it must not come back under the finger.
     await scrollTo(page, tile(page, "便服 1"), 120)
     await expect(page.getByTestId("costume-stage")).not.toBeInViewport()
-    await tile(page, "便服 1").click()
+    await press(page, tile(page, "便服 1"))
     await expect.poll(() => query(page).body).toBe("102")
     await expect(page.getByTestId("costume-stage")).toBeInViewport({ ratio: 0.9 })
     await expect(tile(page, "便服 1")).toBeInViewport({ ratio: 0.9 })
+    // In the viewport is not enough: the stage and the tabs lie over the list.
+    await expect.poll(() => tile(page, "便服 1").evaluate((element) => {
+      const { left, top, width } = element.getBoundingClientRect()
+      return element.contains(document.elementFromPoint(left + width / 2, top + 4))
+    })).toBe(true)
   })
 
   test("the rarer actions are in one menu", async ({ page }) => {
