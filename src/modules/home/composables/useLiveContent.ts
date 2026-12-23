@@ -16,7 +16,7 @@ import {
 } from "@/shared/sekai/catalog"
 import { normalizeEventItems, type SekaiEventItem } from "@/shared/sekai/indexes/event-filter"
 import { resolveEventBackgroundUrl, resolveEventBannerUrl } from "@/shared/sekai/indexes/event-assets"
-import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { resolveMusicJacketUrl, smallMusicJacketUrls } from "@/shared/sekai/indexes/music-assets"
 import {
   buildGachaBannerAliasMap,
   buildGachaImageCandidates,
@@ -218,7 +218,7 @@ export function useLiveContent() {
           jacket: [
             resolveMusicJacketUrl(region.value, music.assetbundleName, assetEndpoint.value),
             region.value === "jp" ? null : resolveMusicJacketUrl("jp", music.assetbundleName, assetEndpoint.value),
-          ].filter((url): url is string => url != null),
+          ].flatMap(smallMusicJacketUrls),
         }))
 
       state.value = current || openGachas.value.length > 0 || songs.value.length > 0 ? "ready" : "empty"

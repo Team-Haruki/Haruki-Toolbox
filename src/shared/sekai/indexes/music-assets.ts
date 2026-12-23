@@ -29,6 +29,21 @@ export function resolveMusicJacketUrl(
   return resolveSekaiGameAssetUrl(region, assetPath, preference)
 }
 
+const JACKET_FILE = /\/music\/jacket\/([^/]+)\/\1\.png$/
+
+/**
+ * The addresses of a jacket shown small, in the order to try them: the game's
+ * own 256 px copy, a seventh of the size, then the 740 px jacket itself.
+ */
+export function smallMusicJacketUrls(jacketUrl: string | null): string[] {
+  if (!jacketUrl) {
+    return []
+  }
+
+  const small = jacketUrl.replace(JACKET_FILE, "/thumbnail/music_jacket/$1.png")
+  return small === jacketUrl ? [jacketUrl] : [small, jacketUrl]
+}
+
 /**
  * Full-length vocal audio path, verified against the asset CDN:
  * `ondemand/music/long/{vocalAssetbundleName}/{vocalAssetbundleName}.mp3`

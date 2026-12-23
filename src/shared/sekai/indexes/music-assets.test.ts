@@ -4,6 +4,7 @@ import {
   buildMusicLongAudioAssetPath,
   resolveMusicJacketUrl,
   resolveMusicLongAudioUrl,
+  smallMusicJacketUrls,
 } from "./music-assets"
 import {
   MUSIC_DIFFICULTIES,
@@ -34,6 +35,21 @@ describe("resolveMusicJacketUrl", () => {
 
   it("returns null when the asset bundle name is missing", () => {
     expect(resolveMusicJacketUrl("jp", "")).toBeNull()
+  })
+})
+
+describe("smallMusicJacketUrls", () => {
+  it("asks for the game's small copy before the jacket itself", () => {
+    const jacket = resolveMusicJacketUrl("cn", "jacket_s_001", "global")
+    expect(smallMusicJacketUrls(jacket)).toEqual([
+      "https://sekai-assets-haruki.seiunx.net/cn-assets/startapp/thumbnail/music_jacket/jacket_s_001.png",
+      "https://sekai-assets-haruki.seiunx.net/cn-assets/startapp/music/jacket/jacket_s_001/jacket_s_001.png",
+    ])
+  })
+
+  it("keeps an address of another kind and has nothing for a missing one", () => {
+    expect(smallMusicJacketUrls("https://example.test/a.png")).toEqual(["https://example.test/a.png"])
+    expect(smallMusicJacketUrls(null)).toEqual([])
   })
 })
 

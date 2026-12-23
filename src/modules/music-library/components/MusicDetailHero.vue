@@ -83,7 +83,7 @@ async function copyAssetName() {
           :disabled="blurred || jacketUrl == null"
           @click="$emit('zoom')"
         >
-          <MusicJacket :url="jacketUrl" :alt="entry.title" class="size-full" :blur="blurred" eager />
+          <MusicJacket :url="jacketUrl" :alt="entry.title" class="size-full" :blur="blurred" eager full />
         </button>
         <button
           v-if="playable"

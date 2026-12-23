@@ -10,7 +10,7 @@ import type { CatalogSectionState } from "@/shared/sekai/catalog-section-state"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import { resolveSekaiDifficultyLabel } from "@/shared/sekai/labels"
 import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass } from "@/shared/sekai/indexes/music-difficulties"
-import { resolveMusicJacketUrl } from "@/shared/sekai/indexes/music-assets"
+import { resolveMusicJacketUrl, smallMusicJacketUrls } from "@/shared/sekai/indexes/music-assets"
 import { musicLevelLabel } from "@/shared/sekai/indexes/music-level"
 import type { EventDetailMusic } from "@/modules/events/composables/useEventDetail"
 
@@ -27,7 +27,7 @@ const { t, te } = useI18n()
 const rows = computed(() => props.musics.map(({ seq, entry }) => ({
   seq,
   entry,
-  jacket: resolveMusicJacketUrl(props.region, entry.assetbundleName, props.assetEndpoint),
+  jacket: smallMusicJacketUrls(resolveMusicJacketUrl(props.region, entry.assetbundleName, props.assetEndpoint)),
   difficulties: MUSIC_DIFFICULTIES
     .map((difficulty) => ({ difficulty, level: musicLevelLabel(entry.difficulties[difficulty]) }))
     .filter((item) => item.level != null),
@@ -59,7 +59,7 @@ const rows = computed(() => props.musics.map(({ seq, entry }) => ({
       class="group flex items-center gap-3 rounded-md border bg-muted/20 p-2 transition-colors hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none dark:hover:bg-accent/30"
     >
       <div class="relative size-14 shrink-0 overflow-hidden rounded-md bg-muted">
-        <SekaiAssetImage :sources="[row.jacket]" :alt="row.entry.title" :placeholder-icon="LucideMusic" />
+        <SekaiAssetImage :sources="row.jacket" :alt="row.entry.title" :placeholder-icon="LucideMusic" />
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-1">
         <p class="truncate text-sm font-medium group-hover:text-primary">{{ row.entry.title }}</p>

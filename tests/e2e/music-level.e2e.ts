@@ -65,6 +65,25 @@ test("the catalog level slider, shared URL and detail agree on a plus chart", as
   await expect(detail).toContainText("32+")
 })
 
+test("the song list shows the small jackets, the song page the full one", async ({ page }) => {
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64")
+  const asked: string[] = []
+  await page.route(/\/jp-assets\/startapp\/.*jacket_s_00\d\.png/, (route) => {
+    const path = new URL(route.request().url()).pathname
+    asked.push(path)
+    const missing = path.endsWith("/thumbnail/music_jacket/jacket_s_002.png")
+    return route.fulfill({ status: missing ? 404 : 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: missing ? "" : pixel })
+  })
+  await page.goto("/music?region=jp")
+  const jacket = (name: string) => page.getByRole("img", { name, exact: true })
+  await expect(jacket("Plain")).toHaveAttribute("src", /\/thumbnail\/music_jacket\/jacket_s_001\.png$/, { timeout: 20_000 })
+  await expect(jacket("Plus")).toHaveAttribute("src", /\/music\/jacket\/jacket_s_002\/jacket_s_002\.png$/)
+  expect(asked.filter((path) => path.includes("/music/jacket/") && !path.includes("jacket_s_002"))).toEqual([])
+
+  await page.getByRole("link", { name: "Plain", exact: true }).click()
+  await expect(page.getByTestId("music-detail-jacket").getByRole("img")).toHaveAttribute("src", /\/music\/jacket\/jacket_s_001\/jacket_s_001\.png$/)
+})
+
 test("the song picker accepts both forms of plus in its level range", async ({ page }) => {
   await page.goto("/pt-calculator")
   await page.getByRole("button", { name: "请选择歌曲" }).click()
