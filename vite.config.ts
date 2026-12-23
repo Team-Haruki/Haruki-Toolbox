@@ -455,7 +455,8 @@ export default defineConfig(({ command, mode }) => {
                     enabled: false,
                 },
             }),
-            command === 'serve' ? vueDevTools() : null,
+            // Its floating button would lie over what the browser tests press.
+            command === 'serve' && mode !== 'e2e' ? vueDevTools() : null,
         ].filter(Boolean),
         define: {
             __APP_VERSION__: JSON.stringify(appBuildInfo.version),

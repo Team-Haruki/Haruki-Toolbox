@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "./test"
+import { press, scrollTo, topOf } from "./scroll"
 import { signIn } from "./session"
 
 // The card box on a phone pages its cards. Grouped by character, every
@@ -160,6 +161,26 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: /^(下一页|Next page)$/ }).first().click()
     await expect(page).toHaveURL(/[?&]page=2(?:&|$)/)
     await expect(page.locator("main a[href^='/cards/']:not([href='/cards/box'])")).toHaveCount(60)
+  })
+
+  test("another page or character of the ungrouped list starts at its top, under the roster", async ({ page }) => {
+    await openCardBox(page)
+    const toolbar = page.getByText(/^(全部卡牌|All cards)$/)
+    await toolbar.click()
+    const listTop = async () => Math.round(await topOf(page, toolbar))
+
+    const next = page.getByRole("button", { name: /^(下一页|Next page)$/ }).last()
+    await scrollTo(page, next, 500)
+    await press(page, next)
+    await expect(page).toHaveURL(/[?&]page=2(?:&|$)/)
+    await expect.poll(listTop).toBeGreaterThanOrEqual(110)
+    await expect.poll(listTop).toBeLessThan(150)
+
+    await scrollTo(page, page.locator("main a[href^='/cards/']:not([href='/cards/box'])").nth(30), 300)
+    await press(page, page.getByRole("button", { name: "天馬咲希", exact: true }))
+    await expect(page).toHaveURL(/[?&]chars=2(?:&|$)/)
+    await expect.poll(listTop).toBeGreaterThanOrEqual(110)
+    await expect.poll(listTop).toBeLessThan(150)
   })
 })
 

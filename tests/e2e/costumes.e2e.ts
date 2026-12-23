@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page, type Route } from "./test"
+import { expect, test, type Page, type Route } from "./test"
+import { press, scrollTo } from "./scroll"
 
 // The costume dressup and the card page's 3D preview against a small mirror of three characters. The mirror lists the
 // parts but has no bundles, so everything around the model is tested here and the model itself ends in its error state.
@@ -214,23 +215,6 @@ test("the dressup opens on the stock outfit and resets to it", async ({ page }) 
   // No bundle is served: the model ends in its error, the page around it works.
   await expect(page.getByText("3D 模型加载失败")).toBeVisible()
 })
-
-/** Scrolls until `target` is `top` pixels below the window's top, on a page long enough for that, and says where the page is then. */
-async function scrollTo(page: Page, target: Locator, top: number) {
-  const reached = await target.evaluate((element, offset) => {
-    document.body.style.paddingBottom = "100vh"
-    window.scrollTo(0, window.scrollY + element.getBoundingClientRect().top - offset)
-    return element.getBoundingClientRect().top
-  }, top)
-  expect(Math.abs(reached - top)).toBeLessThan(2)
-  return page.evaluate(() => window.scrollY)
-}
-
-/** Presses `target` where it is; `click()` would scroll the page first. */
-async function press(page: Page, target: Locator) {
-  const box = (await target.boundingBox())!
-  await page.mouse.click(box.x + box.width / 2, box.y + 40)
-}
 
 test.describe("on a phone", { tag: "@webkit" }, () => {
   test.use({ viewport: { width: 390, height: 560 } })

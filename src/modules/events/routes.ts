@@ -11,7 +11,7 @@ export const eventsRoutes: RouteRecordRaw[] = [
         path: "/events/records",
         name: "events.records",
         component: () => import("@/modules/events/views/EventRecords.vue"),
-        meta: { titleKey: "route.events.records", requiresAuth: true },
+        meta: { titleKey: "route.events.records", requiresAuth: true, keepsScrollOnQueryChange: true },
     },
     {
         path: "/events/:eventId",
