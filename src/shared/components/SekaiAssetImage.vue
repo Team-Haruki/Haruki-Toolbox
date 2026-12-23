@@ -5,10 +5,12 @@ import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { cn } from "@/lib/utils"
 import { appendImageRetryParam, purgeCachedSekaiImage } from "@/shared/sekai/image-recovery"
 import { isAssetHostDown, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback"
+import { pictureCopyUrl } from "@/shared/sekai/picture-copies"
 
 /**
  * One `<img>` over an ordered list of candidate URLs (regional mirror,
- * fallback asset kind, jp mirror…). When a candidate's host fails (network,
+ * fallback asset kind, jp mirror…). A candidate's WebP copy (picture-copies.ts)
+ * comes before the PNG it stands for. When a candidate's host fails (network,
  * timeout, 5xx; never a 404), its copy on the fallback host is tried first.
  * Every failure purges the Service-Worker cache entry (what an unreadable
  * answer pinned there may be an error) and retries the same candidate once
@@ -55,12 +57,15 @@ const retrying = ref(false)
 const loaded = ref(false)
 /** The current candidate loads from the fallback host (its own host failed). */
 const onTwin = ref(false)
+/** The current candidate's WebP copy failed: its PNG is shown. */
+const copyFailed = ref(false)
 let probing = 0
 
 /** Start on candidate `i`: on its twin right away while its host is known to be down. */
 function startCandidate(i: number) {
   index.value = i
   retrying.value = false
+  copyFailed.value = false
   const url = candidates.value[i]
   onTwin.value = !!url && isAssetHostDown(url) && resolveAssetHostTwinUrl(url) !== null
 }
@@ -71,10 +76,12 @@ watch(candidateKey, () => {
   loaded.value = false
 }, { immediate: true })
 
-const currentSource = computed(() => {
+const currentPicture = computed(() => {
   const url = candidates.value[index.value] ?? null
   return url && onTwin.value ? resolveAssetHostTwinUrl(url) ?? url : url
 })
+const currentCopy = computed(() => (copyFailed.value ? null : pictureCopyUrl(currentPicture.value)))
+const currentSource = computed(() => currentCopy.value ?? currentPicture.value)
 const currentUrl = computed(() => {
   const url = currentSource.value
   return url && retrying.value ? appendImageRetryParam(url, 1) : url
@@ -85,6 +92,10 @@ async function handleError() {
   const failed = currentSource.value
   if (failed) {
     void purgeCachedSekaiImage(failed)
+  }
+  if (currentCopy.value) {
+    copyFailed.value = true
+    return
   }
   const candidate = candidates.value[index.value]
   if (candidate && !onTwin.value && resolveAssetHostTwinUrl(candidate)) {
@@ -115,8 +126,8 @@ function onError() {
 
 function handleLoad() {
   loaded.value = true
-  if (currentSource.value) {
-    emit("load", currentSource.value)
+  if (currentPicture.value) {
+    emit("load", currentPicture.value)
   }
 }
 </script>

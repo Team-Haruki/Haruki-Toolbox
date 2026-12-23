@@ -1,4 +1,5 @@
 import { purgeCachedSekaiImage } from "@/shared/sekai/image-recovery"
+import { pictureOriginalUrl } from "@/shared/sekai/picture-copies"
 import {
   IMAGE_RETRY_BACKOFF_LIMIT,
   IMAGE_RETRY_COUNT_ATTRIBUTE,
@@ -12,7 +13,8 @@ import type { RecoverableImageTarget } from "./rank-border-types"
 
 /**
  * Self-healing image handlers shared by the leader-card `<img>` layers and the
- * honor `<svg><image>` layers. On error the element is hidden, the cached
+ * honor `<svg><image>` layers. A WebP copy that fails gives way to its PNG at
+ * once. On any other error the element is hidden, the cached
  * (possibly poisoned) Service-Worker entry is purged, and the original URL is
  * retried with exponential backoff and a cache-busting param; on load the
  * element is restored. State lives on the element's dataset because Vue reuses
@@ -36,6 +38,12 @@ function retryRecoverableImage(target: RecoverableImageTarget) {
   const currentSource = recoverableImageSource(target)
   if (!currentSource) {
     hideRecoverableImage(target)
+    return
+  }
+
+  const picture = pictureOriginalUrl(currentSource)
+  if (picture) {
+    setRecoverableImageSource(target, picture)
     return
   }
 

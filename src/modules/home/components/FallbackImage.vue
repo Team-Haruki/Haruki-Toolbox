@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { LucideImageOff } from "lucide-vue-next"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
+import { withPictureCopies } from "@/shared/sekai/picture-copies"
 
 const props = withDefaults(defineProps<{
   /** Ordered candidate URLs; the next one is tried when the current fails. */
@@ -20,7 +21,7 @@ watch(
   },
 )
 
-const currentUrl = computed(() => props.candidates[index.value] ?? null)
+const currentUrl = computed(() => withPictureCopies(props.candidates)[index.value] ?? null)
 
 function handleError() {
   index.value += 1

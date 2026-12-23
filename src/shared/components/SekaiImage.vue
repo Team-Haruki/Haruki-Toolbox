@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery"
+import { shownPictureUrl } from "@/shared/sekai/picture-copies"
 
 /**
- * A game picture at one address, shaped by the caller's classes. It is asked
+ * A game picture at one address, shaped by the caller's classes: its WebP copy
+ * where there is one, the picture itself when that fails. It is asked
  * for without the login cookie where the host allows that, and retried when
  * it fails. Several candidate addresses are `SekaiAssetImage`.
  */
@@ -39,7 +41,7 @@ function onError(event: Event) {
     v-bind="$attrs"
     :alt="alt"
     :crossorigin="imageCrossOrigin(src)"
-    :src="src"
+    :src="shownPictureUrl(src)"
     @error="onError"
   >
 </template>

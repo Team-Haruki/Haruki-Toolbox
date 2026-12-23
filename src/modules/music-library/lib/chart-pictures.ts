@@ -12,6 +12,7 @@ import { fetchWithTimeout, readWhileArriving } from "@/lib/fetch-with-timeout"
 import { AssetHttpError, shouldRetryAssetOnFallback } from "@/shared/sekai/asset-fallback"
 import { markAssetHostDown, preferAssetHost, resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
 import { resolveSekaiGameAssetUrl } from "@/shared/sekai/data-sources"
+import { pictureCopyUrl } from "@/shared/sekai/picture-copies"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 
 /** The host given to the engine: it marks the pictures in what it draws. */
@@ -140,6 +141,11 @@ export async function loadChartPicture(
   }
 }
 
+async function loadJacket(url: string): Promise<string | null> {
+  const copy = pictureCopyUrl(url)
+  return (copy && await loadChartPicture(copy)) ?? loadChartPicture(url)
+}
+
 /** The skin's files by name, for every chart until the page is left. */
 const noteFiles = new Map<string, Promise<string | null>>()
 
@@ -170,7 +176,7 @@ export async function fillChartPictures(
   const names = new Set(images.map((image) => image.dataset.picture ?? ""))
   await Promise.all(Array.from(names, async (name) => {
     const data = name === JACKET
-      ? jacketUrl && await loadChartPicture(jacketUrl)
+      ? jacketUrl && await loadJacket(jacketUrl)
       : await loadNote(name, preference)
     if (data) {
       images.filter((image) => image.dataset.picture === name).forEach((image) => image.setAttribute("href", data))

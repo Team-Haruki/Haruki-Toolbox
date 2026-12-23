@@ -4,11 +4,11 @@ import { useI18n } from "vue-i18n"
 import { LucideChevronRight, LucideSparkles } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import SekaiImage from "@/shared/components/SekaiImage.vue"
 import SekaiCardThumbnail from "@/shared/components/SekaiCardThumbnail.vue"
 import EventBannerImage from "@/modules/events/components/EventBannerImage.vue"
 import { resolveSekaiEventTypeLabel } from "@/shared/sekai/labels"
 import { formatLocalizedDate } from "@/lib/date-time"
-import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { useSettingsStore } from "@/shared/stores/settings"
 import FallbackImage from "@/modules/home/components/FallbackImage.vue"
 import type {
@@ -115,20 +115,18 @@ function songDate(publishedAt: number): string {
               alt=""
               img-class="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
             />
-            <img
+            <SekaiImage
               v-if="liveEvent.backgroundUrl && !artworkFailed"
-              :crossorigin="imageCrossOrigin(liveEvent.backgroundUrl)"
               :src="liveEvent.backgroundUrl"
-              alt=""
-              decoding="async"
+              loading="eager"
               fetchpriority="high"
               :class="[
                 'absolute inset-0 h-full w-full object-cover object-[62%_22%] transition-opacity duration-700',
                 artworkLoaded ? 'opacity-100' : 'opacity-0',
               ]"
               @load="artworkLoaded = true"
-              @error="artworkFailed = true"
-            >
+              @failed="artworkFailed = true"
+            />
             <div class="absolute inset-0 bg-[linear-gradient(to_top_right,rgb(8_12_24/0.86)_0%,rgb(8_12_24/0.5)_34%,rgb(8_12_24/0.06)_66%,transparent_100%)]" />
           </div>
 

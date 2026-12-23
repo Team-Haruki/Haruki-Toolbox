@@ -39,8 +39,8 @@ function pngChunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, body, checksum])
 }
 
-/** An opaque RGB PNG: teal on the left half, pink on the right. */
-function jacketPng(): Buffer {
+/** An opaque RGB PNG: `left` on the left half, pink on the right. */
+function jacketPng(left: readonly number[] = TEAL): Buffer {
   const header = Buffer.alloc(13)
   header.writeUInt32BE(JACKET.width, 0)
   header.writeUInt32BE(JACKET.height, 4)
@@ -49,7 +49,7 @@ function jacketPng(): Buffer {
   for (let y = 0; y < JACKET.height; y += 1) {
     const start = y * (1 + JACKET.width * 3)
     for (let x = 0; x < JACKET.width; x += 1) {
-      rows.set(x < JACKET.width / 2 ? TEAL : PINK, start + 1 + x * 3)
+      rows.set(x < JACKET.width / 2 ? left : PINK, start + 1 + x * 3)
     }
   }
   return Buffer.concat([
@@ -732,6 +732,55 @@ test("exporting an edited picture marks the file as edited in the chosen format"
   const webp = await exportAs(page, "webp")
   expect(webp.suggestedFilename()).toBe("jacket_s_001-edited.webp")
   expect(String.fromCharCode(...await fileStart(webp, 4))).toBe("RIFF")
+})
+
+test("the WebP copy is shown and edited, and the PNG is what gets saved", async ({ page }) => {
+  // The copy's left half is another colour, so that the two can be told apart.
+  const COPY = [90, 90, 200] as const
+  const pngs: string[] = []
+  page.on("request", (request) => {
+    if (request.url().endsWith("/jacket/jacket_s_001/jacket_s_001.png")) pngs.push(request.url())
+  })
+  await mockSong(page)
+  await page.route("**/webp/jp-assets/startapp/music/jacket/jacket_s_001/jacket_s_001.webp", (route) =>
+    route.fulfill({ contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: jacketPng(COPY) }))
+  await page.goto("/music/1")
+  await page.getByTestId("music-detail-jacket").getByRole("button", { name: "查看大图" }).click({ timeout: 30_000 })
+  await expect(page.getByTestId("image-viewer")).toHaveAttribute("data-state", "ready")
+  const canvas = page.getByTestId("image-viewer-frame").locator("canvas")
+  const pixel = (x: number) => canvas.evaluate((element, share) => {
+    const target = element as HTMLCanvasElement
+    return Array.from(target.getContext("2d")!.getImageData(Math.floor(target.width * share), target.height / 2, 1, 1).data.slice(0, 3))
+  }, x)
+  await expect.poll(() => pixel(0.25)).toEqual([...COPY])
+  await page.getByTestId("image-viewer-flip-horizontal").click()
+  await expect.poll(() => pixel(0.75)).toEqual([...COPY])
+  expect(pngs).toEqual([])
+
+  const original = page.waitForEvent("download")
+  await page.getByTestId("image-viewer-save-original").click()
+  const file = await original
+  expect(file.suggestedFilename()).toBe("jacket_s_001.png")
+  expect((await readFile(await file.path())).equals(jacketPng())).toBe(true)
+  // The edit is replayed on the PNG that came for the save, and it came once.
+  await expect.poll(() => pixel(0.75)).toEqual([...TEAL])
+  await page.getByTestId("image-viewer-export").click()
+  await expect(page.getByTestId("image-viewer-export-file-size")).toBeVisible()
+  expect(pngs).toHaveLength(1)
+})
+
+test("an original that cannot be fetched is reported, and the picture stays", async ({ page }) => {
+  await mockSong(page)
+  await page.route("**/webp/jp-assets/startapp/music/jacket/jacket_s_001/jacket_s_001.webp", (route) =>
+    route.fulfill({ contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: jacketPng() }))
+  await page.route("**/startapp/music/jacket/jacket_s_001/jacket_s_001.png", (route) => route.abort())
+  await page.goto("/music/1")
+  await page.getByTestId("music-detail-jacket").getByRole("button", { name: "查看大图" }).click({ timeout: 30_000 })
+  await expect(page.getByTestId("image-viewer")).toHaveAttribute("data-state", "ready")
+  await page.getByTestId("image-viewer-export").click()
+  await expect(page.getByText("导出失败")).toBeVisible()
+  await expect(page.getByTestId("image-viewer")).toHaveAttribute("data-state", "ready")
+  await expect(page.getByTestId("image-viewer-export")).toBeEnabled()
 })
 
 test("export offers a quality for lossy formats and a smaller size", async ({ page }) => {

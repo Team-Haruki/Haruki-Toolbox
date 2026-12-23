@@ -9,6 +9,7 @@ import {
   LucideGrid3x3,
   LucideImageDown,
   LucideListRestart,
+  LucideLoader2,
   LucidePencilLine,
   LucideRedo2,
   LucideRotateCcw,
@@ -30,6 +31,8 @@ import LightboxToolButton from "./LightboxToolButton.vue"
 defineProps<{
   /** The picture is decoded and can be edited. */
   ready: boolean
+  /** The original file is on its way, for a save or an export. */
+  fetching: boolean
   edited: boolean
   canUndo: boolean
   canRedo: boolean
@@ -99,11 +102,12 @@ const MODE_TOOLS: readonly { mode: ImageLightboxMode; testid: string; icon: Comp
       <LucideListRestart class="size-4.5" />
     </LightboxToolButton>
     <span class="mx-1 h-5 w-px shrink-0 bg-white/20" aria-hidden="true" />
-    <LightboxToolButton variant="text" :disabled="!ready" data-testid="image-viewer-save-original" @click="emit('saveOriginal')">
-      <LucideDownload class="size-4" aria-hidden="true" />
+    <LightboxToolButton variant="text" :disabled="!ready || fetching" data-testid="image-viewer-save-original" @click="emit('saveOriginal')">
+      <LucideLoader2 v-if="fetching" class="size-4 animate-spin" aria-hidden="true" />
+      <LucideDownload v-else class="size-4" aria-hidden="true" />
       {{ t("catalog.lightbox.saveOriginal") }}
     </LightboxToolButton>
-    <LightboxToolButton :variant="edited ? 'primary' : 'text'" :disabled="!ready" data-testid="image-viewer-export" @click="emit('mode', 'export')">
+    <LightboxToolButton :variant="edited ? 'primary' : 'text'" :disabled="!ready || fetching" data-testid="image-viewer-export" @click="emit('mode', 'export')">
       <LucideImageDown class="size-4" aria-hidden="true" />
       {{ t("catalog.lightbox.export") }}
     </LightboxToolButton>

@@ -21,7 +21,7 @@ const IMAGE_ROOTS = [SEKAI_GLOBAL_ASSET_ROOT, SEKAI_CHINA_ASSET_ROOT, TOOLBOX_IM
 const IMAGE_PATH = /^(?!\/asset-probe\.png(?:\?|$)).*\.(?:png|jpe?g|webp|avif)(?:\?.*)?$/i
 
 /** Live2D models and scenario backgrounds of any region tree, and the story player's own files. */
-const STORY_PLAYER_ASSET = /^https:\/\/[^/]+\/[a-z]+-assets\/(?:(?:startapp|ondemand)\/(?:live2d|scenario)\/|story-player\/)/i
+const STORY_PLAYER_ASSET = /^https:\/\/[^/]+\/(?:webp\/)?[a-z]+-assets\/(?:(?:startapp|ondemand)\/(?:live2d|scenario)\/|story-player\/)/i
 
 export function isCachedSekaiImage(url: string): boolean {
   const root = IMAGE_ROOTS.find((candidate) => url.startsWith(`${candidate}/`))

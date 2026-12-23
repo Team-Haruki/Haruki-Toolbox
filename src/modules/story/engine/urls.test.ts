@@ -178,6 +178,15 @@ describe("the fallback host", () => {
     expect(r.background("bg_a000301", eventCtx)).toHaveLength(3)
   })
 
+  test("asks for a background's WebP copies before the PNGs, and for either on the fallback host", () => {
+    configureStoryRoot(`${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/jp-assets`, `${SEKAI_ASSET_ENDPOINT_ROOTS.global}/jp-assets`)
+    const urls = [r.background("bg_a000301", eventCtx)].flat() as string[]
+    expect(urls).toHaveLength(6)
+    expect(urls[0]).toBe(`${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/webp/jp-assets/ondemand/scenario/background/bg_a000301/bg_a000301.webp`)
+    expect(urls[3]).toBe(`${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/jp-assets/ondemand/scenario/background/bg_a000301/bg_a000301.png`)
+    expect(r.fallback?.(urls[0]!)).toBe(urls[0]!.replace(SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn, SEKAI_ASSET_ENDPOINT_ROOTS.global))
+  })
+
   test("names every file's copy on the fallback host through fallback()", () => {
     const voice = `${ROOT}/additionalvoice/sound/actionset/voice/areatalk02_007/areatalk_2_007_001.mp3`
     expect(r.fallback?.(voice)).toBe(`${FALLBACK}/additionalvoice/sound/actionset/voice/areatalk02_007/areatalk_2_007_001.mp3`)
