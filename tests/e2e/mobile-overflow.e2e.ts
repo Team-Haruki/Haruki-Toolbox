@@ -427,28 +427,6 @@ test.describe("desktop", () => {
     })
   }
 
-  test("one continuous wheel gesture scrolls past the end of the expanded deck config", async ({ page }) => {
-    const { config, pane } = await openDeckConfig(page, 900)
-    await config.getByRole("button", { name: "进阶配置" }).click()
-    const { x, y, maxScroll } = await pane.evaluate((element) => {
-      const box = element.getBoundingClientRect()
-      const maxScroll = element.scrollHeight - element.clientHeight
-      element.scrollTop = maxScroll - 80
-      return { x: box.left + box.width / 2, y: box.top + box.height / 2, maxScroll }
-    })
-    expect(maxScroll).toBeGreaterThan(80)
-    expect(await page.evaluate(() => window.scrollY)).toBe(0)
-
-    // Separate mouse.wheel calls start fresh gestures and miss a scroll locked to the pane.
-    const session = await page.context().newCDPSession(page)
-    await session.send("Input.synthesizeScrollGesture", {
-      x, y, yDistance: -240, speed: 850, gestureSourceType: "mouse", preventFling: true,
-    })
-    await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(maxScroll)
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(160, -1)
-    await expect(config.getByRole("button", { name: "开始推荐" })).toBeInViewport({ ratio: 1 })
-  })
-
   // A mouse-driven desktop gets a near-opaque surface too: at 78% the page's
   // text stayed legible through a dialog's form and competed with its labels.
   test("dialogs do not let the page show through on desktop", async ({ page }) => {

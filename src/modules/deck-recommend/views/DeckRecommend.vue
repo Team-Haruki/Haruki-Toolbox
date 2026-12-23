@@ -70,29 +70,6 @@ const isTwoPane = useMediaQuery("(min-width: 1280px)")
 const showConfigCard = computed(() => isTwoPane.value || !configCollapsed.value)
 const showSummaryBar = computed(() => !isTwoPane.value && configCollapsed.value)
 
-// Chromium can lock a gesture to the pane and make later wheel events non-cancelable.
-// Split the distance from the first event, keeping fractional trackpad deltas across frames.
-let wheelRemainder = 0
-function onConfigWheel(event: WheelEvent) {
-  if (!isTwoPane.value || !event.cancelable || event.defaultPrevented
-    || event.ctrlKey || event.metaKey || event.shiftKey
-    || event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) {
-    return
-  }
-  const pane = event.currentTarget as HTMLElement
-  const maxScroll = pane.scrollHeight - pane.clientHeight
-  if (maxScroll <= 0) return
-
-  event.preventDefault()
-  wheelRemainder += event.deltaY
-  const delta = Math.round(wheelRemainder)
-  wheelRemainder -= delta
-  const target = pane.scrollTop + delta
-  const next = Math.min(maxScroll, Math.max(0, target))
-  pane.scrollTop = next
-  if (target !== next) window.scrollBy(0, target - next)
-}
-
 const configSummaryItems = computed<string[]>(() => {
   const labelOf = <T extends string>(options: readonly { value: T; label: string }[], value: T) =>
     options.find((option) => option.value === value)?.label ?? ""
@@ -228,10 +205,7 @@ function clearDeckRecommendConfig() {
       <PageHeader :title="t('deckRecommend.title')" :description="t('deckRecommend.description')" class="px-3 sm:px-0" />
       <!-- Wide screens: config pane on the left stays put while the results scroll on the right. -->
       <div class="grid min-w-0 grid-cols-1 gap-3 sm:gap-4 xl:grid-cols-[24rem_minmax(0,1fr)] xl:items-start">
-        <div
-          class="min-w-0 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] xl:overflow-y-auto xl:rounded-xl"
-          @wheel="onConfigWheel"
-        >
+        <div class="min-w-0 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] xl:overflow-y-auto xl:rounded-xl">
           <!-- Compact card with its own header/footer paddings: the vertical padding and gap are owned by the sections. -->
           <section v-show="showConfigCard" class="rounded-xl border bg-card" data-testid="deck-config">
             <div class="@container border-b border-border/60 px-3 py-3 sm:px-4">
