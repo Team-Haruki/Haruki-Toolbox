@@ -2,7 +2,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch, type Ref } from "vue"
 import type { SekaiRegion } from "@/types"
 import { describeError } from "@/lib/error-utils"
 import { getStoryTranslation } from "@/modules/story/api/story"
-import type { StoryCatalog, StoryEpisode } from "@/modules/story/lib/story-catalog"
+import { scenarioPathsIn, type StoryCatalog, type StoryEpisode } from "@/modules/story/lib/story-catalog"
 import { storyStartIndex } from "@/modules/story/lib/story-resume"
 import { ScenarioCache, fetchScenarioJson, fetchStoryAssetIndex } from "@/modules/story/lib/story-fetch"
 import {
@@ -111,7 +111,7 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
   const scenarioOf = (region: SekaiRegion, episode: StoryEpisode) => {
     const root = activeRoot.value
     return scenarios.get(`${root}|${region}:${episode.sid}`, () =>
-      fetchScenarioJson<ScenarioSceneData>(root, region, episode.paths, undefined, activeFallback.value))
+      fetchScenarioJson<ScenarioSceneData>(root, region, scenarioPathsIn(region, episode), undefined, activeFallback.value))
   }
 
   /**

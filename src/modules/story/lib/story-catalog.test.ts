@@ -3,6 +3,7 @@ import {
   buildStoryCatalog,
   hideUnreleasedStories,
   overlayStoryTitles,
+  scenarioPathsIn,
   type StoryCatalogSources,
 } from "@/modules/story/lib/story-catalog"
 
@@ -68,6 +69,14 @@ describe("buildStoryCatalog", () => {
     expect(card.chars).toEqual([21])
     expect(card.episodes.map((e) => e.label)).toEqual([{ type: "part", part: "first" }, { type: "part", part: "second" }])
     expect(card.episodes[0].paths).toEqual(["startapp/character/member/res021_no009/card_9_a.json"])
+  })
+
+  test("reads EN card scenarios from their own folder and everything else from the shared path", () => {
+    const card = cat.tabs.card[0].episodes[0]
+    expect(scenarioPathsIn("en", card)).toEqual(["startapp/character/member_scenario/res021_no009/card_9_a.json"])
+    for (const region of ["jp", "tw", "kr", "cn"] as const) expect(scenarioPathsIn(region, card)).toEqual(card.paths)
+    const event = cat.tabs.event[1].episodes[0]
+    expect(scenarioPathsIn("en", event)).toEqual(event.paths)
   })
 
   test("tries both special story folders and groups area talks", () => {
