@@ -23,6 +23,7 @@ import type {
 import { html, type Html } from "@/lib/html"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { resolveAssetHostTwinUrl } from "@/shared/sekai/asset-image-fallback"
+import { pictureCopyUrl } from "@/shared/sekai/picture-copies"
 
 /** One Live2D costume of the JP tree (the backend's jp-index entry). */
 export interface StoryModelEntry {
@@ -193,6 +194,7 @@ export function createStoryResolver(options: StoryResolverOptions = {}): AssetRe
     },
     // the model3 names "<stem>.physics3.json"; the export writes "<stem>.physics3"
     physics: (entry) => modelOf(entry).physics ?? null,
+    texture: (url) => [pictureCopyUrl(url), url].flatMap((candidate) => candidate ?? []),
     motion: (entry, kind, name, ctx) => storyClipUrl(episodeOf(ctx).index, modelOf(entry), kind, name),
     bgm: (id) => [jp(`ondemand/sound/scenario/bgm/${id}/${id}.mp3`), jp(`startapp/sound/scenario/bgm/${id}/${id}.mp3`)],
     // Interactive music (an intro, looping sections, transitions) also has a
@@ -227,12 +229,15 @@ export function createStoryResolver(options: StoryResolverOptions = {}): AssetRe
       }
       return urls
     },
-    background: (id) => [
-      jp(`ondemand/scenario/background/${id}/${id}.png`),
-      jp(`startapp/scenario/background/${id}/${id}.png`),
-      // prefab backgrounds (ScenarioBGData): the base image
-      jp(`ondemand/scenario/background/${id}/scenariobgdata.assets/texture2d/${id}.png`),
-    ],
+    background: (id) => {
+      const files = [
+        jp(`ondemand/scenario/background/${id}/${id}.png`),
+        jp(`startapp/scenario/background/${id}/${id}.png`),
+        // prefab backgrounds (ScenarioBGData): the base image
+        jp(`ondemand/scenario/background/${id}/scenariobgdata.assets/texture2d/${id}.png`),
+      ]
+      return [...files.flatMap((url) => pictureCopyUrl(url) ?? []), ...files]
+    },
     movie: (name, ctx) => {
       const p = episodeOf(ctx).index.movies[name]
       return p ? jp(p) : null

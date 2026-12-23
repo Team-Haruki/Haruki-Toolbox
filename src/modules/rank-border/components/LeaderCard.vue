@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { UserRound } from "lucide-vue-next"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
+import { shownPictureUrl } from "@/shared/sekai/picture-copies"
 import { hideBrokenImage, resetRecoveredImage } from "../lib/image-retry"
 import type { RankBorderLeaderVisual } from "../lib/honor-visuals"
 
@@ -21,7 +22,7 @@ defineProps<{
       v-if="leader?.thumbnailUrl"
       class="rank-border-leader__base"
       :crossorigin="imageCrossOrigin(leader.thumbnailUrl)"
-      :src="leader.thumbnailUrl"
+      :src="shownPictureUrl(leader.thumbnailUrl)"
       :alt="leader.cardLabel ?? ''"
       loading="lazy"
       decoding="async"

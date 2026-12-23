@@ -79,6 +79,9 @@ test("the song list shows the small jackets, the song page the full one", async 
   await expect(jacket("Plain")).toHaveAttribute("src", /\/thumbnail\/music_jacket\/jacket_s_001\.png$/, { timeout: 20_000 })
   await expect(jacket("Plus")).toHaveAttribute("src", /\/music\/jacket\/jacket_s_002\/jacket_s_002\.png$/)
   expect(asked.filter((path) => path.includes("/music/jacket/") && !path.includes("jacket_s_002"))).toEqual([])
+  const plus = asked.filter((path) => path.includes("jacket_s_002"))
+  expect(plus[0]).toMatch(/\/thumbnail\/music_jacket\/jacket_s_002\.png$/)
+  expect(plus.at(-1)).toMatch(/\/music\/jacket\/jacket_s_002\/jacket_s_002\.png$/)
 
   await page.getByRole("link", { name: "Plain", exact: true }).click()
   await expect(page.getByTestId("music-detail-jacket").getByRole("img")).toHaveAttribute("src", /\/music\/jacket\/jacket_s_001\/jacket_s_001\.png$/)

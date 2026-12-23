@@ -8,6 +8,7 @@ import type { StoryCatalog, StoryEpisodeLabel, StorySeries, StoryTab } from "../
 import { STORY_TABS } from "../lib/story-catalog";
 import { handleSekaiImageError } from "@/shared/sekai/image-recovery";
 import { preferAssetHost, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback";
+import { pictureOriginalUrl, shownPictureUrl } from "@/shared/sekai/picture-copies";
 import { SEKAI_UNITS, type SekaiUnit } from "@/shared/sekai/rules/units";
 import { html, setHtml, type Html } from "@/lib/html";
 import { imageSourceHtml, storyUrls } from "./urls";
@@ -275,7 +276,7 @@ export class StoryBrowser {
     this.renderChars();
     if (!this.cat) return;
     // straight to the fallback host while this one is known to be failing
-    const img = (p: string) => preferAssetHost(storyUrls.asset(p));
+    const img = (p: string) => shownPictureUrl(preferAssetHost(storyUrls.asset(p)));
     const q = this.input.value.trim().toLowerCase();
     const jpTag = html`<i class="sb-jp">${this.labels.jpOnly}</i>`;
     const rows: Html[] = [];
@@ -319,7 +320,7 @@ export class StoryBrowser {
     // when this host fails); one that is really gone (no logo / episode art
     // for that story) just disappears
     for (const el of this.listEl.querySelectorAll("img")) {
-      const src = el.src;
+      const src = pictureOriginalUrl(el.src) ?? el.src;
       el.addEventListener("error", (ev) => {
         if (!handleSekaiImageError(ev, src)) el.remove();
       });

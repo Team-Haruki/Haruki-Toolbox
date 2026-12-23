@@ -11,6 +11,7 @@
 
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { preferAssetHost, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "./asset-image-fallback"
+import { pictureOriginalUrl } from "./picture-copies"
 
 const SEKAI_IMAGE_CACHE_NAMES = ["sekai-image-assets-v2", "sekai-image-assets"]
 
@@ -52,7 +53,8 @@ export function appendImageRetryParam(url: string, attempt: number): string {
 }
 
 /**
- * Shared `@error` handler for sekai image elements. When the image's host
+ * Shared `@error` handler for sekai image elements. A WebP copy that fails
+ * (see picture-copies.ts) gives way to its PNG at once. When the image's host
  * fails (a HEAD probe finds a network error, timeout or 5xx; see
  * asset-image-fallback.ts), the same file on the fallback host comes first.
  * Then it swaps to the fallback URL (when given), then retries the original
@@ -72,6 +74,13 @@ export function handleSekaiImageError(
   const image = event.target as HTMLImageElement | null
   if (!image || !sourceUrl) {
     return false
+  }
+
+  const original = pictureOriginalUrl(image.src)
+  if (original) {
+    void purgeCachedSekaiImage(image.src)
+    setImageSource(image, original)
+    return true
   }
 
   if (image.dataset.recoveryFor !== sourceUrl) {

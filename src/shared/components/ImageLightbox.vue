@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from "vue"
 import { useElementSize, useEventListener, useScrollLock } from "@vueuse/core"
 import { useI18n } from "vue-i18n"
+import { toast } from "vue-sonner"
 import { LucideExternalLink, LucideLoader2, LucideTriangleAlert, LucideX, LucideZoomIn, LucideZoomOut } from "lucide-vue-next"
 import {
   EMPTY_IMAGE_EDIT_HISTORY,
@@ -26,6 +27,7 @@ import {
 } from "image-edit-kit"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { useAppUpdateHold } from "@/composables/useAppUpdateHold"
+import { pictureOriginalUrl, withPictureCopies } from "@/shared/sekai/picture-copies"
 import { initialMaskRect, resolveHistoryShortcut, type ImageLightboxMode } from "@/lib/image-lightbox"
 import { useImageEditCanvas } from "./image-lightbox/composables/useImageEditCanvas"
 import { useImageStageView } from "./image-lightbox/composables/useImageStageView"
@@ -63,8 +65,10 @@ export type ImageLightboxItem = {
  *
  * The picture is fetched once (the asset hosts allow cross-origin reads) and
  * every edit is an operation replayed from it by image-edit-kit, so undo,
- * redo and saving always start from the original pixels. ← / → switch items,
- * Escape leaves the mode, then closes.
+ * redo and saving always start from the original pixels. A game picture is
+ * shown and edited as its WebP copy (picture-copies.ts); its PNG is fetched
+ * when it is saved or exported, and the edits are replayed on that. ← / →
+ * switch items, Escape leaves the mode, then closes.
  */
 const props = withDefaults(defineProps<{
   items: readonly ImageLightboxItem[]
@@ -99,8 +103,10 @@ const candidates = computed(() => (current.value?.sources ?? []).filter((url): u
 type LoadState = "idle" | "loading" | "ready" | "plain" | "error"
 const state = ref<LoadState>("idle")
 const source = shallowRef<ImageBitmap | null>(null)
+/** The original file, once it is here: `source` is then its picture and not the WebP copy's. */
 const originalBlob = shallowRef<Blob | null>(null)
 const originalUrl = ref<string | null>(null)
+const fetchingOriginal = ref(false)
 const history = shallowRef<ImageEditHistory>(EMPTY_IMAGE_EDIT_HISTORY)
 const mode = ref<ImageLightboxMode>("none")
 /** The rectangle selected on the picture while cropping or masking. */
@@ -131,6 +137,7 @@ function releaseSource() {
   source.value = null
   originalBlob.value = null
   originalUrl.value = null
+  fetchingOriginal.value = false
 }
 
 async function load() {
@@ -145,7 +152,7 @@ async function load() {
     return
   }
   state.value = "loading"
-  const loaded = await loadImageSource(candidates.value, { signal: controller.signal })
+  const loaded = await loadImageSource(withPictureCopies(candidates.value), { signal: controller.signal })
   if (controller.signal.aborted) {
     loaded?.bitmap.close()
     return
@@ -155,9 +162,33 @@ async function load() {
     return
   }
   source.value = loaded.bitmap
-  originalBlob.value = loaded.blob
-  originalUrl.value = loaded.url
+  const original = pictureOriginalUrl(loaded.url)
+  originalBlob.value = original ? null : loaded.blob
+  originalUrl.value = original ?? loaded.url
   state.value = "ready"
+}
+
+/** Puts the original in place of its copy. False when it did not arrive, or the viewer moved on. */
+async function fetchOriginal(): Promise<boolean> {
+  if (originalBlob.value) {
+    return true
+  }
+  const signal = loading?.signal
+  fetchingOriginal.value = true
+  const loaded = await loadImageSource([originalUrl.value], { signal })
+  if (signal?.aborted) {
+    loaded?.bitmap.close()
+    return false
+  }
+  fetchingOriginal.value = false
+  if (!loaded) {
+    toast.error(t("catalog.lightbox.exportFailed"))
+    return false
+  }
+  source.value?.close()
+  source.value = loaded.bitmap
+  originalBlob.value = loaded.blob
+  return true
 }
 
 watch([open, () => candidates.value.join("\n")], () => {
@@ -190,7 +221,7 @@ const frameStyle = computed(() => ({
 }))
 
 // A new picture, or one whose shape just changed, starts from the fit view.
-watch([source, () => `${baseSize.value?.width}x${baseSize.value?.height}`], stageView.resetView)
+watch([originalUrl, () => `${baseSize.value?.width}x${baseSize.value?.height}`], stageView.resetView)
 // A draft that changes the size, or a panel that changes the stage, must not leave the picture off screen.
 watch([() => `${frameSize.value?.width}x${frameSize.value?.height}`, stageWidth, stageHeight], () => {
   void nextTick(stageView.clampView)
@@ -241,8 +272,14 @@ function applyOps(ops: readonly ImageEditOp[]) {
   leaveMode()
 }
 
-function saveOriginal() {
-  if (originalBlob.value) {
+async function openMode(next: ImageLightboxMode) {
+  if (next !== "export" || (await fetchOriginal() && mode.value === "none")) {
+    enterMode(next)
+  }
+}
+
+async function saveOriginal() {
+  if (await fetchOriginal() && originalBlob.value) {
     saveBlob(originalBlob.value, originalName.value)
   }
 }
@@ -559,11 +596,12 @@ const stageCursor = computed(() => {
         <LightboxMainToolbar
           v-else
           :ready="ready"
+          :fetching="fetchingOriginal"
           :edited="edited"
           :can-undo="canUndoImageEdit(history)"
           :can-redo="canRedoImageEdit(history)"
           @op="push"
-          @mode="enterMode"
+          @mode="openMode"
           @undo="undo"
           @redo="redo"
           @reset="reset"
