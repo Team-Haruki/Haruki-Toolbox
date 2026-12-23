@@ -178,12 +178,17 @@ describe("the fallback host", () => {
     expect(r.background("bg_a000301", eventCtx)).toHaveLength(3)
   })
 
-  test("asks for a background's WebP copies before the PNGs, and for either on the fallback host", () => {
+  test("asks for the WebP copies of backgrounds and textures before the PNGs, and for either on the fallback host", () => {
     configureStoryRoot(`${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/jp-assets`, `${SEKAI_ASSET_ENDPOINT_ROOTS.global}/jp-assets`)
     const urls = [r.background("bg_a000301", eventCtx)].flat() as string[]
     expect(urls).toHaveLength(6)
     expect(urls[0]).toBe(`${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/webp/jp-assets/ondemand/scenario/background/bg_a000301/bg_a000301.webp`)
     expect(urls[3]).toBe(`${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/jp-assets/ondemand/scenario/background/bg_a000301/bg_a000301.png`)
+    const texture = `${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/jp-assets/${an.dir}/an.4096/texture_00.png`
+    expect(r.texture?.(texture, eventCtx)).toEqual([
+      `${SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn}/webp/jp-assets/${an.dir}/an.4096/texture_00.webp`,
+      texture,
+    ])
     expect(r.fallback?.(urls[0]!)).toBe(urls[0]!.replace(SEKAI_ASSET_ENDPOINT_ROOTS.china_cdn, SEKAI_ASSET_ENDPOINT_ROOTS.global))
   })
 

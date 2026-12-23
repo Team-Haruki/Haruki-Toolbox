@@ -194,6 +194,7 @@ export function createStoryResolver(options: StoryResolverOptions = {}): AssetRe
     },
     // the model3 names "<stem>.physics3.json"; the export writes "<stem>.physics3"
     physics: (entry) => modelOf(entry).physics ?? null,
+    texture: (url) => [pictureCopyUrl(url), url].flatMap((candidate) => candidate ?? []),
     motion: (entry, kind, name, ctx) => storyClipUrl(episodeOf(ctx).index, modelOf(entry), kind, name),
     bgm: (id) => [jp(`ondemand/sound/scenario/bgm/${id}/${id}.mp3`), jp(`startapp/sound/scenario/bgm/${id}/${id}.mp3`)],
     // Interactive music (an intro, looping sections, transitions) also has a
