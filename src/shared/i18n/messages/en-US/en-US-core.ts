@@ -852,6 +852,7 @@ export default {
       "reset": "Reset to defaults",
       "rotateLeft": "Turn left",
       "rotateRight": "Turn right",
+      "more": "More actions",
       "resetView": "Face front",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",

@@ -22,6 +22,8 @@ declare module 'vue-router' {
          * rendered (see useCatalogScrollMemory); the router must not scroll.
          */
         scrollMemory?: boolean
+        /** The page writes its state into the query as the user picks things; the router leaves the scroll position alone then. */
+        keepsScrollOnQueryChange?: boolean
         /** The page downloads the catalog region's master data as it opens; the start-up asks for it ahead (see preload.ts). */
         masterData?: boolean
         /** `/settings` renders the home page and opens the settings dialog on arrival. */
@@ -51,10 +53,11 @@ const router = createRouter({
                 window.setTimeout(() => resolve({ ...savedPosition, behavior: "instant" }), PAGE_TRANSITION_SETTLE_MS)
             })
         }
-        if (to.meta.scrollMemory && to.path === from.path && !to.hash) {
+        if ((to.meta.scrollMemory || to.meta.keepsScrollOnQueryChange) && to.path === from.path && !to.hash) {
             // Query-only navigation on catalog lists (filters, sort, page
-            // written with router.replace) keeps the reader where they are;
-            // the list scrolls to its own results anchor when it matters.
+            // written with router.replace) and in the costume rack keeps the
+            // reader where they are; the list scrolls to its own results
+            // anchor when it matters.
             // Other pages keep the historical scroll-to-top behaviour.
             return false
         }

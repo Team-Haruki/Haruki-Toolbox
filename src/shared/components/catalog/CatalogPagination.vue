@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<{
   /** Total item count, for the summary line. */
   total?: number | null
   pageSizeOptions?: readonly number[]
-  /** Scrolled below the sticky topbar after a page change. */
+  /** Scrolled below the sticky topbar after a page change; its `scroll-margin-top`, when set, says how far below the window's top. */
   anchor?: HTMLElement | null
   /** Hide the whole control when everything fits on one page of the smallest size. */
   hideWhenSinglePage?: boolean
@@ -68,7 +68,8 @@ function scrollToAnchor() {
   if (!anchor || typeof window === "undefined") {
     return
   }
-  const top = anchor.getBoundingClientRect().top + window.scrollY - 72
+  const margin = Number.parseFloat(getComputedStyle(anchor).scrollMarginTop) || 72
+  const top = anchor.getBoundingClientRect().top + window.scrollY - margin
   if (window.scrollY > top) {
     window.scrollTo({ top: Math.max(0, top), behavior: "smooth" })
   }
