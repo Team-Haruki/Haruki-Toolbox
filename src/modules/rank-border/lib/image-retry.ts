@@ -70,7 +70,12 @@ function retryRecoverableImage(target: RecoverableImageTarget) {
   const nextRetryCount = retryCount + 1
   target.setAttribute(IMAGE_RETRY_COUNT_ATTRIBUTE, String(nextRetryCount))
   window.setTimeout(() => {
-    if (!target.isConnected || target.getAttribute(IMAGE_RETRY_ORIGINAL_ATTRIBUTE) !== originalSource) {
+    // The row may show someone else by now, whose picture is still loading.
+    if (
+      !target.isConnected
+      || target.getAttribute(IMAGE_RETRY_ORIGINAL_ATTRIBUTE) !== originalSource
+      || recoverableImageSource(target) !== currentSource
+    ) {
       return
     }
 

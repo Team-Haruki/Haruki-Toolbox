@@ -56,9 +56,15 @@ describe("hideBrokenImage", () => {
   })
 
   test("a retry waiting for the picture before does not replace the new one", () => {
+    const loading = new FakeImage(thumb("a"))
+    fail(loading)
+    loading.src = copy("b") // the row now shows someone else
+    jest.runAllTimers()
+    expect(loading.src).toBe(copy("b"))
+
     const image = new FakeImage(thumb("a"))
     fail(image)
-    image.src = copy("b") // the row now shows someone else
+    image.src = copy("b")
     fail(image)
     jest.runAllTimers()
     expect(image.src).toBe(thumb("b"))
