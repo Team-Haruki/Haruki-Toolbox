@@ -383,6 +383,7 @@ export default {
       "ko": "한국어",
       "zhHansAi": "简体中文（AI 翻译）"
     },
+    "textFailed": "Could not load the {lang} text; showing {shown} instead",
     "aiPending": "The AI translation of this episode is not ready yet; check back later",
     "aiNotice": "AI translation; may differ from the official one",
     "aiFailed": "AI translation unavailable; showing the Japanese text",

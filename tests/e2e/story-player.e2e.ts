@@ -131,6 +131,37 @@ test("continuing a remembered episode shows the line that was on screen", async 
   await begin(page, "中文 7")
 })
 
+test("a text language that fails once is tried again before the episode starts", async ({ page, baseURL }) => {
+  await serve(page, baseURL)
+  // the global host has no other host to turn to
+  await page.addInitScript(() => localStorage.setItem("settings", JSON.stringify({
+    locale: "zh-CN", preferredAssetEndpoint: "global", assetEndpointManuallySelected: true,
+  })))
+  let asked = 0
+  await page.route("**/cn-assets/**/unit_01.json", (route) => (++asked === 1 ? route.abort() : route.fallback()))
+  await page.goto("/story?scenario=unit_01")
+  await begin(page, "中文 1")
+  expect(asked).toBe(2)
+  await expect(page.getByTestId("story-text-failure")).toHaveCount(0)
+})
+
+test("an episode without its text says so, and a retry goes on from the same line", async ({ page, baseURL }) => {
+  await serve(page, baseURL)
+  let down = true
+  await page.route("**/cn-assets/**/unit_01.json", (route) => (down ? route.abort() : route.fallback()))
+  await page.goto("/story?scenario=unit_01")
+  await begin(page, "日本語 1")
+  await page.locator(".sl-cell").nth(4).click()
+  await expect(line(page)).toHaveText("日本語 5")
+  const notice = page.getByTestId("story-text-failure")
+  await expect(notice).toContainText("简体中文文本加载失败，已改为显示日本語")
+
+  down = false
+  await notice.getByRole("button", { name: "重试" }).click()
+  await begin(page, "中文 5")
+  await expect(notice).toHaveCount(0)
+})
+
 test("leaving while an episode loads leaves no player behind", async ({ page, baseURL }) => {
   await serve(page, baseURL)
   let release = () => {}

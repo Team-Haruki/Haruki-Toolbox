@@ -14,6 +14,7 @@ import {
   storyFontScript,
   type StoryTextLang,
 } from "@/modules/story/lib/story-text"
+import { shouldRetryAssetOnFallback } from "@/shared/sekai/asset-fallback"
 import type { ScenarioSceneData } from "pjsk-scenario-player"
 import type { StoryAssetIndex } from "@/modules/story/engine/urls"
 import type { StoryRuntime } from "@/modules/story/engine/story-runtime"
@@ -21,7 +22,14 @@ import type { StoryRuntime } from "@/modules/story/engine/story-runtime"
 export type StoryPlaybackState =
   | { phase: "idle" }
   | { phase: "loading"; sid: string }
-  | { phase: "playing"; sid: string; lang: StoryTextLang; episode: StoryEpisode }
+  | {
+      phase: "playing"
+      sid: string
+      lang: StoryTextLang
+      episode: StoryEpisode
+      /** a language wanted before `lang` whose text could not be downloaded */
+      failedLang: StoryTextLang | null
+    }
   | {
       phase: "error"
       sid: string
@@ -121,18 +129,28 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
    * Every text language this episode has: JP, each region whose file holds
    * real (aligned, non-placeholder) text, and the AI translation only when
    * there is no official Simplified Chinese. Fetched in parallel and cached.
+   * `failed` holds the languages whose file could not be downloaded.
    */
-  async function textsFor(jp: ScenarioSceneData, episode: StoryEpisode): Promise<Map<StoryTextLang, ScenarioSceneData>> {
+  async function textsFor(jp: ScenarioSceneData, episode: StoryEpisode) {
     const texts = new Map<StoryTextLang, ScenarioSceneData>([["ja", jp]])
+    const failed = new Set<StoryTextLang>()
+    const wanted = options.langChain.value.slice(0, options.langChain.value.indexOf("ja"))
     await Promise.all(STORY_TEXT_LANGS.map(async (lang) => {
       const region = STORY_LANG_REGIONS[lang]
       if (!region || region === "jp") return
       try {
+        // A wanted language gets a second try where no fallback host gave it one.
+        const again = wanted.includes(lang) && !activeFallback.value
         const other = await scenarioOf(region, episode)
+          .catch((error: unknown) => {
+            if (!again || !shouldRetryAssetOnFallback(error)) throw error
+            return scenarioOf(region, episode)
+          })
         const scn = other && !isPlaceholderText(other) ? applyRegionText(jp, other) : null
         if (scn) texts.set(lang, scn)
       } catch (error) {
         console.warn("story text unavailable", lang, error)
+        failed.add(lang)
       }
     }))
     aiPending.value = false
@@ -148,7 +166,7 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
         aiFailed.value = true
       }
     }
-    return texts
+    return { texts, failed }
   }
 
   async function play(sid: string | null) {
@@ -193,13 +211,15 @@ export function useStoryPlayback(options: StoryPlaybackOptions) {
         state.value = { phase: "error", sid, reason: "missing" }
         return
       }
-      const texts = await textsFor(jp, hit.episode)
+      const { texts, failed } = await textsFor(jp, hit.episode)
       if (mine !== seq) return
       available.value = STORY_TEXT_LANGS.filter((l) => texts.has(l))
-      const lang = options.langChain.value.find((l) => texts.has(l)) ?? "ja"
+      const chain = options.langChain.value
+      const lang = chain.find((l) => texts.has(l)) ?? "ja"
+      const failedLang = chain.slice(0, chain.indexOf(lang)).find((l) => failed.has(l)) ?? null
       const scn = texts.get(lang) ?? jp
       rt.setScript(storyFontScript(lang))
-      state.value = { phase: "playing", sid, lang, episode: hit.episode }
+      state.value = { phase: "playing", sid, lang, episode: hit.episode, failedLang }
       const { canAutoplay } = await import("@/modules/story/engine/story-runtime")
       const autoplay = interacted || (await canAutoplay())
       if (mine !== seq) return

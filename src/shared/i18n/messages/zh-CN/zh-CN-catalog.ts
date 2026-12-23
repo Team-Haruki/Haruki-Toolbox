@@ -383,6 +383,7 @@ export default {
       "ko": "한국어",
       "zhHansAi": "简体中文（AI 翻译）"
     },
+    "textFailed": "{lang}文本加载失败，已改为显示{shown}",
     "aiPending": "这一话的 AI 翻译还在生成，稍后再来",
     "aiNotice": "AI 翻译，可能与官方译文有出入",
     "aiFailed": "AI 翻译暂不可用，已显示日文原文",
