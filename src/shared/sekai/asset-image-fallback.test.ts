@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { afterAll, afterEach, describe, expect, test } from "bun:test"
 import {
   ASSET_HOST_DOWN_MS,
   isAssetHostDown,
+  isMissingPicture,
   markAssetHostDown,
   preferAssetHost,
   probeAssetHostFailure,
@@ -16,12 +17,21 @@ const GLOBAL = SEKAI_ASSET_ENDPOINT_ROOTS.global
 const THUMB = `${CN}/jp-assets/startapp/thumbnail/costume/cos0001.png`
 const THUMB_GLOBAL = `${GLOBAL}/jp-assets/startapp/thumbnail/costume/cos0001.png`
 
-const answer = (status: number) => (async () => new Response(null, { status })) as unknown as typeof fetch
-const fail = (error: unknown) => (async () => {
+const realFetch = globalThis.fetch
+let questions = 0
+function host(reply: () => Response) {
+  questions = 0
+  globalThis.fetch = (async () => (questions++, reply())) as unknown as typeof fetch
+}
+const answer = (status: number) => host(() => new Response(null, { status }))
+const fail = (error: unknown) => host(() => {
   throw error
-}) as unknown as typeof fetch
+})
 
 afterEach(() => resetAssetHostState())
+afterAll(() => {
+  globalThis.fetch = realFetch
+})
 
 describe("resolveAssetHostTwinUrl", () => {
   test("maps the China CDN to the same path on the global host", () => {
@@ -38,18 +48,50 @@ describe("resolveAssetHostTwinUrl", () => {
 
 describe("probeAssetHostFailure", () => {
   test("a network error, a timeout or a 5xx is the host failing", async () => {
-    expect(await probeAssetHostFailure(THUMB, fail(new TypeError("Failed to fetch")))).toBe(true)
-    expect(await probeAssetHostFailure(THUMB, fail(new DOMException("timed out", "TimeoutError")))).toBe(true)
-    expect(await probeAssetHostFailure(THUMB, answer(502))).toBe(true)
+    fail(new TypeError("Failed to fetch"))
+    expect(await probeAssetHostFailure(THUMB)).toBe(true)
+    fail(new DOMException("timed out", "TimeoutError"))
+    expect(await probeAssetHostFailure(THUMB)).toBe(true)
+    answer(502)
+    expect(await probeAssetHostFailure(THUMB)).toBe(true)
   })
 
   test("a 2xx means the image broke on a working host (cut short): try the twin", async () => {
-    expect(await probeAssetHostFailure(THUMB, answer(200))).toBe(true)
+    answer(200)
+    expect(await probeAssetHostFailure(THUMB)).toBe(true)
   })
 
   test("a 4xx is the file missing, never a host failure", async () => {
-    expect(await probeAssetHostFailure(THUMB, answer(404))).toBe(false)
-    expect(await probeAssetHostFailure(THUMB, answer(403))).toBe(false)
+    answer(403)
+    expect(await probeAssetHostFailure(THUMB)).toBe(false)
+    answer(404)
+    expect(await probeAssetHostFailure(THUMB)).toBe(false)
+  })
+})
+
+describe("isMissingPicture", () => {
+  test("only a 404 says there is no such file", async () => {
+    for (const status of [200, 403, 502]) {
+      answer(status)
+      expect(await isMissingPicture(THUMB)).toBe(false)
+    }
+    fail(new TypeError("Failed to fetch"))
+    expect(await isMissingPicture(THUMB)).toBe(false)
+    answer(404)
+    expect(await isMissingPicture(THUMB)).toBe(true)
+  })
+
+  test("asks once for every image of a missing file, also after the check of the host", async () => {
+    answer(404)
+    expect(await probeAssetHostFailure(THUMB)).toBe(false)
+    expect(await Promise.all([isMissingPicture(THUMB), isMissingPicture(THUMB)])).toEqual([true, true])
+    expect(questions).toBe(1)
+  })
+
+  test("does not ask a host whose answers a page cannot read", async () => {
+    answer(404)
+    expect(await isMissingPicture("https://images.haruki.seiunx.com/sekai-toolbox/a.png")).toBe(false)
+    expect(questions).toBe(0)
   })
 })
 

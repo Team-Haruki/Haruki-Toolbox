@@ -9,13 +9,16 @@
 // failed, images go to the twin first for a while instead of each waiting for
 // its own failure.
 
+import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import type { SekaiAssetEndpointPreference } from "./types"
 import { SEKAI_ASSET_ENDPOINT_ROOTS, resolveSekaiAssetFallbackRootUrl } from "./data-sources"
 
 /** How long a failed host stays behind its twin. */
 export const ASSET_HOST_DOWN_MS = 60_000
 /** A probe that has not answered by then counts as the host failing. */
-export const ASSET_HOST_PROBE_TIMEOUT_MS = 5_000
+const ASSET_HOST_PROBE_TIMEOUT_MS = 5_000
+/** How long a 404 counts: a page stays open for hours, and the file may be added meanwhile. */
+const MISSING_PICTURE_MS = 60_000
 
 /** [root, fallback root] for every route with a fallback. */
 const TWIN_ROOTS: readonly (readonly [string, string])[] = (
@@ -31,6 +34,8 @@ const downUntil = new Map<string, number>()
 const missing = new Set<string>()
 /** root → a probe running against that host */
 const probing = new Map<string, Promise<unknown>>()
+/** URL → the question running for it, or its answer when that was a 404 just now: every image of that file shares it */
+const questions = new Map<string, Promise<number | null>>()
 
 function rootOf(url: string): readonly [string, string] | undefined {
   return TWIN_ROOTS.find(([root]) => url.startsWith(`${root}/`))
@@ -74,6 +79,7 @@ export function resetAssetHostState(): void {
   downUntil.clear()
   missing.clear()
   probing.clear()
+  questions.clear()
 }
 
 /** `url`, or its twin while `url`'s host is down. */
@@ -82,25 +88,57 @@ export function preferAssetHost(url: string, now = Date.now()): string {
 }
 
 /**
- * After an image failed to load `url`: is its host failing (try the twin)
- * rather than the file missing? Asks the host with a HEAD request, which the
- * Service Worker does not intercept (it caches GETs only).
+ * What the host says about `url`: a status, or null for a network error or a
+ * timeout. A HEAD request, which the Service Worker does not intercept (it
+ * caches GETs only).
  */
-export async function probeAssetHostFailure(
-  url: string,
-  fetchImpl: typeof fetch = fetch,
-  timeoutMs = ASSET_HOST_PROBE_TIMEOUT_MS,
-): Promise<boolean> {
+async function requestPictureStatus(url: string): Promise<number | null> {
   try {
-    const response = await fetchImpl(url, {
+    const response = await fetch(url, {
       method: "HEAD",
       cache: "no-store",
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: AbortSignal.timeout(ASSET_HOST_PROBE_TIMEOUT_MS),
     })
-    return response.status >= 500 || response.ok
+    return response.status
   } catch {
-    return true // network error or timeout
+    return null
   }
+}
+
+function askPictureStatus(url: string): Promise<number | null> {
+  const asked = questions.get(url)
+  if (asked) {
+    return asked
+  }
+  const question = requestPictureStatus(url)
+  questions.set(url, question)
+  void question.then((status) => {
+    const forget = () => questions.delete(url)
+    if (status === 404) {
+      setTimeout(forget, MISSING_PICTURE_MS)
+    } else {
+      forget()
+    }
+  })
+  return question
+}
+
+/**
+ * After an image failed to load `url`: is its host failing (try the twin)
+ * rather than the file missing?
+ */
+export async function probeAssetHostFailure(url: string): Promise<boolean> {
+  const status = await askPictureStatus(url)
+  return status === null || status >= 500 || (status >= 200 && status < 300)
+}
+
+/**
+ * After an image failed to load `url`: is there no such file? Then asking
+ * again does not help, unlike after a refused burst (403) or a broken
+ * connection. False for hosts whose answers a page cannot read.
+ */
+export async function isMissingPicture(url: string): Promise<boolean> {
+  return imageCrossOrigin(url) !== undefined && await askPictureStatus(url) === 404
 }
 
 /**
@@ -111,7 +149,7 @@ export async function probeAssetHostFailure(
  */
 export async function resolveAssetImageFallback(
   url: string,
-  probe: (url: string) => Promise<boolean> = (u) => probeAssetHostFailure(u),
+  probe: (url: string) => Promise<boolean> = probeAssetHostFailure,
 ): Promise<string | null> {
   const twin = resolveAssetHostTwinUrl(url)
   const pair = rootOf(url)

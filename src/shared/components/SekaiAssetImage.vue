@@ -4,7 +4,7 @@ import { LucideImageOff } from "lucide-vue-next"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import { cn } from "@/lib/utils"
 import { appendImageRetryParam, purgeCachedSekaiImage } from "@/shared/sekai/image-recovery"
-import { isAssetHostDown, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback"
+import { isAssetHostDown, isMissingPicture, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "@/shared/sekai/asset-image-fallback"
 import { pictureCopyUrl } from "@/shared/sekai/picture-copies"
 
 /**
@@ -14,7 +14,7 @@ import { pictureCopyUrl } from "@/shared/sekai/picture-copies"
  * timeout, 5xx; never a 404), its copy on the fallback host is tried first.
  * Every failure purges the Service-Worker cache entry (what an unreadable
  * answer pinned there may be an error) and retries the same candidate once
- * with a cache-busting param before advancing.
+ * with a cache-busting param before advancing, unless the file is missing (404).
  *
  * Fills its parent: wrappers must be `relative` and sized (aspect-ratio or
  * fixed height). Use `eager` for above-the-fold hero art.
@@ -90,30 +90,44 @@ const currentUrl = computed(() => {
 async function handleError() {
   loaded.value = false
   const failed = currentSource.value
-  if (failed) {
-    void purgeCachedSekaiImage(failed)
-  }
-  if (currentCopy.value) {
-    copyFailed.value = true
+  const candidate = candidates.value[index.value]
+  if (!failed || !candidate) {
     return
   }
-  const candidate = candidates.value[index.value]
-  if (candidate && !onTwin.value && resolveAssetHostTwinUrl(candidate)) {
-    const mine = ++probing
-    const twin = await resolveAssetImageFallback(candidate)
-    if (mine !== probing || candidates.value[index.value] !== candidate) {
-      return // rebound meanwhile
+  const mine = ++probing
+  const rebound = () => mine !== probing || candidates.value[index.value] !== candidate
+  void purgeCachedSekaiImage(failed)
+
+  if (currentCopy.value) {
+    // A missing copy mostly means a missing picture: ask before loading that too.
+    const missing = await isMissingPicture(currentPicture.value ?? candidate)
+    if (rebound()) {
+      return
+    }
+    if (!missing) {
+      copyFailed.value = true
+      return
+    }
+  } else {
+    const twin = onTwin.value ? null : await resolveAssetImageFallback(candidate)
+    if (rebound()) {
+      return
     }
     if (twin) {
       retrying.value = false
       onTwin.value = true
       return
     }
+    const givenUp = retrying.value || await isMissingPicture(failed)
+    if (rebound()) {
+      return
+    }
+    if (!givenUp) {
+      retrying.value = true
+      return
+    }
   }
-  if (failed && !retrying.value) {
-    retrying.value = true
-    return
-  }
+
   startCandidate(index.value + 1)
   if (index.value >= candidates.value.length) {
     emit("exhausted")

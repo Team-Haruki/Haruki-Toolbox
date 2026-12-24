@@ -321,9 +321,7 @@ export class StoryBrowser {
     // for that story) just disappears
     for (const el of this.listEl.querySelectorAll("img")) {
       const src = pictureOriginalUrl(el.src) ?? el.src;
-      el.addEventListener("error", (ev) => {
-        if (!handleSekaiImageError(ev, src)) el.remove();
-      });
+      el.addEventListener("error", (ev) => handleSekaiImageError(ev, src, null, () => el.remove()));
     }
     const cur = this.listEl.querySelector<HTMLElement>(".sb-ep.cur");
     if (cur && !q) this.revealInList(cur);

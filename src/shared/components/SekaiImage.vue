@@ -22,14 +22,12 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  /** Every retry is used up. */
+  /** The host has no such file, or every retry is used up. */
   failed: []
 }>()
 
 function onError(event: Event) {
-  if (!handleSekaiImageError(event, props.src, props.fallbackSrc)) {
-    emit("failed")
-  }
+  handleSekaiImageError(event, props.src, props.fallbackSrc, () => emit("failed"))
 }
 </script>
 

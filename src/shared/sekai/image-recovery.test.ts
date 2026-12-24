@@ -1,4 +1,5 @@
-import { describe, expect, it } from "bun:test"
+import { afterEach, beforeEach, describe, expect, it, jest } from "bun:test"
+import { resetAssetHostState } from "./asset-image-fallback"
 import { appendImageRetryParam, handleSekaiImageError, IMAGE_RETRY_DELAYS_MS, resolveImageRetryDelayMs } from "./image-recovery"
 
 describe("appendImageRetryParam", () => {
@@ -27,28 +28,92 @@ describe("resolveImageRetryDelayMs", () => {
 })
 
 describe("handleSekaiImageError", () => {
-  it("gives a failed WebP copy up for its PNG at once, then recovers the PNG as usual", () => {
-    const root = "https://sekai-assets-haruki.seiunx.net"
-    const png = `${root}/jp-assets/startapp/thumbnail/chara/a.png`
-    const image = { src: `${root}/webp/jp-assets/startapp/thumbnail/chara/a.webp`, crossOrigin: "anonymous" as string | null, dataset: {} as DOMStringMap }
-    const event = { target: image } as unknown as Event
+  const ROOT = "https://sekai-assets-haruki.seiunx.net"
+  const realFetch = globalThis.fetch
+  let hostStatus = 404
+  let questions = 0
 
-    expect(handleSekaiImageError(event, png, "/b.png")).toBe(true)
+  beforeEach(() => {
+    jest.useFakeTimers()
+    resetAssetHostState()
+    questions = 0
+    globalThis.fetch = (async () => (questions++, new Response(null, { status: hostStatus }))) as unknown as typeof fetch
+  })
+  afterEach(() => {
+    jest.useRealTimers()
+    globalThis.fetch = realFetch
+  })
+
+  function picture(src: string, crossOrigin: string | null = "anonymous") {
+    const image = { src, crossOrigin, isConnected: true, dataset: {} as DOMStringMap }
+    let gone = 0
+    return {
+      image,
+      gone: () => gone,
+      fail: (sourceUrl: string, fallbackUrl?: string) =>
+        handleSekaiImageError({ target: image } as unknown as Event, sourceUrl, fallbackUrl, () => gone++),
+    }
+  }
+  const settle = async () => {
+    for (let i = 0; i < 8; i++) await Promise.resolve()
+  }
+
+  it("gives a failed WebP copy up for its PNG at once, then recovers the PNG as usual", () => {
+    const png = `${ROOT}/jp-assets/startapp/thumbnail/chara/a.png`
+    const { image, fail, gone } = picture(`${ROOT}/webp/jp-assets/startapp/thumbnail/chara/a.webp`)
+
+    fail(png, "/b.png")
     expect(image).toMatchObject({ src: png, crossOrigin: "anonymous", dataset: {} })
-    expect(handleSekaiImageError(event, png, "/b.png")).toBe(true)
+    fail(png, "/b.png")
     expect(image.src).toBe("/b.png")
+    expect(gone()).toBe(0)
   })
 
   it("asks each host in the mode it allows", () => {
-    const assetUrl = "https://sekai-assets-haruki.seiunx.net/jp-assets/a.png"
+    const assetUrl = `${ROOT}/jp-assets/a.png`
     const hostedUrl = "https://images.haruki.seiunx.com/sekai-toolbox/a.png"
-    const image = { src: hostedUrl, crossOrigin: null as string | null, dataset: {} as DOMStringMap }
-    const failed = (sourceUrl: string, fallbackUrl: string) =>
-      handleSekaiImageError({ target: image } as unknown as Event, sourceUrl, fallbackUrl)
+    const { image, fail } = picture(hostedUrl, null)
 
-    expect(failed(hostedUrl, assetUrl)).toBe(true)
+    fail(hostedUrl, assetUrl)
     expect(image).toMatchObject({ src: assetUrl, crossOrigin: "anonymous" })
-    expect(failed(assetUrl, hostedUrl)).toBe(true)
+    fail(assetUrl, hostedUrl)
     expect(image).toMatchObject({ src: hostedUrl, crossOrigin: null })
+  })
+
+  it("does not retry a picture that does not exist", async () => {
+    hostStatus = 404
+    const png = `${ROOT}/jp-assets/missing.png`
+    const [first, second] = [picture(png), picture(png)]
+    first.fail(png)
+    second.fail(png)
+    await settle()
+    expect([first.gone(), second.gone(), questions]).toEqual([1, 1, 1])
+    jest.advanceTimersByTime(30_000)
+    expect(first.image.src).toBe(png)
+  })
+
+  it("retries a refused picture until the schedule is used up, asking the host once", async () => {
+    hostStatus = 403
+    const png = `${ROOT}/jp-assets/refused.png`
+    const { image, fail, gone } = picture(png)
+    for (const [index, delay] of IMAGE_RETRY_DELAYS_MS.entries()) {
+      fail(png)
+      await settle()
+      jest.advanceTimersByTime(delay)
+      expect(image.src).toBe(`${png}?_retry=${index + 1}`)
+    }
+    expect(gone()).toBe(0)
+    fail(png)
+    expect([gone(), questions]).toEqual([1, 1])
+  })
+
+  it("leaves an image alone that shows another picture by the time the host answers", async () => {
+    hostStatus = 404
+    const png = `${ROOT}/jp-assets/before.png`
+    const { image, fail, gone } = picture(png)
+    fail(png)
+    image.src = `${ROOT}/jp-assets/after.png`
+    await settle()
+    expect(gone()).toBe(0)
   })
 })
