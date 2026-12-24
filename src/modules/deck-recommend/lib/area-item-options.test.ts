@@ -68,7 +68,7 @@ describe("deck recommend area item options", () => {
     ])
   })
 
-  it("uses toolbox static images for unit and attribute icons", () => {
+  it("uses the shared pictures for unit and attribute icons", () => {
     // Goes through the shared resolver, so it picks up the inline SVG emblems.
     expect(resolveUnitIconUrl("light_sound")).toBe(resolveUnitLogoUrl("light_sound"))
     expect(resolveAreaItemAttrIconUrl("cool")).toBe(resolveCardAttrRoundIconUrl("cool"))

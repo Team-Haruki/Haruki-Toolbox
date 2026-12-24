@@ -137,7 +137,7 @@ describe("Sekai data source helpers", () => {
     })
     expect(() => normalizeSekaiMasterVersionInfo({ cdnVersion: "1" })).toThrow()
     expect(resolveCharacterIconUrl(5)).toBe(
-      "https://images.haruki.seiunx.com/sekai-toolbox/static_images/chara_icon/mnr.png",
+      "/assets/character/mnr.webp",
     )
   })
 
@@ -145,29 +145,29 @@ describe("Sekai data source helpers", () => {
     const icon = (characterId: number, unit?: string | null) =>
       resolveCharacterIconUrl(characterId, unit).split("/").at(-1)
 
-    expect(icon(21, "light_sound")).toBe("miku_light_sound.png")
-    expect(icon(21, "school_refusal")).toBe("miku_school_refusal.png")
-    expect([icon(21), icon(21, null), icon(21, "piapro"), icon(21, "seventh_unit")]).toEqual(Array(4).fill("miku.png"))
-    expect([icon(18, "school_refusal"), icon(22, "light_sound"), icon(26)]).toEqual(["mfy.png", "rin.png", "kaito.png"])
+    expect(icon(21, "light_sound")).toBe("miku_light_sound.webp")
+    expect(icon(21, "school_refusal")).toBe("miku_school_refusal.webp")
+    expect([icon(21), icon(21, null), icon(21, "piapro"), icon(21, "seventh_unit")]).toEqual(Array(4).fill("miku.webp"))
+    expect([icon(18, "school_refusal"), icon(22, "light_sound"), icon(26)]).toEqual(["mfy.webp", "rin.webp", "kaito.webp"])
     // A character the game adds is not one of Miku's versions.
-    expect(icon(27)).toBe("chr_icon_27.png")
+    expect(icon(27)).toBe("chr_icon_27.webp")
   })
 
-  it("builds toolbox static image URLs for deck recommend UI assets", () => {
+  it("builds the addresses of the pictures that come with the site", () => {
     expect(resolveRarityTrainingIconUrl("rarity_4")).toBe(
-      "https://images.haruki.seiunx.com/sekai-toolbox/static_images/card/rare_star_after_training.png",
+      "/assets/card/rare_star_after_training.webp",
     )
     expect(resolveRarityTrainingIconUrl("rarity_2")).toBe(
-      "https://images.haruki.seiunx.com/sekai-toolbox/static_images/card/rare_star_normal.png",
+      "/assets/card/rare_star_normal.webp",
     )
     expect(resolveRarityTrainingIconUrl("rarity_birthday")).toBe(
-      "https://images.haruki.seiunx.com/sekai-toolbox/static_images/card/rare_birthday.png",
+      "/assets/card/rare_birthday.webp",
     )
     expect(resolveCardAttrIconUrl("cute")).toBe(
-      "https://images.haruki.seiunx.com/sekai-toolbox/static_images/card/attr_cute.png",
+      "/assets/card/attr_cute.webp",
     )
     expect(resolveMySekaiCanvasIconUrl()).toBe(
-      "https://images.haruki.seiunx.com/sekai-toolbox/static_images/mysekai/icon/icon_canvas.png",
+      "/assets/card/icon_canvas.webp",
     )
   })
 

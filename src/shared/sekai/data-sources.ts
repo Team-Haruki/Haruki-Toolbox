@@ -1,5 +1,5 @@
 import type { SekaiRegion } from "@/types"
-import { SEKAI_CHINA_ASSET_ROOT, SEKAI_GLOBAL_ASSET_ROOT, TOOLBOX_IMAGE_ROOT } from "@/lib/sekai-image-hosts"
+import { SEKAI_CHINA_ASSET_ROOT, SEKAI_GLOBAL_ASSET_ROOT } from "@/lib/sekai-image-hosts"
 import { cardRarityHasTrainedArt } from "./rules/rarity"
 import { isSekaiUnit, VIRTUAL_SINGER_UNIT } from "./rules/units"
 import type { SekaiAssetEndpointPreference, SekaiMasterVersionInfo } from "./types"
@@ -39,7 +39,6 @@ export const SEKAI_ASSET_ENDPOINT_ROOTS: Record<SekaiAssetEndpointPreference, st
 }
 /** The route used when a saved or missing preference names no known route. */
 export const DEFAULT_SEKAI_ASSET_ENDPOINT: SekaiAssetEndpointPreference = "china_cdn"
-const TOOLBOX_STATIC_IMAGE_BASE_URL = `${TOOLBOX_IMAGE_ROOT}/sekai-toolbox`
 /** Vite's base path; `import.meta.env.BASE_URL` is not defined under `bun test`. */
 const APP_BASE_URL: string = import.meta.env.BASE_URL ?? "/"
 const CDN_VERSION_REGIONS: readonly SekaiRegion[] = ["tw", "kr", "cn"]
@@ -257,8 +256,13 @@ export function resolveSekaiCardThumbnailUrl(
   )
 }
 
-export function resolveToolboxStaticImageUrl(path: string): string {
-  return joinUrl(TOOLBOX_STATIC_IMAGE_BASE_URL, path)
+/**
+ * A fixed picture (icons, frames, stars) that comes with the site, from
+ * `public/assets/`. Browsers keep these for a year under their name, so a
+ * changed picture needs a new one.
+ */
+function siteImageUrl(path: string, format: "webp" | "svg" = "webp"): string {
+  return `${APP_BASE_URL}assets/${path}.${format}`
 }
 
 export function resolveRarityTrainingIconUrl(rarity: string): string {
@@ -270,24 +274,16 @@ export function resolveRarityTrainingIconUrl(rarity: string): string {
 }
 
 export function resolveCardFrameImageUrl(rarity: string): string {
-  return resolveToolboxStaticImageUrl(`static_images/card/frame_${rarity}.png`)
+  return siteImageUrl(`card/frame_${rarity}`)
 }
 
 export function resolveCardAttrIconUrl(attribute: string): string {
-  return resolveToolboxStaticImageUrl(`static_images/card/attr_${attribute}.png`)
+  return siteImageUrl(`card/attr_${attribute}`)
 }
 
-/** Round badge variant of the attribute icon (`attr_icon_{attr}.png`). */
-/**
- * Bundled with the app (`public/assets/attr/`), not fetched from the image
- * host: the round attribute icons appear on nearly every page — filter chips,
- * detail badges, deck and honor views — so they are precached with the build
- * and never hit the runtime image cache or its purge-and-retry path. The
- * thumbnail-corner icon (`resolveCardAttrIconUrl`) is a different asset and
- * still comes from the host.
- */
+/** The round attribute icon of filters and badges; a card thumbnail's corner has another (`resolveCardAttrIconUrl`). */
 export function resolveCardAttrRoundIconUrl(attribute: string): string {
-  return `${APP_BASE_URL}assets/attr/attr_icon_${attribute}.png`
+  return siteImageUrl(`attr/attr_icon_${attribute}`, "svg")
 }
 
 /**
@@ -309,32 +305,28 @@ export function resolveCostumeThumbnailUrls(
 }
 
 export function resolveRareStarImageUrl(afterTraining: boolean): string {
-  return resolveToolboxStaticImageUrl(
-    `static_images/card/${afterTraining ? "rare_star_after_training" : "rare_star_normal"}.png`,
-  )
+  return siteImageUrl(`card/${afterTraining ? "rare_star_after_training" : "rare_star_normal"}`)
 }
 
 export function resolveRareBirthdayImageUrl(): string {
-  return resolveToolboxStaticImageUrl("static_images/card/rare_birthday.png")
+  return siteImageUrl("card/rare_birthday")
 }
 
 export function resolveTrainRankImageUrl(rank: number): string {
-  return resolveToolboxStaticImageUrl(`static_images/card/train_rank_${rank}.png`)
+  return siteImageUrl(`card/train_rank_${rank}`)
 }
 
 export function resolveMySekaiCanvasIconUrl(): string {
-  return resolveToolboxStaticImageUrl("static_images/mysekai/icon/icon_canvas.png")
+  return siteImageUrl("card/icon_canvas")
 }
 
 /**
- * The hosted PNG, unless the unit has an inline SVG emblem (see
- * `unit-emblems.ts`) — in which case it resolves to a request-free `data:`
- * URL. The emblem table is empty today, so this is the PNG for every unit;
- * it is the single point where dropping emblem SVGs in switches every
- * consumer over.
+ * The unit's inline SVG emblem as a request-free `data:` URL (see
+ * `unit-emblems.ts`). A unit without one, which only a unit the game adds can
+ * be, names a picture that has to be added with it.
  */
 export function resolveUnitLogoUrl(unit: string): string {
-  return resolveUnitEmblemDataUrl(unit) ?? resolveToolboxStaticImageUrl(`static_images/icon_${unit}.png`)
+  return resolveUnitEmblemDataUrl(unit) ?? siteImageUrl(`unit/icon_${unit}`)
 }
 
 /** `unit` picks the icon of a character's version for one unit, where there is one. */
@@ -342,7 +334,7 @@ export function resolveCharacterIconUrl(characterId: number, unit: string | null
   const nickname = characterId === MIKU_CHARACTER_ID && isSekaiUnit(unit) && unit !== VIRTUAL_SINGER_UNIT
     ? `miku_${unit}`
     : CHARACTER_ICON_NICKNAMES[characterId] ?? `chr_icon_${characterId}`
-  return resolveToolboxStaticImageUrl(`static_images/chara_icon/${nickname}.png`)
+  return siteImageUrl(`character/${nickname}`)
 }
 
 function normalizeManifestFiles(value: unknown): Record<string, string> {

@@ -10,24 +10,24 @@ import {
 /**
  * The emblem table is a hook that stays empty until someone adds SVGs to
  * `assets/unit-emblems/`. These tests pin both halves of the contract: a unit
- * without an emblem keeps resolving to the hosted PNG, and any emblem that
+ * without an emblem keeps resolving to the site's picture, and any emblem that
  * does land is inlined as a self-contained `data:` URL.
  */
 describe("unit emblems", () => {
-  it("falls back to the hosted PNG for every unit that has no emblem", () => {
+  it("names a picture for every unit that has no emblem", () => {
     for (const unit of SEKAI_UNITS) {
       if (SEKAI_UNIT_EMBLEM_SVGS[unit]) {
         continue
       }
       expect(resolveUnitEmblemDataUrl(unit)).toBeNull()
       expect(buildSekaiUnitEmblemSvg(unit)).toBeNull()
-      expect(resolveUnitLogoUrl(unit)).toEndWith(`static_images/icon_${unit}.png`)
+      expect(resolveUnitLogoUrl(unit)).toEndWith(`/assets/unit/icon_${unit}.webp`)
     }
   })
 
   it("never claims an emblem for an unknown unit", () => {
     expect(buildSekaiUnitEmblemSvg("mystery")).toBeNull()
-    expect(resolveUnitLogoUrl("mystery")).toEndWith("static_images/icon_mystery.png")
+    expect(resolveUnitLogoUrl("mystery")).toEndWith("/assets/unit/icon_mystery.webp")
   })
 
   it("inlines any emblem that is present as a self-contained data URL", () => {

@@ -4,6 +4,7 @@
  */
 export const SEKAI_GLOBAL_ASSET_ROOT = "https://sekai-assets-haruki.seiunx.net"
 export const SEKAI_CHINA_ASSET_ROOT = "https://sekai-assets-cn03-she01-cdn.haruki.seiunx.com"
+/** Only pages of versions before 9.56.0 that are still open ask for pictures here. */
 export const TOOLBOX_IMAGE_ROOT = "https://images.haruki.seiunx.com"
 
 /** These answer every request with `Access-Control-Allow-Origin: *`; the image host sends no such header yet. */

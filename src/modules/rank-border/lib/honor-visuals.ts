@@ -51,8 +51,6 @@ export interface HonorVisualContext {
   gameCharacterUnitById: ReadonlyMap<number, RankBorderMasterGameCharacterUnit>
   region: SekaiRegion
   assetEndpoint: SekaiAssetEndpointPreference
-  /** True when the tracker endpoint is the local mock (uses bundled card art). */
-  localMockAssets: boolean
 }
 
 /** What the asset-path resolvers actually need; the full context satisfies it. */
@@ -114,10 +112,6 @@ function leaderThumbnailUrl(result: RankBorderLatest, ctx: HonorVisualContext) {
   }
 
   const trainedArt = resolveCardTrainedArt(result)
-  if (ctx.localMockAssets) {
-    return `/rank-border/card/${assetBundleName}${trainedArt ? "_after_training" : "_normal"}.png`
-  }
-
   return resolveSekaiCardThumbnailUrl(ctx.region, assetBundleName, trainedArt, ctx.assetEndpoint)
 }
 
@@ -365,10 +359,10 @@ function resolveHonorVisual(
       ? resolveSekaiGameAssetUrl(ctx.region, `startapp/honor/${assetBundleName}/scroll.png`, ctx.assetEndpoint)
       : null,
     levelIconUrl: honorUsesLevelIconLayer(groupType)
-      ? "/rank-border/honor/icon_degreeLv.png"
+      ? "/rank-border/honor/icon_degreeLv.webp"
       : null,
     level6IconUrl: honorUsesLevelIconLayer(groupType)
-      ? "/rank-border/honor/icon_degreeLv6.png"
+      ? "/rank-border/honor/icon_degreeLv6.webp"
       : null,
     fcApCount: assetBundleName && groupType === "fc_ap" && count != null
       ? String(count)
@@ -400,14 +394,14 @@ function resolveBondsHonorView(
     baseUrl: null,
     rankUrl: null,
     rankPlacement: "event",
-    frameUrl: rarity ? `/rank-border/honor/frame_degree_s_${honorRarityRank(rarity)}.png` : null,
+    frameUrl: rarity ? `/rank-border/honor/frame_degree_s_${honorRarityRank(rarity)}.webp` : null,
     framePlacement: rarity === "low" ? "low" : "full",
     scrollUrl: null,
-    levelIconUrl: "/rank-border/honor/icon_degreeLv.png",
-    level6IconUrl: "/rank-border/honor/icon_degreeLv6.png",
+    levelIconUrl: "/rank-border/honor/icon_degreeLv.webp",
+    level6IconUrl: "/rank-border/honor/icon_degreeLv6.webp",
     fcApCount: null,
-    bondsLeftBgUrl: slots.leftCharacterId ? `/rank-border/honor/bonds/${slots.leftCharacterId}_sub.png` : null,
-    bondsRightBgUrl: slots.rightCharacterId ? `/rank-border/honor/bonds/${slots.rightCharacterId}_sub.png` : null,
+    bondsLeftBgUrl: slots.leftCharacterId ? `/rank-border/honor/bonds/${slots.leftCharacterId}_sub.webp` : null,
+    bondsRightBgUrl: slots.rightCharacterId ? `/rank-border/honor/bonds/${slots.rightCharacterId}_sub.webp` : null,
     bondsLeftIconUrl: slots.leftUnitId ? resolveBondsHonorCharacterUrl(slots.leftUnitId, ctx) : null,
     bondsRightIconUrl: slots.rightUnitId ? resolveBondsHonorCharacterUrl(slots.rightUnitId, ctx) : null,
     level: honor.honorLevel,
@@ -636,7 +630,7 @@ function resolveHonorFrameUrl(
     )
   }
 
-  return `/rank-border/honor/frame_degree_${mode[0]}_${rarityRank}.png`
+  return `/rank-border/honor/frame_degree_${mode[0]}_${rarityRank}.webp`
 }
 
 function isBirthdayHonor(

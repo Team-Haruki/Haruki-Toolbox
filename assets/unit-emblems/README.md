@@ -33,7 +33,7 @@ into one document.
 
 `resolveUnitLogoUrl()` in `src/shared/sekai/data-sources.ts` is the only
 integration point. It returns a `data:` URL for any unit that has an emblem and
-the hosted PNG for the rest, so all consumers — `<img :src>`,
+the site's WebP for the rest, so all consumers — `<img :src>`,
 `CatalogFieldOption.iconUrl`, `SekaiUnitLogo.vue` — switch over with no
 component changes. An inlined emblem also costs no request and stays out of the
 Service Worker's opaque image cache and its purge-and-retry recovery path.
