@@ -342,7 +342,7 @@ function resolveHonorVisual(
     : resolveHonorGroupType(group, backgroundAssetBundleName, assetBundleName)
   const resolvedRarity = rarity ?? resolveHonorRarityFromAssetName(assetBundleName)
   const baseUrl = resolveHonorBaseUrl(groupType, backgroundAssetBundleName, assetBundleName, mode, ctx)
-  const rankUrl = assetBundleName && honorUsesRankLayer(groupType, assetBundleName)
+  const rankUrl = assetBundleName && honorUsesRankLayer(groupType, backgroundAssetBundleName, assetBundleName)
     ? resolveHonorRankUrl(groupType, assetBundleName, mode, ctx)
     : null
   const medalTier = group?.isMedalDisplayed && honor?.levels?.length && level != null && level >= 11
@@ -541,7 +541,15 @@ function resolveHonorGroupType(
   return isWorldLink ? "wl_event" : groupType
 }
 
-function honorUsesRankLayer(groupType: string, assetBundleName: string) {
+/**
+ * An honor whose group has no background of its own (birthday lives, gacha and
+ * campaign honors) is one whole picture: its bundle has no rank plate.
+ */
+function honorUsesRankLayer(groupType: string, backgroundAssetBundleName: string | null, assetBundleName: string) {
+  if (!backgroundAssetBundleName || backgroundAssetBundleName === assetBundleName) {
+    return false
+  }
+
   return groupType === "event"
     || groupType === "wl_event"
     || groupType === "rank_match"
@@ -683,8 +691,9 @@ function resolveHonorRarityFromAssetName(assetBundleName: string | null) {
   return null
 }
 
+/** Below these rarities a group's frame bundle has no file; the stock frame is drawn, as in the game. */
 function usesGroupHonorFrame(frameName: string, rarityRank: number) {
-  const startRare = frameName.startsWith("event") ? 3 : 2
+  const startRare = frameName.startsWith("honor_frame_birthday") ? 2 : 3
   return rarityRank >= startRare
 }
 
@@ -693,11 +702,13 @@ function resolveHonorRankPlacement(groupType: string, assetBundleName: string | 
     return "rank_match"
   }
 
-  if (isWorldLinkRankAssetName(assetBundleName)) {
-    return "full"
-  }
+  return isCompactRankPlateAssetName(assetBundleName) ? "event" : "full"
+}
 
-  return "event"
+/** The 120×38 `TOP n` plates. Every other bundle draws its rank over the whole badge (180×80). */
+function isCompactRankPlateAssetName(assetBundleName: string | null) {
+  const normalized = normalizeTextValue(assetBundleName)?.toLowerCase() ?? ""
+  return /^honor_(?:\d+|top_\d+(?:_v\d+)?|memorial)$/.test(normalized)
 }
 
 function isWorldLinkRankAssetName(assetBundleName: string | null) {

@@ -1,3 +1,4 @@
+import { ASSET_HOST_PROBE_TIMEOUT_MS } from "@/shared/sekai/asset-image-fallback"
 import { purgeCachedSekaiImage } from "@/shared/sekai/image-recovery"
 import { pictureOriginalUrl } from "@/shared/sekai/picture-copies"
 import {
@@ -16,8 +17,8 @@ import type { RecoverableImageTarget } from "./rank-border-types"
  * honor `<svg><image>` layers. A WebP copy that fails gives way to its PNG at
  * once. On any other error the element is hidden, the cached
  * (possibly poisoned) Service-Worker entry is purged, and the original URL is
- * retried with exponential backoff and a cache-busting param; on load the
- * element is restored. State lives on the element's dataset because Vue reuses
+ * retried with exponential backoff and a cache-busting param, unless the host
+ * says there is no such file; on load the element is restored. State lives on the element's dataset because Vue reuses
  * DOM nodes across row re-renders.
  */
 export function hideBrokenImage(event: Event) {
@@ -69,13 +70,68 @@ function retryRecoverableImage(target: RecoverableImageTarget) {
   void purgeCachedSekaiImage(originalSource)
   const nextRetryCount = retryCount + 1
   target.setAttribute(IMAGE_RETRY_COUNT_ATTRIBUTE, String(nextRetryCount))
+  if (retryCount > 0) {
+    scheduleRetry(target, currentSource, originalSource, nextRetryCount)
+    return
+  }
+
+  void isMissingPicture(originalSource).then((missing) => {
+    if (!missing) {
+      scheduleRetry(target, currentSource, originalSource, nextRetryCount)
+    }
+  })
+}
+
+function scheduleRetry(
+  target: RecoverableImageTarget,
+  currentSource: string,
+  originalSource: string,
+  nextRetryCount: number,
+) {
   window.setTimeout(() => {
-    if (!target.isConnected || target.getAttribute(IMAGE_RETRY_ORIGINAL_ATTRIBUTE) !== originalSource) {
+    // The row may show someone else by now, whose picture is still loading.
+    if (
+      !target.isConnected
+      || target.getAttribute(IMAGE_RETRY_ORIGINAL_ATTRIBUTE) !== originalSource
+      || recoverableImageSource(target) !== currentSource
+    ) {
       return
     }
 
     setRecoverableImageSource(target, appendImageRetryParam(originalSource, nextRetryCount))
   }, recoverableImageRetryDelay(nextRetryCount))
+}
+
+/** The page stays open for hours and the file may be added meanwhile. */
+const MISSING_PICTURE_MEMORY_MS = 60_000
+/** Checks still running, and the files just found missing: badges in many rows share them. */
+const missingPictureChecks = new Map<string, Promise<boolean>>()
+
+/**
+ * An `<image>` does not say why it failed. A 404 stays one however often it is
+ * asked; a refused burst (403) or a broken connection is worth a retry.
+ */
+function isMissingPicture(source: string): Promise<boolean> {
+  const running = missingPictureChecks.get(source)
+  if (running) {
+    return running
+  }
+
+  const check = fetch(source, {
+    method: "HEAD",
+    cache: "no-store",
+    signal: AbortSignal.timeout(ASSET_HOST_PROBE_TIMEOUT_MS),
+  }).then((response) => response.status === 404, () => false)
+  missingPictureChecks.set(source, check)
+  void check.then((missing) => {
+    const forget = () => missingPictureChecks.delete(source)
+    if (missing) {
+      window.setTimeout(forget, MISSING_PICTURE_MEMORY_MS)
+    } else {
+      forget()
+    }
+  })
+  return check
 }
 
 function recoverableImageRetryDelay(retryCount: number) {
