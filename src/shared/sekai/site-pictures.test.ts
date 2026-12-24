@@ -41,4 +41,18 @@ describe("the pictures that come with the site", () => {
     const files = (await readdir(`${PUBLIC}/assets`, { recursive: true })).filter((file) => /\.(?:webp|svg|png)$/.test(file))
     expect(files.filter((file) => !named.has(`/assets/${file}`))).toEqual([])
   })
+
+  // Chrome fetches a tab icon of unknown size again at every change of the address.
+  test("give the browser the true size of each tab icon", async () => {
+    const page = await Bun.file(new URL("../../../index.html", import.meta.url)).text()
+    const icons = [...page.matchAll(/<link rel="icon"[^>]*>/g)].map(([tag]) => tag)
+    expect(icons).toHaveLength(2)
+    for (const tag of icons) {
+      const file = Buffer.from(await Bun.file(`${PUBLIC}${tag.match(/href="([^"]+)"/)?.[1]}`).arrayBuffer())
+      const isPng = file.toString("latin1", 1, 4) === "PNG"
+      // An .ico writes 256 as 0.
+      const [width, height] = isPng ? [file.readUInt32BE(16), file.readUInt32BE(20)] : [file[6] || 256, file[7] || 256]
+      expect(tag).toContain(`sizes="${width}x${height}"`)
+    }
+  })
 })
