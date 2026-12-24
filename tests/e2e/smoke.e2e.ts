@@ -14,6 +14,22 @@ test("settings dialog renders i18n controls", async ({ page }) => {
   await expect(settingsDialog.getByText("界面语言", { exact: true }).or(settingsDialog.getByText("Language", { exact: true }))).toBeVisible()
 })
 
+// The bounce at the page's ends carried the sticky top bar off the window.
+for (const { device, hasTouch, bounce } of [
+  { device: "a mouse", hasTouch: false, bounce: "none" },
+  { device: "a touch screen", hasTouch: true, bounce: "auto" },
+]) {
+  test.describe(`with ${device}`, () => {
+    test.use({ hasTouch, isMobile: hasTouch })
+
+    test(`the page ${hasTouch ? "keeps its bounce" : "does not bounce"} at its ends`, async ({ page }) => {
+      await page.goto("/")
+      await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", bounce)
+      await expect(page.locator("html")).toHaveCSS("overscroll-behavior-x", "auto")
+    })
+  })
+}
+
 test("oidc logout route renders the invalid-challenge fallback", async ({ page }) => {
   // Hydra does not know the challenge: the backend relays its 404.
   await page.route((url) => url.pathname.endsWith("/api/oauth2/logout"), (route) =>

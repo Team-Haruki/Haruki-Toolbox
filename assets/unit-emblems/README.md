@@ -1,7 +1,6 @@
 # Unit emblem SVGs
 
-Drop-in replacements for the hosted unit icons (`static_images/icon_<unit>.png`).
-A unit with no SVG here keeps using the PNG, so the set may be partial.
+The six unit emblems. The site draws them inline and requests no picture.
 
 ## Adding one
 
@@ -11,8 +10,8 @@ A unit with no SVG here keeps using the PNG, so the set may be partial.
 2. Run `bun scripts/build-unit-emblems.mjs`.
 3. That regenerates `src/shared/sekai/unit-emblems.data.ts`; commit both.
 
-The set may be partial, so emblems can land one at a time — a unit without an
-SVG is untouched.
+A unit without an SVG names `public/assets/unit/icon_<unit>.webp`, which does
+not exist: a unit the game adds needs its emblem here, or that picture.
 
 ## Requirements
 

@@ -176,6 +176,16 @@ body {
     }
 }
 
+/* macOS bounces the page at its top and bottom, and the bounce carries the
+ * sticky top bar with it: at the bottom it left the window for a moment. Touch
+ * devices keep their bounce and pull to refresh, and the x axis keeps the
+ * two-finger swipe back. */
+@media (hover: hover) and (pointer: fine) {
+    html {
+        overscroll-behavior-y: none;
+    }
+}
+
 /* iOS zooms the page when a focused form control renders below 16px, which
  * makes anchored selects/popovers appear to jump outside the mobile viewport. */
 @media (max-width: 767px) {
