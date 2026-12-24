@@ -100,6 +100,19 @@ describe("hideBrokenImage", () => {
     expect(image.style.visibility).toBe("hidden")
   })
 
+  test("retries again once the file has been added", async () => {
+    hostStatus = 404
+    const image = new FakeImage(thumb("new"))
+    fail(image)
+    await runRetries() // also runs out the minute the answer is kept
+    hostStatus = 403
+    const later = new FakeImage(thumb("new"))
+    fail(later)
+    await runRetries()
+    expect(probes).toEqual([thumb("new"), thumb("new")])
+    expect(later.src).toContain("hrk_image_retry=1-")
+  })
+
   test("keeps retrying a refused picture without asking again", async () => {
     const image = new FakeImage(thumb("busy"))
     fail(image)

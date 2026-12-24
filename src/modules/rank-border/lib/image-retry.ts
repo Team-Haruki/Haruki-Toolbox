@@ -102,7 +102,9 @@ function scheduleRetry(
   }, recoverableImageRetryDelay(nextRetryCount))
 }
 
-/** Checks still running, and the files found missing: badges in many rows share them. */
+/** The page stays open for hours and the file may be added meanwhile. */
+const MISSING_PICTURE_MEMORY_MS = 60_000
+/** Checks still running, and the files just found missing: badges in many rows share them. */
 const missingPictureChecks = new Map<string, Promise<boolean>>()
 
 /**
@@ -122,8 +124,11 @@ function isMissingPicture(source: string): Promise<boolean> {
   }).then((response) => response.status === 404, () => false)
   missingPictureChecks.set(source, check)
   void check.then((missing) => {
-    if (!missing) {
-      missingPictureChecks.delete(source)
+    const forget = () => missingPictureChecks.delete(source)
+    if (missing) {
+      window.setTimeout(forget, MISSING_PICTURE_MEMORY_MS)
+    } else {
+      forget()
     }
   })
   return check
