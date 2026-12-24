@@ -45,7 +45,7 @@ export function isLocalTrackerEndpoint(endpoint: string): boolean {
   return url != null && (LOCAL_TRACKER_HOSTS.has(url.hostname) || url.hostname.endsWith(".localhost"))
 }
 
-/** The development tracker with made-up data, whose card art is served by this site. */
+/** The development tracker with made-up data. */
 export function isLocalMockTrackerEndpoint(endpoint: string): boolean {
   const normalized = normalizeTrackerEndpoint(endpoint)
   return normalized === "http://127.0.0.1:18777" || normalized === "http://localhost:18777"

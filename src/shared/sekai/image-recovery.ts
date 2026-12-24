@@ -10,7 +10,7 @@
  */
 
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
-import { preferAssetHost, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "./asset-image-fallback"
+import { isMissingPicture, preferAssetHost, resolveAssetHostTwinUrl, resolveAssetImageFallback } from "./asset-image-fallback"
 import { pictureOriginalUrl } from "./picture-copies"
 
 const SEKAI_IMAGE_CACHE_NAMES = ["sekai-image-assets-v2", "sekai-image-assets"]
@@ -59,28 +59,29 @@ export function appendImageRetryParam(url: string, attempt: number): string {
  * asset-image-fallback.ts), the same file on the fallback host comes first.
  * Then it swaps to the fallback URL (when given), then retries the original
  * URL with backoff and a cache-busting param. A 404 never goes to the other
- * host. Per-URL state lives on the element's dataset because Vue reuses the
- * same `<img>` element across option/selection changes.
+ * host and is not retried. Per-URL state lives on the element's dataset
+ * because Vue reuses the same `<img>` element across option/selection changes.
  *
- * Returns `true` while a fallback or retry has been scheduled and `false`
- * once recovery is exhausted, so callers can switch to a placeholder only
- * when the image is really gone.
+ * Calls `onGone` when nothing is left to try, so callers switch to a
+ * placeholder only when the image is really gone.
  */
 export function handleSekaiImageError(
   event: Event,
   sourceUrl: string | null | undefined,
-  fallbackUrl?: string | null,
-): boolean {
+  fallbackUrl: string | null | undefined,
+  onGone: () => void,
+): void {
   const image = event.target as HTMLImageElement | null
   if (!image || !sourceUrl) {
-    return false
+    onGone()
+    return
   }
 
   const original = pictureOriginalUrl(image.src)
   if (original) {
     void purgeCachedSekaiImage(image.src)
     setImageSource(image, original)
-    return true
+    return
   }
 
   if (image.dataset.recoveryFor !== sourceUrl) {
@@ -93,8 +94,7 @@ export function handleSekaiImageError(
   // the same file on the fallback host, when this host is failing
   if (!image.dataset.triedTwin && resolveAssetHostTwinUrl(sourceUrl)) {
     image.dataset.triedTwin = "1"
-    const failedSrc = image.src
-    const stillBound = () => image.isConnected && image.src === failedSrc && image.dataset.recoveryFor === sourceUrl
+    const stillBound = trackBinding(image, sourceUrl)
     void resolveAssetImageFallback(sourceUrl).then((twin) => {
       if (!stillBound()) {
         return
@@ -102,13 +102,19 @@ export function handleSekaiImageError(
       if (twin) {
         setImageSource(image, twin)
       } else {
-        recoverOnHost(image, sourceUrl, fallbackUrl) // first failure: always schedules a step
+        recoverOnHost(image, sourceUrl, fallbackUrl, onGone)
       }
     })
-    return true
+    return
   }
 
-  return recoverOnHost(image, sourceUrl, fallbackUrl)
+  recoverOnHost(image, sourceUrl, fallbackUrl, onGone)
+}
+
+/** Tells later whether `image` is still in the page and still shows the picture that failed. */
+function trackBinding(image: HTMLImageElement, sourceUrl: string): () => boolean {
+  const failedSrc = image.src
+  return () => image.isConnected && image.src === failedSrc && image.dataset.recoveryFor === sourceUrl
 }
 
 /** Another host can take another `crossorigin`; it has to be there before the address. */
@@ -121,32 +127,51 @@ function setImageSource(image: HTMLImageElement, url: string) {
 }
 
 /** The fallback URL, then cache-busted retries with backoff (on the twin host while this one is down). */
-function recoverOnHost(image: HTMLImageElement, sourceUrl: string, fallbackUrl?: string | null): boolean {
+function recoverOnHost(
+  image: HTMLImageElement,
+  sourceUrl: string,
+  fallbackUrl: string | null | undefined,
+  onGone: () => void,
+): void {
   if (fallbackUrl && !image.dataset.usedFallback) {
     image.dataset.usedFallback = "1"
     const target = preferAssetHost(fallbackUrl)
     if (image.src !== target) {
       setImageSource(image, target)
-      return true
+      return
     }
   }
 
   const retries = Number(image.dataset.retryCount ?? "0")
   const delay = resolveImageRetryDelayMs(retries + 1)
   if (delay == null) {
-    return false
+    onGone()
+    return
   }
-  image.dataset.retryCount = String(retries + 1)
   void purgeCachedSekaiImage(sourceUrl)
 
-  const failedSrc = image.src
-  const retryUrl = appendImageRetryParam(preferAssetHost(sourceUrl), retries + 1)
-  window.setTimeout(() => {
-    // Skip when the element left the DOM or was rebound to another URL
-    // while the backoff was pending.
-    if (image.isConnected && image.src === failedSrc && image.dataset.recoveryFor === sourceUrl) {
-      setImageSource(image, retryUrl)
+  const stillBound = trackBinding(image, sourceUrl)
+  const url = preferAssetHost(sourceUrl)
+  const retry = () => {
+    image.dataset.retryCount = String(retries + 1)
+    setTimeout(() => {
+      if (stillBound()) {
+        setImageSource(image, appendImageRetryParam(url, retries + 1))
+      }
+    }, delay)
+  }
+  if (retries > 0) {
+    retry()
+    return
+  }
+  void isMissingPicture(url).then((missing) => {
+    if (!stillBound()) {
+      return
     }
-  }, delay)
-  return true
+    if (missing) {
+      onGone()
+    } else {
+      retry()
+    }
+  })
 }

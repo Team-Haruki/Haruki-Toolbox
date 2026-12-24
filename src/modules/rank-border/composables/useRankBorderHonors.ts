@@ -2,9 +2,7 @@ import { computed, type Ref } from "vue"
 import { useCardsIndex } from "@/shared/sekai/indexes/use-cards-index"
 import { useSettingsStore } from "@/shared/stores/settings"
 import type { SekaiRegion } from "@/types"
-import { isLocalMockTrackerEndpoint } from "../api/tracker-url"
 import type { HonorVisualContext } from "../lib/honor-visuals"
-import { DEFAULT_TRACKER_ENDPOINT } from "../lib/rank-border-constants"
 import { buildHonorMaster, useHonorMaster } from "./useHonorMaster"
 
 const NO_HONORS = buildHonorMaster({})
@@ -27,7 +25,6 @@ export function useRankBorderHonors(region: Ref<SekaiRegion>, wanted: Ref<boolea
     ...(honors.data.value ?? NO_HONORS),
     region: region.value,
     assetEndpoint: settingsStore.currentAssetEndpoint,
-    localMockAssets: isLocalMockTrackerEndpoint(DEFAULT_TRACKER_ENDPOINT),
   }))
 
   return { honorContext }

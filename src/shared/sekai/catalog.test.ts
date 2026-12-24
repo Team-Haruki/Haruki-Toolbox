@@ -114,8 +114,8 @@ describe("buildCatalogCardThumbnail", () => {
 
     expect(thumbnail.thumbnailUrl).toContain("res005_no015_normal.png")
     expect(thumbnail.trainedThumbnailUrl).toContain("res005_no015_after_training.png")
-    expect(thumbnail.rareIconUrl).toContain("rare_star_normal.png")
-    expect(thumbnail.trainedRareIconUrl).toContain("rare_star_after_training.png")
+    expect(thumbnail.rareIconUrl).toContain("rare_star_normal.webp")
+    expect(thumbnail.trainedRareIconUrl).toContain("rare_star_after_training.webp")
     expect(thumbnail.rareCount).toBe(4)
     expect(thumbnail.hasTrainedArt).toBe(true)
   })
@@ -135,7 +135,7 @@ describe("buildCatalogCardThumbnail", () => {
 
     expect(thumbnail.thumbnailUrl).toContain("res021_no054_after_training.png")
     expect(thumbnail.trainedThumbnailUrl).toContain("res021_no054_after_training.png")
-    expect(thumbnail.rareIconUrl).toContain("rare_star_after_training.png")
+    expect(thumbnail.rareIconUrl).toContain("rare_star_after_training.webp")
     expect(thumbnail.hasTrainedArt).toBe(true)
   })
 

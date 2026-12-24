@@ -66,12 +66,12 @@ describe("deck recommend card thumbnail helpers", () => {
     }, masterCard, "jp")
 
     expect(view.thumbnailUrl).toContain("/jp-assets/startapp/thumbnail/chara/res005_no001_normal.png")
-    expect(view.frameUrl).toContain("frame_rarity_4.png")
-    expect(view.attrIconUrl).toContain("attr_cute.png")
-    expect(view.rareIconUrl).toContain("rare_star_normal.png")
+    expect(view.frameUrl).toContain("frame_rarity_4.webp")
+    expect(view.attrIconUrl).toContain("attr_cute.webp")
+    expect(view.rareIconUrl).toContain("rare_star_normal.webp")
     expect(view.rareCount).toBe(4)
-    expect(view.trainRankUrl).toContain("train_rank_2.png")
-    expect(view.canvasIconUrl).toContain("mysekai/icon/icon_canvas.png")
+    expect(view.trainRankUrl).toContain("train_rank_2.webp")
+    expect(view.canvasIconUrl).toContain("/assets/card/icon_canvas.webp")
   })
 
   it("maps deck result cards with available master data", () => {

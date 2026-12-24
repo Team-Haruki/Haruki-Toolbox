@@ -24,7 +24,10 @@ async function openCatalogPage(page: Page, path: string, files = masterFiles(), 
     const url = new URL(route.request().url())
     if (url.host === "127.0.0.1:4173") return route.continue()
     if (url.host !== "sekai-api-cdn.haruki.seiunx.com") {
-      return route.request().resourceType() === "image" ? route.fulfill({ status: 404 }) : route.abort()
+      // The asset hosts say so to every page, also when asked whether a file exists.
+      return route.request().resourceType() === "image" || route.request().method() === "HEAD"
+        ? route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" } })
+        : route.abort()
     }
     const name = names[hashes.indexOf(url.pathname.split("/").at(-1) ?? "")]
     if (name === "gachas") await gachasReady
@@ -53,6 +56,22 @@ for (const [name, path, title] of [
     expect(failures).toEqual([])
   })
 }
+
+test("a picture that does not exist is not asked for again and again", async ({ page }) => {
+  const asked: string[] = []
+  page.on("request", (request) => {
+    const { host, pathname, search } = new URL(request.url())
+    if (host.includes("sekai-assets")) asked.push(`${request.method()} ${pathname.split("/").at(-1)}${search}`)
+  })
+  await openCatalogPage(page, "/gachas/9003")
+  await expect(page.getByRole("main").getByRole("heading", { name: "Smoke gacha" }).first()).toBeVisible({ timeout: 30_000 })
+
+  // The banner's last address: every one before it has been given up by then.
+  await expect.poll(() => asked).toContain("HEAD bg_gacha9003.png")
+  await page.waitForTimeout(3_000)
+  expect(asked.filter((request) => request.includes("banner_gacha9003.png"))).toEqual(["HEAD banner_gacha9003.png"])
+  expect(asked.filter((request) => request.includes("_retry"))).toEqual([])
+})
 
 test("a card's gachas come into the place kept for them, folded when there are many", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })

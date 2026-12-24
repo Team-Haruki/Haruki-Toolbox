@@ -22,7 +22,7 @@ describe("buildHonorView", () => {
     expect(view.rankUrl).toContain("startapp/honor/honor_top_000001/rank_sub.png")
     expect(view.rankPlacement).toBe("event")
     // Without a `frameName` on the group the stock rarity frame is used.
-    expect(view.frameUrl).toBe("/rank-border/honor/frame_degree_s_4.png")
+    expect(view.frameUrl).toBe("/rank-border/honor/frame_degree_s_4.webp")
     expect(view.framePlacement).toBe("full")
   })
 
@@ -65,8 +65,8 @@ describe("buildHonorView", () => {
   it("uses a group's frame only from the rarity it exists for", () => {
     const frame = (frameName: string, rarity: string) =>
       eventHonor("honor_0182", { backgroundAssetbundleName: "honor_bg_x", frameName }, rarity).frameUrl
-    expect(frame("honor_bg_supportv2_5", "middle")).toBe("/rank-border/honor/frame_degree_s_2.png")
-    expect(frame("honor_frame_event_memories_vbs", "middle")).toBe("/rank-border/honor/frame_degree_s_2.png")
+    expect(frame("honor_bg_supportv2_5", "middle")).toBe("/rank-border/honor/frame_degree_s_2.webp")
+    expect(frame("honor_frame_event_memories_vbs", "middle")).toBe("/rank-border/honor/frame_degree_s_2.webp")
     expect(frame("honor_bg_supportv2_5", "high")).toContain("startapp/honor_frame/honor_bg_supportv2_5/frame_degree_s_3.png")
     expect(frame("honor_frame_birthday_01_01", "middle")).toContain("startapp/honor_frame/honor_frame_birthday_01_01/frame_degree_s_2.png")
   })
@@ -82,7 +82,7 @@ describe("buildHonorView", () => {
     }, ctx)
     expect(view.baseUrl).toContain("startapp/honor/honor_0657/degree_sub.png")
     expect(view.rankUrl).toBeNull()
-    expect(view.frameUrl).toBe("/rank-border/honor/frame_degree_s_3.png")
+    expect(view.frameUrl).toBe("/rank-border/honor/frame_degree_s_3.webp")
   })
 
   const levelledHonor = {
@@ -150,7 +150,6 @@ describe("resolveProfileHonorViews", () => {
     gameCharacterUnitById: new Map(),
     region: "jp",
     assetEndpoint: "china_cdn",
-    localMockAssets: false,
   }
 
   it("draws the profile's honors in seq order, capped at the profile's three slots", () => {
@@ -205,7 +204,7 @@ describe("resolveProfileHonorViews", () => {
     ]), customCtx)
     expect(view?.customBackgroundUrl).toContain("en-assets/startapp/honor_background/honor_bg_style_02_09/degree_sub.png")
     expect(view?.baseUrl).toContain("startapp/honor/honor_bg_character/degree_sub.png")
-    expect(view?.frameUrl).toBe("/rank-border/honor/frame_degree_s_3.png")
+    expect(view?.frameUrl).toBe("/rank-border/honor/frame_degree_s_3.webp")
     expect(view?.label).toBe("こはね推し")
   })
 

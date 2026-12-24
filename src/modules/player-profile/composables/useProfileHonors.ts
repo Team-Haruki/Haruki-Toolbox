@@ -36,7 +36,6 @@ export function useProfileHonors(
       ...index,
       region: targetRegion,
       assetEndpoint: assetEndpoint.value,
-      localMockAssets: false,
     }
     return resolveProfileHonorViews(honors, ctx, 3, "player-profile")
   })
