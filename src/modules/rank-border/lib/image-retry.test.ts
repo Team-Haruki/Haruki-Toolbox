@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, jest, test } from "bun:test"
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from "bun:test"
 import { hideBrokenImage, resetRecoveredImage } from "./image-retry"
 
 const ROOT = "https://sekai-assets-haruki.seiunx.net"
@@ -19,11 +19,29 @@ class FakeImage {
 }
 
 const globals = globalThis as unknown as Record<string, unknown>
-const NAMES = ["HTMLImageElement", "SVGImageElement", "window"] as const
+const NAMES = ["HTMLImageElement", "SVGImageElement", "window", "fetch"] as const
 const before = NAMES.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const)
+
+/** What the host answers when asked for a picture that failed. */
+let hostStatus = 403
+const probes: string[] = []
+/** Lets the question to the host resolve, then runs what it scheduled. */
+async function runRetries() {
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+  jest.runAllTimers()
+}
+
+beforeEach(() => {
+  hostStatus = 403
+  probes.length = 0
+})
 
 beforeAll(() => {
   jest.useFakeTimers()
+  globals.fetch = async (url: string) => {
+    probes.push(url)
+    return new Response(null, { status: hostStatus })
+  }
   globals.HTMLImageElement = FakeImage
   globals.SVGImageElement = class {}
   globals.window = { setTimeout: (run: () => void, ms: number) => setTimeout(run, ms), location: { href: "https://haruki.seiunx.com/" } }
@@ -41,7 +59,7 @@ const fail = (image: FakeImage) => hideBrokenImage({ target: image } as unknown 
 const load = (image: FakeImage) => resetRecoveredImage({ target: image } as unknown as Event)
 
 describe("hideBrokenImage", () => {
-  test("shows the PNG at once when the WebP copy fails, and retries the PNG with a delay", () => {
+  test("shows the PNG at once when the WebP copy fails, and retries the PNG with a delay", async () => {
     const image = new FakeImage(copy("a"))
     fail(image)
     expect(image.src).toBe(thumb("a"))
@@ -49,24 +67,48 @@ describe("hideBrokenImage", () => {
 
     fail(image)
     expect(image.style.visibility).toBe("hidden")
-    jest.runAllTimers()
+    await runRetries()
     expect(image.src.startsWith(`${thumb("a")}?`)).toBe(true)
     load(image)
     expect(image.style.visibility).toBe("")
   })
 
-  test("a retry waiting for the picture before does not replace the new one", () => {
+  test("a retry waiting for the picture before does not replace the new one", async () => {
     const loading = new FakeImage(thumb("a"))
     fail(loading)
     loading.src = copy("b") // the row now shows someone else
-    jest.runAllTimers()
+    await runRetries()
     expect(loading.src).toBe(copy("b"))
 
     const image = new FakeImage(thumb("a"))
     fail(image)
     image.src = copy("b")
     fail(image)
-    jest.runAllTimers()
+    await runRetries()
     expect(image.src).toBe(thumb("b"))
+  })
+
+  test("asks the host once and leaves a picture alone that does not exist", async () => {
+    hostStatus = 404
+    const image = new FakeImage(thumb("gone"))
+    const sameInOtherRow = new FakeImage(thumb("gone"))
+    fail(image)
+    fail(sameInOtherRow)
+    await runRetries()
+    expect(probes).toEqual([thumb("gone")])
+    expect([image.src, sameInOtherRow.src]).toEqual([thumb("gone"), thumb("gone")])
+    expect(image.style.visibility).toBe("hidden")
+  })
+
+  test("keeps retrying a refused picture without asking again", async () => {
+    const image = new FakeImage(thumb("busy"))
+    fail(image)
+    await runRetries()
+    const first = image.src
+    expect(first).toContain("hrk_image_retry=1-")
+    fail(image)
+    await runRetries()
+    expect(image.src).toContain("hrk_image_retry=2-")
+    expect(probes).toEqual([thumb("busy")])
   })
 })

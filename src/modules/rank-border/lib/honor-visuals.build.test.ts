@@ -38,6 +38,39 @@ describe("buildHonorView", () => {
     expect(view.frameUrl).toContain("startapp/honor_frame/event_partytime/frame_degree_s_4.png")
   })
 
+  const eventHonor = (assetbundleName: string, group: { honorType?: string, backgroundAssetbundleName?: string, frameName?: string }, honorRarity = "middle") =>
+    buildHonorView({
+      key: "r4",
+      label: "x",
+      honor: { id: 5251, groupId: 9, honorRarity, assetbundleName, levels: [] },
+      group: { id: 9, honorType: "event", ...group },
+      honorId: 5251,
+      level: 1,
+    }, ctx)
+
+  it("asks for no rank plate when the honor is one whole picture", () => {
+    const own = eventHonor("honor_5251", {})
+    expect(own.baseUrl).toContain("startapp/honor/honor_5251/degree_sub.png")
+    expect(own.rankUrl).toBeNull()
+    // tw and cn name the honor's own bundle as the background.
+    expect(eventHonor("honor_maimai", { backgroundAssetbundleName: "honor_maimai" }).rankUrl).toBeNull()
+  })
+
+  it("draws a rank over the whole badge unless it is a `TOP n` plate", () => {
+    const placement = (name: string) => eventHonor(name, { backgroundAssetbundleName: "honor_bg_event_x" }).rankPlacement
+    expect(["honor_0182", "honor_top_000100", "honor_top_000010_v2", "honor_memorial"].map(placement)).toEqual(["event", "event", "event", "event"])
+    expect(["honor_top_000100_event_wl_x_cp1", "honor_memory_echo", "honor_cbt_2024_4"].map(placement)).toEqual(["full", "full", "full"])
+  })
+
+  it("uses a group's frame only from the rarity it exists for", () => {
+    const frame = (frameName: string, rarity: string) =>
+      eventHonor("honor_0182", { backgroundAssetbundleName: "honor_bg_x", frameName }, rarity).frameUrl
+    expect(frame("honor_bg_supportv2_5", "middle")).toBe("/rank-border/honor/frame_degree_s_2.png")
+    expect(frame("honor_frame_event_memories_vbs", "middle")).toBe("/rank-border/honor/frame_degree_s_2.png")
+    expect(frame("honor_bg_supportv2_5", "high")).toContain("startapp/honor_frame/honor_bg_supportv2_5/frame_degree_s_3.png")
+    expect(frame("honor_frame_birthday_01_01", "middle")).toContain("startapp/honor_frame/honor_frame_birthday_01_01/frame_degree_s_2.png")
+  })
+
   it("falls back to the honor's own art and the stock frame without a group", () => {
     const view = buildHonorView({
       key: "r2",
