@@ -186,6 +186,7 @@ Also checked: `@/` instead of `../../`, the router imported by `src/main.ts` onl
 - An account can have no confirmed address: admin answers then carry `<user id>@unconfirmed.invalid`. Show an account's address through `describeEmail` (`@/lib/email`), which says so, and prefill or compare it through `confirmedEmail`.
 - Lay out by the component's own width with container queries (`@container` + `@min-[…]:`) rather than viewport breakpoints wherever a block can sit beside a sidebar or inside a dialog.
 - Text that can carry a long unbreakable token (backend or Kratos messages, URLs, ids) needs `min-w-0` on its flex/grid item and `[overflow-wrap:anywhere]`; `break-words` alone does not shrink a flex item, so the token pushes the layout wider than its card.
+- The page does not bounce at its ends with a mouse or trackpad (`overscroll-behavior-y: none` in `style.css`): the macOS bounce carries sticky bars off the window. Touch devices keep it.
 - The scroll-to-top/bottom buttons hang off the layout's bottom dock (`WebLayout.vue`, above the music player). A page with its own bottom bar marks it `data-page-bottom-bar` so the buttons move up past it on narrow screens.
 - Use `vue-sonner` for toast feedback.
 - Maintain responsive behavior for both desktop and mobile.
