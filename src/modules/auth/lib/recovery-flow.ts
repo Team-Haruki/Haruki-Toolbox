@@ -42,3 +42,14 @@ export function resolveRecoveryStep(page: RecoveryPageState): RecoveryStep {
   if (page.state === "passed_challenge") return "link-used"
   return page.fieldNames.includes("code") ? "code" : "address-after-flow"
 }
+
+const LONGEST_ADDRESS_BYTES = 254
+
+/**
+ * Whether the backend takes this for an address: the same check as its own,
+ * and looser than `isValidEmail`. Recovery is the last way into an account, so
+ * an unusual address must not be stopped here.
+ */
+export function isRecoveryAddress(address: string): boolean {
+  return /^[^@ \t\r\n]+@[^ \t\r\n]+$/.test(address) && new TextEncoder().encode(address).length <= LONGEST_ADDRESS_BYTES
+}

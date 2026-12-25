@@ -115,6 +115,12 @@ test("checks the address before it asks", async ({ page }) => {
   await sendButton(page).click()
   await expect(page.getByRole("alert")).toHaveText("邮箱格式不正确，请检查后重新填写")
   expect(sent).toHaveLength(0)
+
+  // An unusual address is the backend's to judge.
+  await emailField(page).fill("kanade@localhost")
+  await sendButton(page).click()
+  await expect(page.getByText("如果 kanade@localhost 有账号")).toBeVisible()
+  expect(sent).toEqual([{ email: "kanade@localhost" }])
 })
 
 for (const [answer, text] of [

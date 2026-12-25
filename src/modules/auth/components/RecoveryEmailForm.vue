@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { useTurnstileToken } from "@/composables/useTurnstileToken"
 import { CLOUDFLARE_TURNSTILE_ENABLED } from "@/config/turnstile"
-import { isValidEmail } from "@/lib/email"
 import { describeError } from "@/lib/error-utils"
 import Turnstile from "@/shared/components/Turnstile.vue"
 import { sendRecoveryEmail } from "@/modules/auth/api/recovery"
 import KratosFieldInput from "@/modules/auth/components/KratosFieldInput.vue"
 import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue"
 import type { KratosFlowMessage } from "@/modules/auth/composables/useKratosBrowserFlow"
+import { isRecoveryAddress } from "@/modules/auth/lib/recovery-flow"
 
 /**
  * The first step of account recovery: the address to mail. The backend sends
@@ -49,7 +49,7 @@ watch(email, () => {
 
 async function send() {
   const address = email.value.trim()
-  if (!isValidEmail(address)) {
+  if (!isRecoveryAddress(address)) {
     emailError.value = t(address ? "auth.kratos.reasons.invalidEmail" : "auth.validation.required")
     return
   }

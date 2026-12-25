@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { resolveRecoveryStep } from "./recovery-flow"
+import { isRecoveryAddress, resolveRecoveryStep } from "./recovery-flow"
 
 const loaded = { hasFlow: true, loading: false, failed: false, failedStatus: null, state: "sent_email", fieldNames: ["code"] }
 
@@ -30,6 +30,20 @@ describe("resolveRecoveryStep", () => {
     }
     for (const failedStatus of [null, 429, 500, 502, 503]) {
       expect(resolveRecoveryStep({ ...loaded, failed: true, failedStatus })).toBe("unreachable")
+    }
+  })
+})
+
+describe("isRecoveryAddress", () => {
+  test("lets unusual addresses through", () => {
+    for (const address of ["user@example.com", "user@localhost", "user@example.c", "a@b@example.com", "名字@例子.中国", `${"a".repeat(242)}@example.com`]) {
+      expect(isRecoveryAddress(address)).toBe(true)
+    }
+  })
+
+  test("stops what the backend refuses", () => {
+    for (const address of ["", "user", "user@", "@example.com", "us er@example.com", "user@exam\tple.com", `${"a".repeat(243)}@example.com`, `${"名".repeat(81)}@example.com`]) {
+      expect(isRecoveryAddress(address)).toBe(false)
     }
   })
 })
