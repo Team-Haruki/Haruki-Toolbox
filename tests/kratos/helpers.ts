@@ -44,6 +44,16 @@ export async function deleteIdentity(request: APIRequestContext, identity: TestI
   await request.delete(`${KRATOS_ADMIN_URL}/admin/identities/${identity.id}`)
 }
 
+/** What the backend puts into a recovery mail. */
+export async function createRecovery(request: APIRequestContext, identity: TestIdentity, lifetime = "30m") {
+  const response = await request.post(`${KRATOS_ADMIN_URL}/admin/recovery/code`, {
+    data: { identity_id: identity.id, expires_in: lifetime },
+  })
+  expect(response.status(), await response.text()).toBe(201)
+  const body = await response.json() as { recovery_link: string; recovery_code: string }
+  return { link: body.recovery_link, code: body.recovery_code }
+}
+
 export interface SessionProbe {
   status: number
   aal: string | null

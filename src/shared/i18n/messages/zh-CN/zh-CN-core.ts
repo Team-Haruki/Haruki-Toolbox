@@ -79,6 +79,7 @@ export default {
     "ticketQuotaExceeded": "你的工单数量已达上限。请等待现有工单处理完毕后再新建。",
     "messageLength": "消息内容需要在 1 到 4000 个字符之间。请调整后重新发送。",
     "captchaFailed": "人机验证未通过。请重新完成验证后再试。",
+    "recoveryMailsLimited": "请使用已收到的邮件，或最多等 10 分钟再试",
     "invalidVerificationCode": "验证码不正确。请检查后重新输入。",
     "reauthRequired": "需要重新验证密码后才能继续",
     "adminSecondFactorRequired": "管理后台需要先完成两步验证",
@@ -101,6 +102,7 @@ export default {
     "playlistResponseIncomplete": "歌单数据不完整，请稍后再试。"
   },
   "turnstile": {
+    "required": "请先完成人机验证",
     "loading": "正在加载验证码组件...",
     "loadFailed": "验证码组件加载失败，请检查网络后重试",
     "retry": "重试加载"
@@ -301,6 +303,7 @@ export default {
         "4070006": "验证码无效或已使用，请检查后重新输入，或重新发送验证码",
         "5000001": "登录服务发生了内部错误，请稍后重试",
         "5000002": "当前没有可用的登录方式，请联系管理员",
+        "4990001": "这个验证码不能用来找回账号。请打开我们刚发到你邮箱的邮件里的链接，输入同一封邮件里的验证码。几分钟内没收到的话，请重新发送。",
         "5000003": "你的组织要求使用单点登录，但还没有配置登录方式。请联系管理员。"
       },
       "variants": {
@@ -447,7 +450,15 @@ export default {
       "description": "重置账号密码",
       "title": "重置密码",
       "newPasswordLabel": "新密码",
-      "submit": "确认重置"
+      "submit": "确认重置",
+      "send": "发送邮件",
+      "sendAgain": "重新发送",
+      "resend": "重新发送邮件",
+      "sent": "如果 {email} 有账号，邮件已经在路上。请在 30 分钟内打开邮件里的链接。",
+      "sendFailed": "邮件发送失败，请重试",
+      "linkExpired": "链接已失效，请重新发送邮件",
+      "linkUsed": "这个链接已经用过了，请重新发送邮件",
+      "unreachable": "登录服务暂时无法连接，请稍后重试"
     },
     "verification": {
       "description": "验证邮箱以激活账号",

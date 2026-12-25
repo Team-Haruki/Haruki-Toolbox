@@ -90,13 +90,17 @@ const KRATOS_STATES: KratosState[] = [
   flowState("verification", "verification-wrong-code", /验证码无效或已使用/),
   flowState("verification", "verification-passed", /邮箱验证成功/),
   flowState("verification", "verification-expired", /验证页面停留时间过长/),
-  flowState("recovery", "recovery-initial", /发送验证码/),
-  flowState("recovery", "recovery-sent-email", /重新发送验证码/),
+  flowState("recovery", "recovery-initial", /发送邮件/),
+  flowState("recovery", "recovery-sent-email", /找回密码验证码已发送/),
   flowState("recovery", "recovery-wrong-code", /验证码无效或已使用/),
   flowState("recovery", "recovery-resent", /找回密码验证码已发送/),
   flowState("recovery", "recovery-unknown-address", /找回密码验证码已发送/),
   flowState("recovery", "recovery-too-many-attempts", /尝试次数过多/),
   flowState("recovery", "recovery-expired", /找回密码页面停留时间过长/),
+  flowState("recovery", "recovery-mailed", /重新发送邮件/),
+  flowState("recovery", "recovery-mailed-wrong-code", /验证码无效或已使用/),
+  flowState("recovery", "recovery-mailed-used", /这个链接已经用过了/),
+  flowState("recovery", "recovery-not-accepted", /这个验证码不能用来找回账号/),
   flowState("settings", "settings-initial", /保存/, "section=profile"),
   flowState("settings", "settings-initial", /新密码/, "section=password"),
   flowState("settings", "settings-initial", /添加通行密钥/, "section=mfa"),
@@ -241,8 +245,8 @@ test("the error page keeps the raw Kratos reason in collapsed technical details"
   await expect(reason).toBeVisible()
 })
 
-test("the recovery resend button posts the address it was issued for", async ({ page }) => {
-  await openState(page, flowState("recovery", "recovery-sent-email", /重新发送验证码/))
+test("the verification resend button posts the address it was issued for", async ({ page }) => {
+  await openState(page, flowState("verification", "verification-sent-email", /重新发送验证码/))
   const resend = page.getByRole("button", { name: "重新发送验证码" })
   await expect(resend).toHaveAttribute("name", "email")
   await expect(resend).toHaveAttribute("value", "kanade@example.com")
@@ -270,7 +274,7 @@ test("Kratos webauthn.js alerts show as localized toasts while its script is on 
 const screenshotDir = process.env.KRATOS_I18N_SCREENSHOT_DIR
 const SCREENSHOT_STATES = [
   "login-initial", "login-wrong-password", "registration-initial", "registration-choose-credentials", "registration-password-too-short",
-  "recovery-sent-email", "recovery-too-many-attempts", "settings-initial#section-mfa", "settings-keys-registered#section-mfa",
+  "recovery-mailed", "recovery-not-accepted", "settings-initial#section-mfa", "settings-keys-registered#section-mfa",
   "settings-initial#section-oidc", "error-csrf",
 ]
 

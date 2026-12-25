@@ -1,0 +1,70 @@
+{
+  "_note": "captured: the same flow opened again after its code was accepted",
+  "id": "5c1f0f5e-2d0a-4a53-9a55-0c4f7f1f2a11",
+  "type": "browser",
+  "expires_at": "2026-12-25T07:26:28.61098Z",
+  "issued_at": "2026-12-25T06:56:28.61098Z",
+  "request_url": "http://127.0.0.1:9/admin/recovery/code",
+  "active": "code",
+  "ui": {
+    "action": "http://127.0.0.1:9/self-service/recovery?flow=5c1f0f5e-2d0a-4a53-9a55-0c4f7f1f2a11",
+    "method": "POST",
+    "nodes": [
+      {
+        "type": "input",
+        "group": "code",
+        "attributes": {
+          "name": "code",
+          "type": "text",
+          "required": true,
+          "pattern": "[0-9]+",
+          "disabled": false,
+          "maxlength": 6,
+          "node_type": "input"
+        },
+        "messages": [],
+        "meta": {
+          "label": {
+            "id": 1070010,
+            "text": "Recovery code",
+            "type": "info"
+          }
+        }
+      },
+      {
+        "type": "input",
+        "group": "code",
+        "attributes": {
+          "name": "method",
+          "type": "submit",
+          "value": "code",
+          "disabled": false,
+          "node_type": "input"
+        },
+        "messages": [],
+        "meta": {
+          "label": {
+            "id": 1070009,
+            "text": "Continue",
+            "type": "info"
+          }
+        }
+      },
+      {
+        "type": "input",
+        "group": "default",
+        "attributes": {
+          "name": "csrf_token",
+          "type": "hidden",
+          "value": "e2e-csrf-token==",
+          "required": true,
+          "disabled": false,
+          "node_type": "input"
+        },
+        "messages": [],
+        "meta": {}
+      }
+    ]
+  },
+  "state": "passed_challenge"
+}

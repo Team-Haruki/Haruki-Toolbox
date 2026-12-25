@@ -79,6 +79,7 @@ export default {
     "ticketQuotaExceeded": "你的工單數量已達上限。請等待現有工單處理完畢後再新建。",
     "messageLength": "訊息內容需要在 1 到 4000 個字元之間。請調整後重新發送。",
     "captchaFailed": "人機驗證未通過。請重新完成驗證後再試。",
+    "recoveryMailsLimited": "請使用已收到的郵件，或最多等 10 分鐘再試",
     "invalidVerificationCode": "驗證碼不正確。請檢查後重新輸入。",
     "reauthRequired": "需要重新驗證密碼後才能繼續",
     "adminSecondFactorRequired": "管理後台需要先完成兩步驗證",
@@ -101,6 +102,7 @@ export default {
     "playlistResponseIncomplete": "歌單資料不完整，請稍後再試。"
   },
   "turnstile": {
+    "required": "請先完成人機驗證",
     "loading": "正在載入驗證碼元件...",
     "loadFailed": "驗證碼元件載入失敗，請檢查網路後重試",
     "retry": "重試載入"
@@ -299,6 +301,7 @@ export default {
         "4070004": "連結中缺少驗證憑據，請重新發送驗證郵件",
         "4070005": "驗證頁面停留時間過長，已自動重新整理，請重新操作",
         "4070006": "驗證碼無效或已使用，請檢查後重新輸入，或重新發送驗證碼",
+        "4990001": "這個驗證碼不能用來找回帳號。請開啟我們剛發到你信箱的郵件裡的連結，輸入同一封郵件裡的驗證碼。幾分鐘內沒收到的話，請重新發送。",
         "5000001": "登入服務發生了內部錯誤，請稍後重試",
         "5000002": "當前沒有可用的登入方式，請聯絡管理員",
         "5000003": "你的組織要求使用單點登入，但還沒有配置登入方式。請聯絡管理員。"
@@ -447,7 +450,15 @@ export default {
       "description": "重置帳號密碼",
       "title": "重置密碼",
       "newPasswordLabel": "新密碼",
-      "submit": "確認重置"
+      "submit": "確認重置",
+      "send": "傳送郵件",
+      "sendAgain": "重新發送",
+      "resend": "重新發送郵件",
+      "sent": "如果 {email} 有帳號，郵件已經在路上。請在 30 分鐘內開啟郵件裡的連結。",
+      "sendFailed": "郵件傳送失敗，請重試",
+      "linkExpired": "連結已失效，請重新發送郵件",
+      "linkUsed": "這個連結已經用過了，請重新發送郵件",
+      "unreachable": "登入服務暫時無法連線，請稍後重試"
     },
     "verification": {
       "description": "驗證信箱以啟用帳號",

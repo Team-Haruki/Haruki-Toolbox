@@ -339,7 +339,6 @@ export default {
         "emailNotVerifiedDescription": "请先验证邮箱后再进行社交平台账号绑定操作",
         "sendFailedTitle": "发送失败",
         "sendFailedFallback": "验证码没有发出去，请检查 QQ 号后重试；多次失败请稍后再试",
-        "completeCaptchaDescription": "请先完成人机验证",
         "verificationCodeSentTitle": "验证码已发送",
         "verificationCodeSentDescription": "请前往QQ {account} 的邮箱查收",
         "generateFailedTitle": "生成失败",

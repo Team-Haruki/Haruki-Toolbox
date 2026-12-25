@@ -61,7 +61,10 @@ export const KRATOS_TEXT_IDS_NEWER: readonly number[] = [
   5000003,
 ]
 
-export const KRATOS_TEXT_IDS: readonly number[] = [...KRATOS_TEXT_IDS_V26_2, ...KRATOS_TEXT_IDS_NEWER]
+/** Not from Kratos: messages the Toolbox backend adds to a flow. */
+const BACKEND_TEXT_IDS: readonly number[] = [4990001]
+
+export const KRATOS_TEXT_IDS: readonly number[] = [...KRATOS_TEXT_IDS_V26_2, ...KRATOS_TEXT_IDS_NEWER, ...BACKEND_TEXT_IDS]
 
 /** @internal For the locale test: error ids (`error.id`) a self-service error or the error page can carry (text/message_error.go and herodot). */
 export const KRATOS_ERROR_IDS: readonly string[] = [

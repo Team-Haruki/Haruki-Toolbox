@@ -2,6 +2,7 @@ import { computed, nextTick, ref } from "vue"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { runAsyncAction } from "@/composables/useAsyncAction"
+import { useTurnstileToken } from "@/composables/useTurnstileToken"
 import { describeError } from "@/lib/error-utils"
 import { useUserStore } from "@/shared/stores/user"
 import type { SocialPlatform } from "@/types/social-platform"
@@ -18,7 +19,6 @@ import {
   extractUpdatedSocial,
   isNotVerifiedMessage,
 } from "@/modules/user-settings/lib/im-binding-response"
-import { useIMBindingTurnstile } from "@/modules/user-settings/composables/useIMBindingTurnstile"
 import { isSocialPlatform } from "@/lib/social-platform"
 import { validateSocialAccountId } from "@/modules/user-settings/lib/social-account-validation"
 import { CLOUDFLARE_TURNSTILE_ENABLED } from "@/config/turnstile"
@@ -62,7 +62,7 @@ export function useIMBindingSettings() {
     onTurnstileInvalid,
     resetTurnstileState,
     triggerTurnstile,
-  } = useIMBindingTurnstile()
+  } = useTurnstileToken()
 
   function requireUserId(actionTitle = t("userSettings.common.actionFailedTitle")): string | null {
     return resolveRequiredUserId(userStore.userId, actionTitle)
@@ -96,7 +96,7 @@ export function useIMBindingSettings() {
 
   async function sendQQVerificationCode(userId: string, accountId: string) {
     if (isTurnstileEnabled && !turnstileToken.value) {
-      sendError.value = t("userSettings.imBinding.toast.completeCaptchaDescription")
+      sendError.value = t("turnstile.required")
       triggerTurnstile()
       return
     }
