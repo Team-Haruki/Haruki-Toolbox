@@ -1,4 +1,14 @@
-import { resolveRedirectFromFlowReturnTo } from "@/modules/auth/lib/return-to"
+import { resolveRedirectFromFlowReturnTo, unwrapVerificationTarget } from "@/modules/auth/lib/return-to"
+
+/**
+ * Whether the answer to loading a flow means that the flow is of no use any
+ * more: it expired (410), belongs to another browser (403), is unknown (404),
+ * or Kratos does not verify addresses any longer (400). No answer (null), a
+ * rate limit and a failure of the service say nothing about the flow.
+ */
+export function isVerificationFlowGone(status: number | null): boolean {
+  return status !== null && status >= 400 && status < 500 && status !== 429
+}
 
 /** Kratos state of a verification flow whose code was accepted. */
 export const VERIFICATION_PASSED_STATE = "passed_challenge"
@@ -25,6 +35,9 @@ export interface VerificationContinueSource {
  * challenge, `/device?user_code=…`). Once the code is accepted the flow carries
  * no form to submit, only a `continue` link.
  *
+ * Sign-up names the verification page itself, with that target inside: the
+ * address is confirmed here, so the link goes straight to the target.
+ *
  * Order: the flow's `return_to`, then Kratos' own `continue` link, each only
  * when it is a path on the current origin, else the app root. Off-origin
  * targets (the API origin is an allowed Kratos return URL, for instance) are
@@ -39,7 +52,7 @@ export function resolveVerificationContinuePath(
     return null
   }
 
-  return resolveRedirectFromFlowReturnTo(source.returnTo, currentOrigin)
-    ?? resolveRedirectFromFlowReturnTo(continueHref, currentOrigin)
-    ?? "/"
+  const readTarget = (value: string) =>
+    unwrapVerificationTarget(resolveRedirectFromFlowReturnTo(value, currentOrigin), currentOrigin)
+  return readTarget(source.returnTo) ?? readTarget(continueHref) ?? "/"
 }

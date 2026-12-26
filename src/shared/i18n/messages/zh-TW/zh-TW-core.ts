@@ -80,6 +80,9 @@ export default {
     "ticketQuotaExceeded": "你的工單數量已達上限。請等待現有工單處理完畢後再新建。",
     "messageLength": "訊息內容需要在 1 到 4000 個字元之間。請調整後重新發送。",
     "captchaFailed": "人機驗證未通過。請重新完成驗證後再試。",
+    "captchaUnavailable": "人機驗證暫時不可用，請稍後再試",
+    "verificationMailNotSent": "郵件沒有發出，請稍後再試",
+    "accountCheckUnavailable": "暫時無法確認帳號，請稍後再試",
     "recoveryMailsLimited": "請使用已收到的郵件，或最多等 10 分鐘再試",
     "invalidVerificationCode": "驗證碼不正確。請檢查後重新輸入。",
     "reauthRequired": "需要重新驗證密碼後才能繼續",
@@ -471,7 +474,19 @@ export default {
       "description": "驗證信箱以啟用帳號",
       "title": "驗證信箱",
       "submit": "提交驗證",
-      "continue": "繼續"
+      "continue": "繼續",
+      "send": "傳送驗證碼",
+      "sendAgain": "重新發送驗證碼",
+      "haveCode": "我已經有驗證碼",
+      "sent": "驗證碼已發到 {email}，30 分鐘內有效",
+      "enterCode": "輸入發到 {email} 的驗證碼，30 分鐘內收到的都可以用",
+      "codePlaceholder": "8 位數字",
+      "codeFormat": "驗證碼是 8 位數字",
+      "wrongAddress": "信箱寫錯了？",
+      "addressChanged": "信箱剛剛換過，請重新發送驗證碼",
+      "tooManyMails": "傳送太頻繁，已收到的驗證碼仍然可以用",
+      "tooManyCodes": "嘗試次數太多，重新發送驗證碼也需要等待",
+      "unavailable": "暫時無法驗證，請稍後再試"
     },
     "validation": {
       "required": "請填寫此項"

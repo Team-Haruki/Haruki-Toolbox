@@ -1,9 +1,10 @@
 import { until } from "@vueuse/core"
-import { isBackendMessage } from "@/lib/error-utils"
+import { isBackendMessage, readApiErrorStatus } from "@/lib/error-utils"
 import { TranslatedError } from "@/lib/translated-error"
 import { getCurrentUser } from "@/core/session/account-api"
 import { sweepAccountData } from "@/core/session/account-data"
 import { loadKratosSessionState } from "@/core/session/assurance"
+import { isAddressUnverified, owesEmailVerification } from "@/core/session/email-verification"
 import { endSession } from "@/core/session/end-session"
 import { adoptKratosSession, applyAccount, currentSessionEpoch } from "@/core/session/local-session"
 import { announceSession } from "@/core/session/session-channel"
@@ -15,8 +16,9 @@ import type { UserSettings } from "@/types/get-settings"
 const KRATOS_HEDGE_MS = 1500
 
 /**
- * How much longer the backend may take when Kratos knows no session. A ban
- * ends the session in Kratos as well, and only the backend says why.
+ * How much longer the backend may take when Kratos knows no session, or one
+ * whose address is not confirmed. A ban ends the session in Kratos as well,
+ * and only the backend says why; and only it knows whether there is an account.
  */
 const BACKEND_REASON_MS = 1000
 
@@ -67,9 +69,11 @@ export function loadAccount(): Promise<UserSettings> {
  */
 export async function syncAccount(): Promise<boolean> {
   const epoch = currentSessionEpoch()
-  const account = await loadAccount().catch((error: unknown) => {
+  const account = await loadAccount().catch(async (error: unknown) => {
     if (epoch === currentSessionEpoch() && isBackendMessage(error, "emailNotLinked")) {
       useUserStore().setEmailUnlinked(true)
+    } else if (readApiErrorStatus(error) === 401 && await owesEmailVerification() && epoch === currentSessionEpoch()) {
+      useUserStore().setVerificationRequired(true)
     }
     throw error
   })
@@ -119,6 +123,13 @@ async function findSession(): Promise<void> {
   }
   switch (state?.status) {
     case "active":
+      // Whether there is an account at all decides where the first page leads.
+      if (isAddressUnverified(state.session)) {
+        await Promise.race([synced, delay(BACKEND_REASON_MS)])
+        if (!undecided()) {
+          return
+        }
+      }
       adoptKratosSession(state.session)
       return
     case "none":

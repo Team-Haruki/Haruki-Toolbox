@@ -3,12 +3,15 @@ import {
   LOGIN_SUCCESS_QUERY_PARAM,
   buildAuthPageLink,
   buildFlowReturnTo,
+  buildVerificationReturnTo,
   isAllowedFlowReturnTo,
   parseAllowedReturnToOrigins,
   resolveAuthPageRedirect,
   resolveBrowserOrigin,
   resolveRedirectFromFlowReturnTo,
   resolveSettingsReturnOrigin,
+  resolveVerificationTarget,
+  unwrapVerificationTarget,
 } from "./return-to"
 
 const ORIGIN = "https://haruki.seiunx.com"
@@ -187,5 +190,35 @@ describe("resolveSettingsReturnOrigin", () => {
     expect(resolve(`${KRATOS}/ui`, KRATOS)).toBe(ORIGIN)
     expect(resolve(`${SITE}/self-service/settings/browser`, SITE)).toBe(SITE)
     expect(resolve(undefined, `${SITE}/self-service/settings`)).toBe(ORIGIN)
+  })
+})
+
+describe("the verification page as a return target", () => {
+  const CHALLENGE = "/oauth2/login?login_challenge=abc%2B1&x=2"
+
+  it("carries the target through sign-up and back", () => {
+    const returnTo = buildVerificationReturnTo(CHALLENGE, ORIGIN)
+    expect(new URL(returnTo).searchParams.get("return_to")).toBe(CHALLENGE)
+    expect(resolveVerificationTarget(new URL(returnTo).searchParams.get("return_to"), ORIGIN)).toBe(CHALLENGE)
+    expect(unwrapVerificationTarget(returnTo.slice(ORIGIN.length), ORIGIN)).toBe(CHALLENGE)
+    expect(buildVerificationReturnTo(null, ORIGIN)).toBe(`${ORIGIN}/user/verification`)
+  })
+
+  it("never leads to itself", () => {
+    const nested = buildVerificationReturnTo(buildVerificationReturnTo("/cards", ORIGIN), ORIGIN)
+    expect(resolveVerificationTarget(nested, ORIGIN)).toBe("/cards")
+    expect(resolveVerificationTarget("/user/verification", ORIGIN)).toBe("/")
+    expect(unwrapVerificationTarget("/user/verification?return_to=/user/verification", ORIGIN)).toBeNull()
+    let endless = "/cards"
+    for (let i = 0; i < 6; i += 1) endless = buildVerificationReturnTo(endless, ORIGIN)
+    expect(resolveVerificationTarget(endless, ORIGIN)).toBe("/")
+  })
+
+  it("stays on the site and drops the sign-in marker", () => {
+    expect(resolveVerificationTarget("https://evil.example/", ORIGIN)).toBe("/")
+    expect(resolveVerificationTarget("/user/verification?return_to=https://evil.example/", ORIGIN)).toBe("/")
+    expect(resolveVerificationTarget(["/cards"], ORIGIN)).toBe("/")
+    expect(resolveVerificationTarget(undefined, ORIGIN)).toBe("/")
+    expect(resolveVerificationTarget("/cards?tab=2&_login_success=1", ORIGIN)).toBe("/cards?tab=2")
   })
 })

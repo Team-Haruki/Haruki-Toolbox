@@ -51,6 +51,8 @@ export const useUserStore = defineStore("user", () => {
     const isEmailUnlinked = ref(false)
     /** This document showed an account that it had to forget. */
     const hasForgottenAccount = ref(false)
+    /** Signed in for the first time: the backend sets the account up once the e-mail address is confirmed. */
+    const isVerificationRequired = ref(false)
     const isLoggedIn = computed(() => sessionStatus.value === "signed-in")
     /** Neither signed in nor signed out yet: show a neutral placeholder, not the signed-out page. */
     const isSessionPending = computed(() => sessionStatus.value === "checking")
@@ -131,6 +133,10 @@ export const useUserStore = defineStore("user", () => {
         isEmailUnlinked.value = unlinked
     }
 
+    function setVerificationRequired(required: boolean) {
+        isVerificationRequired.value = required
+    }
+
     function setIOSUploadCode(code: string | null) {
         iosUploadCode.value = code
     }
@@ -151,6 +157,7 @@ export const useUserStore = defineStore("user", () => {
         settingsSyncState,
         isEmailUnlinked,
         hasForgottenAccount,
+        isVerificationRequired,
         isLoggedIn,
         isSessionPending,
         isAccountPending,
@@ -163,6 +170,7 @@ export const useUserStore = defineStore("user", () => {
         setSessionStatus,
         setSettingsSyncState,
         setEmailUnlinked,
+        setVerificationRequired,
         setIOSUploadCode,
         clearUser,
     }

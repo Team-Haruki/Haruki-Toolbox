@@ -23,6 +23,11 @@ const CACHED = {
   gameAccountBindings: [{ server: "jp" as const, userId: "7", verified: true }],
 }
 
+const unverified = {
+  traits: { email: "new@example.com" },
+  verifiable_addresses: [{ value: "new@example.com", verified: false }],
+}
+
 let services: FakeSessionServices
 let accountData: { cleared: number; kept: string[] }
 let unregister: () => void
@@ -114,6 +119,57 @@ describe("bootstrapSession", () => {
     services.me = refused(403, "forbidden")
     await syncAccount().catch(() => undefined)
     expect(store.isEmailUnlinked).toBe(false)
+  })
+
+  it("knows a first sign-in whose address is not confirmed, until there is an account", async () => {
+    const store = useUserStore()
+    services.me = refused(401, "invalid user session")
+    services.whoami = whoamiActive("aal1", unverified)
+    await runBootstrap()
+    expect([store.sessionStatus, store.settingsSyncState, store.isVerificationRequired]).toEqual(["signed-in", "failed", true])
+    expect(store.emailInfo).toEqual({ email: "new@example.com", verified: false })
+
+    services.me = account({ userId: "user-1", name: "New" })
+    await syncAccount()
+    expect([store.settingsSyncState, store.isVerificationRequired]).toEqual(["synced", false])
+  })
+
+  it("learns it later when the backend answers after Kratos", async () => {
+    const store = useUserStore()
+    const late = pendingReply()
+    services.me = late.reply
+    services.whoami = whoamiActive("aal1", unverified)
+    const done = bootstrapSession()
+    for (let elapsed = 0; elapsed < 3000; elapsed += 100) {
+      await flushPromises()
+      jest.advanceTimersByTime(100)
+    }
+    await done
+    expect([store.sessionStatus, store.isVerificationRequired]).toEqual(["signed-in", false])
+    late.answer(refused(401, "invalid user session"))
+    await flushPromises()
+    expect(store.isVerificationRequired).toBe(true)
+  })
+
+  it("does not take other sessions for a first sign-in", async () => {
+    const store = useUserStore()
+    // The address of an account that exists was changed.
+    services.me = account({ userId: "user-1", name: "Old", emailInfo: { email: "new@example.com", verified: false } })
+    services.whoami = whoamiActive("aal1", unverified)
+    await runBootstrap()
+    expect([store.settingsSyncState, store.isVerificationRequired]).toEqual(["synced", false])
+
+    // Refused for another reason, and refused although the address is confirmed.
+    await endSession("unconfirmed")
+    services.me = refused(503, "unavailable")
+    await runBootstrap()
+    expect(store.isVerificationRequired).toBe(false)
+
+    await endSession("unconfirmed")
+    services.me = refused(401, "invalid user session")
+    services.whoami = whoamiActive("aal1", { traits: { email: "me@example.com" }, verifiable_addresses: [{ value: "me@example.com", verified: true }] })
+    await runBootstrap()
+    expect([store.sessionStatus, store.isVerificationRequired]).toEqual(["signed-in", false])
   })
 
   it("does not mix a cached account with the one Kratos knows", async () => {

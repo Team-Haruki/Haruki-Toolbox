@@ -76,6 +76,11 @@ selfservice:
     registration:
       lifespan: 10m
       ui_url: http://localhost:4183/user/register
+      after:
+        password:
+          hooks:
+            - hook: session
+            - hook: show_verification_ui
 session:
   lifespan: 72h
   whoami:

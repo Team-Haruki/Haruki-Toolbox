@@ -298,6 +298,9 @@ function expectSameOriginTarget(returnTo: string | null | undefined, target: str
   expect(`${url.pathname}${url.search}`).toBe(target)
 }
 
+// Sign-up goes on with confirming the address, and the target follows after that.
+const verificationFor = (target: string) => `/user/verification?${new URLSearchParams({ return_to: target })}`
+
 test("register link on the sign-in page keeps the redirect target", async ({ page }) => {
   const startedReturnTo = await mockKratosAuthFlows(page)
 
@@ -313,7 +316,7 @@ test("register link on the sign-in page keeps the redirect target", async ({ pag
   // Following it starts the registration flow with the same target.
   await registerLink.click()
   await page.waitForURL(/\/user\/register\?flow=e2e-registration-flow/)
-  expectSameOriginTarget(startedReturnTo.registration, DEVICE_REDIRECT)
+  expectSameOriginTarget(startedReturnTo.registration, verificationFor(DEVICE_REDIRECT))
 })
 
 test("register link on a plain sign-in page carries no redirect", async ({ page }) => {
@@ -328,10 +331,10 @@ test("register link on a plain sign-in page carries no redirect", async ({ page 
   await expect(registerLink).toBeVisible()
   expect(await registerLink.getAttribute("href")).toBe("/user/register")
 
-  // So the registration flow keeps the Kratos default return URL.
+  // So the sign-up leads to confirming the address and no further.
   await registerLink.click()
   await page.waitForURL(/\/user\/register\?flow=e2e-registration-flow/)
-  expect(startedReturnTo.registration).toBeNull()
+  expectSameOriginTarget(startedReturnTo.registration, "/user/verification")
 })
 
 test("register page passes the redirect target to Kratos as return_to", async ({ page }) => {
@@ -339,7 +342,7 @@ test("register page passes the redirect target to Kratos as return_to", async ({
 
   await page.goto(`/user/register?redirect=${encodeURIComponent(DEVICE_REDIRECT)}`)
   await page.waitForURL(/\/user\/register\?flow=e2e-registration-flow/)
-  expectSameOriginTarget(startedReturnTo.registration, DEVICE_REDIRECT)
+  expectSameOriginTarget(startedReturnTo.registration, verificationFor(DEVICE_REDIRECT))
 
   // The sign-in link recovers the target from the loaded flow.
   const loginLink = page.getByRole("link", { name: /^(去登录|Sign in)$/ })
@@ -353,7 +356,7 @@ test("register page ignores an off-origin redirect", async ({ page }) => {
 
   await page.goto(`/user/register?redirect=${encodeURIComponent("/\\evil.example/")}`)
   await page.waitForURL(/\/user\/register\?flow=e2e-registration-flow/)
-  expect(startedReturnTo.registration).toBeNull()
+  expectSameOriginTarget(startedReturnTo.registration, "/user/verification")
 
   const loginLink = page.getByRole("link", { name: /^(去登录|Sign in)$/ })
   await expect(loginLink).toBeVisible()
@@ -367,8 +370,8 @@ test("register page restarts a flow whose return_to leaves the allowed origins",
 
   await page.goto("/user/register?flow=e2e-registration-flow")
 
-  // The page starts a fresh flow, which carries no return_to.
-  await expect.poll(() => startedReturnTo.registration).toBeNull()
+  // The page starts a fresh flow, which returns to the site.
+  await expect.poll(() => startedReturnTo.registration).toBe(`http://${APP_HOST}/user/verification`)
 })
 
 test("verification page continues to the sign-up target once the code is accepted", async ({ page }) => {

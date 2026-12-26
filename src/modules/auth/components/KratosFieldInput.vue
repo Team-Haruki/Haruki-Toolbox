@@ -18,6 +18,8 @@ const props = withDefaults(defineProps<{
   type: string
   label: string
   autocomplete?: string
+  /** The keyboard a phone shows, for a text field that takes only digits. */
+  inputmode?: "numeric"
   required?: boolean
   disabled?: boolean
   placeholder?: string
@@ -28,6 +30,7 @@ const props = withDefaults(defineProps<{
   size?: "default" | "lg"
 }>(), {
   autocomplete: undefined,
+  inputmode: undefined,
   required: false,
   disabled: false,
   placeholder: undefined,
@@ -84,6 +87,7 @@ watch(
         :name="name"
         :type="inputType"
         :autocomplete="autocomplete || undefined"
+        :inputmode="inputmode"
         :required="required"
         :disabled="disabled"
         :placeholder="placeholder || undefined"

@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from "node:crypto"
 import { expect, type APIRequestContext, type CDPSession, type Page } from "@playwright/test"
 
 export const KRATOS_PUBLIC_URL = "http://localhost:4433"
-const KRATOS_ADMIN_URL = "http://127.0.0.1:4434"
+export const KRATOS_ADMIN_URL = "http://127.0.0.1:4434"
 /** The closed port every backend but Kratos points at in `.env.kratos`. */
 const BACKEND_ORIGIN = "http://127.0.0.1:9"
 

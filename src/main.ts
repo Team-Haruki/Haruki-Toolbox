@@ -18,6 +18,7 @@ import { createLogger } from "@/lib/logger";
 import { resolvePreMountDark, resolvePreMountLocale } from "@/lib/pre-mount-preferences";
 import { registerAccountData } from "@/core/session/account-data";
 import { bootstrapSession } from "@/core/session/bootstrap";
+import { followEmailVerification } from "@/core/session/email-verification";
 import { installSessionSync } from "@/core/session/live-session";
 import { accountDataStores } from "@/account-data-stores";
 import { HOME_TOOL_URLS } from "@/modules/home/lib/home-trays";
@@ -101,6 +102,7 @@ async function startApp() {
     })
     accountDataStores.forEach(registerAccountData)
     installSessionSync(router)
+    followEmailVerification(router)
     // The locale, the first page's chunks and the session do not depend on
     // each other and start together. Only the locale holds the mount back:
     // locales are lazy chunks, and no raw translation keys may ever flash.

@@ -7,14 +7,21 @@ import { useKratosBrowserFlow } from "@/modules/auth/composables/useKratosBrowse
 import { useFlowReturnToGuard } from "@/modules/auth/composables/useFlowReturnToGuard"
 import {
   buildAuthPageLink,
-  buildFlowReturnTo,
+  buildVerificationReturnTo,
   resolveAuthPageRedirect,
   resolveBrowserOrigin,
+  unwrapVerificationTarget,
 } from "@/modules/auth/lib/return-to"
 import AuthPageShell from "@/modules/auth/components/AuthPageShell.vue"
 import KratosAuthForm from "@/modules/auth/components/KratosAuthForm.vue"
 
 const route = useRoute()
+
+/** Where the sign-up was heading: the page's own `?redirect`, or what the flow kept inside its return target. */
+function resolveTarget(returnTo: string): string | null {
+  const origin = resolveBrowserOrigin()
+  return unwrapVerificationTarget(resolveAuthPageRedirect(route.query.redirect, returnTo, origin), origin)
+}
 
 const {
   loading,
@@ -34,12 +41,9 @@ const {
   invokeVisibleFieldAction,
   restartFlow,
 } = useKratosBrowserFlow("registration", {
-  // Only a safe ?redirect (forwarded by the sign-in page) becomes return_to;
-  // without one the flow keeps the Kratos default return URL.
-  getReturnTo: (expiredReturnTo) => buildFlowReturnTo(
-    resolveAuthPageRedirect(route.query.redirect, expiredReturnTo, resolveBrowserOrigin()),
-    resolveBrowserOrigin()
-  ),
+  // A new account starts with confirming its address, which then leads on to
+  // the target of the sign-in page (only a safe ?redirect counts).
+  getReturnTo: (expiredReturnTo) => buildVerificationReturnTo(resolveTarget(expiredReturnTo), resolveBrowserOrigin()),
 })
 const { t } = useI18n()
 
@@ -52,10 +56,7 @@ useFlowReturnToGuard(
 )
 
 const loginLink = computed(() =>
-  buildAuthPageLink(
-    "/user/login",
-    resolveAuthPageRedirect(route.query.redirect, flowReturnTo.value, resolveBrowserOrigin())
-  )
+  buildAuthPageLink("/user/login", resolveTarget(flowReturnTo.value))
 )
 
 const isReady = computed(() => !loading.value && !loadError.value && action.value !== "")

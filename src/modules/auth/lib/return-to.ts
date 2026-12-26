@@ -226,6 +226,42 @@ export function resolveAuthPageRedirect(
   return redirect === "/" ? null : redirect
 }
 
+const VERIFICATION_PATH = "/user/verification"
+
+/**
+ * The page behind an in-app path that may be the verification page with its
+ * own target inside, as sign-up hands it to Kratos. Null when there is none:
+ * the verification must not lead to itself.
+ */
+export function unwrapVerificationTarget(path: string | null, currentOrigin: string): string | null {
+  let target = path
+  for (let depth = 0; target && depth < 4; depth += 1) {
+    const url = new URL(target, currentOrigin)
+    if (url.pathname !== VERIFICATION_PATH) {
+      return target
+    }
+    target = resolveRedirectFromFlowReturnTo(url.searchParams.get("return_to") ?? "", currentOrigin, [LOGIN_SUCCESS_QUERY_PARAM])
+  }
+  return null
+}
+
+/** Where the verification page leads once the address is confirmed: its own `?return_to`, else the app root. */
+export function resolveVerificationTarget(returnTo: unknown, currentOrigin: string): string {
+  const path = typeof returnTo === "string"
+    ? resolveRedirectFromFlowReturnTo(returnTo, currentOrigin, [LOGIN_SUCCESS_QUERY_PARAM])
+    : null
+  return unwrapVerificationTarget(path, currentOrigin) ?? "/"
+}
+
+/** The verification page as an absolute `return_to`, leading to `target` afterwards. */
+export function buildVerificationReturnTo(target: string | null, currentOrigin: string): string {
+  const url = new URL(VERIFICATION_PATH, currentOrigin)
+  if (target) {
+    url.searchParams.set("return_to", target)
+  }
+  return url.toString()
+}
+
 export interface AuthPageLink {
   path: string
   query: Record<string, string>

@@ -5,6 +5,7 @@ import { ensureI18nBundles, translate } from "@/shared/i18n"
 import { resolveI18nBundlesForPath } from "@/shared/i18n/bundles"
 import { routeNeedsSession } from "@/core/session/login-redirect"
 import { waitForAccount, waitForSession } from "@/core/session/bootstrap"
+import { resolveVerificationRedirect } from "@/core/session/email-verification"
 import { lastSessionEndCause } from "@/core/session/end-session"
 import { currentSessionEpoch } from "@/core/session/local-session"
 import { resolveSafeRedirectTarget } from "@/core/session/safe-redirect"
@@ -133,6 +134,11 @@ export function setupRouteGuards(router: Router) {
                 path: "/user/login",
                 query: { redirect: to.fullPath, reason },
             }
+        }
+
+        const verification = resolveVerificationRedirect(to)
+        if (verification) {
+            return verification
         }
 
         // The role comes with the account's record. Kratos seldom knows it, so

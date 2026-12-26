@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { useRouter } from "vue-router"
+import { useRoute, useRouter } from "vue-router"
 import { Button } from "@/components/ui/button"
 import { describeEmail } from "@/lib/email"
 import VerificationStatusBadge from "@/modules/user-settings/components/VerificationStatusBadge.vue"
 import { useAccountSettings } from "@/modules/user-settings/composables/useAccountSettings"
-import { redirectToKratosBrowserFlow } from "@/modules/auth/lib/kratos"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsLinkRow from "@/shared/components/settings/SettingsLinkRow.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
@@ -25,6 +24,7 @@ const {
   onAvatarChange,
 } = useAccountSettings()
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 
 const currentEmail = computed(() => describeEmail(userStore.emailInfo?.email, t))
@@ -38,7 +38,7 @@ function openIdentitySettings() {
 }
 
 function openVerification() {
-  redirectToKratosBrowserFlow("verification")
+  void router.push({ name: "user.verification", query: { return_to: route.fullPath } })
 }
 </script>
 
