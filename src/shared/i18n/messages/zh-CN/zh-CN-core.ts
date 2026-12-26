@@ -85,6 +85,7 @@ export default {
     "reauthRequired": "需要重新验证密码后才能继续",
     "adminSecondFactorRequired": "管理后台需要先完成两步验证",
     "adminTargetForbidden": "只有超级管理员可以修改管理员账号",
+    "targetNeedsSecondFactor": "对方要先在账号设置里启用两步验证，才能成为管理员",
     "emailNotLinked": "这个邮箱已有 Haruki 工具箱账号，但还没有和你现在的登录方式关联。请联系管理员处理。",
     "consentChallengeExpired": "授权请求已过期或无效。请回到发起授权的应用重新开始。",
     "loginChallengeRequired": "缺少授权参数。请回到发起授权的应用重新开始。",

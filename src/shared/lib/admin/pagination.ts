@@ -11,7 +11,10 @@ export function readAdminPageSize(value: LocationQueryValue | LocationQueryValue
   return size != null && ADMIN_PAGE_SIZE_OPTIONS.includes(size) ? size : ADMIN_DEFAULT_PAGE_SIZE
 }
 
+/** The backend refuses pages beyond this one. */
+const LAST_PAGE = 1_000_000
+
 /** The page from a `page` query value, or 1 when absent or invalid. */
 export function readAdminPage(value: LocationQueryValue | LocationQueryValue[] | undefined): number {
-  return readQueryInt(value, { min: 1 }) ?? 1
+  return readQueryInt(value, { min: 1, max: LAST_PAGE }) ?? 1
 }

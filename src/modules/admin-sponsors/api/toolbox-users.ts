@@ -1,6 +1,7 @@
 import { request, unwrapUpdatedData } from "@/core/http/call-api"
 import { encodePathSegment } from "@/core/http/url"
 import type { AfdianBinding } from "@/modules/user-settings/api/sponsor"
+import type { UserRole } from "@/types/common"
 import type { APIResponse } from "@/types/response"
 
 export type SponsorAccess = "automatic" | "granted" | "blocked"
@@ -9,6 +10,8 @@ export interface ToolboxSponsorUser extends Omit<AfdianBinding, "oauthEnabled" |
   name: string
   email: string
   banned: boolean
+  /** Missing from older backends. */
+  role?: UserRole
   note: string
   updatedBy: string
   updatedAt: string | null

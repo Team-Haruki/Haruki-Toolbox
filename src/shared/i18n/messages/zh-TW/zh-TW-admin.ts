@@ -1889,6 +1889,14 @@ export default {
       "retryBan": "再試一次（{count} 個使用者）",
       "emailTaken": "該信箱已被其他帳號使用",
       "emailHalfUpdated": "登入信箱已改為新地址，但站內資料沒有同步。請再確認一次以完成修改。",
+      "signInKept": "原來的登入方式仍然有效：{methods}",
+      "signInKeptWithPassword": "原來的登入方式仍然有效：{methods}。如果帳號被盜，請再重置密碼。",
+      "signInMethods": {
+        "password": "密碼",
+        "passkey": "通行密鑰",
+        "linkedAccount": "第三方帳號",
+        "separator": "、"
+      },
       "temporaryPasswordGoneTitle": "密碼已重置，但臨時密碼不再顯示",
       "temporaryPasswordGone": "如果沒有記下，請再重置一次"
     },

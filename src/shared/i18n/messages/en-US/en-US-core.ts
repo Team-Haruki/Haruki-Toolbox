@@ -85,6 +85,7 @@ export default {
     "reauthRequired": "Re-enter your password to continue",
     "adminSecondFactorRequired": "The admin area needs two-step verification first",
     "adminTargetForbidden": "Only super admins can change an admin account",
+    "targetNeedsSecondFactor": "This user has to set up two-step verification in the account settings before becoming an admin",
     "emailNotLinked": "This email address already has a Haruki Toolbox account, but it is not linked to the way you signed in. Please contact an administrator.",
     "consentChallengeExpired": "The authorization request has expired or is invalid. Go back to the app that started it and try again.",
     "loginChallengeRequired": "The authorization parameters are missing. Go back to the app that started it and try again.",

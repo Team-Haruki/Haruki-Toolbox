@@ -82,6 +82,7 @@ const EXACT_MESSAGES: Record<string, string> = {
   "reauthentication required": "reauthRequired",
   "administrator access requires two-factor authentication": "adminSecondFactorRequired",
   "only super admin can manage admin users": "adminTargetForbidden",
+  "target user has no second factor": "targetNeedsSecondFactor",
   "an account with this email address exists but is not linked to this sign-in, please contact an administrator": "emailNotLinked",
   "consent challenge expired or invalid": "consentChallengeExpired",
   "challenge is too long": "oauthChallengeTooLong",
