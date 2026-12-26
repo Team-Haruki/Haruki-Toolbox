@@ -1,4 +1,4 @@
-import { OriginalBundleStore as ot, n as t } from "./originalBundleStore-B9_57M44.js";
+import { OriginalBundleStore as ot, n as t } from "./originalBundleStore-C4V081Yq.js";
 import { t as n } from "./unityBundle-CmqpJDBe.js";
 import { n as r, r as i, t as a } from "./texturePixels-X3dfLYCy.js";
 import { d as o, i as s, p as c, s as l, u } from "./unityAnimationClip-f9-H9fDL.js";
@@ -709,14 +709,14 @@ function ct(e, t, n, r) {
 	});
 }
 var lt = /* @__PURE__ */ new Map();
-function Q({ contentId: e, cacheBytes: t }) {
-	let n = lt.get(e);
-	return n || (n = new ot(X.get(e) ?? {
-		onBundleIndex: (e) => self.postMessage({ index: e }),
+function Q({ contentId: e, cacheBytes: t, indexed: n }) {
+	let r = lt.get(e);
+	return r || (r = new ot(X.get(e) ?? {
+		...n && { onBundleIndex: (e) => self.postMessage({ index: e }) },
 		catalog: () => ct(e, "catalog"),
 		bundle: (t, n) => ct(e, "bundle", t, n),
 		gameMeshes: () => ct(e, "gameMeshes")
-	}, t), lt.set(e, n)), n;
+	}, t), lt.set(e, r)), r;
 }
 function ut(e) {
 	lt.delete(e), X.delete(e);

@@ -756,14 +756,15 @@ function z(e, t) {
 }
 // src/unity/originalBundleStore.ts
 var B = /* @__PURE__ */ a({
-	OriginalBundleStore: () => K,
-	decodeOriginalBundleBytes: () => W,
-	readOriginalCatalog: () => G
-});
-function V(e, t) {
+	OriginalBundleStore: () => q,
+	SHADERS: () => V,
+	decodeOriginalBundleBytes: () => G,
+	readOriginalCatalog: () => K
+}), V = "shader/live";
+function H(e, t) {
 	if (!e) throw Error(t);
 }
-var H = [
+var U = [
 	85,
 	110,
 	105,
@@ -772,23 +773,23 @@ var H = [
 	70,
 	83,
 	0
-], U = (e, t = 0) => H.every((n, r) => e[t + r] === n);
-function W(e, t) {
-	if (U(e)) return e;
+], W = (e, t = 0) => U.every((n, r) => e[t + r] === n);
+function G(e, t) {
+	if (W(e)) return e;
 	let n = e[0];
-	V(e.length > 4 && (n === 16 || n === 32) && e[1] === 0 && e[2] === 0 && e[3] === 0, `original bundle ${t} is neither UnityFS nor an encrypted game bundle`);
+	H(e.length > 4 && (n === 16 || n === 32) && e[1] === 0 && e[2] === 0 && e[3] === 0, `original bundle ${t} is neither UnityFS nor an encrypted game bundle`);
 	let r = e.subarray(4);
 	if (n === 16 && r.length >= 128) for (let e = 0; e < 128; e++) (e & 7) < 5 && (r[e] ^= 255);
-	return V(U(r), `original bundle ${t} has header 0x${n.toString(16)} but does not decrypt to UnityFS`), r;
+	return H(W(r), `original bundle ${t} has header 0x${n.toString(16)} but does not decrypt to UnityFS`), r;
 }
-function G(e) {
+function K(e) {
 	let t = e.find((e) => e !== 32 && e !== 10 && e !== 13 && e !== 9) === 123 ? JSON.parse(new TextDecoder().decode(e)) : new j(void 0).decode(e);
-	return V(t && typeof t.bundles == "object" && t.bundles, "AssetBundleInfo has no bundles"), {
+	return H(t && typeof t.bundles == "object" && t.bundles, "AssetBundleInfo has no bundles"), {
 		version: String(t.version ?? ""),
 		bundles: new Map(Object.entries(t.bundles))
 	};
 }
-var K = class {
+var q = class {
 	host;
 	cacheBytes;
 	read;
@@ -803,7 +804,7 @@ var K = class {
 	}
 	catalog() {
 		if (!this.catalogPromise) {
-			let e = this.host.catalog().then(G);
+			let e = this.host.catalog().then(K);
 			this.catalogPromise = e, e.catch(() => {
 				this.catalogPromise === e && (this.catalogPromise = null);
 			});
@@ -834,8 +835,8 @@ var K = class {
 		}
 	}
 	async load(e) {
-		let t = await this.loadOne(e);
-		return await Promise.all(t.assetBundle.m_Dependencies.map((e) => this.load(e))), t;
+		let t = await this.loadOne(e), n = t.assetBundle.m_Dependencies.filter((e) => e !== "shader/live" || this.host.onBundleIndex);
+		return await Promise.all(n.map((e) => this.load(e))), t;
 	}
 	release(e) {
 		let t = this.sizes.get(e);
@@ -852,8 +853,8 @@ var K = class {
 		let n = this.open.get(t);
 		return n ? (this.open.delete(t), this.open.set(t, n)) : (n = (async () => {
 			let n = await this.catalog(), r = n.bundles.get(t);
-			V(r, `original bundle ${t} is not in the AssetBundleInfo`);
-			let i = W(await this.host.bundle(r, n.version), t), a = this.read(t, i);
+			H(r, `original bundle ${t} is not in the AssetBundleInfo`);
+			let i = G(await this.host.bundle(r, n.version), t), a = this.read(t, i);
 			return this.host.onBundleIndex?.(e(a)), this.byCabName.set(a.cabName, a), this.sizes.set(t, a.size), this.total += a.size, this.evict(t), a;
 		})(), this.open.set(t, n), n.catch(() => this.open.delete(t))), n;
 	}
@@ -867,4 +868,4 @@ var K = class {
 		}
 	}
 };
-export { K as OriginalBundleStore, W as decodeOriginalBundleBytes, z as n, G as readOriginalCatalog, B as t };
+export { q as OriginalBundleStore, V as SHADERS, G as decodeOriginalBundleBytes, z as n, K as readOriginalCatalog, B as t };

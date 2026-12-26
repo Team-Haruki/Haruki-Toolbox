@@ -8,7 +8,7 @@ pins the version and hash, and the build fetches it.
 
 ## Haruki-3D engine
 
-- Source: [Team-Haruki/Haruki-3D](https://github.com/Team-Haruki/Haruki-3D) 0.2.0 at commit `cb357b4053e4b1e02c57fbfa20dc21ad12507056`
+- Source: [Team-Haruki/Haruki-3D](https://github.com/Team-Haruki/Haruki-3D) 0.2.0 at commit `3065a5d154e109878d784a92237dd864a6a23a52`
 - Licence: MIT, `LICENSE` next to the files. It does not cover the shader programs of the game (`Sekai_Live_*.js`)
 - Compiled in: three.js r178 with a changed renderer (MIT), @msgpack/msgpack 3.1.3 (ISC) and an ASTC decoder from AssetStudio (MIT).
   `THIRD_PARTY_NOTICES.md` next to the files has the texts. The app itself does not import three.js, so it is not a dependency
@@ -25,9 +25,9 @@ pins the version and hash, and the build fetches it.
 | `src/modules/costumes/vendor/haruki-3d-engine/Sekai_Live_Character_Toon-v3-BBxBlW9k.js` | `6a1f049dc49905223572e337fb9ce756d7bc08f87021ebb95061e6a1ecfa939e` |
 | `src/modules/costumes/vendor/haruki-3d-engine/freeBytes-BMP8FtAw.js` | `47a02d01a82f781884e11a9cd37fb08efa2471e6ba646748d624fb5eb99facb2` |
 | `src/modules/costumes/vendor/haruki-3d-engine/gameMeshes-CBarM0OB.js` | `1ce75afffef3adf84b2e4e106dd695552243ba590dc058433ee5b74cbdc9dfec` |
-| `src/modules/costumes/vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js` | `cc553b770acbe9ea54748f7f9658d51e4411e64daec89466893b3cbebe6791b2` |
-| `src/modules/costumes/vendor/haruki-3d-engine/originalBundleStore-B9_57M44.js` | `89e5f8b4e04acfb878dbbf3cf6b812f8acd8a00b6570dd59fb2c84301c6dd6d4` |
-| `src/modules/costumes/vendor/haruki-3d-engine/originalPartWorker-DsXe8jMQ.js` | `edade626e7520d8d6721c739e3b55c4c5e30bc72feacc42880d7b68b454349a9` |
+| `src/modules/costumes/vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js` | `7d34ab51f93f0a2a635a95206018867f7ae89041b162aef0e7fc8f04b0402d4d` |
+| `src/modules/costumes/vendor/haruki-3d-engine/originalBundleStore-C4V081Yq.js` | `9c3bfb1a64a1006c9b4a2a9c680500d241a618fa9a6eb81aacd69182572dbd26` |
+| `src/modules/costumes/vendor/haruki-3d-engine/originalPartWorker-BEblU8hu.js` | `ccbaaa8cb38d204e700df9f9fe9829ec9913a1dffce8d926e136848b33626bac` |
 | `src/modules/costumes/vendor/haruki-3d-engine/packedBundles-ZAJ_mZJF.js` | `dcf67ede886a9fa09a4813db3070ac3e5b77ef44d271836c8697dc2becd9c479` |
 | `src/modules/costumes/vendor/haruki-3d-engine/textureDecoding-CAKEnMKh.js` | `260716e12364df516bbea93bcb0b80f047a420e2fc51aa6ee0aceaf064ac426a` |
 | `src/modules/costumes/vendor/haruki-3d-engine/texturePixels-X3dfLYCy.js` | `2c60f4802e1341f24be49f2ddc572d47e92ad956e5d06ff274ef47ed23f7887e` |
@@ -37,8 +37,9 @@ pins the version and hash, and the build fetches it.
 | `src/modules/costumes/vendor/haruki-3d-engine/unpackWasm-7fhzcaR6.js` | `109a2c6beeb02d0f1a07dec8ab55cb57e76e4340778a72172bc32683a4d32414` |
 | `src/modules/costumes/vendor/haruki-3d-engine/unpackWasmPlain-CL0x3tao.js` | `9fe8d33deed441de33ac13c8ddfa18bb4a01bad9747d227ec271e155087bd9ed` |
 | `src/modules/costumes/vendor/haruki-3d-engine/workerPool-ClN10lV1.js` | `9d40b3f9cef407f7f4ff704af9ca3a3e8c61eec43ab702bc735c88fa907014f4` |
+| `src/modules/costumes/vendor/haruki-3d-engine/assets/hairRecolor.worker-DvR6wJ8t.js` | `a46f67d9adacea48109caa25c6c56e2a491a533f3e580348c09443a9d1de3bc7` |
 | `src/modules/costumes/vendor/haruki-3d-engine/assets/kernelJobs.worker-UeihRiE7.js` | `3ab0fd28f63719e2776ed592179c521fa3f17504937275dc9b05364bec877014` |
-| `src/modules/costumes/vendor/haruki-3d-engine/assets/originalPartWorker-DubuWrj_.js` | `6daaab1dd1c3d8aabc0a155cb46dd5dd8a3c4f16fe24662e9ec16ab78375f161` |
+| `src/modules/costumes/vendor/haruki-3d-engine/assets/originalPartWorker-B4cZyNuX.js` | `8528e2a23c96d8df25a1820acb451d40774e9467e1379b0bec12b1d5386367ed` |
 | `src/modules/costumes/vendor/haruki-3d-engine/assets/texture.worker-BaVsqWLy.js` | `c1329b5d61312cf0ef38f1a2877859c44e96d59b26727ebc98384bdfbf2683fd` |
 | `src/modules/costumes/vendor/haruki-3d-engine/assets/unpack.worker-8D1ENTOB.js` | `6ff8c0afbd0ebffe29e12ba49749336b810de9edc9233a9a4fb3df6b95e37b6e` |
 

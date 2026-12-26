@@ -17,6 +17,7 @@ Files:
 - `assets/originalPartWorker-*.js`: the worker that reads the bundles. `originalPartWorker-*.js` and `originalBundleStore-*.js` do the
   same on the page where there are no workers
 - `assets/texture.worker-*.js`, `textureDecoding-*.js`: decoders for GPUs without ASTC, and for recoloured textures
+- `assets/hairRecolor.worker-*.js`: recolours borrowed hair
 - `Sekai_Live_*.js`: the shader programs, each loaded only when a material uses it
 - `gameMeshes-*.js`: the meshes built into the game, loaded only when a part names one
 - `packedBundles-*.js`, `typeTrees-*.js`, `unpackWasm*.js`, `assets/unpack.worker-*.js`: packed copies (`.hmv4`), not used here yet
