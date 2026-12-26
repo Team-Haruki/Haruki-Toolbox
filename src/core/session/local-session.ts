@@ -31,6 +31,7 @@ export function applyAccount(account: UserSettings) {
   const userStore = useUserStore()
   userStore.replaceUser(account)
   userStore.setEmailUnlinked(false)
+  userStore.setVerificationRequired(false)
   userStore.setSettingsSyncState("synced")
   userStore.setSessionStatus("signed-in")
 }
@@ -51,7 +52,8 @@ export function adoptKratosSession(session: KratosWhoAmIResponse) {
     userStore.setUser(live)
   }
   // A refusal of this address that came first is the answer: asking again brings the same one.
-  userStore.setSettingsSyncState(userStore.isEmailUnlinked ? "failed" : "loading")
+  const refused = userStore.isEmailUnlinked || userStore.isVerificationRequired
+  userStore.setSettingsSyncState(refused ? "failed" : "loading")
   userStore.setSessionStatus("signed-in")
 }
 
@@ -61,5 +63,6 @@ export function clearLocalSession() {
   const userStore = useUserStore()
   userStore.clearUser()
   userStore.setEmailUnlinked(false)
+  userStore.setVerificationRequired(false)
   forgetKratosSessionState()
 }

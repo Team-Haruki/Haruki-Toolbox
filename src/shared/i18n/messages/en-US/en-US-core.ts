@@ -80,6 +80,9 @@ export default {
     "ticketQuotaExceeded": "You have reached the ticket limit. Wait for your existing tickets to be resolved before opening a new one.",
     "messageLength": "The message must be between 1 and 4000 characters. Adjust it and send again.",
     "captchaFailed": "The CAPTCHA check failed. Complete it again and retry.",
+    "captchaUnavailable": "The CAPTCHA check is not available right now. Try again later.",
+    "verificationMailNotSent": "The email could not be sent. Try again later.",
+    "accountCheckUnavailable": "Your account could not be checked. Try again later.",
     "recoveryMailsLimited": "Use the email you already received, or wait up to 10 minutes",
     "invalidVerificationCode": "The verification code is incorrect. Check it and enter it again.",
     "reauthRequired": "Re-enter your password to continue",
@@ -471,7 +474,19 @@ export default {
       "description": "Verify your email to activate the account",
       "title": "Verify email",
       "submit": "Submit verification",
-      "continue": "Continue"
+      "continue": "Continue",
+      "send": "Send code",
+      "sendAgain": "Send a new code",
+      "haveCode": "I already have a code",
+      "sent": "A code was sent to {email}. It works for 30 minutes.",
+      "enterCode": "Enter a code sent to {email} within the last 30 minutes",
+      "codePlaceholder": "8 digits",
+      "codeFormat": "The code has 8 digits",
+      "wrongAddress": "Wrong address?",
+      "addressChanged": "The email address has changed. Send a new code.",
+      "tooManyMails": "Too many emails. The codes you already received still work.",
+      "tooManyCodes": "Too many attempts. A new code does not shorten the wait.",
+      "unavailable": "Verification is not available right now. Try again later."
     },
     "validation": {
       "required": "This field is required"

@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test"
 import {
   VERIFICATION_CONTINUE_NODE_ID,
   VERIFICATION_PASSED_STATE,
+  isVerificationFlowGone,
   resolveVerificationContinuePath,
 } from "./verification-flow"
 
@@ -43,6 +44,16 @@ describe("resolveVerificationContinuePath", () => {
       returnTo: `${ORIGIN}/oauth2/login?login_challenge=abc123`,
       anchors: [],
     }, ORIGIN)).toBe("/oauth2/login?login_challenge=abc123")
+  })
+
+  it("goes past the verification page that sign-up named", () => {
+    const passed = (target: string) => resolveVerificationContinuePath({
+      state: VERIFICATION_PASSED_STATE,
+      returnTo: target,
+      anchors: continueAnchor(target),
+    }, ORIGIN)
+    expect(passed(`${ORIGIN}/user/verification?return_to=${encodeURIComponent(DEVICE_PATH)}`)).toBe(DEVICE_PATH)
+    expect(passed(`${ORIGIN}/user/verification`)).toBe("/")
   })
 
   it("treats a continue link as passed even without a state", () => {
@@ -89,5 +100,12 @@ describe("resolveVerificationContinuePath", () => {
       returnTo: `${ORIGIN}${DEVICE_PATH}`,
       anchors: [],
     }, "")).toBe("/")
+  })
+})
+
+describe("isVerificationFlowGone", () => {
+  it("tells a flow that is of no use from a service that does not answer", () => {
+    expect([400, 403, 404, 410].map(isVerificationFlowGone)).toEqual([true, true, true, true])
+    expect([null, 429, 500, 503].map(isVerificationFlowGone)).toEqual([false, false, false, false])
   })
 })

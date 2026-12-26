@@ -74,6 +74,10 @@ const EXACT_MESSAGES: Record<string, string> = {
   "ticket not found": "ticketNotFound",
   "message must be 1-4000 characters": "messageLength",
   "captcha verify failed": "captchaFailed",
+  "captcha service unavailable": "captchaUnavailable",
+  "failed to send verification email": "verificationMailNotSent",
+  "verification service unavailable": "accountCheckUnavailable",
+  "failed to validate user status": "accountCheckUnavailable",
   // The mails that were already sent still work.
   "too many recovery emails requested": "recoveryMailsLimited",
   // A limit whose wait the page does not know; `readRetryAfter` knows the others.

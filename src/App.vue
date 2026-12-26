@@ -161,8 +161,8 @@ async function syncUserSettings() {
   } catch (e) {
     // The bootstrap's own request may have settled it, or the session ended.
     if (!needsAccountSync()) return
-    if (userStore.isEmailUnlinked) {
-      // The answer stays the same; the layout says what to do.
+    if (userStore.isEmailUnlinked || userStore.isVerificationRequired) {
+      // The answer stays the same; the layout or the verification page says what to do.
       stopSyncRetry()
       userStore.setSettingsSyncState("failed")
       return

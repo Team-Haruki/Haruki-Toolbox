@@ -6,7 +6,7 @@ import {
   forgetKratosSessionState,
   loadKratosSessionState,
 } from "@/core/session/assurance"
-import { bootstrapSession, loadAccount } from "@/core/session/bootstrap"
+import { bootstrapSession, loadAccount, syncAccount } from "@/core/session/bootstrap"
 import { endSession } from "@/core/session/end-session"
 import { clearLocalSession } from "@/core/session/local-session"
 import { onSessionAnnounced } from "@/core/session/session-channel"
@@ -69,6 +69,11 @@ async function followLiveSession(router: Router, leavePublicPages: boolean): Pro
 /** Another account signed in from another tab: the page starts over as that one. */
 async function followLiveAccount(): Promise<void> {
   const userStore = useUserStore()
+  if (userStore.isVerificationRequired) {
+    // There was no account yet. There is one once another tab confirmed the address.
+    await syncAccount().catch(() => false)
+    return
+  }
   const live = await loadAccount().catch(() => null)
   if (!live?.userId || !userStore.userId || live.userId === userStore.userId) {
     return

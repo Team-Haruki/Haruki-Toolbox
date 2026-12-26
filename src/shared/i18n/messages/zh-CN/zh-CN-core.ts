@@ -80,6 +80,9 @@ export default {
     "ticketQuotaExceeded": "你的工单数量已达上限。请等待现有工单处理完毕后再新建。",
     "messageLength": "消息内容需要在 1 到 4000 个字符之间。请调整后重新发送。",
     "captchaFailed": "人机验证未通过。请重新完成验证后再试。",
+    "captchaUnavailable": "人机验证暂时不可用，请稍后再试",
+    "verificationMailNotSent": "邮件没有发出，请稍后再试",
+    "accountCheckUnavailable": "暂时无法确认账号，请稍后再试",
     "recoveryMailsLimited": "请使用已收到的邮件，或最多等 10 分钟再试",
     "invalidVerificationCode": "验证码不正确。请检查后重新输入。",
     "reauthRequired": "需要重新验证密码后才能继续",
@@ -471,7 +474,19 @@ export default {
       "description": "验证邮箱以激活账号",
       "title": "验证邮箱",
       "submit": "提交验证",
-      "continue": "继续"
+      "continue": "继续",
+      "send": "发送验证码",
+      "sendAgain": "重新发送验证码",
+      "haveCode": "我已经有验证码",
+      "sent": "验证码已发到 {email}，30 分钟内有效",
+      "enterCode": "输入发到 {email} 的验证码，30 分钟内收到的都可以用",
+      "codePlaceholder": "8 位数字",
+      "codeFormat": "验证码是 8 位数字",
+      "wrongAddress": "邮箱写错了？",
+      "addressChanged": "邮箱刚刚换过，请重新发送验证码",
+      "tooManyMails": "发送太频繁，已收到的验证码仍然可以用",
+      "tooManyCodes": "尝试次数太多，重新发送验证码也需要等待",
+      "unavailable": "暂时无法验证，请稍后再试"
     },
     "validation": {
       "required": "请填写此项"
