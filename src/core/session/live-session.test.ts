@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, mock 
 import { createPinia, setActivePinia } from "pinia"
 import { createMemoryHistory, createRouter, type Router } from "vue-router"
 import { forgetKratosSessionState } from "@/core/session/assurance"
+import { endSession } from "@/core/session/end-session"
 import { installSessionSync } from "@/core/session/live-session"
 import { FakeSessionServices, WHOAMI_NONE, account, whoamiActive } from "@/core/session/session-test-support"
 import { useUserStore } from "@/shared/stores/user"
@@ -17,10 +18,13 @@ let router: Router
 let services: FakeSessionServices
 let reloads = 0
 let otherTab: BroadcastChannel
+let showPage: (event: { persisted: boolean }) => void
 
 const browser = {
   window: {
-    addEventListener: () => undefined,
+    addEventListener: (type: string, listener: typeof showPage) => {
+      if (type === "pageshow") showPage = listener
+    },
     location: { origin: "https://toolbox.example", reload: () => { reloads += 1 } },
   },
   document: { addEventListener: () => undefined, visibilityState: "visible" },
@@ -139,5 +143,28 @@ describe("what another tab did", () => {
     otherTab.postMessage({ userId: null })
     await settle()
     expect([useUserStore().sessionStatus, router.currentRoute.value.path]).toEqual(["signed-out", "/cards"])
+  })
+})
+
+describe("a document that Back brings back", () => {
+  it("starts over when the account of this document was signed out", async () => {
+    useUserStore().setUser({ userId: "user-1", name: "Haruki" })
+    useUserStore().setSessionStatus("signed-in")
+    await endSession("sign-out")
+    showPage({ persisted: false })
+    expect(reloads).toBe(0)
+    showPage({ persisted: true })
+    expect(reloads).toBe(1)
+  })
+
+  it("asks whose session it is now when it still shows an account", async () => {
+    useUserStore().setUser({ userId: "user-1", name: "Haruki" })
+    useUserStore().setSessionStatus("signed-in")
+    services.whoami = WHOAMI_NONE
+    showPage({ persisted: true })
+    await settle()
+    expect(useUserStore().sessionStatus).toBe("signed-out")
+    expect(useUserStore().userId).toBeNull()
+    expect(router.currentRoute.value.path).toBe("/user/login")
   })
 })

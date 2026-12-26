@@ -7,7 +7,7 @@ import {
   loadKratosSessionState,
 } from "@/core/session/assurance"
 import { bootstrapSession, loadAccount } from "@/core/session/bootstrap"
-import { endSession } from "@/core/session/end-session"
+import { endSession, lastSessionEndCause } from "@/core/session/end-session"
 import { clearLocalSession } from "@/core/session/local-session"
 import { onSessionAnnounced } from "@/core/session/session-channel"
 import { claimSessionOnce } from "@/lib/session-once"
@@ -94,8 +94,26 @@ export function checkLiveSession(router: Router, cause: "request-refused" | "oth
   return running
 }
 
+/**
+ * "Back" can bring this document back as it was left, although a sign-out had
+ * the browser load another one. What the account had on screen must not come
+ * back with it.
+ */
+function followRestoredDocument(router: Router) {
+  if (useUserStore().isLoggedIn) {
+    // It may have ended, or changed hands, in a document that came later.
+    void checkLiveSession(router, "other-tab")
+  } else if (lastSessionEndCause() !== null) {
+    window.location.reload()
+  }
+}
+
 /** Keeps this tab in step with the session of the browser while it is open. */
 export function installSessionSync(router: Router) {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) followRestoredDocument(router)
+  })
+
   onSessionAnnounced((userId) => {
     const userStore = useUserStore()
     if (userStore.isLoggedIn) {
