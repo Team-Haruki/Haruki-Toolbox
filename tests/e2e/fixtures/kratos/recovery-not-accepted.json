@@ -1,0 +1,75 @@
+{
+  "_note": "captured: a flow with a message of the Toolbox backend",
+  "id": "5c1f0f5e-2d0a-4a53-9a55-0c4f7f1f2a11",
+  "type": "browser",
+  "expires_at": "2026-12-25T07:26:28.61098Z",
+  "issued_at": "2026-12-25T06:56:28.61098Z",
+  "request_url": "http://127.0.0.1:9/self-service/recovery?flow=5c1f0f5e-2d0a-4a53-9a55-0c4f7f1f2a11",
+  "active": "code",
+  "ui": {
+    "action": "http://127.0.0.1:9/self-service/recovery?flow=5c1f0f5e-2d0a-4a53-9a55-0c4f7f1f2a11",
+    "method": "POST",
+    "nodes": [
+      {
+        "type": "input",
+        "group": "default",
+        "attributes": {
+          "name": "csrf_token",
+          "type": "hidden",
+          "value": "e2e-csrf-token==",
+          "required": true,
+          "disabled": false,
+          "node_type": "input"
+        },
+        "messages": [],
+        "meta": {}
+      },
+      {
+        "type": "input",
+        "group": "code",
+        "attributes": {
+          "name": "email",
+          "type": "email",
+          "required": true,
+          "disabled": false,
+          "node_type": "input"
+        },
+        "messages": [],
+        "meta": {
+          "label": {
+            "id": 1070007,
+            "text": "Email",
+            "type": "info"
+          }
+        }
+      },
+      {
+        "type": "input",
+        "group": "code",
+        "attributes": {
+          "name": "method",
+          "type": "submit",
+          "value": "code",
+          "disabled": false,
+          "node_type": "input"
+        },
+        "messages": [],
+        "meta": {
+          "label": {
+            "id": 1070009,
+            "text": "Continue",
+            "type": "info"
+          }
+        }
+      }
+    ],
+    "messages": [
+      {
+        "id": 4990001,
+        "text": "此验证码不能用于找回账号。请使用我们刚发到您邮箱的邮件：打开其中的链接，并在打开的页面输入那封邮件里的验证码。如果几分钟内没有收到，请重新发起找回。",
+        "type": "error"
+      }
+    ]
+  },
+  "state": "choose_method"
+}

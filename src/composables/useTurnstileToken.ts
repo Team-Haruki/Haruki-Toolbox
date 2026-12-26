@@ -1,11 +1,12 @@
 import { ref, useTemplateRef } from "vue"
 
-export type TurnstileInstance = {
+type TurnstileInstance = {
   execute?: () => void
   reset?: () => void
 }
 
-export function useIMBindingTurnstile() {
+/** The token of a view's `<Turnstile ref="turnstileRef">`: single-use, so reset it after every request that carried it. */
+export function useTurnstileToken() {
   const turnstileToken = ref<string | null>(null)
   // Bound to the view's `ref="turnstileRef"` widget.
   const turnstileRef = useTemplateRef<TurnstileInstance>("turnstileRef")

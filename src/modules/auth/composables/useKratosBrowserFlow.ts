@@ -390,6 +390,8 @@ export function useKratosBrowserFlow(
   const route = useRoute()
   const loading = ref(true)
   const loadError = ref("")
+  /** The status Kratos refused the flow with, null when it did not answer. */
+  const loadErrorStatus = ref<number | null>(null)
   const flow = ref<KratosBrowserFlow | null>(null)
   const expiredReturnTo = ref("")
   const fieldValues = reactive<Record<string, string>>({})
@@ -509,6 +511,7 @@ export function useKratosBrowserFlow(
 
     loading.value = true
     loadError.value = ""
+    loadErrorStatus.value = null
     try {
       const nextFlow = await fetchKratosBrowserFlow(flowType, flowId.value)
       flow.value = nextFlow
@@ -519,6 +522,7 @@ export function useKratosBrowserFlow(
       expiredReturnTo.value = error instanceof KratosRequestError ? error.returnTo : ""
       resetFieldValues()
       loadError.value = describeKratosFlowLoadError(flowType)
+      loadErrorStatus.value = error instanceof KratosRequestError ? error.status : null
       logger.warn(`Failed to load ${flowType} flow`, error)
     } finally {
       loading.value = false
@@ -897,8 +901,10 @@ export function useKratosBrowserFlow(
   }
 
   return {
+    flowId,
     loading,
     loadError,
+    loadErrorStatus,
     fieldValues,
     fieldErrors,
     validateVisibleFields,
@@ -920,5 +926,6 @@ export function useKratosBrowserFlow(
     method,
     invokeVisibleFieldAction,
     restartFlow,
+    reloadFlow: loadFlow,
   }
 }

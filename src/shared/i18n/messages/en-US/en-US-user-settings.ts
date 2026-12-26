@@ -339,7 +339,6 @@ export default {
         "emailNotVerifiedDescription": "Please verify your email before managing social platform bindings",
         "sendFailedTitle": "Send failed",
         "sendFailedFallback": "The code was not sent. Check the QQ number and retry; if it keeps failing, try again later.",
-        "completeCaptchaDescription": "Please complete the human verification first",
         "verificationCodeSentTitle": "Verification code sent",
         "verificationCodeSentDescription": "Please check QQ {account}'s mailbox",
         "generateFailedTitle": "Generation failed",

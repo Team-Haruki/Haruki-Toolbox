@@ -79,6 +79,7 @@ export default {
     "ticketQuotaExceeded": "You have reached the ticket limit. Wait for your existing tickets to be resolved before opening a new one.",
     "messageLength": "The message must be between 1 and 4000 characters. Adjust it and send again.",
     "captchaFailed": "The CAPTCHA check failed. Complete it again and retry.",
+    "recoveryMailsLimited": "Use the email you already received, or wait up to 10 minutes",
     "invalidVerificationCode": "The verification code is incorrect. Check it and enter it again.",
     "reauthRequired": "Re-enter your password to continue",
     "adminSecondFactorRequired": "The admin area needs two-step verification first",
@@ -101,6 +102,7 @@ export default {
     "playlistResponseIncomplete": "The playlist data was incomplete. Try again later."
   },
   "turnstile": {
+    "required": "Complete the CAPTCHA first",
     "loading": "Loading CAPTCHA widget...",
     "loadFailed": "Failed to load CAPTCHA widget. Please check your connection and try again.",
     "retry": "Retry loading"
@@ -301,6 +303,7 @@ export default {
         "4070006": "The code is invalid or has already been used. Check it and try again, or resend the code.",
         "5000001": "The sign-in service ran into an internal error. Please try again later.",
         "5000002": "No sign-in methods are available. Please contact the administrator.",
+        "4990001": "This code can't be used to recover an account. Open the link in the email we just sent you and enter the code from that same email. If nothing arrives within a few minutes, send it again.",
         "5000003": "Your organization requires single sign-on, but none is configured. Please contact the administrator."
       },
       "variants": {
@@ -447,7 +450,15 @@ export default {
       "description": "Reset your account password",
       "title": "Reset password",
       "newPasswordLabel": "New password",
-      "submit": "Confirm reset"
+      "submit": "Confirm reset",
+      "send": "Send email",
+      "sendAgain": "Send again",
+      "resend": "Send a new email",
+      "sent": "If {email} has an account, an email is on its way. Open the link in it within 30 minutes.",
+      "sendFailed": "The email could not be sent. Try again.",
+      "linkExpired": "This link no longer works. Send a new email.",
+      "linkUsed": "This link has already been used. Send a new email.",
+      "unreachable": "The sign-in service cannot be reached right now. Try again later."
     },
     "verification": {
       "description": "Verify your email to activate the account",
