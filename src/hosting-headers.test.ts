@@ -25,7 +25,7 @@ describe("response headers of the hosts", () => {
     expect(everywhere["Content-Security-Policy"]).toBe("frame-ancestors 'none'; base-uri 'self'; object-src 'none'")
     expect(everywhere["X-Frame-Options"]).toBe("DENY")
     expect(everywhere["X-Content-Type-Options"]).toBe("nosniff")
-    expect(everywhere["Strict-Transport-Security"]).toMatch(/^max-age=\d+$/)
+    expect(everywhere["Strict-Transport-Security"]).toBe("max-age=2592000")
   })
 
   test("never name a header twice for one path: which rule would win is not documented", () => {

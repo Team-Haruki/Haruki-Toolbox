@@ -23,7 +23,7 @@
         },
         {
           "key": "Strict-Transport-Security",
-          "value": "max-age=86400"
+          "value": "max-age=2592000"
         },
         {
           "key": "Permissions-Policy",
