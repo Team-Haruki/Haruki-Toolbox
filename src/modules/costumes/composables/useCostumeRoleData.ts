@@ -106,6 +106,10 @@ export function useCostumeRoleData(
     failure.value = null
     reloading.value = asked != null
     if (asked == null) {
+      if (characterId.value != null) {
+        // The unit is still being looked up: the engine and the catalog are needed whichever it is.
+        lease().open().catch(() => {})
+      }
       return
     }
     try {

@@ -55,6 +55,19 @@ export const IDLE_CONTENT_MS = 60_000
 /** Past the browser's copy of a file, unless the server says it is still the current one. */
 const revalidated: FetchMirrorFile = (url, init) => fetch(url, { ...init, cache: "no-cache" })
 
+/** Starts on a file that is needed for certain: the first one to ask for it takes that download, later ones read it again. */
+function readAhead(read: (url: string, signal?: AbortSignal) => Promise<ArrayBuffer>, ahead: string) {
+  let started: Promise<ArrayBuffer> | null = read(ahead)
+  started.catch(() => {})
+  return (url: string, signal?: AbortSignal) => {
+    const taken = url === ahead ? started : null
+    if (taken) {
+      started = null
+    }
+    return taken ?? read(url, signal)
+  }
+}
+
 /** A character's rows from the mirror's smaller files; null when it has none or they cannot be used. */
 async function readCompactMaster({ compactMasterUrl, version }: MirrorDescription, characterId: number) {
   if (compactMasterUrl == null) {
@@ -74,11 +87,14 @@ async function readCompactMaster({ compactMasterUrl, version }: MirrorDescriptio
  * the master rows are asked for on that route. A file the China mirror fails to give comes from `global`, one by one.
  */
 async function openMirror(
-  engine: CostumeEngine,
+  engineLoad: Promise<CostumeEngine>,
   baseUrl: string,
   tracker: BundleLoadTracker,
   readCurrent?: FetchMirrorFile,
 ): Promise<HarukiCostumeShopContent> {
+  // Asked for while the engine's code is still downloading.
+  const currentFile = readAhead((url: string) => readMirrorFile(url, undefined, readCurrent), `${mirrorRoutes(baseUrl)[0]}current.json`)
+  const engine = await engineLoad
   const { mirror, description } = await onMirrorRoutes(baseUrl, async (base) => {
     let current: unknown = null
     const content = await engine.createMirrorContent(base, {
@@ -87,7 +103,7 @@ async function openMirror(
         if (url !== `${base}current.json`) {
           return new Response(await fetchMirrorFile(url))
         }
-        const response = new Response(await readMirrorFile(url, undefined, readCurrent))
+        const response = new Response(await currentFile(url))
         current = await response.clone().json().catch(() => null)
         // The page reads the smaller copies itself (progress, second route): the engine only hears of the plain ones.
         return isRecord(current)
@@ -98,11 +114,12 @@ async function openMirror(
     return { mirror: content, description: describeMirror(base, current) }
   })
   const catalog = mirror.assetBundleInfo
+  const catalogFile = typeof catalog === "string" ? readAhead(fetchMirrorFile, catalog) : null
   return {
     ...trackBundleLoads(mirror, tracker, (bundle) => packedBundleUrl(description, bundle)),
     provideMasterData: async (characterId) =>
       await readCompactMaster(description, characterId) ?? mirror.provideMasterData(characterId),
-    assetBundleInfo: typeof catalog === "string" ? ({ signal }) => fetchMirrorFile(catalog, signal) : catalog,
+    assetBundleInfo: typeof catalog === "string" && catalogFile ? ({ signal }) => catalogFile(catalog, signal) : catalog,
     cache: CONTENT_CACHE,
   }
 }
@@ -185,8 +202,9 @@ export function acquireCostumeContent(baseUrl: string, idleMs = IDLE_CONTENT_MS)
     openedAt = entry.renewals
     if (!entry.opened) {
       const readCurrent = entry.renewals > 0 ? revalidated : undefined
-      const opened = loadCostumeEngine()
-        .then(async (engine) => ({ engine, content: await openMirror(engine, baseUrl, entry.tracker, readCurrent) }))
+      const engine = loadCostumeEngine()
+      const opened = openMirror(engine, baseUrl, entry.tracker, readCurrent)
+        .then(async (content) => ({ engine: await engine, content }))
       entry.opened = opened
       opened.catch(() => {
         if (entry.opened === opened) {

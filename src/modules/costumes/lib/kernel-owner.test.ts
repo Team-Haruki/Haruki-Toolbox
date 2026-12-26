@@ -21,7 +21,9 @@ beforeEach(() => {
   delete process.env[ROOT]
   mirror = { opened: [], up: true }
   globalThis.fetch = (async (input: RequestInfo | URL) => {
-    mirror.opened.push(String(input))
+    if (String(input).endsWith("current.json")) {
+      mirror.opened.push(String(input))
+    }
     return mirror.up ? Response.json({ catalog: "catalogs/1.msgpack" }) : new Response("", { status: 503 })
   }) as typeof fetch
 })

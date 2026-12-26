@@ -6,7 +6,7 @@ import { normalizeAttrName, readSekaiCardAttr, resolveCardAttrColor } from "./at
 import { readMysekaiGateUnits } from "./gates"
 import { cardRarityHasTrainedArt, isCardRarityType, resolveCardRareCount, resolveCardRarityRank } from "./rarity"
 import { readCardRarityCaps } from "./rarity-caps"
-import { collectVirtualSingerIds, isKnownCharacterId, listRosterIds } from "./roster"
+import { collectVirtualSingerIds, isKnownCharacterId, knownCharacterUnit, listRosterIds } from "./roster"
 import {
   compareUnits,
   isSekaiUnit,
@@ -50,6 +50,13 @@ describe("roster", () => {
     expect(listRosterIds([])).toHaveLength(26)
     expect([...collectVirtualSingerIds([{ id: 1, unit: "light_sound" }, { id: 30, unit: "piapro" }])]).toEqual([30])
     expect([...collectVirtualSingerIds([])]).toEqual([21, 22, 23, 24, 25, 26])
+  })
+
+  test("a known character's unit is known without the server's table", () => {
+    expect([1, 4, 5, 9, 16, 17, 20, 21, 26].map(knownCharacterUnit)).toEqual([
+      "light_sound", "light_sound", "idol", "street", "theme_park", "school_refusal", "school_refusal", "piapro", "piapro",
+    ])
+    expect([0, 27, 1.5].map(knownCharacterUnit)).toEqual([null, null, null])
   })
 })
 
