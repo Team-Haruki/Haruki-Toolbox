@@ -38,7 +38,7 @@ This repository is the web UI for the Haruki ecosystem. It integrates with Ory K
 Bun is the runtime and package manager (1.3.9 or newer; CI pins 1.3.14). Scripts from `package.json`:
 
 - `bun i` — install dependencies
-- `bun run dev` — Vite dev server (`bunx --bun vite`) on `http://localhost:5173`, against the deployed services. The page talks to the dev server alone; `scripts/dev-services-plugin.ts` passes the calls on under the site's address and translates addresses and cookies back (targets in `.env.development`). It handles real sessions: this machine only, other pages refused, no query, cookie or body in the log. Google sign-in, passkeys and security keys only work on the site's domain: sign in with a password, with an authenticator app if needed, and test passkeys with `bun run e2e:kratos`.
+- `bun run dev` — Vite dev server (`bunx --bun vite`) on `http://localhost:5173`, against the deployed services. The page talks to the dev server alone; `scripts/dev-services-plugin.ts` passes the calls on under the site's address and translates addresses and cookies back (targets in `.env.development`). It handles real sessions: this machine only, other pages refused, no cookie or body in the log. Google sign-in, passkeys and security keys only work on the site's domain: sign in with a password, with an authenticator app if needed, and test passkeys with `bun run e2e:kratos`.
 - `bun run build` — `check:imports` → `vue-tsc -b` → `vite build`
 - `bun run build:edgeone` — `check:imports` + `vite build` without typecheck (the EdgeOne Pages build command in `edgeone.json`)
 - `bun run preview` — `vue-tsc -b` + `bunx --bun vite preview`

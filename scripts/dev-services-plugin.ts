@@ -8,7 +8,7 @@ import type { Plugin, ProxyOptions } from 'vite'
  * return target and the API any other origin. So the page talks to the dev
  * server alone, which passes the calls on under the site's address and
  * translates the answers back. Real sessions go through here: it answers
- * nobody but the page itself and never logs a query, a cookie or a body.
+ * nobody but the page itself and never logs a cookie or a body.
  */
 export interface DevServices {
     /** The address of the deployed site, which the services accept. */
@@ -20,6 +20,7 @@ export interface DevServices {
 }
 
 const IDENTITY_PATH = /^\/(?:self-service|sessions)(?:[/?]|$)/
+const ANSWER_TIMEOUT_MS = 30_000
 const PASSED_HEADERS = ['accept', 'accept-language', 'content-type', 'cookie', 'user-agent'] as const
 
 function replaceOrigin(text: string, from: string, to: string): string {
@@ -76,7 +77,9 @@ export async function forwardToIdentityService(
         method: req.method,
         headers,
         redirect: 'manual',
-        body: hasBody ? replaceOrigin(await readBody(req), localOrigin, services.site) : undefined,
+        signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+        // As it is: no form sends an address, and a password may look like one.
+        body: hasBody ? await readBody(req) : undefined,
     })
 
     const toLocal = (text: string) =>

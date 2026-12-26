@@ -81,10 +81,10 @@ describe('forwardToIdentityService', () => {
             method: 'POST',
             redirect: 'manual',
             headers: { origin: LOCAL, 'content-type': 'application/x-www-form-urlencoded' },
-            body: `identifier=a&return_to=${encodeURIComponent(LOCAL)}`,
+            body: `identifier=a&password=${encodeURIComponent(LOCAL)}`,
         })
         expect(seen.at(-1)!.headers.get('origin')).toBe(SITE)
-        expect(seen.at(-1)!.body).toBe(`identifier=a&return_to=${encodeURIComponent(SITE)}`)
+        expect(seen.at(-1)!.body).toBe(`identifier=a&password=${encodeURIComponent(LOCAL)}`)
         expect(answer.status).toBe(303)
         expect(answer.headers.get('location')).toBe(`${LOCAL}/user/login?return_to=${encodeURIComponent(`${LOCAL}/cards`)}`)
         expect(answer.headers.getSetCookie()).toEqual(['one=1', 'two=2'])
