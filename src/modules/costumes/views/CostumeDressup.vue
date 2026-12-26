@@ -1345,7 +1345,7 @@ watch(() => route.query, () => {
             <!-- What the stage shows: the unit version (Virtual Singers), the motion and the backdrop. -->
             <div class="flex flex-wrap items-center gap-1.5">
               <!-- A Virtual Singer's unit version: its own models of the same costumes, preset and motion. -->
-              <Select v-if="unitOptions.length > 0" :model-value="roleUnit ?? undefined" @update:model-value="setUnit">
+              <Select v-if="unitOptions.length > 0" :model-value="roleUnit ?? undefined" :aria-label="t('costumes.dressup.unit')" @update:model-value="setUnit">
                 <SelectTrigger size="sm" class="w-auto gap-1.5" :aria-label="t('costumes.dressup.unit')" :title="t('costumes.dressup.unit')">
                   <LucideUsers class="size-4" aria-hidden="true" />
                   <SelectValue />
@@ -1382,7 +1382,7 @@ watch(() => route.query, () => {
               >
                 <LucideCrown class="size-4" /> {{ t("costumes.dressup.accessoryOnly") }}
               </Button>
-              <Select :model-value="background" @update:model-value="setBackground">
+              <Select :model-value="background" :aria-label="t('costumes.dressup.background')" @update:model-value="setBackground">
                 <SelectTrigger size="sm" class="w-auto gap-1.5" :aria-label="t('costumes.dressup.background')" :title="t('costumes.dressup.background')">
                   <LucideImage class="size-4" aria-hidden="true" />
                   <SelectValue />
