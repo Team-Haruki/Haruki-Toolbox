@@ -50,7 +50,8 @@ export function adoptKratosSession(session: KratosWhoAmIResponse) {
   if (live) {
     userStore.setUser(live)
   }
-  userStore.setSettingsSyncState("loading")
+  // A refusal of this address that came first is the answer: asking again brings the same one.
+  userStore.setSettingsSyncState(userStore.isEmailUnlinked ? "failed" : "loading")
   userStore.setSessionStatus("signed-in")
 }
 

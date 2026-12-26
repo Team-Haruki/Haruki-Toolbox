@@ -312,14 +312,14 @@ test("an address whose account is not linked says so on every page, asks no furt
   await expect(accountButton(page, /Kanade/)).toBeVisible()
 
   // The first retry of a sync that failed for another reason comes after a second.
-  const tries = services.count("/api/user/me")
   await page.waitForTimeout(2500)
-  expect(services.count("/api/user/me")).toBe(tries)
+  expect(services.count("/api/user/me")).toBe(1)
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0)
 
   await page.getByRole("link", { name: "关于", exact: true }).first().click()
   await expect(page).toHaveURL(/\/about$/)
   await expect(notice).toBeVisible()
+  expect(services.count("/api/user/me")).toBe(1)
 
   await forgetSession(services)
   await notice.getByRole("button", { name: SIGN_OUT }).click()

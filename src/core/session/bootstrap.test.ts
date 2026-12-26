@@ -104,7 +104,8 @@ describe("bootstrapSession", () => {
     services.me = refused(403, "an account with this email address exists but is not linked to this sign-in, please contact an administrator")
     services.whoami = whoamiActive()
     await runBootstrap()
-    expect([store.sessionStatus, store.isEmailUnlinked]).toEqual(["signed-in", true])
+    // "failed", not "loading": App.vue would ask the backend once more.
+    expect([store.sessionStatus, store.settingsSyncState, store.isEmailUnlinked]).toEqual(["signed-in", "failed", true])
 
     services.me = account({ userId: "user-1", name: "Haruki" })
     await syncAccount()

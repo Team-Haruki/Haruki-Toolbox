@@ -4,6 +4,7 @@ import { useI18n } from "vue-i18n"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { useTurnstileToken } from "@/composables/useTurnstileToken"
 import { describeError, isBackendMessage } from "@/lib/error-utils"
+import { currentSessionEpoch } from "@/core/session/local-session"
 import { useUserStore } from "@/shared/stores/user"
 import type { SocialPlatform } from "@/types/social-platform"
 import {
@@ -206,6 +207,7 @@ export function useIMBindingSettings() {
     if (!qq || !userId || sending.value) return
 
     clearAccountError()
+    const epoch = currentSessionEpoch()
     let needsCode = false
     const response = await runAsyncAction(bindingAccountEmail, () => bindQQOfAccountEmail(userId), {
       errorTitle: t("userSettings.imBinding.toast.verifyFailedTitle"),
@@ -217,6 +219,8 @@ export function useIMBindingSettings() {
       },
     })
 
+    // Signed out in the meantime: the answer is about an account that is gone from here.
+    if (epoch !== currentSessionEpoch()) return
     if (needsCode) {
       platform.value = QQ_PLATFORM
       account.value = qq

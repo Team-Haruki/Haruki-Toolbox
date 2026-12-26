@@ -219,7 +219,8 @@ test.describe("admin re-authentication", () => {
   })
 
   test("waits out the limit of wrong passwords in the dialog, also when it is opened again", async ({ page }) => {
-    const reauth: ReauthState = { required: true, limited: 4 }
+    await page.clock.install()
+    const reauth: ReauthState = { required: true, limited: 50 }
     const runtime = { current: { oauth2DeviceFlowEnabled: false } as Record<string, unknown> }
     const calls = await openSystemConfig(page, runtime, (body) => {
       runtime.current = { ...runtime.current, ...body }
@@ -234,24 +235,56 @@ test.describe("admin re-authentication", () => {
     const submit = dialog.getByRole("button", { name: /验证并继续|Confirm and continue/ })
     await password.fill(ADMIN_PASSWORD)
     await submit.click()
-    await expect(dialog.getByRole("alert")).toHaveText(/请在 \d 秒后再试|Try again in \d/)
+    await expect(dialog.getByRole("alert")).toHaveText(/请在 \d+ 秒后再试|Try again in \d+/)
     await expect(password).toHaveValue("")
     await expect(submit).toBeDisabled()
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0)
 
     await dialog.getByRole("button", { name: /^(取消|Cancel)$/ }).click()
+    // The closing dialog looks the same: what is typed there is lost.
+    await expect(dialog).toHaveCount(0)
     await turnOn.click()
     await expect(submit).toBeDisabled()
     await password.fill(ADMIN_PASSWORD)
     await password.press("Enter")
+    // Nothing is sent while the wait is running.
+    expect(calls.filter((call) => call.path === REAUTH_PATH)).toHaveLength(1)
 
     reauth.limited = undefined
-    await expect(submit).toBeEnabled({ timeout: 10_000 })
+    await page.clock.fastForward("01:00")
+    await expect(submit).toBeEnabled()
     await expect(dialog.getByRole("alert")).toHaveCount(0)
     await submit.click()
     await expect(deviceFlowSwitch(page)).toHaveAttribute("aria-checked", "true")
-    // Nothing was sent while the wait was running.
     expect(calls.filter((call) => call.path === REAUTH_PATH)).toHaveLength(2)
+  })
+
+  test("keeps the wait of an answer that came after the dialog was cancelled", async ({ page }) => {
+    await openSystemConfig(page, { current: { oauth2DeviceFlowEnabled: false } }, () => undefined, { required: true, limited: 60 })
+    let answer = () => {}
+    const held = new Promise<void>((resolve) => {
+      answer = resolve
+    })
+    await page.route(`**${REAUTH_PATH}`, async (route) => {
+      await held
+      await route.fallback()
+    })
+    await expect(deviceFlowSwitch(page)).toBeVisible({ timeout: 30_000 })
+    await deviceFlowSwitch(page).click()
+    const turnOn = page.getByRole("alertdialog").getByRole("button", { name: /^(开启|Turn on)$/ })
+    await turnOn.click()
+    const dialog = reauthDialog(page)
+    await dialog.getByLabel(/当前密码|Current password/).fill(ADMIN_PASSWORD)
+    await dialog.getByRole("button", { name: /验证并继续|Confirm and continue/ }).click()
+    await dialog.getByRole("button", { name: /^(取消|Cancel)$/ }).click()
+    const answered = page.waitForResponse((response) => response.url().endsWith(REAUTH_PATH) && response.request().method() === "POST")
+    await expect(dialog).toHaveCount(0)
+    answer()
+    await answered
+
+    await turnOn.click()
+    await expect(dialog.getByRole("alert")).toHaveText(/后再试|Try again in/)
+    await expect(dialog.getByRole("button", { name: /验证并继续|Confirm and continue/ })).toBeDisabled()
   })
 
   test("names the longest wait when the backend's own cannot be read", async ({ page }) => {

@@ -100,15 +100,20 @@ export function createAdminUserDetailPrimaryActions({
   async function handleResetPassword() {
     await runAction(translate("adminUsers.detail.toast.resetPasswordFailedTitle"), () => resetPassword(userId()), {
       ...confirmedActionOptions,
-      // The reset has to be repeated without the password: sessions that are
-      // left matter only when it was not lost.
-      warning: (result, left) => left && result.temporaryPassword
-        ? describeTemporaryPasswordGone(translate)
-        : changeWarning(
+      warning: (result, left) => {
+        const warning = changeWarning(
           "adminUsers.detail.toast.resetPasswordUnconfirmedTitle",
           "adminUsers.detail.toast.resetPasswordIncompleteTitle",
           result,
-        ),
+        )
+        if (!left || !result.temporaryPassword) return warning
+        // The reset has to be repeated without the password: sessions that are
+        // left matter only when it was not lost.
+        const gone = describeTemporaryPasswordGone(translate)
+        return warning && result.changeUnconfirmed
+          ? { title: warning.title, description: `${warning.description}\n${gone.description}` }
+          : gone
+      },
       // On the page the dialog with the password or the toast below says it.
       successMessage: (left) => left ? translate("adminUsers.detail.toast.resetPasswordSuccess") : undefined,
       afterSuccess: (result) => {
@@ -153,7 +158,7 @@ export function createAdminUserDetailPrimaryActions({
     const current = confirmedEmail(refs.user.value?.userData.emailInfo?.email)
     const problem = !isValidEmail(email)
       ? "adminUsers.detail.dialog.email.invalid"
-      : email.toLowerCase() === current.toLowerCase() && email !== refs.unconfirmedEmail.value
+      : email.toLowerCase() === current.toLowerCase() && email.toLowerCase() !== refs.unconfirmedEmail.value.toLowerCase()
         ? "adminUsers.detail.dialog.email.unchanged"
         : null
     if (problem) {

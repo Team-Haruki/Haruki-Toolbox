@@ -72,10 +72,13 @@ export function useAdminReauthDialog() {
       await reauthenticateAdmin(password.value)
       if (settle === attempt) finish(true)
     } catch (error: unknown) {
+      const failure = classifyAdminReauthFailure(error)
+      const wait = failure === "rateLimited" ? readRetryAfter(error) : null
+      if (wait !== null) startWait(wait)
       // Cancelled (or replaced) while the check was in flight.
       if (settle !== attempt) return
       submitting.value = false
-      switch (classifyAdminReauthFailure(error)) {
+      switch (failure) {
         case "passwordMismatch":
           password.value = ""
           inlineError.value = t("admin.reauth.passwordMismatch")
@@ -84,16 +87,10 @@ export function useAdminReauthDialog() {
           password.value = ""
           inlineError.value = t("admin.reauth.rejected")
           return
-        case "rateLimited": {
+        case "rateLimited":
           password.value = ""
-          const wait = readRetryAfter(error)
-          if (wait === null) {
-            inlineError.value = t("admin.reauth.rateLimited")
-          } else {
-            startWait(wait)
-          }
+          if (wait === null) inlineError.value = t("admin.reauth.rateLimited")
           return
-        }
         case "passwordRequired":
           inlineError.value = t("admin.reauth.passwordRequired")
           return
