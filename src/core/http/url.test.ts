@@ -9,6 +9,7 @@ describe("isDirectOnlyPath", () => {
     expect(isDirectOnlyPath("/api/user/1/oauth2/authorizations/app/consents/c")).toBe(true)
     expect(isDirectOnlyPath("/api/admin/reauth")).toBe(true)
     expect(isDirectOnlyPath("/api/inherit/captcha/ws")).toBe(true)
+    expect(isDirectOnlyPath("/api/user/reset-password/send")).toBe(true)
   })
 
   it("leaves other requests on the selected endpoint", () => {
