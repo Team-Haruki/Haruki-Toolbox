@@ -1,5 +1,7 @@
 import { nextTick } from "vue"
 import type { RouteLocationNormalized, Router } from "vue-router"
+import { openBrowserStorage, type StateStorage } from "@/lib/browser-storage"
+import { asRecord } from "@/lib/record-utils"
 
 /** Google Analytics 4 property of the site. */
 export const GA_MEASUREMENT_ID = "G-3VHNZT3G3P"
@@ -79,33 +81,114 @@ export function reportedPagePath(route: Pick<RouteLocationNormalized, "matched" 
   return query.size > 0 ? `${path}?${query}` : path
 }
 
+const COLLECT_URL = "https://www.google-analytics.com/g/collect"
+/** The names under which Google's own means of opting out leave their mark in the page. */
 const DISABLED_FLAG = `ga-disable-${GA_MEASUREMENT_ID}` as const
-/** How often a visit is offered again to a tag that is still starting. */
-const RETRIES = 10
-const RETRY_DELAY_MS = 300
+const VISITOR_KEY = "haruki:analytics:visitor"
+/** Analytics counts a new session after half an hour without a visit. */
+const SESSION_PAUSE_MS = 30 * 60_000
 
 type AnalyticsWindow = Window & {
-  dataLayer?: unknown[]
   readonly [DISABLED_FLAG]?: boolean
+  readonly _gaUserPrefs?: { ioo?: () => boolean }
 }
 
-type Gtag = (...command: unknown[]) => void
+function isOptedOut(view: AnalyticsWindow) {
+  return view[DISABLED_FLAG] === true || view._gaUserPrefs?.ioo?.() === true
+}
 
-function createGtag(view: AnalyticsWindow): Gtag {
-  const queue = view.dataLayer ??= []
-  return function gtag() {
-    // gtag.js takes only an Arguments object for a command, not an array.
-    // eslint-disable-next-line prefer-rest-params
-    queue.push(arguments)
+type Visitor = {
+  /** A random number and the time of the first visit; says nothing about the account. */
+  id: string
+  /** Start of the session in seconds, which is also its name. */
+  session: number
+  sessionCount: number
+  lastVisit: number
+}
+
+function readVisitor(storage: StateStorage): Visitor | null {
+  try {
+    const { id, session, sessionCount, lastVisit } = asRecord(JSON.parse(storage.getItem(VISITOR_KEY) ?? "null")) ?? {}
+    return typeof id === "string" && /^\d+\.\d+$/.test(id) && [session, sessionCount, lastVisit].every(Number.isFinite)
+      ? { id, session, sessionCount, lastVisit } as Visitor
+      : null
+  } catch {
+    return null
   }
 }
 
-function loadTag(view: AnalyticsWindow, onLoad: () => void) {
-  const script = view.document.createElement("script")
-  script.async = true
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`
-  script.onload = onLoad
-  view.document.head.append(script)
+/** The id Google's tag, which the site loaded until 9.59, kept in a cookie; without it every regular would count as new. */
+function takeOverTagCookies(document: Document): string | undefined {
+  const names = document.cookie.split("; ").filter((cookie) => /^_ga(?:_\w+)?=/.test(cookie))
+  const id = /^_ga=GA\d\.\d\.(\d+\.\d+)$/.exec(names.find((cookie) => cookie.startsWith("_ga=")) ?? "")?.[1]
+  const { hostname } = document.location
+  for (const cookie of names) {
+    // It set them for the widest domain the browser let it.
+    document.cookie = `${cookie.split("=")[0]}=; path=/; max-age=0; domain=${hostname.split(".").slice(-2).join(".")}`
+  }
+  return id
+}
+
+type Visit = {
+  page_location: string
+  page_referrer: string
+  page_title: string
+}
+
+/**
+ * Sends one visit in the form Google's own tag uses (`v=2`), with only what is
+ * listed here. The form is not documented; compare it with the tag's requests
+ * when the numbers look wrong.
+ */
+function createSender(view: AnalyticsWindow) {
+  const storage = openBrowserStorage("localStorage")
+  const pageId = String(Math.floor(Math.random() * 2 ** 31))
+  let sent = 0
+  let last: Visitor | null = null
+  let cookieId = takeOverTagCookies(view.document)
+
+  return function send(visit: Visit) {
+    const now = Date.now()
+    const seconds = Math.floor(now / 1000)
+    const known = readVisitor(storage) ?? last
+    const continues = known !== null && now - known.lastVisit < SESSION_PAUSE_MS
+    const visitor: Visitor = {
+      id: known?.id ?? cookieId ?? `${Math.floor(Math.random() * 2 ** 31)}.${seconds}`,
+      session: continues ? known.session : seconds,
+      sessionCount: (known?.sessionCount ?? 0) + (continues ? 0 : 1),
+      lastVisit: now,
+    }
+    const isFirstVisit = known === null && cookieId === undefined
+    cookieId = undefined
+    last = visitor
+    try {
+      storage.setItem(VISITOR_KEY, JSON.stringify(visitor))
+    } catch {
+      // Storage is full: remembered for as long as the page.
+    }
+
+    const query = new URLSearchParams({
+      v: "2",
+      tid: GA_MEASUREMENT_ID,
+      _p: pageId,
+      cid: visitor.id,
+      sr: `${view.screen.width}x${view.screen.height}`,
+      ul: view.navigator.language.toLowerCase(),
+      _s: String(++sent),
+      dl: visit.page_location,
+      dr: visit.page_referrer,
+      dt: visit.page_title,
+      sid: String(visitor.session),
+      sct: String(visitor.sessionCount),
+      // A session counts as engaged from its second page on.
+      seg: continues ? "1" : "0",
+      en: "page_view",
+      ...(isFirstVisit ? { _fv: "1" } : {}),
+      ...(continues ? {} : { _nsi: "1", _ss: "1" }),
+    })
+    // Blocked or offline, the visit is lost, and nobody needs to know.
+    view.fetch(`${COLLECT_URL}?${query}`, { method: "POST", mode: "no-cors", credentials: "omit", keepalive: true }).catch(() => undefined)
+  }
 }
 
 /** Where the first page was opened from: another site as the browser names it, a page of this one by the same rule as a visit. */
@@ -118,92 +201,34 @@ function reportedReferrer(router: Router, view: Window): string {
   return path === null ? view.location.origin : `${view.location.origin}${path}`
 }
 
-type Visit = {
-  page_location: string
-  page_referrer: string
-  page_title: string
-}
-
 /**
- * Counts page visits. The tag is loaded with the first page that is counted,
- * so not at all for somebody who only opens the admin area.
- *
- * Once loaded, the tag also reports by itself, with what the address bar says:
- * each change of the address together with the previous one, and the text of a
- * `q`. It asks for the disable flag whenever it takes an event, so the flag is
- * up except within the calls made here, and every event of its own is dropped.
- * Shortly after its start it puts events off (it asks the browser for its exact
- * version first), and so past the call: an event it did not ask the flag for
- * will be dropped too, and is offered again.
+ * Counts page visits. Google's script is not loaded: it reports by itself, from
+ * the address bar, and would run with everything the page can do.
  */
 export function installAnalytics(router: Router, view: AnalyticsWindow = window, enabled: boolean = import.meta.env.PROD) {
-  // A flag that is up already is somebody's opt-out.
-  if (!enabled || view[DISABLED_FLAG]) {
+  if (!enabled) {
     return
   }
 
-  let gtag: Gtag | null = null
-  let loaded = false
+  let send: ReturnType<typeof createSender> | null = null
   let previous: string | null = null
-  const visits: Visit[] = []
-
-  let sending = false
-  let taken = false
-  Object.defineProperty(view, DISABLED_FLAG, {
-    get() {
-      taken = true
-      return !sending
-    },
-  })
-
-  function send(visit: Visit) {
-    taken = false
-    sending = true
-    try {
-      gtag?.("event", "page_view", visit)
-    } finally {
-      sending = false
-    }
-    return taken
-  }
-
-  function sendVisits(retries = RETRIES) {
-    while (loaded && visits.length > 0) {
-      if (!send(visits[0])) {
-        if (retries > 0) {
-          setTimeout(sendVisits, RETRY_DELAY_MS, retries - 1)
-        }
-        return
-      }
-      visits.shift()
-    }
-  }
 
   router.afterEach((to, from, failure) => {
     if (failure || (to.path === from.path && from.matched.length > 0)) {
       return
     }
     const path = reportedPagePath(to)
-    if (path === null) {
+    if (path === null || isOptedOut(view)) {
       return
     }
 
     const page_location = `${view.location.origin}${path}`
     const page_referrer = previous ?? reportedReferrer(router, view)
     previous = page_location
-    if (!gtag) {
-      gtag = createGtag(view)
-      gtag("js", new Date())
-      gtag("config", GA_MEASUREMENT_ID, { send_page_view: false })
-      loadTag(view, () => {
-        loaded = true
-        sendVisits()
-      })
-    }
     // The layout writes the title of the new page with its next update.
     void nextTick(() => {
-      visits.push({ page_location, page_referrer, page_title: view.document.title })
-      sendVisits()
+      send ??= createSender(view)
+      send({ page_location, page_referrer, page_title: view.document.title })
     })
   })
 }

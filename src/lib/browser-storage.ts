@@ -1,4 +1,4 @@
-type StateStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
+export type StateStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
 function pageLifetimeStorage(): StateStorage {
   const values = new Map<string, string>()

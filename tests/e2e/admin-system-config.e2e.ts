@@ -458,8 +458,7 @@ test.describe("admin system config lists", () => {
     const foreignScripts: string[] = []
     page.on("request", (request) => {
       const { host } = new URL(request.url())
-      // index.html loads the analytics tag on every page.
-      if (request.resourceType() === "script" && host !== APP_HOST && host !== "www.googletagmanager.com") foreignScripts.push(request.url())
+      if (request.resourceType() === "script" && host !== APP_HOST) foreignScripts.push(request.url())
     })
     const runtime = { current: { webhookEnabled: true } as Record<string, unknown> }
     const calls = await openSystemConfig(page, runtime, (body) => {
