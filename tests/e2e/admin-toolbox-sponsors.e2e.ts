@@ -2,7 +2,7 @@ import { expect, test, type Page } from "./test"
 import { signIn } from "./session"
 
 type SponsorUser = {
-  userId: string; name: string; email: string; banned: boolean
+  userId: string; name: string; email: string; role?: string; banned: boolean
   eligible: boolean; accessOverride: string; verificationMethod: string
   afdianUserId: string | null; category: string; note: string; updatedBy: string; updatedAt: string | null
 }
@@ -122,6 +122,27 @@ test.describe("Toolbox sponsor access management", () => {
     expect(env.orderUser.afdianUserId).toBe("afdian-verified-user")
     expect(env.writes.map(write => write.access)).toEqual(["blocked", "automatic"])
   })
+
+  for (const role of ["admin", "super_admin"] as const) {
+    test(`offers the sponsorship of an admin to super admins alone, seen by ${role}`, async ({ page }) => {
+      const env = await setup(page, { role })
+      env.orderUser.role = "admin"
+      env.candidate.role = "user"
+      await page.goto("/admin/sponsors")
+      const row = page.getByTestId("sponsor-user-order-user")
+      await expect(row).toBeVisible()
+      const allowed = role === "super_admin"
+      await expect(row.getByRole("button", { name: "管理赞助资格" })).toHaveCount(allowed ? 1 : 0)
+      await expect(row.getByText("管理员", { exact: true })).toHaveCount(allowed ? 0 : 1)
+
+      await page.getByRole("button", { name: "添加赞助用户", exact: true }).click()
+      const dialog = page.getByRole("dialog")
+      await dialog.getByRole("textbox", { name: "查找工具箱用户", exact: true }).fill("example.test")
+      await dialog.getByRole("button", { name: "查询用户", exact: true }).click()
+      await expect(dialog.getByRole("button", { name: "选择用户" })).toHaveCount(allowed ? 2 : 1)
+      if (!allowed) await expect(dialog.getByRole("button", { name: "管理员", exact: true })).toBeDisabled()
+    })
+  }
 
   test("shows read failures with a working retry, search and pagination", async ({ page }) => {
     const env = await setup(page, { listFail: true })

@@ -88,15 +88,25 @@ export async function resetPassword(userId: string, data?: ResetPasswordRequest)
   return unwrapUpdatedData(res, translate("adminUsers.detail.toast.resetPasswordFailedTitle"))
 }
 
+interface EmailUpdateAnswer {
+  userId: string
+  email: string
+  verified: boolean
+  changeUnconfirmed?: boolean
+  /** The kinds of Kratos that still work. Missing when it could not be asked. */
+  remainingSignInMethods?: string[]
+}
+
 /** The response says only in its message that the user's sessions were left behind. */
-export async function updateUserEmail(userId: string, email: string): Promise<{ clearedSessions: boolean; changeUnconfirmed: boolean }> {
-  const res = await request<APIResponse<{ userId: string; email: string; verified: boolean; changeUnconfirmed?: boolean }>>(`${userBase(userId)}/email`, {
+export async function updateUserEmail(userId: string, email: string) {
+  const res = await request<APIResponse<EmailUpdateAnswer>>(`${userBase(userId)}/email`, {
     method: "PUT",
     data: { email },
   })
   return {
     clearedSessions: !/failed to clear user sessions/i.test(res.message ?? ""),
     changeUnconfirmed: res.updatedData?.changeUnconfirmed === true,
+    remainingSignInMethods: res.updatedData?.remainingSignInMethods,
   }
 }
 

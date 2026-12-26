@@ -13,6 +13,7 @@ import { MUSIC_DIFFICULTIES, resolveMusicDifficultyChipClass, type MusicDifficul
 import { fetchMusicScore, resolveMusicScoreUrl } from "../lib/music-bpm"
 import { renderChartPng } from "../lib/chart-image"
 import { fillChartPictures } from "../lib/chart-pictures"
+import { parseChartSvg } from "../lib/chart-markup"
 import { renderChartSvg } from "../lib/chart-preview"
 import { parseDynamicChart, type DynamicChart } from "../lib/chart-dynamic"
 import type { MusicLibraryEntry } from "@/shared/sekai/indexes/music-data"
@@ -210,7 +211,8 @@ let chartPictures: Promise<void> = Promise.resolve()
 // Inline in the DOM, so that the pictures can be put in as they arrive.
 watch([svgMarkup, svgHost], ([markup, host]) => {
   if (host != null) {
-    chartRoot(host).innerHTML = markup ?? ""
+    const chart = markup ? parseChartSvg(markup) : null
+    chartRoot(host).replaceChildren(...(chart ? [chart] : []))
     applyStaticZoom()
     const svg = shownChart()
     chartPictures = svg ? fillChartPictures(svg, props) : Promise.resolve()

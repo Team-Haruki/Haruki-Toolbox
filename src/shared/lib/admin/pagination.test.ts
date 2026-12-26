@@ -14,6 +14,7 @@ describe("admin pagination query readers", () => {
     expect(readAdminPage("3")).toBe(3)
     expect(readAdminPage("0")).toBe(1)
     expect(readAdminPage("-2")).toBe(1)
+    expect(readAdminPage("1000001")).toBe(1)
     expect(readAdminPage(undefined)).toBe(1)
   })
 })

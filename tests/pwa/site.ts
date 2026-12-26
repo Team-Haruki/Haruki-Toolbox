@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs"
 import { createServer, type ServerResponse } from "node:http"
 import type { AddressInfo } from "node:net"
 import path from "node:path"
-import { test as base } from "@playwright/test"
+import { expect, test as base } from "@playwright/test"
+import { contentPolicyForTests, REPORTED_POLICY } from "../../scripts/content-policy"
 
 /** Written by `bun run e2e:pwa:build`; the specs only read it. */
 const DEFAULT_BUILD_DIR = path.resolve(import.meta.dirname, "../../node_modules/.tmp/pwa-dist")
@@ -17,6 +18,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".wasm": "application/wasm",
   ".webmanifest": "application/manifest+json",
 }
+
+const POLICY = contentPolicyForTests("http://127.0.0.1:9")
 
 /** A deployed build: its files by URL path. */
 type Build = ReadonlyMap<string, Buffer>
@@ -99,6 +102,7 @@ export class Site {
       .writeHead(200, {
         "content-type": CONTENT_TYPES[path.extname(name)] ?? "application/octet-stream",
         "cache-control": name.startsWith("/assets/") ? "public, max-age=600" : "no-cache",
+        [REPORTED_POLICY]: POLICY,
       })
       .end(file ?? this.build.get("/index.html"))
   }
@@ -151,7 +155,12 @@ export const test = base.extend<{ buildDir: string, site: Site, outside: string[
       urls.push(route.request().url())
       return route.abort()
     })
+    const refused: string[] = []
+    context.on("console", (message) => {
+      if (/Content Security Policy/i.test(message.text())) refused.push(message.text())
+    })
     await use(urls)
+    expect(refused, "not named in the content policy of edgeone.json").toEqual([])
   }, { auto: true }],
   site: async ({ buildDir }, use) => {
     const site = await Site.open(buildDir)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test"
 import { AxiosError, type InternalAxiosRequestConfig } from "axios"
-import { buildUserBatchReport, describeBanLeftovers, describeEmailUpdateError, retryableBanIds } from "./action-outcome"
+import { buildUserBatchReport, describeBanLeftovers, describeEmailUpdateError, describeRemainingSignIn, retryableBanIds } from "./action-outcome"
 
 const t = (key: string, params?: Record<string, unknown>) =>
   params ? `${key.replace("adminUsers.outcome.", "")}(${Object.values(params).join(",")})` : key.replace("adminUsers.outcome.", "")
@@ -59,6 +59,15 @@ describe("buildUserBatchReport", () => {
     expect(reasonFor("something new")).toBe("something new")
   })
 
+  it("says that a new admin needs a second factor first", () => {
+    const report = buildUserBatchReport({
+      succeeded: 0,
+      failed: [{ userId: "1", success: false, code: "no_second_factor", message: "target user has no second factor" }],
+      incomplete: [],
+    }, "role", nameOf, t)
+    expect(report?.problems[0]?.reason).toBe("backendMessages.targetNeedsSecondFactor")
+  })
+
   it("says that a forced logout may only have had nothing to clear", () => {
     const report = buildUserBatchReport({
       succeeded: 0,
@@ -66,6 +75,20 @@ describe("buildUserBatchReport", () => {
       incomplete: [],
     }, "forceLogout", nameOf, t)
     expect(report?.problems[0]?.reason).toBe("sessionsMaybeLeft")
+  })
+})
+
+describe("describeRemainingSignIn", () => {
+  it("names the ways in, not the second factors", () => {
+    expect(describeRemainingSignIn(["lookup_secret", "oidc", "passkey", "password", "saml", "totp"], t)).toBe(
+      "signInKeptWithPassword(signInMethods.linkedAccountsignInMethods.separatorsignInMethods.passkeysignInMethods.separatorsignInMethods.password)",
+    )
+    expect(describeRemainingSignIn(["passkey"], t)).toBe("signInKept(signInMethods.passkey)")
+  })
+
+  it("says nothing when it is not known or nothing is left", () => {
+    expect(describeRemainingSignIn(undefined, t)).toBeNull()
+    expect(describeRemainingSignIn(["totp"], t)).toBeNull()
   })
 })
 

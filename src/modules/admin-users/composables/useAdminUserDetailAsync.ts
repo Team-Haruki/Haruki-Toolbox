@@ -7,9 +7,14 @@ import { showPersistentWarning } from "@/shared/lib/admin/persistent-warning"
 
 const logger = createLogger("admin-user-detail")
 
+/** A success with a note takes longer to read than the usual one. */
+const NOTE_DURATION = 12_000
+
 export interface ActionOptions<T = void> {
   /** A function when it depends on whether the admin has left the page. */
   successMessage?: string | ((left: boolean) => string | undefined)
+  /** What the admin should know about a success, below that message or the warning. */
+  note?: (result: T) => string | null
   /**
    * What the action left undone although it answered with success. Shown as a
    * lasting warning in place of the success toast, whatever `afterSuccess` does.
@@ -99,12 +104,13 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
     }
 
     const warning = options.warning?.(result, hasLeft()) ?? null
+    const note = options.note?.(result) ?? null
     // Always with the name: it stays when the admin goes on to other pages.
-    if (warning) showPersistentWarning(aboutUser(warning.title), warning.description)
+    if (warning) showPersistentWarning(aboutUser(warning.title), note ? `${warning.description}\n${note}` : warning.description)
     const showSuccess = () => {
       const { successMessage } = options
       const message = typeof successMessage === "function" ? successMessage(hasLeft()) : successMessage
-      if (message && !warning) toast.success(whereNeeded(message))
+      if (message && !warning) toast.success(whereNeeded(message), note ? { description: note, duration: NOTE_DURATION } : undefined)
     }
 
     if (options.afterSuccess && !hasLeft()) {
@@ -113,9 +119,11 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
       } catch (error: unknown) {
         if (!hasLeft()) {
           logger.error("Post-success callback failed", error)
-          toast.warning(translate("common.postSuccessWarningTitle"), {
-            description: extractErrorMessage(error, translate("common.postSuccessWarningDescription")),
-          })
+          const description = extractErrorMessage(error, translate("common.postSuccessWarningDescription"))
+          // The note is about what was done, not about what could not be loaded after it.
+          toast.warning(translate("common.postSuccessWarningTitle"), note && !warning
+            ? { description: `${description}\n${note}`, duration: NOTE_DURATION }
+            : { description })
           return
         }
       }

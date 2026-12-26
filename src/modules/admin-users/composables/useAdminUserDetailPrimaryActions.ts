@@ -16,6 +16,7 @@ import { roleLabel } from "@/modules/admin-users/constants"
 import {
   describeBanLeftovers,
   describeEmailUpdateError,
+  describeRemainingSignIn,
   describeTemporaryPasswordGone,
 } from "@/modules/admin-users/lib/action-outcome"
 import { confirmedEmail, isValidEmail } from "@/lib/email"
@@ -183,6 +184,7 @@ export function createAdminUserDetailPrimaryActions({
         "adminUsers.detail.toast.updateEmailIncompleteTitle",
         result,
       ),
+      note: (result) => describeRemainingSignIn(result.remainingSignInMethods, translate),
       afterSuccess: async (result) => {
         refs.unconfirmedEmail.value = result.changeUnconfirmed ? email : ""
         refs.emailDialogOpen.value = false

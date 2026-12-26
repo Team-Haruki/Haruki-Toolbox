@@ -21,9 +21,17 @@ import { formatLocalizedDateTime } from "@/lib/date-time"
 import { describeEmail } from "@/lib/email"
 import type { ToolboxSponsorUser } from "@/modules/admin-sponsors/api/toolbox-users"
 import { useToolboxSponsors } from "@/modules/admin-sponsors/composables/useToolboxSponsors"
+import { roleLabel } from "@/modules/admin-users/constants"
+import { useUserStore } from "@/shared/stores/user"
 
 const { t, te } = useI18n()
 const { items, total, page, query, loading, error, adding, candidateQuery, candidates, candidateTotal, candidatePage, searching, candidateError, searched, editing, target, access, note, load, openAdd, search, edit, save } = useToolboxSponsors()
+
+const userStore = useUserStore()
+/** The backend refuses a plain admin who changes the sponsorship of another admin. */
+function canManage(user: ToolboxSponsorUser) {
+  return userStore.isSuperAdmin || (user.role ?? "user") === "user"
+}
 
 const PAGE_SIZE = 20
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
@@ -105,6 +113,7 @@ function statusLabel(item: ToolboxSponsorUser) {
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{{ item.name }}</span>
               <Badge :variant="statusVariant(item)" size="sm">{{ statusLabel(item) }}</Badge>
+              <Badge v-if="!canManage(item)" variant="outline" size="sm">{{ roleLabel(item.role ?? "user", t) }}</Badge>
               <Badge v-if="item.accessOverride" variant="outline" size="sm">{{ t(`adminSponsors.toolbox.${item.accessOverride}`) }}</Badge>
               <Badge v-if="item.verificationMethod" variant="outline" size="sm">{{ verificationLabel(item.verificationMethod) }}</Badge>
             </div>
@@ -126,6 +135,7 @@ function statusLabel(item: ToolboxSponsorUser) {
             </p>
           </div>
           <Button
+            v-if="canManage(item)"
             variant="ghost"
             size="icon"
             class="col-start-2 row-start-1 size-8 text-muted-foreground pointer-coarse:size-10 @min-[52rem]:col-start-3"
@@ -172,8 +182,8 @@ function statusLabel(item: ToolboxSponsorUser) {
               <p class="text-sm font-medium [overflow-wrap:anywhere]">{{ user.name }}</p>
               <p class="text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ user.userId }} · {{ describeEmail(user.email, t) }}</p>
             </div>
-            <Button size="sm" class="ml-auto shrink-0" :variant="user.banned ? 'outline' : 'default'" :disabled="user.banned || searching" @click="edit(user, true)">
-              {{ t(user.banned ? 'adminSponsors.toolbox.banned' : 'adminSponsors.toolbox.select') }}
+            <Button size="sm" class="ml-auto shrink-0" :variant="user.banned || !canManage(user) ? 'outline' : 'default'" :disabled="user.banned || !canManage(user) || searching" @click="edit(user, true)">
+              {{ canManage(user) ? t(user.banned ? 'adminSponsors.toolbox.banned' : 'adminSponsors.toolbox.select') : roleLabel(user.role ?? "user", t) }}
             </Button>
           </li>
         </ul>

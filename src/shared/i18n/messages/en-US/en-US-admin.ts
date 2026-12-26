@@ -1889,6 +1889,14 @@ export default {
       "retryBan": "Try again ({count})",
       "emailTaken": "Another account already uses this address",
       "emailHalfUpdated": "The sign-in address was changed, but the copy on this site was not. Confirm again to finish the change.",
+      "signInKept": "Sign-in still works with: {methods}",
+      "signInKeptWithPassword": "Sign-in still works with: {methods}. If the account was stolen, reset the password as well.",
+      "signInMethods": {
+        "password": "password",
+        "passkey": "passkey",
+        "linkedAccount": "linked account",
+        "separator": ", "
+      },
       "temporaryPasswordGoneTitle": "Password reset, but the temporary password is no longer shown",
       "temporaryPasswordGone": "If you did not note it down, reset the password again"
     },

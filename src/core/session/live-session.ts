@@ -10,6 +10,7 @@ import { bootstrapSession, loadAccount } from "@/core/session/bootstrap"
 import { endSession } from "@/core/session/end-session"
 import { clearLocalSession } from "@/core/session/local-session"
 import { onSessionAnnounced } from "@/core/session/session-channel"
+import { asRecord } from "@/lib/record-utils"
 import { claimSessionOnce } from "@/lib/session-once"
 import { translate } from "@/shared/i18n"
 import { useUserStore } from "@/shared/stores/user"
@@ -94,8 +95,36 @@ export function checkLiveSession(router: Router, cause: "request-refused" | "oth
   return running
 }
 
+/** Whose account this tab has saved: a document that came later may have written it. Undefined when nothing can be read. */
+function savedUserId(): unknown {
+  try {
+    return asRecord(JSON.parse(sessionStorage.getItem(useUserStore().$id) ?? "null"))?.userId
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * "Back" can bring this document back as it was left, although the browser has
+ * loaded others since. An account that was signed out or replaced meanwhile
+ * must not come back with it, also when nobody answers.
+ */
+function followRestoredDocument(router: Router) {
+  const { hasForgottenAccount, isLoggedIn, userId } = useUserStore()
+  const saved = savedUserId()
+  if ((!isLoggedIn && hasForgottenAccount) || (saved !== undefined && saved !== userId)) {
+    window.location.reload()
+  } else if (isLoggedIn) {
+    void checkLiveSession(router, "other-tab")
+  }
+}
+
 /** Keeps this tab in step with the session of the browser while it is open. */
 export function installSessionSync(router: Router) {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) followRestoredDocument(router)
+  })
+
   onSessionAnnounced((userId) => {
     const userStore = useUserStore()
     if (userStore.isLoggedIn) {

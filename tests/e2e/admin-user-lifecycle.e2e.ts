@@ -436,6 +436,44 @@ test.describe("admin user pages", () => {
     await expect(page.getByText("邮箱已更新", { exact: true })).toHaveCount(0)
   })
 
+  test("says who cannot become an admin yet and how an account still signs in after a new address", async ({ page }) => {
+    await setup(page, {
+      onAction: (_method, path) => {
+        if (path === `/${targetId}/role`) return { status: 409, message: "target user has no second factor" }
+        if (path !== `/${targetId}/email`) return null
+        return { data: { userId: targetId, email: "new@example.test", verified: false, remainingSignInMethods: ["oidc", "password", "totp"] }, message: "user email updated" }
+      },
+    })
+    await page.goto(`/admin/users/${targetId}`)
+
+    await page.getByRole("combobox", { name: "角色" }).click()
+    await page.getByRole("option", { name: "管理员", exact: true }).click()
+    const confirmation = page.getByRole("alertdialog")
+    await confirmation.getByRole("button").last().click()
+    await expect(confirmation.getByRole("alert")).toContainText("对方要先在账号设置里启用两步验证")
+    await page.keyboard.press("Escape")
+    await expect(confirmation).toHaveCount(0)
+
+    await page.getByRole("button", { name: "修改邮箱" }).click()
+    await page.getByRole("dialog").getByLabel("新邮箱地址").fill("new@example.test")
+    await page.getByRole("dialog").getByRole("button", { name: "确认修改" }).click()
+    await confirmation.getByRole("button", { name: "确认修改" }).click()
+    const success = page.locator("[data-sonner-toast][data-type=success]")
+    await expect(success).toContainText("邮箱已更新")
+    const note = "原来的登录方式仍然有效：第三方账号、密码。如果账号被盗，请再重置密码。"
+    await expect(success).toContainText(note)
+
+    // Also when the page cannot load the account again after the change.
+    await page.route(`**/api/admin/users/${targetId}/detail`, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }))
+    await page.getByRole("button", { name: "修改邮箱" }).click()
+    await page.getByRole("dialog").getByLabel("新邮箱地址").fill("newer@example.test")
+    await page.getByRole("dialog").getByRole("button", { name: "确认修改" }).click()
+    await confirmation.getByRole("button", { name: "确认修改" }).click()
+    const warning = page.locator("[data-sonner-toast][data-type=warning]")
+    await expect(warning).toContainText("操作成功，但有后续异常")
+    await expect(warning).toContainText(note)
+  })
+
   test("says that a temporary password was lost when the admin leaves before or after it arrives", async ({ page }) => {
     await setup(page)
     let answer = () => undefined as unknown

@@ -40,7 +40,7 @@ beforeEach(() => {
 afterEach(() => services.restore())
 
 /** The actions of the page of the user "Miku", with one answer still on its way. */
-function openPage(action: string) {
+function openPage(action: string, { reloadFails = false } = {}) {
   const state = createAdminUserDetailState()
   state.refs.user.value = { userData: { userId: "u-1", name: "Miku" } } as AdminUserDetail
   const reloads: string[] = []
@@ -56,7 +56,7 @@ function openPage(action: string) {
     runTask,
     runAction,
     loaders: {
-      loadUser: load("user"),
+      loadUser: reloadFails ? () => Promise.reject(new Error("offline")) : load("user"),
       loadOAuth: load("oauth"),
       loadGameBindings: load("game"),
       loadSocialPlatform: load("social"),
@@ -156,6 +156,37 @@ describe("an e-mail change", () => {
     await saved
     expect(toasts.at(-1)).toEqual({ kind: "success", title: "邮箱已更新", lasting: false })
     expect(again.refs.unconfirmedEmail.value).toBe("")
+  })
+})
+
+describe("the ways to sign in that are left after an e-mail change", () => {
+  const change = async (reloadFails: boolean, answered: object) => {
+    toasts = []
+    descriptions = []
+    const { actions, answer, refs } = openPage("email", { reloadFails })
+    refs.emailChange.value = { from: "old@example.com", to: "new@example.com" }
+    const done = actions.handleEmailUpdate()
+    answer(account({ userId: "u-1", email: "new@example.com", verified: false, ...answered }))
+    await done
+    return toasts.map(({ kind }, index) => [kind, descriptions[index]])
+  }
+  const note = "原来的登录方式仍然有效：通行密钥"
+
+  it("are named once, whether or not the page can be loaded again", async () => {
+    const methods = { remainingSignInMethods: ["passkey", "totp"] }
+    expect(await change(false, methods)).toEqual([["success", note]])
+    const [failed, ...others] = await change(true, methods)
+    expect(others).toEqual([])
+    expect(failed).toEqual(["warning", expect.stringMatching(new RegExp(`\\n${note}$`))])
+
+    const unconfirmed = ["warning", `${i18n.global.t("adminUsers.outcome.changeUnconfirmed")}\n${note}`]
+    const [first, second] = await change(true, { ...methods, changeUnconfirmed: true })
+    expect(first).toEqual(unconfirmed)
+    expect(second[1]).not.toContain(note)
+  })
+
+  it("are left out when nobody knows them", async () => {
+    expect(await change(false, {})).toEqual([["success", undefined]])
   })
 })
 

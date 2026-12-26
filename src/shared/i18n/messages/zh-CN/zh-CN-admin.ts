@@ -1889,6 +1889,14 @@ export default {
       "retryBan": "再试一次（{count} 个用户）",
       "emailTaken": "该邮箱已被其他账号使用",
       "emailHalfUpdated": "登录邮箱已改为新地址，但站内资料没有同步。请再确认一次以完成修改。",
+      "signInKept": "原来的登录方式仍然有效：{methods}",
+      "signInKeptWithPassword": "原来的登录方式仍然有效：{methods}。如果账号被盗，请再重置密码。",
+      "signInMethods": {
+        "password": "密码",
+        "passkey": "通行密钥",
+        "linkedAccount": "第三方账号",
+        "separator": "、"
+      },
       "temporaryPasswordGoneTitle": "密码已重置，但临时密码不再显示",
       "temporaryPasswordGone": "如果没有记下，请再重置一次"
     },

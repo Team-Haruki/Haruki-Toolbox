@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test"
 import type { Rolldown } from "vite"
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from "vue-router"
-import { collectPageScripts, DIRECTLY_OPENED_PAGES, renderPageScriptsLoader } from "./page-scripts-plugin"
+import { collectPageScripts, DIRECTLY_OPENED_PAGES, PAGE_SCRIPTS_LOADER, renderPageScriptsTable } from "./page-scripts-plugin"
 
 // By its address: a typed import would make every page part of the scripts' type check.
 const { webRoutes } = await import(new URL("../src/modules/web/routes.ts", import.meta.url).href) as { webRoutes: RouteRecordRaw[] }
@@ -35,12 +35,13 @@ const pages = [
 /** The scripts index.html asks for when it is opened on `pathname`. */
 function askedFor(pathname: string): string[] {
   const links: { rel?: string; href?: string }[] = []
+  const table = renderPageScriptsTable(collectPageScripts(bundle, pages))
   const document = {
+    getElementById: () => ({ textContent: table }),
     createElement: () => ({}),
     head: { appendChild: (link: object) => links.push(link) },
   }
-  const script = renderPageScriptsLoader(collectPageScripts(bundle, pages))
-  new Function("location", "document", script)({ pathname }, document)
+  new Function("location", "document", PAGE_SCRIPTS_LOADER)({ pathname }, document)
   expect(links.every((link) => link.rel === "modulepreload")).toBe(true)
   return links.map((link) => link.href ?? "")
 }

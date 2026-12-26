@@ -43,6 +43,7 @@ function describeBatchItem(item: AdminUserBatchItem, action: UserBatchAction, t:
   }
   if (item.code === "user_not_found") return t(`${OUTCOME}.userNotFound`)
   if (item.code === "permission_denied") return t(`${OUTCOME}.permissionDenied`)
+  if (item.code === "no_second_factor") return t("backendMessages.targetNeedsSecondFactor")
   if (action === "forceLogout") return t(`${OUTCOME}.sessionsMaybeLeft`)
   return message ? t(`${OUTCOME}.failedWithDetail`, { detail: message }) : t(`${OUTCOME}.failed`)
 }
@@ -85,4 +86,23 @@ export function describeEmailUpdateError(error: unknown, t: Translate): string {
   if (/updated in identity provider/i.test(raw)) return t(`${OUTCOME}.emailHalfUpdated`)
   if (/email already in use/i.test(raw)) return t(`${OUTCOME}.emailTaken`)
   return extractErrorMessage(error, t("adminUsers.detail.toast.updateEmailFailedTitle"))
+}
+
+/** The kinds of Kratos that sign somebody in by themselves; the others are second factors. */
+const SIGN_IN_METHOD_LABELS: Record<string, string> = {
+  password: "password",
+  passkey: "passkey",
+  oidc: "linkedAccount",
+  saml: "linkedAccount",
+}
+
+/**
+ * How the account can still be signed in to after its address was changed, or
+ * null when nobody knows (backends before this answer) or nothing is left.
+ */
+export function describeRemainingSignIn(methods: readonly string[] | undefined, t: Translate): string | null {
+  const labels = new Set((methods ?? []).flatMap((method) => SIGN_IN_METHOD_LABELS[method] ?? []))
+  if (!labels.size) return null
+  const names = [...labels].map((label) => t(`${OUTCOME}.signInMethods.${label}`)).join(t(`${OUTCOME}.signInMethods.separator`))
+  return t(labels.has("password") ? `${OUTCOME}.signInKeptWithPassword` : `${OUTCOME}.signInKept`, { methods: names })
 }

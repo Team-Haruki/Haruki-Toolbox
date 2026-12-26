@@ -14,6 +14,10 @@
           "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
         },
         {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "script-src 'self' 'sha256-VXHlXS+Zw1A1KhnMM1JFfBwojheZgA6xr1QRv2eZBNw=' 'sha256-V26x9j9APvxTQvUMCTH701+P8Z2Zye4862Tofzf2kYE=' 'unsafe-eval' https://toolbox-auth.haruki.seiunx.com https://www.googletagmanager.com; worker-src 'self' blob:; connect-src 'self' data: blob: https://*.haruki.seiunx.com wss://*.haruki.seiunx.com https://sekai-assets-haruki.seiunx.net https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.google.com/g/collect; form-action 'self' https://toolbox-auth.haruki.seiunx.com https://accounts.google.com"
+        },
+        {
           "key": "X-Frame-Options",
           "value": "DENY"
         },
@@ -23,7 +27,7 @@
         },
         {
           "key": "Strict-Transport-Security",
-          "value": "max-age=86400"
+          "value": "max-age=2592000"
         },
         {
           "key": "Permissions-Policy",
