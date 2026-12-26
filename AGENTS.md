@@ -29,7 +29,7 @@ This repository is the web UI for the Haruki ecosystem. It integrates with Ory K
 - `src/composables/`, `src/lib/`, `src/config/`: cross-feature composables, pure helpers (what the device can take: `getDeviceProfile()` in `src/lib/device-profile.ts`), and app config
 - `src/modules/<feature>/`: feature-local `api`, `components`, `composables`, `lib`, `views`, and `routes`
 - `src/types/`: shared API and domain typings; `.ts` files, since `skipLibCheck` skips `.d.ts`
-- `scripts/`: repo tooling — `check-imports.mjs` (import guard), two Vite plugins (`cubism-core-plugin.ts` fetches and checks the Live2D Cubism Core, `page-scripts-plugin.ts` lets `index.html` ask for a page's scripts), `sync-i18n-zh-tw.mjs` (writes the zh-TW messages), `build-unit-emblems.mjs` (regenerates `src/shared/sekai/unit-emblems.data.ts` from `assets/unit-emblems/*.svg`; see `assets/unit-emblems/README.md`), `build-sponsor-frame-previews.mjs` (renders the sample pictures of the sponsor frames), `verify-jp7-deck-engine.mjs` (JP 7.0 deck-engine validation against a private baseline; see `docs/jp-7.0.0-engine-validation.md`)
+- `scripts/`: repo tooling — `check-imports.mjs` (import guard), three Vite plugins (`cubism-core-plugin.ts` fetches and checks the Live2D Cubism Core, `page-scripts-plugin.ts` lets `index.html` ask for a page's scripts, `dev-services-plugin.ts` lets `bun run dev` use the deployed services), `sync-i18n-zh-tw.mjs` (writes the zh-TW messages), `build-unit-emblems.mjs` (regenerates `src/shared/sekai/unit-emblems.data.ts` from `assets/unit-emblems/*.svg`; see `assets/unit-emblems/README.md`), `build-sponsor-frame-previews.mjs` (renders the sample pictures of the sponsor frames), `verify-jp7-deck-engine.mjs` (JP 7.0 deck-engine validation against a private baseline; see `docs/jp-7.0.0-engine-validation.md`)
 - `docs/`: JP 7.0.0 adaptation and deck-engine validation notes; `vendored-files.md` records source, licence and hash of every vendored build (checked by a test)
 - `tests/`: Playwright browser tests against the dev server (`e2e/`), a production build (`pwa/`) and a real Kratos (`kratos/`)
 
@@ -38,7 +38,7 @@ This repository is the web UI for the Haruki ecosystem. It integrates with Ory K
 Bun is the runtime and package manager (1.3.9 or newer; CI pins 1.3.14). Scripts from `package.json`:
 
 - `bun i` — install dependencies
-- `bun run dev` — Vite dev server (`bunx --bun vite`)
+- `bun run dev` — Vite dev server (`bunx --bun vite`) on `http://localhost:5173`, against the deployed services. The page talks to the dev server alone; `scripts/dev-services-plugin.ts` passes the calls on under the site's address and translates addresses and cookies back (targets in `.env.development`). It handles real sessions: this machine only, other pages refused, no query, cookie or body in the log. Google sign-in, passkeys and security keys only work on the site's domain: sign in with a password, with an authenticator app if needed, and test passkeys with `bun run e2e:kratos`.
 - `bun run build` — `check:imports` → `vue-tsc -b` → `vite build`
 - `bun run build:edgeone` — `check:imports` + `vite build` without typecheck (the EdgeOne Pages build command in `edgeone.json`)
 - `bun run preview` — `vue-tsc -b` + `bunx --bun vite preview`
