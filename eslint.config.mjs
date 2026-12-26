@@ -86,9 +86,8 @@ export default [
     },
   },
   {
-    // html.ts is that helper. The chart renderer's own SVG, which is not built
-    // here, goes into its shadow root as it comes.
-    files: ["src/lib/html.ts", "src/modules/music-library/components/ChartPreview.vue"],
+    // That helper itself.
+    files: ["src/lib/html.ts"],
     rules: { "no-restricted-syntax": ["error", translatedError] },
   },
 ]

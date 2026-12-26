@@ -120,3 +120,29 @@ test("the static chart loads from the global host while the China host is down",
   expect(chartHosts[0]).toBe(CHINA)
   expect(chartHosts).toContain(GLOBAL)
 })
+
+test("a chart keeps nothing but its drawing, should the engine ever miss a name", async ({ page }) => {
+  await page.goto("/about")
+  const kept = await page.evaluate(`(async () => {
+    const { parseChartSvg } = await import("/src/modules/music-library/lib/chart-markup.ts")
+    window.ran = []
+    const chart = parseChartSvg(\`<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20" onload="ran.push('svg')">
+      <defs><style>.title{fill:#fff}</style><symbol id="note"><image href="data:image/png;base64,AAAA" width="1"/></symbol></defs>
+      <use href="#note"/><use href="https://other.example/a.svg#x"/>
+      <image href="https://other.example/a.png" onerror="ran.push('image')"/>
+      <a href="javascript:ran.push('link')"><rect width="1" height="1"/></a>
+      <set attributeName="onmouseover" to="ran.push('set')"/>
+      <foreignObject><img src="x" onerror="ran.push('html')"></foreignObject>
+      <script>ran.push('script')</script>
+      <text class="title">Song &amp; Dance</text>
+    </svg><img src="x" onerror="ran.push('after')">\`)
+    document.body.append(chart)
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    return { markup: chart.outerHTML.replace(/>\\s+</g, "><"), ran: window.ran }
+  })()`)
+  expect(kept).toEqual({
+    ran: [],
+    markup: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="20"><defs><style>.title{fill:#fff}</style><symbol id="note"><image href="data:image/png;base64,AAAA" width="1"></image></symbol></defs>'
+      + '<use href="#note"></use><use></use><image></image><text class="title">Song &amp; Dance</text></svg>',
+  })
+})
