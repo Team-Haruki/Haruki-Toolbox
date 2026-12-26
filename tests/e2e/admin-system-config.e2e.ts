@@ -141,6 +141,27 @@ test.describe("admin runtime switches", () => {
     ])
   })
 
+  test("turns the webhooks of OAuth apps off after asking", async ({ page }) => {
+    const runtime = { current: { webhookEnabled: true, oauth2DeviceFlowEnabled: true } as Record<string, unknown> }
+    const calls = await openSystemConfig(page, runtime, (body) => {
+      runtime.current = { ...runtime.current, ...body }
+    })
+
+    const toggle = page.getByRole("switch", { name: /OAuth 应用的 Webhook 推送|Webhooks of OAuth apps/ })
+    await expect(toggle).toHaveAttribute("aria-checked", "true", { timeout: 30_000 })
+    await toggle.click()
+    const confirm = page.getByRole("alertdialog", { name: /关闭 Webhook 推送|Turn off webhook delivery/ })
+    await expect(confirm).toContainText(/所有 OAuth 应用|No OAuth app/)
+    await confirm.getByRole("button", { name: /^(关闭|Turn off)$/ }).click()
+
+    await expect(page.locator("[data-sonner-toast][data-type=\"success\"]").filter({ hasText: /Webhook 推送已关闭|Webhook delivery turned off/ })).toBeVisible()
+    await expect(toggle).toHaveAttribute("aria-checked", "false")
+    await expect(deviceFlowSwitch(page)).toHaveAttribute("aria-checked", "true")
+    expect(calls.filter((call) => call.method === "PUT")).toEqual([
+      { method: "PUT", path: `${CONFIG_PATH}/runtime`, body: { webhookEnabled: false } },
+    ])
+  })
+
   test("cancelling the confirmation changes nothing", async ({ page }) => {
     const runtime = { current: { oauth2DeviceFlowEnabled: true } as Record<string, unknown> }
     const calls = await openSystemConfig(page, runtime, () => undefined)
@@ -368,13 +389,12 @@ test.describe("admin system config lists", () => {
     await expect(fact(/设备授权|Device authorization/)).toHaveText(/已开启|On/, { timeout: 30_000 })
     await expect(fact(/Webhook/)).toHaveText(/已关闭|Off/)
     await expect(fact(/允许的数据键|Allowed data keys/)).toHaveText("3")
-    await expect(fact(/密钥|Secrets/)).toHaveText(/^1 \/ 2 /)
+    await expect(fact(/密钥|Secrets/)).toHaveText(/^1 \/ 1 /)
     await expect(status.locator("dl > div")).toHaveCount(4)
 
     const credentials = page.getByTestId("config-credentials")
-    await expect(credentials.locator("[data-secret]")).toHaveCount(2)
+    await expect(credentials.locator("[data-secret]")).toHaveCount(1)
     await expect(credentials.locator("[data-secret=privateApiTokenConfigured]")).toContainText(/已配置|Set/)
-    await expect(credentials.locator("[data-secret=webhookJwtSecretConfigured]")).toContainText(/未配置|Not set/)
     await expect(credentials).toContainText("HarukiBot/3")
     // HarukiProxy v3 signs in with OAuth2: the backend has no shared key,
     // unpack key, user agent or version to report, and the page lists none.
@@ -383,14 +403,13 @@ test.describe("admin system config lists", () => {
   })
 
   test("a secret the backend does not report is unknown, not unset", async ({ page }) => {
-    const runtime = { current: { privateApiTokenConfigured: true } as Record<string, unknown> }
+    const runtime = { current: { webhookEnabled: true } as Record<string, unknown> }
     await openSystemConfig(page, runtime, () => undefined)
 
     const credentials = page.getByTestId("config-credentials")
-    await expect(credentials.locator("[data-secret=privateApiTokenConfigured]")).toContainText(/已配置|Set/, { timeout: 30_000 })
-    await expect(credentials.locator("[data-secret=webhookJwtSecretConfigured]")).toContainText("—")
+    await expect(credentials.locator("[data-secret=privateApiTokenConfigured]")).toContainText("—", { timeout: 30_000 })
     const secrets = page.getByTestId("config-status").locator("dl > div").filter({ hasText: /密钥|Secrets/ }).locator("dd")
-    await expect(secrets).toHaveText(/^1 \/ 1 /)
+    await expect(secrets).toHaveText("—")
   })
 
   test("the runtime editor leaves the allowlist out, so saving another field does not send it", async ({ page }) => {

@@ -30,7 +30,6 @@ import {
   LucideUserRound,
   LucideUsers,
   LucideWalletCards,
-  LucideWebhook,
   LucideWrench,
 } from "lucide-vue-next"
 
@@ -243,16 +242,6 @@ export const ADMIN_NAV_SECTIONS: AdminNavSection[] = [
         segment: "oauth-clients",
         routeName: "admin.oauthClients",
         titleKey: "route.admin.oauthClients",
-      },
-      {
-        value: "webhooks",
-        labelKey: "admin.nav.webhooks",
-        descriptionKey: "admin.nav.descriptions.webhooks",
-        icon: LucideWebhook,
-        segment: "webhooks",
-        routeName: "admin.webhooks",
-        titleKey: "route.admin.webhooks",
-        superOnly: true,
       },
       {
         value: "config",

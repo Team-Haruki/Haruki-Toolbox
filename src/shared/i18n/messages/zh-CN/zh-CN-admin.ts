@@ -57,13 +57,11 @@ export default {
         "uploadLogs": "追踪玩家数据上传记录与失败原因",
         "logs": "查看系统运行日志",
         "oauthClients": "管理 OAuth 客户端、密钥与回调",
-        "webhooks": "管理平台 Webhook 推送",
         "config": "调整系统级配置（仅超级管理员可见）"
       },
       "dashboard": "仪表盘",
       "users": "用户管理",
       "oauthClients": "OAuth客户端",
-      "webhooks": "Webhook 管理",
       "logs": "系统日志",
       "uploadLogs": "上传日志",
       "content": "内容运营",
@@ -116,7 +114,6 @@ export default {
       "notConfigured": "未配置",
       "notSet": "未设置",
       "privateApiToken": "私有 API Token",
-      "webhookJwtSecret": "Webhook JWT 密钥",
       "privateApiUserAgent": "私有 API User-Agent"
     },
     "runtime": {
@@ -141,7 +138,21 @@ export default {
         "disableTitle": "关闭 OAuth2 设备授权？",
         "disableDescription": "将立即停止签发设备码和受理 /device 页的批准。已签发的令牌不受影响，需要时请按客户端撤销授权。",
         "confirmEnable": "开启",
-        "confirmDisable": "关闭"
+        "confirmDisable": "关闭",
+        "enabled": "OAuth2 设备授权已开启",
+        "disabled": "OAuth2 设备授权已关闭"
+      },
+      "webhookDelivery": {
+        "label": "OAuth 应用的 Webhook 推送",
+        "description": "用户数据更新时通知 OAuth 应用。关闭后，应用自己的 Webhook 即使已启用也收不到通知。",
+        "enableTitle": "开启 Webhook 推送？",
+        "enableDescription": "OAuth 应用将重新收到数据更新通知。此更改立即应用于整个系统。",
+        "disableTitle": "关闭 Webhook 推送？",
+        "disableDescription": "所有 OAuth 应用都不会再收到数据更新通知，已排队的通知将被丢弃。",
+        "confirmEnable": "开启",
+        "confirmDisable": "关闭",
+        "enabled": "Webhook 推送已开启",
+        "disabled": "Webhook 推送已关闭"
       }
     },
     "toast": {
@@ -149,8 +160,6 @@ export default {
       "runtimeUpdated": "运行时配置更新成功",
       "saveFailedTitle": "保存失败",
       "saveFailedFallback": "保存失败",
-      "deviceFlowEnabled": "OAuth2 设备授权已开启",
-      "deviceFlowDisabled": "OAuth2 设备授权已关闭",
       "switchNotApplied": "后端没有应用该开关（可能尚不支持），当前仍显示后端返回的值"
     },
     "loadError": "加载配置失败",
@@ -938,151 +947,6 @@ export default {
       "apiErrors": {
         "publicClientHasNoSecret": "Public 客户端没有可轮换的 Secret。如需 Secret，请把客户端类型改为 Confidential，保存时会生成一次。",
         "unsupportedGrantType": "授权类型只能是授权码、设备码和刷新令牌"
-      }
-    }
-  },
-  "adminWebhooks": {
-    "common": {
-      "fallback": "—"
-    },
-    "status": {
-      "enabled": "启用",
-      "disabled": "禁用",
-      "configured": "已配置",
-      "notConfigured": "未配置"
-    },
-    "actions": {
-      "refresh": "刷新",
-      "create": "创建 endpoint",
-      "edit": "编辑",
-      "delete": "删除",
-      "subscribers": "查看订阅者",
-      "copyToken": "复制 Token",
-      "cancel": "取消"
-    },
-    "settings": {
-      "title": "Webhook 设置",
-      "globalStatusHint": "只有全局开关和 endpoint 开关都开启时，才会真正发送回调",
-      "jwtSecretStatusHint": "配置好 JWT 密钥后，创建 endpoint 或更换凭证时才会返回可用的 token",
-      "secretAlertDescription": "您仍然可以创建和编辑 endpoint，但在配置 JWT 密钥之前，后端不会返回可用的 webhook token",
-      "enableSwitchLabel": "全局启用 webhook 投递",
-      "jwtSecretLabel": "Webhook JWT 密钥",
-      "jwtSecretPlaceholder": "留空表示保持当前密钥不变",
-      "jwtSecretHelp": "只有在您想替换当前密钥时才需要填写新值",
-      "noChanges": "没有需要保存的更改",
-      "disableDialog": {
-        "title": "关闭全局 webhook 投递？",
-        "description": "关闭后所有 endpoint 都不会再收到回调，即使它们各自处于启用状态。已排队的投递将被丢弃。",
-        "confirm": "关闭投递"
-      }
-    },
-    "list": {
-      "title": "Webhook endpoints",
-      "description": "查看并管理已注册的 webhook 回调地址",
-      "generatedAt": "生成时间：{date}",
-      "total": "共 {total} 个 endpoint"
-    },
-    "table": {
-      "callbackUrl": "回调地址",
-      "credential": "凭证",
-      "subscriptions": "订阅数",
-      "createdAt": "创建时间",
-      "actions": "操作",
-      "empty": "暂无 webhook endpoint",
-      "endpoint": "Endpoint",
-      "bearerTitle": "回调请求会附带 Authorization: Bearer 头"
-    },
-    "overview": {
-      "total": "Endpoint 总数",
-      "enabledDisabled": "启用 {enabled} · 禁用 {disabled}",
-      "delivering": "正在投递",
-      "globalOn": "全局投递已启用",
-      "globalOff": "全局投递已关闭，不会发送任何回调",
-      "subscriptions": "订阅总数",
-      "endpointsWithSubscribers": "{count} 个 endpoint 有订阅者",
-      "jwtSecret": "JWT 密钥",
-      "withBearer": "{count} 个带 Bearer",
-      "rankTitle": "订阅分布",
-      "rankHint": "订阅数最多的 endpoint 及其占全部订阅的比例，按上方列表统计",
-      "rankEmpty": "还没有任何订阅",
-      "rankRest": "其余 endpoint 共 {count} 个订阅"
-    },
-    "form": {
-      "createTitle": "创建 webhook endpoint",
-      "editTitle": "编辑 webhook endpoint",
-      "description": "配置回调地址、凭证、Bearer Token 和 endpoint 开关",
-      "idLabel": "Endpoint ID",
-      "idPlaceholder": "可选，留空则自动生成",
-      "idHelp": "如果留空，后端会自动生成下一个数字字符串 ID",
-      "callbackUrlLabel": "回调地址",
-      "callbackUrlPlaceholder": "https://example.com/webhook",
-      "credentialLabel": "凭证",
-      "credentialPlaceholder": "可选，留空则自动生成",
-      "credentialHelp": "如果留空，后端会自动生成随机凭证",
-      "credentialEditHelp": "更换凭证会让现有 token 立即失效，并生成新的 token",
-      "keepPlaceholder": "留空则保持不变",
-      "bearerLabel": "Bearer Token",
-      "bearerPlaceholder": "可选，留空则不附带 Authorization 头",
-      "bearerHelp": "填写后，后端会在回调请求中附带 `Authorization: Bearer TOKEN`",
-      "clearBearerLabel": "清空 Bearer Token",
-      "enabledLabel": "启用当前 endpoint",
-      "groups": {
-        "endpoint": "Endpoint",
-        "auth": "凭证与认证"
-      }
-    },
-    "deleteDialog": {
-      "title": "删除 webhook endpoint",
-      "description": "确认删除 endpoint {id} 吗？删除后会一并移除它关联的所有订阅关系。",
-      "confirm": "删除 endpoint"
-    },
-    "tokenDialog": {
-      "title": "Webhook Token",
-      "description": "请保存 endpoint {id} 的 webhook token，之后不会再次显示",
-      "headerNameLabel": "请求头名称",
-      "tokenLabel": "Webhook Token",
-      "tokenHelp": "调用 webhook subscriber 接口时需要使用这个 token，请妥善保管",
-      "confirmSaved": "我已保存"
-    },
-    "subscribers": {
-      "title": "{id} 的订阅者",
-      "description": "当全局开关和该 endpoint 开关都开启时，这些订阅关系会接收到回调",
-      "generatedAt": "生成时间：{date}",
-      "userId": "用户 ID",
-      "server": "区服",
-      "dataType": "数据类型",
-      "createdAt": "创建时间",
-      "empty": "当前 endpoint 暂无订阅者",
-      "totalLabel": "订阅数",
-      "usersLabel": "订阅用户",
-      "byServer": "按区服",
-      "byDataType": "按数据类型",
-      "partial": "已加载 {loaded} / {total} 个订阅，用户数与分布只统计已加载的部分",
-      "loadMore": "加载更多"
-    },
-    "toast": {
-      "loadFailedFallback": "操作失败",
-      "loadSettingsFailedTitle": "加载 webhook 设置失败",
-      "saveSettingsFailedTitle": "保存 webhook 设置失败",
-      "loadEndpointsFailedTitle": "加载 webhook endpoint 失败",
-      "loadSubscribersFailedTitle": "加载订阅者失败",
-      "createFailedTitle": "创建 endpoint 失败",
-      "saveFailedTitle": "保存 endpoint 失败",
-      "settingsSaved": "Webhook 设置已保存",
-      "created": "Webhook endpoint 已创建",
-      "saved": "Webhook endpoint 已保存",
-      "deleted": "Webhook endpoint 已删除",
-      "savedWithoutToken": "Endpoint 已保存，但由于 JWT 密钥未配置，后端没有返回 token",
-      "copyFailedTitle": "复制 Token 失败",
-      "copyFailedEmpty": "Token 为空",
-      "copyFailedClipboardUnsupported": "当前环境不支持剪贴板操作",
-      "copied": "Token 已复制到剪贴板",
-      "validation": {
-        "callbackRequired": "回调地址不能为空",
-        "callbackInvalid": "回调地址必须是合法的 http 或 https URL",
-        "idInvalid": "Endpoint ID 不能包含斜杠",
-        "credentialInvalid": "凭证不能包含斜杠",
-        "jwtSecretInvalid": "JWT 密钥不能是空字符串"
       }
     }
   },

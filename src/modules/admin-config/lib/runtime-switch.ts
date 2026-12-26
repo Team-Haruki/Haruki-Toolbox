@@ -8,9 +8,13 @@ import type { RuntimeConfig } from "@/types/admin"
 export const RUNTIME_SWITCH_KEYS = {
   /** Gate of the OAuth2 device authorization grant (RFC 8628). */
   oauth2DeviceFlow: "oauth2DeviceFlowEnabled",
+  /** Whether the webhooks of OAuth apps are called at all. */
+  webhookDelivery: "webhookEnabled",
 } as const
 
-export type RuntimeSwitchKey = (typeof RUNTIME_SWITCH_KEYS)[keyof typeof RUNTIME_SWITCH_KEYS]
+export type RuntimeSwitchName = keyof typeof RUNTIME_SWITCH_KEYS
+
+export type RuntimeSwitchKey = (typeof RUNTIME_SWITCH_KEYS)[RuntimeSwitchName]
 
 /**
  * Whether a switch is on. Only an explicit `true` is: a missing member (a

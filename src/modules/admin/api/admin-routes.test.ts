@@ -124,14 +124,6 @@ const CALLS: Record<string, unknown[]> = {
   batchForceLogout: [{ userIds: [USER] }],
   batchRole: [{ userIds: [USER], role: "admin" }],
   batchAllowCNMysekai: [{ userIds: [USER], allowCNMysekai: true }],
-  // admin-webhooks
-  getAdminWebhookSettings: [],
-  updateAdminWebhookSettings: [{ enabled: true }],
-  listAdminWebhookEndpoints: [],
-  createAdminWebhookEndpoint: [{ callbackUrl: "https://example.test" }],
-  updateAdminWebhookEndpoint: ["w1", { enabled: true }],
-  deleteAdminWebhookEndpoint: ["w1"],
-  getAdminWebhookSubscribers: ["w1"],
   // tickets, admin side
   getAdminTickets: [],
   getAdminTicketDetail: ["t1"],
