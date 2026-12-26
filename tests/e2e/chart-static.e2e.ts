@@ -122,7 +122,7 @@ test("the static chart loads from the global host while the China host is down",
 })
 
 test("a chart keeps nothing but its drawing, should the engine ever miss a name", async ({ page }) => {
-  await page.goto("/about")
+  await page.goto("/tos")
   const kept = await page.evaluate(`(async () => {
     const { parseChartSvg } = await import("/src/modules/music-library/lib/chart-markup.ts")
     window.ran = []

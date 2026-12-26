@@ -6,6 +6,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv, type Plugin, type Rolldown } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { contentPolicyForTests, REPORTED_POLICY } from './scripts/content-policy.ts'
 import { cubismCorePlugin } from './scripts/cubism-core-plugin.ts'
 import { devServicesPlugin } from './scripts/dev-services-plugin.ts'
 import { pageScriptsPlugin } from './scripts/page-scripts-plugin.ts'
@@ -451,9 +452,10 @@ export default defineConfig(({ command, mode }) => {
                 '@': path.resolve(import.meta.dirname, './src'),
             },
         },
-        server: devProxy
-            ? { proxy: devProxy }
-            : undefined,
+        server: {
+            proxy: devProxy,
+            headers: mode === 'e2e' ? { [REPORTED_POLICY]: contentPolicyForTests('http://127.0.0.1:9') } : undefined,
+        },
         preview: devProxy
             ? { proxy: devProxy }
             : undefined,

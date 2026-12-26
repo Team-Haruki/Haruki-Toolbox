@@ -46,27 +46,35 @@ export function collectPageScripts(bundle: Rolldown.OutputBundle, pages = DIRECT
     })
 }
 
+const TABLE_ID = 'page-scripts'
+
 /**
- * The inline script that asks for the scripts of the page being opened. It
- * holds every file name once, and per page the pattern of its path and the
- * numbers of its files.
+ * Every file name once, and per page the pattern of its path and the numbers
+ * of its files. Data, not a script: it changes with every build, and the
+ * content policy of the hosts can only name a script that stays the same.
  */
-export function renderPageScriptsLoader(pages: readonly PageScripts[]): string {
+export function renderPageScriptsTable(pages: readonly PageScripts[]): string {
     const files = [...new Set(pages.flatMap((page) => page.files))]
-    const table = pages.map((page) => [
-        `^${page.path.replace(/:id/g, '\\d+').replace(/\/$/, '')}/?$`,
-        page.files.map((file) => files.indexOf(file)),
-    ])
-    return `(function(files,pages){`
-        + `pages.some(function(page){`
-        + `if(!new RegExp(page[0]).test(location.pathname))return false;`
-        + `page[1].forEach(function(index){`
-        + `var link=document.createElement('link');`
-        + `link.rel='modulepreload';link.crossOrigin='';link.href='/'+files[index];`
-        + `document.head.appendChild(link)});`
-        + `return true})`
-        + `})(${JSON.stringify(files)},${JSON.stringify(table)})`
+    return JSON.stringify({
+        files,
+        pages: pages.map((page) => [
+            `^${page.path.replace(/:id/g, '\\d+').replace(/\/$/, '')}/?$`,
+            page.files.map((file) => files.indexOf(file)),
+        ]),
+    }).replaceAll('<', '\\u003c')
 }
+
+/** The inline script that asks for the scripts of the page being opened. A change to it needs a new hash in the hosts' policy. */
+export const PAGE_SCRIPTS_LOADER = `(function(){`
+    + `var table=JSON.parse(document.getElementById('${TABLE_ID}').textContent);`
+    + `table.pages.some(function(page){`
+    + `if(!new RegExp(page[0]).test(location.pathname))return false;`
+    + `page[1].forEach(function(index){`
+    + `var link=document.createElement('link');`
+    + `link.rel='modulepreload';link.crossOrigin='';link.href='/'+table.files[index];`
+    + `document.head.appendChild(link)});`
+    + `return true})`
+    + `})()`
 
 /**
  * Every page gets the same index.html, so a page's own scripts would only be
@@ -80,7 +88,15 @@ export function pageScriptsPlugin(): Plugin {
             order: 'post',
             handler(_html, { bundle }) {
                 return bundle
-                    ? [{ tag: 'script', children: renderPageScriptsLoader(collectPageScripts(bundle)), injectTo: 'head-prepend' }]
+                    ? [
+                        {
+                            tag: 'script',
+                            attrs: { type: 'application/json', id: TABLE_ID },
+                            children: renderPageScriptsTable(collectPageScripts(bundle)),
+                            injectTo: 'head-prepend',
+                        },
+                        { tag: 'script', children: PAGE_SCRIPTS_LOADER, injectTo: 'head-prepend' },
+                    ]
                     : []
             },
         },
