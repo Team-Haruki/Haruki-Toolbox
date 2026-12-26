@@ -18,14 +18,12 @@ const SUITE_PERMISSION_KEYS = [
   "allowSakura",
   "allow8823",
   "allowResona",
-  "allowLuna",
 ] as const satisfies readonly SuitePermissionKey[]
 
 const MYSEKAI_PERMISSION_KEYS = [
   "allowPublicApi",
   "allow8823",
   "allowResona",
-  "allowLuna",
 ] as const satisfies readonly MysekaiPermissionKey[]
 
 export const SUITE_PERMISSION_TITLE_KEYS: Record<SuitePermissionKey, string> = {
@@ -33,7 +31,6 @@ export const SUITE_PERMISSION_TITLE_KEYS: Record<SuitePermissionKey, string> = {
   allowSakura: "userSettings.gameBinding.permissions.suite.allowSakura.title",
   allow8823: "userSettings.gameBinding.permissions.suite.allow8823.title",
   allowResona: "userSettings.gameBinding.permissions.suite.allowResona.title",
-  allowLuna: "userSettings.gameBinding.permissions.suite.allowLuna.title",
 }
 
 export const SUITE_PERMISSION_DESCRIPTION_KEYS: Record<SuitePermissionKey, string> = {
@@ -41,21 +38,18 @@ export const SUITE_PERMISSION_DESCRIPTION_KEYS: Record<SuitePermissionKey, strin
   allowSakura: "userSettings.gameBinding.permissions.suite.allowSakura.description",
   allow8823: "userSettings.gameBinding.permissions.suite.allow8823.description",
   allowResona: "userSettings.gameBinding.permissions.suite.allowResona.description",
-  allowLuna: "userSettings.gameBinding.permissions.suite.allowLuna.description",
 }
 
 export const MYSEKAI_PERMISSION_TITLE_KEYS: Record<MysekaiPermissionKey, string> = {
   allowPublicApi: "userSettings.gameBinding.permissions.mysekai.allowPublicApi.title",
   allow8823: "userSettings.gameBinding.permissions.mysekai.allow8823.title",
   allowResona: "userSettings.gameBinding.permissions.mysekai.allowResona.title",
-  allowLuna: "userSettings.gameBinding.permissions.mysekai.allowLuna.title",
 }
 
 export const MYSEKAI_PERMISSION_DESCRIPTION_KEYS: Record<MysekaiPermissionKey, string> = {
   allowPublicApi: "userSettings.gameBinding.permissions.mysekai.allowPublicApi.description",
   allow8823: "userSettings.gameBinding.permissions.mysekai.allow8823.description",
   allowResona: "userSettings.gameBinding.permissions.mysekai.allowResona.description",
-  allowLuna: "userSettings.gameBinding.permissions.mysekai.allowLuna.description",
 }
 
 /**
@@ -67,7 +61,6 @@ export const PERMISSION_BOT_NAME_KEYS: Readonly<Record<string, string | undefine
   allowSakura: "userSettings.gameBinding.permissions.bots.allowSakura",
   allow8823: "userSettings.gameBinding.permissions.bots.allow8823",
   allowResona: "userSettings.gameBinding.permissions.bots.allowResona",
-  allowLuna: "userSettings.gameBinding.permissions.bots.allowLuna",
 }
 
 export const SUITE_PERMISSION_CARD_OPTIONS: ReadonlyArray<PermissionCardOption<SuitePermissionKey>> =

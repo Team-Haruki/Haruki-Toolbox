@@ -59,15 +59,15 @@ describe("countSharing", () => {
 
 describe("sharing summaries", () => {
   const open = {
-    suite: { allowPublicApi: true, allowSakura: false, allow8823: false, allowResona: false, allowLuna: false },
-    mysekai: { allowPublicApi: false, allow8823: false, allowResona: true, allowLuna: false },
+    suite: { allowPublicApi: true, allowSakura: false, allow8823: false, allowResona: false },
+    mysekai: { allowPublicApi: false, allow8823: false, allowResona: true },
   }
   const bots = {
-    suite: { allowPublicApi: false, allowSakura: true, allow8823: true, allowResona: false, allowLuna: false },
+    suite: { allowPublicApi: false, allowSakura: true, allow8823: true, allowResona: false },
     mysekai: null,
   }
   const closed = {
-    suite: { allowPublicApi: false, allowSakura: false, allow8823: false, allowResona: false, allowLuna: false },
+    suite: { allowPublicApi: false, allowSakura: false, allow8823: false, allowResona: false },
   }
 
   it("flags a binding with a public API switch on", () => {

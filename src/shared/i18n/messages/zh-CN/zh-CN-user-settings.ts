@@ -521,8 +521,7 @@ export default {
         "bots": {
           "allowSakura": "SakuraBot",
           "allow8823": "烤森Bot",
-          "allowResona": "ResonaBot",
-          "allowLuna": "LunaBot"
+          "allowResona": "ResonaBot"
         },
         "suite": {
           "allowPublicApi": {
@@ -540,10 +539,6 @@ export default {
           "allowResona": {
             "title": "同步给 ResonaBot（QQ 群 Bot）",
             "description": "把账号数据同步给 ResonaBot。只在你使用对应 Bot 时需要开启。"
-          },
-          "allowLuna": {
-            "title": "同步给 LunaBot（QQ 群 Bot）",
-            "description": "把账号数据同步给 LunaBot。只在你使用对应 Bot 时需要开启。"
           }
         },
         "mysekai": {
@@ -558,10 +553,6 @@ export default {
           "allowResona": {
             "title": "同步给 ResonaBot（QQ 群 Bot）",
             "description": "把烤森数据同步给 ResonaBot。只在你使用对应 Bot 时需要开启。"
-          },
-          "allowLuna": {
-            "title": "同步给 LunaBot（QQ 群 Bot）",
-            "description": "把烤森数据同步给 LunaBot。只在你使用对应 Bot 时需要开启。"
           }
         }
       },

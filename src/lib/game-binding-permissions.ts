@@ -5,14 +5,12 @@ export interface SuitePermissions {
     allowSakura: boolean
     allow8823: boolean
     allowResona: boolean
-    allowLuna: boolean
 }
 
 export interface MysekaiPermissions {
     allowPublicApi: boolean
     allow8823: boolean
     allowResona: boolean
-    allowLuna: boolean
 }
 
 const DEFAULT_SUITE_PERMISSIONS: SuitePermissions = {
@@ -20,14 +18,12 @@ const DEFAULT_SUITE_PERMISSIONS: SuitePermissions = {
     allowSakura: false,
     allow8823: false,
     allowResona: false,
-    allowLuna: false,
 }
 
 const DEFAULT_MYSEKAI_PERMISSIONS: MysekaiPermissions = {
     allowPublicApi: false,
     allow8823: false,
     allowResona: false,
-    allowLuna: false,
 }
 
 export function normalizeSuitePermissions(value: unknown): SuitePermissions {
@@ -38,7 +34,6 @@ export function normalizeSuitePermissions(value: unknown): SuitePermissions {
         allowSakura: readBoolean(record, ["allowSakura"]),
         allow8823: readBoolean(record, ["allow8823"]),
         allowResona: readBoolean(record, ["allowResona"]),
-        allowLuna: readBoolean(record, ["allowLuna"]),
     }
 }
 
@@ -49,6 +44,5 @@ export function normalizeMysekaiPermissions(value: unknown): MysekaiPermissions 
         allowPublicApi: readBoolean(record, ["allowPublicApi"]),
         allow8823: readBoolean(record, ["allow8823"]),
         allowResona: readBoolean(record, ["allowResona"]),
-        allowLuna: readBoolean(record, ["allowLuna"]),
     }
 }

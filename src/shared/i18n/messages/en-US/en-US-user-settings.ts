@@ -521,8 +521,7 @@ export default {
         "bots": {
           "allowSakura": "SakuraBot",
           "allow8823": "Kaosen Bot",
-          "allowResona": "ResonaBot",
-          "allowLuna": "LunaBot"
+          "allowResona": "ResonaBot"
         },
         "suite": {
           "allowPublicApi": {
@@ -540,10 +539,6 @@ export default {
           "allowResona": {
             "title": "Sync to ResonaBot (QQ group bot)",
             "description": "Sync account data to ResonaBot. Only needed if you use that bot."
-          },
-          "allowLuna": {
-            "title": "Sync to LunaBot (QQ group bot)",
-            "description": "Sync account data to LunaBot. Only needed if you use that bot."
           }
         },
         "mysekai": {
@@ -558,10 +553,6 @@ export default {
           "allowResona": {
             "title": "Sync to ResonaBot (QQ group bot)",
             "description": "Sync MySekai data to ResonaBot. Only needed if you use that bot."
-          },
-          "allowLuna": {
-            "title": "Sync to LunaBot (QQ group bot)",
-            "description": "Sync MySekai data to LunaBot. Only needed if you use that bot."
           }
         }
       },
