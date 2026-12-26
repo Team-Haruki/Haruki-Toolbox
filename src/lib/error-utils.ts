@@ -18,6 +18,12 @@ export function getApiErrorMessage(payload: unknown): string | undefined {
     )
 }
 
+/** Whether a request was refused with the backend message of this key in `backend-messages.ts`. */
+export function isBackendMessage(err: unknown, key: string): boolean {
+    return isAxiosError(err)
+        && resolveBackendMessage(getApiErrorMessage(err.response?.data))?.key === `backendMessages.${key}`
+}
+
 export type TransportErrorKind = "network" | "timeout" | "rateLimited" | "tooLarge" | "serverUnavailable"
 
 export interface TransportError {

@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="A extends KratosFormAction">
-import { KeyRound } from "lucide-vue-next"
+import { KeyRound, Loader2 } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue"
 import type { KratosFormAction } from "@/modules/auth/components/kratos-form-types"
@@ -15,9 +15,12 @@ withDefaults(defineProps<{
   /** Overrides the variant the action hierarchy gave the button. */
   variant?: KratosActionVariant
   disabled?: boolean
+  /** Shows that what the button started is still running. */
+  busy?: boolean
 }>(), {
   variant: undefined,
   disabled: false,
+  busy: false,
 })
 
 const emit = defineEmits<{ trigger: [action: A] }>()
@@ -37,7 +40,8 @@ const emit = defineEmits<{ trigger: [action: A] }>()
       :disabled="disabled || action.disabled"
       @click="action.kind === 'trigger' ? emit('trigger', action) : undefined"
     >
-      <KeyRound v-if="action.role === 'passkey'" class="size-4" aria-hidden="true" />
+      <Loader2 v-if="busy" class="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      <KeyRound v-else-if="action.role === 'passkey'" class="size-4" aria-hidden="true" />
       <span class="min-w-0 [overflow-wrap:anywhere]">{{ action.label }}</span>
     </Button>
     <KratosFlowMessages :messages="action.messages" variant="field" />

@@ -82,6 +82,8 @@ export function createAdminUserDetailState() {
     emailConfirmOpen: ref(false),
     // The change being confirmed; the reload after it must not rewrite the dialog.
     emailChange: ref({ from: "", to: "" }),
+    // The last new address when it may not have lasted: only then can the same one be saved again.
+    unconfirmedEmail: ref(""),
 
     // The generated password of a reset, held only while its dialog shows it.
     temporaryPassword: ref(""),
@@ -170,6 +172,7 @@ export function createAdminUserDetailState() {
     refs.emailDialogOpen.value = false
     refs.emailConfirmOpen.value = false
     refs.emailChange.value = { from: "", to: "" }
+    refs.unconfirmedEmail.value = ""
     refs.editEmail.value = ""
     refs.temporaryPassword.value = ""
 

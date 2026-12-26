@@ -891,6 +891,9 @@ export function useKratosBrowserFlow(
   const flowState = computed(() =>
     typeof flow.value?.state === "string" ? flow.value.state : ""
   )
+  const flowRequestUrl = computed(() =>
+    typeof flow.value?.request_url === "string" ? flow.value.request_url : ""
+  )
   const method = computed(() => {
     const rawMethod = flow.value?.ui.method?.toLowerCase()
     return rawMethod === "get" ? "get" : "post"
@@ -921,6 +924,7 @@ export function useKratosBrowserFlow(
     action,
     flowReturnTo,
     flowState,
+    flowRequestUrl,
     isRefreshFlow,
     isSecondFactorFlow,
     method,

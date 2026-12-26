@@ -1,9 +1,11 @@
-import { onBeforeUnmount, onMounted, ref } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref } from "vue"
 import { isAxiosError } from "axios"
 import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
+import { useRetryWait } from "@/composables/useRetryWait"
 import { registerAdminReauthPrompt } from "@/core/http/admin-reauth"
 import { classifyAdminReauthFailure } from "@/lib/admin-reauth"
+import { formatWait, readRetryAfter } from "@/lib/retry-after"
 import { reauthenticateAdmin } from "@/modules/admin/api/reauth"
 
 /**
@@ -21,6 +23,11 @@ export function useAdminReauthDialog() {
   const password = ref("")
   const submitting = ref(false)
   const inlineError = ref("")
+  // Counted for the admin, not for one dialog: it goes on when the dialog is closed and opened again.
+  const { seconds: waitSeconds, waiting, start: startWait } = useRetryWait()
+  const errorText = computed(() => waiting.value
+    ? t("admin.reauth.rateLimitedFor", { wait: formatWait(waitSeconds.value) })
+    : inlineError.value)
   let settle: ((reauthenticated: boolean) => void) | null = null
 
   function reset() {
@@ -52,7 +59,7 @@ export function useAdminReauthDialog() {
   }
 
   async function submit() {
-    if (submitting.value || !settle) return
+    if (submitting.value || waiting.value || !settle) return
     if (!password.value.trim()) {
       inlineError.value = t("admin.reauth.passwordRequired")
       return
@@ -65,10 +72,13 @@ export function useAdminReauthDialog() {
       await reauthenticateAdmin(password.value)
       if (settle === attempt) finish(true)
     } catch (error: unknown) {
+      const failure = classifyAdminReauthFailure(error)
+      const wait = failure === "rateLimited" ? readRetryAfter(error) : null
+      if (wait !== null) startWait(wait)
       // Cancelled (or replaced) while the check was in flight.
       if (settle !== attempt) return
       submitting.value = false
-      switch (classifyAdminReauthFailure(error)) {
+      switch (failure) {
         case "passwordMismatch":
           password.value = ""
           inlineError.value = t("admin.reauth.passwordMismatch")
@@ -76,6 +86,10 @@ export function useAdminReauthDialog() {
         case "rejected":
           password.value = ""
           inlineError.value = t("admin.reauth.rejected")
+          return
+        case "rateLimited":
+          password.value = ""
+          if (wait === null) inlineError.value = t("admin.reauth.rateLimited")
           return
         case "passwordRequired":
           inlineError.value = t("admin.reauth.passwordRequired")
@@ -104,5 +118,5 @@ export function useAdminReauthDialog() {
     finish(false)
   })
 
-  return { open, password, submitting, inlineError, setOpen, submit }
+  return { open, password, submitting, waiting, errorText, setOpen, submit }
 }

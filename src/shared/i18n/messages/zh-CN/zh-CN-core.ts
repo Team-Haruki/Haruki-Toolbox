@@ -71,6 +71,7 @@ export default {
     "accountDeletionBusy": "该账号有进行中的引继任务或删除操作，请等待结束后重试",
     "accountDeletionUnavailable": "删除尚未完成，请稍后重试",
     "qqBindingExists": "该 QQ 已绑定工具箱账号。如需换绑，请先在原账号解除绑定；无法登录原账号时请联系管理员。",
+    "qqNeedsCode": "账号邮箱不能确认这个 QQ 号，请用验证码绑定",
     "emailVerificationRequired": "请先完成邮箱验证，再绑定社交平台账号",
     "codeInvalidOrExpired": "验证码无效或已过期。请重新获取验证码后再试。",
     "codeTooManyAttempts": "验证尝试次数过多。请重新获取验证码后再试。",
@@ -83,6 +84,8 @@ export default {
     "invalidVerificationCode": "验证码不正确。请检查后重新输入。",
     "reauthRequired": "需要重新验证密码后才能继续",
     "adminSecondFactorRequired": "管理后台需要先完成两步验证",
+    "adminTargetForbidden": "只有超级管理员可以修改管理员账号",
+    "emailNotLinked": "这个邮箱已有 Haruki 工具箱账号，但还没有和你现在的登录方式关联。请联系管理员处理。",
     "consentChallengeExpired": "授权请求已过期或无效。请回到发起授权的应用重新开始。",
     "loginChallengeRequired": "缺少授权参数。请回到发起授权的应用重新开始。",
     "oauthChallengeTooLong": "这个请求的地址太长，无法处理。请回到发起请求的应用重新开始。",
@@ -111,6 +114,7 @@ export default {
     "common": {
       "cancel": "取消",
       "loadingFlow": "正在加载…",
+      "takesAWhile": "最多需要 15 秒",
       "restartFlow": "重新开始",
       "otherMethods": "其他方式",
       "triggerUnavailable": "通行密钥暂时不可用，请使用其他方式继续",
@@ -304,6 +308,8 @@ export default {
         "5000001": "登录服务发生了内部错误，请稍后重试",
         "5000002": "当前没有可用的登录方式，请联系管理员",
         "4990001": "这个验证码不能用来找回账号。请打开我们刚发到你邮箱的邮件里的链接，输入同一封邮件里的验证码。几分钟内没收到的话，请重新发送。",
+        "4990002": "找回没有完成：验证码不是在本站的页面提交的。请打开邮件里的链接，在打开的页面输入验证码。",
+        "4990003": "找回没有完成，你还没有登录。请等几分钟，再重新发送邮件。",
         "5000003": "你的组织要求使用单点登录，但还没有配置登录方式。请联系管理员。"
       },
       "variants": {

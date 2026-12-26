@@ -1,4 +1,5 @@
 import { until } from "@vueuse/core"
+import { isBackendMessage } from "@/lib/error-utils"
 import { TranslatedError } from "@/lib/translated-error"
 import { getCurrentUser } from "@/core/session/account-api"
 import { sweepAccountData } from "@/core/session/account-data"
@@ -66,7 +67,12 @@ export function loadAccount(): Promise<UserSettings> {
  */
 export async function syncAccount(): Promise<boolean> {
   const epoch = currentSessionEpoch()
-  const account = await loadAccount()
+  const account = await loadAccount().catch((error: unknown) => {
+    if (epoch === currentSessionEpoch() && isBackendMessage(error, "emailNotLinked")) {
+      useUserStore().setEmailUnlinked(true)
+    }
+    throw error
+  })
   if (epoch !== currentSessionEpoch()) {
     return false
   }

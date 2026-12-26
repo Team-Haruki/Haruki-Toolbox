@@ -170,6 +170,7 @@ describe("classifyAdminReauthFailure", () => {
     expect(classifyAdminReauthFailure(apiError(ADMIN_REAUTH_ENDPOINT, 403, "reauthentication required"))).toBe("rejected")
     expect(classifyAdminReauthFailure(apiError(ADMIN_REAUTH_ENDPOINT, 400, "password is required"))).toBe("passwordRequired")
     expect(classifyAdminReauthFailure(apiError(ADMIN_REAUTH_ENDPOINT, 400, "invalid request payload"))).toBe("invalidInput")
+    expect(classifyAdminReauthFailure(apiError(ADMIN_REAUTH_ENDPOINT, 429, "too many password attempts, please try again later"))).toBe("rateLimited")
     expect(classifyAdminReauthFailure(apiError(ADMIN_REAUTH_ENDPOINT, 401, "invalid user session"))).toBe("fatal")
     expect(classifyAdminReauthFailure(apiError(ADMIN_REAUTH_ENDPOINT, 500, "failed to verify account"))).toBe("fatal")
     expect(classifyAdminReauthFailure(new Error("network"))).toBe("fatal")

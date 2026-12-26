@@ -2,6 +2,7 @@
 import { computed, type Component } from "vue"
 import { useI18n } from "vue-i18n"
 import { CalendarClock, ChevronDown, List, Mail } from "lucide-vue-next"
+import { CONTACT_EMAIL } from "@/config/contact"
 
 export interface LegalSectionDef {
   readonly key: string
@@ -17,9 +18,6 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
-
-const contactEmail = "haruki@seiunx.com"
-const contactHref = `mailto:${contactEmail}`
 
 interface RenderedSection {
   key: string
@@ -79,10 +77,10 @@ const renderedSections = computed<RenderedSection[]>(() =>
           <span>
             {{ t(`${ns}.contactLead`) }}
             <a
-              :href="contactHref"
+              :href="`mailto:${CONTACT_EMAIL}`"
               class="inline-flex items-center py-2 font-medium text-primary underline-offset-4 hover:underline"
             >
-              {{ contactEmail }}
+              {{ CONTACT_EMAIL }}
             </a>
           </span>
         </span>

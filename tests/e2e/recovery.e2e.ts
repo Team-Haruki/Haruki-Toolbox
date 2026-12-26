@@ -154,6 +154,54 @@ test("the link of the mail takes the code and posts nothing else", async ({ page
   expect(kratosForms[0]!.postData()).toBe("code=123456&method=code")
 })
 
+test("the button waits with the person while the code is on its way", async ({ page }) => {
+  await serve(page, { flow: () => flow("recovery-mailed") })
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => {
+    answer = resolve
+  })
+  const bodies: Array<string | null> = []
+  await page.route("**/self-service/recovery?*", async (route) => {
+    bodies.push(route.request().postData())
+    await held
+    await route.fulfill({ status: 200, contentType: "text/html", body: "<title>posted</title>" })
+  })
+  // Locators wait for the navigation to end, so the page itself reports what it shows until then.
+  const seen: string[] = []
+  await page.exposeFunction("report", (text: string) => seen.push(text))
+  await page.goto(LINK)
+  await codeField(page).fill("123456")
+  await page.evaluate(() => {
+    const button = document.querySelector<HTMLButtonElement>("button[data-kratos-submit]")!
+    const { report } = window as unknown as { report: (text: string) => void }
+    new MutationObserver(() => {
+      if (button.disabled) {
+        report(document.querySelector("form [role=status]")?.textContent ?? "")
+        button.form!.requestSubmit()
+      }
+    }).observe(button, { attributes: true })
+    button.click()
+  })
+  await expect.poll(() => seen).toEqual(["最多需要 15 秒"])
+  answer()
+  await expect(page).toHaveTitle("posted")
+  expect(bodies).toEqual(["code=123456&method=code"])
+})
+
+for (const [id, text] of [
+  [4990002, "找回没有完成：验证码不是在本站的页面提交的。请打开邮件里的链接，在打开的页面输入验证码。"],
+  [4990003, "找回没有完成，你还没有登录。请等几分钟，再重新发送邮件。"],
+] as const) {
+  test(`says in its own words why a recovery did not finish: ${id}`, async ({ page }) => {
+    const answer = flow("recovery-not-accepted") as { status: number; body: { ui: { messages: unknown[] } } }
+    answer.body.ui.messages = [{ id, type: "error", text: "后端的文字" }]
+    await serve(page, { flow: () => answer })
+    await page.goto(LINK)
+    await expect(page.getByRole("alert")).toHaveText(text)
+    await expect(emailField(page)).toBeVisible()
+  })
+}
+
 test("a code form asks for a new mail on the page, not at Kratos", async ({ page }) => {
   const { sent, kratosForms } = await serve(page, { flow: () => flow("recovery-sent-email") })
   await page.goto(LINK)

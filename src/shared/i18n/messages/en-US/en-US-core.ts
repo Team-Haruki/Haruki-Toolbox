@@ -71,6 +71,7 @@ export default {
     "accountDeletionBusy": "This account has a transfer job or deletion in progress. Wait for it to finish, then retry.",
     "accountDeletionUnavailable": "Deletion is not complete. Please try again shortly.",
     "qqBindingExists": "This QQ account is already linked to a Toolbox account. Unlink it from the original account before linking it here. Contact an administrator if you cannot sign in to the original account.",
+    "qqNeedsCode": "Your account email does not confirm this QQ number. Use a code instead.",
     "emailVerificationRequired": "Verify your email address before binding a social platform account",
     "codeInvalidOrExpired": "The verification code is invalid or has expired. Request a new code and try again.",
     "codeTooManyAttempts": "Too many verification attempts. Request a new code and try again.",
@@ -83,6 +84,8 @@ export default {
     "invalidVerificationCode": "The verification code is incorrect. Check it and enter it again.",
     "reauthRequired": "Re-enter your password to continue",
     "adminSecondFactorRequired": "The admin area needs two-step verification first",
+    "adminTargetForbidden": "Only super admins can change an admin account",
+    "emailNotLinked": "This email address already has a Haruki Toolbox account, but it is not linked to the way you signed in. Please contact an administrator.",
     "consentChallengeExpired": "The authorization request has expired or is invalid. Go back to the app that started it and try again.",
     "loginChallengeRequired": "The authorization parameters are missing. Go back to the app that started it and try again.",
     "oauthChallengeTooLong": "The address of this request is too long. Go back to the app that sent you here and start again.",
@@ -111,6 +114,7 @@ export default {
     "common": {
       "cancel": "Cancel",
       "loadingFlow": "Loading…",
+      "takesAWhile": "This can take up to 15 seconds",
       "restartFlow": "Start again",
       "otherMethods": "Other ways",
       "triggerUnavailable": "Passkeys are not available right now. Use another method to continue.",
@@ -304,6 +308,8 @@ export default {
         "5000001": "The sign-in service ran into an internal error. Please try again later.",
         "5000002": "No sign-in methods are available. Please contact the administrator.",
         "4990001": "This code can't be used to recover an account. Open the link in the email we just sent you and enter the code from that same email. If nothing arrives within a few minutes, send it again.",
+        "4990002": "The recovery did not finish: the code was not submitted from this site. Open the link in the email and enter the code on the page that opens.",
+        "4990003": "The recovery did not finish and you are not signed in. Wait a few minutes, then send a new email.",
         "5000003": "Your organization requires single sign-on, but none is configured. Please contact the administrator."
       },
       "variants": {

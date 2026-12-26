@@ -2,7 +2,7 @@
 import { computed } from "vue"
 import { useRouter } from "vue-router"
 import { useI18n } from "vue-i18n"
-import { LucideArrowLeft, LucideUserX } from "lucide-vue-next"
+import { LucideArrowLeft, LucideInfo, LucideUserX } from "lucide-vue-next"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { confirmedEmail, describeEmail } from "@/lib/email"
@@ -142,6 +142,9 @@ const accountActions: UserDetailAccountActions = {
   deleteIOS: handleDeleteIOS,
 }
 
+// Other admins can look at an admin's account, but only a super admin changes it.
+const canManage = computed(() => userStore.isSuperAdmin || user.value?.userData.role === "user")
+
 // The tiles start from what the detail response lists and follow the section
 // lists once those have loaded, so adding a binding here moves the count.
 const counts = computed(() => mergeUserDetailCounts(readUserDetailCounts(user.value), {
@@ -179,8 +182,18 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
     </template>
 
     <template v-else-if="user">
+      <p
+        v-if="!canManage"
+        class="flex items-start gap-2 rounded-xl border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+        data-testid="admin-user-view-only"
+      >
+        <LucideInfo class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {{ t("backendMessages.adminTargetForbidden") }}
+      </p>
+
       <UserDetailHeader
         :user="user"
+        :can-manage="canManage"
         :action-loading="actionLoading"
         :actions="headerActions"
         @open-email-edit="openEmailEdit"
@@ -195,6 +208,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
         <div class="flex min-w-0 flex-col gap-4">
           <UserDetailSectionAccount
             :user="user"
+            :can-manage="canManage"
             :is-super-admin="userStore.isSuperAdmin"
             :action-loading="actionLoading"
             :busy="taskLoading"
@@ -203,6 +217,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
             @toggle-cn-mysekai="handleToggleCNMysekai"
           />
           <UserDetailSectionSocial
+            :can-manage="canManage"
             :loading="socialLoading"
             :busy="taskLoading"
             :error="socialError"
@@ -212,6 +227,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
             @retry="reloadSocial"
           />
           <UserDetailSectionAuthorizedSocial
+            :can-manage="canManage"
             :loading="authSocialLoading"
             :busy="taskLoading"
             :error="authSocialError"
@@ -224,6 +240,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
         </div>
         <div class="flex min-w-0 flex-col gap-4">
           <UserDetailSectionGameBindings
+            :can-manage="canManage"
             :loading="gameBindingLoading"
             :busy="taskLoading"
             :error="gameBindingError"
@@ -234,6 +251,7 @@ const activityWindow = computed(() => readUserActivityWindow(user.value))
             @retry="reloadGameBindings"
           />
           <UserDetailSectionOAuth
+            :can-manage="canManage"
             :loading="oauthLoading"
             :busy="taskLoading"
             :error="oauthError"

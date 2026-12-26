@@ -30,6 +30,7 @@ function isCachedAccount(live: UserSettings): boolean {
 export function applyAccount(account: UserSettings) {
   const userStore = useUserStore()
   userStore.replaceUser(account)
+  userStore.setEmailUnlinked(false)
   userStore.setSettingsSyncState("synced")
   userStore.setSessionStatus("signed-in")
 }
@@ -49,13 +50,16 @@ export function adoptKratosSession(session: KratosWhoAmIResponse) {
   if (live) {
     userStore.setUser(live)
   }
-  userStore.setSettingsSyncState("loading")
+  // A refusal of this address that came first is the answer: asking again brings the same one.
+  userStore.setSettingsSyncState(userStore.isEmailUnlinked ? "failed" : "loading")
   userStore.setSessionStatus("signed-in")
 }
 
 /** Forgets the account of this document. Whether the session itself ended is up to the caller. */
 export function clearLocalSession() {
   epoch += 1
-  useUserStore().clearUser()
+  const userStore = useUserStore()
+  userStore.clearUser()
+  userStore.setEmailUnlinked(false)
   forgetKratosSessionState()
 }

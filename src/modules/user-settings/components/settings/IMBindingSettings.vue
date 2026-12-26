@@ -9,7 +9,7 @@ import VerificationStatusBadge from "@/modules/user-settings/components/Verifica
 import ConfirmDialog from "@/shared/components/ConfirmDialog.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
 import SettingsRow from "@/shared/components/settings/SettingsRow.vue"
-import {Loader2, MailWarning, MessageCircle, User, Send, Key, Unlink, ShieldCheck} from "lucide-vue-next"
+import {Loader2, MailCheck, MailWarning, MessageCircle, User, Send, Key, Unlink, ShieldCheck} from "lucide-vue-next"
 import {
   Dialog,
   DialogBody,
@@ -39,7 +39,9 @@ const {
   isEmailVerified,
   canRetryCurrentVerification,
   isCurrentQQBinding,
+  accountEmailQQ,
   sending,
+  bindingAccountEmail,
   clearing,
   qqInputCode,
   verifying,
@@ -56,6 +58,7 @@ const {
   clearAccountError,
   clearDialogError,
   handleVerify,
+  handleBindAccountEmail,
   handleRetryCurrentVerification,
   handleDialogVerify,
   handleUnbind,
@@ -149,6 +152,19 @@ const unbindDialogOpen = ref(false)
 
       <!-- Nothing bound: platform, account and the send button on one line. -->
       <div v-else class="flex flex-col gap-2 px-4 py-3">
+        <!-- The account's own QQ mailbox is proof enough: no code to wait for. -->
+        <Button
+          v-if="accountEmailQQ"
+          variant="outline"
+          class="mb-1 h-auto min-h-9 w-full whitespace-normal py-1.5 sm:w-auto sm:self-start pointer-coarse:min-h-10"
+          :disabled="bindingAccountEmail || sending"
+          data-testid="im-binding-account-email"
+          @click="handleBindAccountEmail"
+        >
+          <Loader2 v-if="bindingAccountEmail" class="size-4 animate-spin" />
+          <MailCheck v-else class="size-4" />
+          {{ t("userSettings.imBinding.actions.bindAccountEmail", { qq: accountEmailQQ }) }}
+        </Button>
         <div class="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end">
           <div class="flex flex-col gap-1.5">
             <label id="im-binding-platform-label" for="im-binding-platform" class="text-sm font-medium">{{ t("userSettings.imBinding.fields.platform") }}</label>
@@ -186,7 +202,7 @@ const unbindDialogOpen = ref(false)
           </div>
           <Button
             class="w-full sm:w-auto"
-            :disabled="sending || !isEmailVerified"
+            :disabled="sending || bindingAccountEmail || !isEmailVerified"
             :aria-describedby="sendError ? SEND_ERROR_ID : undefined"
             @click="handleVerify"
           >

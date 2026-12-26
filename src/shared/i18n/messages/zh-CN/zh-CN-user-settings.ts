@@ -169,6 +169,7 @@ export default {
         "mfa": "两步验证",
         "oidc": "第三方账号登录"
       },
+      "setUpOtherMethod": "设置其他登录方式",
       "status": {
         "on": "已启用",
         "pending": "等待确认",
@@ -325,6 +326,7 @@ export default {
       "emailVerifyRequiredHint": "验证邮箱后才能绑定",
       "actions": {
         "sendEmailCode": "发送邮件验证码",
+        "bindAccountEmail": "用账号邮箱绑定 QQ {qq}",
         "generateCode": "生成验证码"
       },
       "dialog": {

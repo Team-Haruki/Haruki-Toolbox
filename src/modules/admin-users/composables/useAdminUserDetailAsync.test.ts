@@ -125,6 +125,38 @@ describe("an e-mail change", () => {
     expect(toasts).toEqual([{ kind: "error", title: "Miku：更新邮箱失败", lasting: false }])
     expect(descriptions).toEqual([i18n.global.t("adminUsers.outcome.emailHalfUpdated")])
   })
+
+  it("that may not have lasted is no success, and the same address can be saved again", async () => {
+    const { actions, answer, refs } = openPage("email")
+    const type = (email: string) => {
+      refs.editEmail.value = email
+      refs.emailConfirmOpen.value = false
+      actions.requestEmailUpdate()
+      return refs.emailConfirmOpen.value
+    }
+    refs.user.value!.userData.emailInfo = { email: "new@example.com", verified: false }
+    expect(type("new@example.com")).toBe(false)
+
+    refs.emailChange.value = { from: "old@example.com", to: "new@example.com" }
+    const done = actions.handleEmailUpdate()
+    answer(account({ userId: "u-1", email: "new@example.com", verified: false, changeUnconfirmed: true }))
+    await done
+    expect(toasts).toEqual([{ kind: "warning", title: "Miku：邮箱可能没有更新", lasting: true }])
+    expect(descriptions).toEqual([i18n.global.t("adminUsers.outcome.changeUnconfirmed")])
+    expect(type("new@example.com")).toBe(true)
+    expect(type("New@Example.com")).toBe(true)
+
+    // Once it is confirmed, there is nothing left to change.
+    const again = openPage("email")
+    again.refs.user.value!.userData.emailInfo = { email: "new@example.com", verified: false }
+    again.refs.unconfirmedEmail.value = "new@example.com"
+    again.refs.emailChange.value = { from: "new@example.com", to: "new@example.com" }
+    const saved = again.actions.handleEmailUpdate()
+    again.answer(account({ userId: "u-1", email: "new@example.com", verified: false }))
+    await saved
+    expect(toasts.at(-1)).toEqual({ kind: "success", title: "邮箱已更新", lasting: false })
+    expect(again.refs.unconfirmedEmail.value).toBe("")
+  })
 })
 
 describe("a password reset", () => {
@@ -145,6 +177,26 @@ describe("a password reset", () => {
     await done
     expect(refs.temporaryPassword.value).toBe("")
     expect(toasts).toEqual([{ kind: "warning", title: "Miku：密码已重置，但临时密码不再显示", lasting: true }])
+  })
+
+  it("that may not have lasted is no success, on the page and after it", async () => {
+    const unconfirmed = i18n.global.t("adminUsers.outcome.changeUnconfirmed")
+    for (const { leaves, temporaryPassword, description } of [
+      { leaves: false, temporaryPassword: PASSWORD, description: unconfirmed },
+      { leaves: false, temporaryPassword: undefined, description: unconfirmed },
+      { leaves: true, temporaryPassword: PASSWORD, description: `${unconfirmed}\n${i18n.global.t("adminUsers.outcome.temporaryPasswordGone")}` },
+      { leaves: true, temporaryPassword: undefined, description: unconfirmed },
+    ]) {
+      toasts = []
+      descriptions = []
+      const { actions, answer, leave } = openPage("reset-password")
+      const done = actions.handleResetPassword()
+      if (leaves) leave()
+      answer(account({ userId: "u-1", clearedSessions: true, changeUnconfirmed: true, temporaryPassword }))
+      await done
+      expect(toasts).toEqual([{ kind: "warning", title: "Miku：密码可能没有重置", lasting: true }])
+      expect(descriptions).toEqual([description])
+    }
   })
 
   it("has nothing to lose without one", async () => {

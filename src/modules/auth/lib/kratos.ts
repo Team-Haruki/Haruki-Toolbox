@@ -61,6 +61,8 @@ export interface KratosUiNode {
 export interface KratosBrowserFlow {
   id: string
   return_to?: string
+  /** The request that made Kratos start the flow. */
+  request_url?: string
   /** Flow state, e.g. "choose_method", "sent_email" or "passed_challenge" for verification. */
   state?: string
   /** Login flows only: true when Kratos asked the signed-in user to prove it is still them. */

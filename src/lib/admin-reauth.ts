@@ -110,10 +110,11 @@ export function createAdminReauthGate() {
  * How a POST /api/admin/me/reauth failure is handled by the dialog:
  * - `passwordMismatch` (403 "password mismatch"): inline, the admin may retry.
  * - `rejected` (any other 403, e.g. an account that cannot verify a password): inline, generic.
+ * - `rateLimited` (429): inline, the admin has to wait.
  * - `passwordRequired` / `invalidInput` (400 "password is required" / invalid payload): inline validation.
  * - `fatal` (401 invalid session, 500, network): close the dialog with a toast.
  */
-export type AdminReauthFailure = "passwordMismatch" | "rejected" | "passwordRequired" | "invalidInput" | "fatal"
+export type AdminReauthFailure = "passwordMismatch" | "rejected" | "rateLimited" | "passwordRequired" | "invalidInput" | "fatal"
 
 export function classifyAdminReauthFailure(error: unknown): AdminReauthFailure {
     if (!isAxiosError(error)) return "fatal"
@@ -122,6 +123,7 @@ export function classifyAdminReauthFailure(error: unknown): AdminReauthFailure {
     if (status === 403) {
         return message === PASSWORD_MISMATCH_MESSAGE ? "passwordMismatch" : "rejected"
     }
+    if (status === 429) return "rateLimited"
     if (status === 400) {
         return message === "password is required" ? "passwordRequired" : "invalidInput"
     }

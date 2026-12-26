@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { isRecoveryAddress, resolveRecoveryStep } from "./recovery-flow"
+import { isRecoveryAddress, isSettingsFlowOfRecovery, resolveRecoveryStep } from "./recovery-flow"
 
 const loaded = { hasFlow: true, loading: false, failed: false, failedStatus: null, state: "sent_email", fieldNames: ["code"] }
 
@@ -46,4 +46,12 @@ describe("isRecoveryAddress", () => {
       expect(isRecoveryAddress(address)).toBe(false)
     }
   })
+})
+
+test("isSettingsFlowOfRecovery knows the settings flow that follows a recovery", () => {
+  expect(isSettingsFlowOfRecovery("https://auth.example/self-service/recovery?flow=1")).toBe(true)
+  expect(isSettingsFlowOfRecovery("https://auth.example/self-service/recovery")).toBe(true)
+  for (const url of ["", "https://auth.example/self-service/settings/browser", "https://auth.example/self-service/settings/browser?return_to=https://a.example/self-service/recovery"]) {
+    expect(isSettingsFlowOfRecovery(url)).toBe(false)
+  }
 })

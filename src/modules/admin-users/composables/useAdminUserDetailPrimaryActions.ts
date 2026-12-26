@@ -43,6 +43,17 @@ export function createAdminUserDetailPrimaryActions({
       : null
   }
 
+  /** A password or an address that may not have lasted says more than sessions that are left. */
+  function changeWarning(unconfirmedKey: string, sessionsKey: string, result: { changeUnconfirmed?: boolean; clearedSessions?: boolean }) {
+    const sessions = sessionsWarning(sessionsKey, result)
+    if (!result.changeUnconfirmed) return sessions
+    const description = translate("adminUsers.outcome.changeUnconfirmed")
+    return {
+      title: translate(unconfirmedKey),
+      description: sessions ? `${description}\n${sessions.title}` : description,
+    }
+  }
+
   async function handleBan() {
     await runAction(translate("adminUsers.detail.toast.banFailedTitle"), () => banUser(userId()), {
       ...confirmedActionOptions,
@@ -89,11 +100,20 @@ export function createAdminUserDetailPrimaryActions({
   async function handleResetPassword() {
     await runAction(translate("adminUsers.detail.toast.resetPasswordFailedTitle"), () => resetPassword(userId()), {
       ...confirmedActionOptions,
-      // The reset has to be repeated without the password: sessions that are
-      // left matter only when it was not lost.
-      warning: (result, left) => left && result.temporaryPassword
-        ? describeTemporaryPasswordGone(translate)
-        : sessionsWarning("adminUsers.detail.toast.resetPasswordIncompleteTitle", result),
+      warning: (result, left) => {
+        const warning = changeWarning(
+          "adminUsers.detail.toast.resetPasswordUnconfirmedTitle",
+          "adminUsers.detail.toast.resetPasswordIncompleteTitle",
+          result,
+        )
+        if (!left || !result.temporaryPassword) return warning
+        // The reset has to be repeated without the password: sessions that are
+        // left matter only when it was not lost.
+        const gone = describeTemporaryPasswordGone(translate)
+        return warning && result.changeUnconfirmed
+          ? { title: warning.title, description: `${warning.description}\n${gone.description}` }
+          : gone
+      },
       // On the page the dialog with the password or the toast below says it.
       successMessage: (left) => left ? translate("adminUsers.detail.toast.resetPasswordSuccess") : undefined,
       afterSuccess: (result) => {
@@ -101,6 +121,7 @@ export function createAdminUserDetailPrimaryActions({
           refs.temporaryPassword.value = result.temporaryPassword
           return
         }
+        if (result.changeUnconfirmed) return
         toast.success(translate("adminUsers.detail.toast.resetPasswordSuccess"), {
           description: translate("adminUsers.detail.toast.resetPasswordNextStep"),
         })
@@ -137,7 +158,7 @@ export function createAdminUserDetailPrimaryActions({
     const current = confirmedEmail(refs.user.value?.userData.emailInfo?.email)
     const problem = !isValidEmail(email)
       ? "adminUsers.detail.dialog.email.invalid"
-      : email.toLowerCase() === current.toLowerCase()
+      : email.toLowerCase() === current.toLowerCase() && email.toLowerCase() !== refs.unconfirmedEmail.value.toLowerCase()
         ? "adminUsers.detail.dialog.email.unchanged"
         : null
     if (problem) {
@@ -157,8 +178,13 @@ export function createAdminUserDetailPrimaryActions({
       ...confirmedActionOptions,
       successMessage: translate("adminUsers.detail.toast.updateEmailSuccess"),
       describeFailure: (error) => describeEmailUpdateError(error, translate),
-      warning: (result) => sessionsWarning("adminUsers.detail.toast.updateEmailIncompleteTitle", result),
-      afterSuccess: async () => {
+      warning: (result) => changeWarning(
+        "adminUsers.detail.toast.updateEmailUnconfirmedTitle",
+        "adminUsers.detail.toast.updateEmailIncompleteTitle",
+        result,
+      ),
+      afterSuccess: async (result) => {
+        refs.unconfirmedEmail.value = result.changeUnconfirmed ? email : ""
         refs.emailDialogOpen.value = false
         await loaders.loadUser(strictRefreshOptions)
       },

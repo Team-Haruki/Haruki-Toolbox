@@ -44,6 +44,11 @@ export const useUserStore = defineStore("user", () => {
     const iosUploadCode = ref<string | null>(null)
     const sessionStatus = ref<UserSessionStatus>("unknown")
     const settingsSyncState = ref<UserSettingsSyncState>("idle")
+    /**
+     * The backend refused the sign-in: an account has this e-mail address, but
+     * is not linked to it. Only an administrator can change that.
+     */
+    const isEmailUnlinked = ref(false)
     const isLoggedIn = computed(() => sessionStatus.value === "signed-in")
     /** Neither signed in nor signed out yet: show a neutral placeholder, not the signed-out page. */
     const isSessionPending = computed(() => sessionStatus.value === "checking")
@@ -119,6 +124,10 @@ export const useUserStore = defineStore("user", () => {
         settingsSyncState.value = "idle"
     }
 
+    function setEmailUnlinked(unlinked: boolean) {
+        isEmailUnlinked.value = unlinked
+    }
+
     function setIOSUploadCode(code: string | null) {
         iosUploadCode.value = code
     }
@@ -137,6 +146,7 @@ export const useUserStore = defineStore("user", () => {
         iosUploadCode,
         sessionStatus,
         settingsSyncState,
+        isEmailUnlinked,
         isLoggedIn,
         isSessionPending,
         isAccountPending,
@@ -148,6 +158,7 @@ export const useUserStore = defineStore("user", () => {
         replaceUser,
         setSessionStatus,
         setSettingsSyncState,
+        setEmailUnlinked,
         setIOSUploadCode,
         clearUser,
     }

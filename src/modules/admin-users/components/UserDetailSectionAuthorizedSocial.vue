@@ -14,6 +14,8 @@ import UserDetailSection from "./UserDetailSection.vue"
  * account ID, the note under it, and edit / delete.
  */
 const props = defineProps<{
+  /** False when this admin may only look at the account: nothing that changes it is offered. */
+  canManage: boolean
   loading: boolean
   busy: boolean
   error: ErrorDescription | null
@@ -67,7 +69,7 @@ const description = computed(() => props.authorizedSocials.length > 0
     data-testid="admin-user-authorized-socials"
     @retry="emit('retry')"
   >
-    <template #actions>
+    <template v-if="canManage" #actions>
       <Button variant="outline" size="sm" :disabled="busy || loading" @click="emit('add')">
         <LucidePlus class="size-4" aria-hidden="true" /> {{ t("adminUsers.detail.authSocial.add") }}
       </Button>
@@ -89,7 +91,7 @@ const description = computed(() => props.authorizedSocials.length > 0
           </div>
           <p v-if="social.comment" class="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">{{ social.comment }}</p>
         </div>
-        <div class="ml-auto flex shrink-0 items-center gap-0.5">
+        <div v-if="canManage" class="ml-auto flex shrink-0 items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon"
