@@ -1,14 +1,8 @@
-import { asRecord, readBoolean, readOptionalString, readRecord, readString } from "@/lib/record-utils"
+import { asRecord, readBoolean, readRecord, readString } from "@/lib/record-utils"
 import type { SocialPlatformInfo } from "@/types/store"
 
 type SocialBindingResponse = {
   status?: number
-  message?: string
-  updatedData?: unknown
-  data?: unknown
-}
-
-type VerificationCodeResponse = {
   message?: string
   updatedData?: unknown
   data?: unknown
@@ -32,19 +26,4 @@ export function extractUpdatedSocial(response: SocialBindingResponse | null): So
     userId,
     verified: readBoolean(socialRecord, ["verified"]),
   }
-}
-
-export function extractGeneratedCodeResult(response: VerificationCodeResponse | null) {
-  const rootRecord = asRecord(response) ?? {}
-  const dataRecord = asRecord(rootRecord.updatedData ?? rootRecord.data ?? rootRecord) ?? {}
-
-  return {
-    statusToken: readOptionalString(dataRecord, ["statusToken", "status_token"]),
-    oneTimePassword: readOptionalString(dataRecord, ["oneTimePassword", "one_time_password"]),
-    message: readOptionalString(rootRecord, ["message"]) ?? readOptionalString(dataRecord, ["message"]),
-  }
-}
-
-export function isNotVerifiedMessage(message: unknown): boolean {
-  return String(message ?? "").toLowerCase().includes("not verified")
 }

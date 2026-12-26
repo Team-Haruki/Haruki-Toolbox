@@ -21,13 +21,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
-  Select,
-  SelectItem,
-  SelectValue,
-  SelectTrigger,
-  SelectContent,
-} from "@/components/ui/select"
-import {
   IM_BINDING_ACCOUNT_INPUT_ID,
   IM_BINDING_CODE_INPUT_ID,
   useIMBindingSettings,
@@ -38,21 +31,17 @@ const {
   isTurnstileEnabled,
   isEmailVerified,
   canRetryCurrentVerification,
-  isCurrentQQBinding,
   accountEmailQQ,
   sending,
   bindingAccountEmail,
   clearing,
   qqInputCode,
   verifying,
-  generatedCode,
   account,
   accountError,
   sendError,
   dialogError,
   showCodeDialog,
-  platform,
-  dialogMode,
   onTurnstileVerify,
   onTurnstileInvalid,
   clearAccountError,
@@ -63,7 +52,7 @@ const {
   handleDialogVerify,
   handleUnbind,
 } = useIMBindingSettings()
-const { t, te, locale } = useI18n()
+const { t, te } = useI18n()
 const router = useRouter()
 
 /** "QQ" rather than the raw platform id, when the platform has a name. */
@@ -136,11 +125,11 @@ const unbindDialogOpen = ref(false)
             @click="handleRetryCurrentVerification"
           >
             <Loader2 v-if="sending" class="size-4 animate-spin" />
-            {{ isCurrentQQBinding ? t("userSettings.imBinding.actions.sendEmailCode") : t("userSettings.imBinding.actions.generateCode") }}
+            {{ t("userSettings.imBinding.actions.sendEmailCode") }}
           </Button>
-          <template v-if="(isCurrentQQBinding && isTurnstileEnabled) || sendError" #below>
+          <template v-if="isTurnstileEnabled || sendError" #below>
             <Turnstile
-              v-if="isCurrentQQBinding && isTurnstileEnabled"
+              v-if="isTurnstileEnabled"
               ref="turnstileRef"
               @verify="onTurnstileVerify"
               @invalid="onTurnstileInvalid"
@@ -150,7 +139,7 @@ const unbindDialogOpen = ref(false)
         </SettingsRow>
       </template>
 
-      <!-- Nothing bound: platform, account and the send button on one line. -->
+      <!-- Nothing bound: the QQ number and the send button on one line. -->
       <div v-else class="flex flex-col gap-2 px-4 py-3">
         <!-- The account's own QQ mailbox is proof enough: no code to wait for. -->
         <Button
@@ -165,23 +154,7 @@ const unbindDialogOpen = ref(false)
           <MailCheck v-else class="size-4" />
           {{ t("userSettings.imBinding.actions.bindAccountEmail", { qq: accountEmailQQ }) }}
         </Button>
-        <div class="grid gap-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-end">
-          <div class="flex flex-col gap-1.5">
-            <label id="im-binding-platform-label" for="im-binding-platform" class="text-sm font-medium">{{ t("userSettings.imBinding.fields.platform") }}</label>
-            <Select id="im-binding-platform" :key="locale" v-model="platform" @update:model-value="clearAccountError">
-              <SelectTrigger class="w-full" aria-labelledby="im-binding-platform-label">
-                <SelectValue :placeholder="t('userSettings.imBinding.selectPlatformPlaceholder')"/>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="qq">QQ</SelectItem>
-                <!--
-                <SelectItem value="qqbot">QQBot</SelectItem>
-                <SelectItem value="discord">Discord</SelectItem>
-                <SelectItem value="telegram">Telegram</SelectItem>
-                -->
-              </SelectContent>
-            </Select>
-          </div>
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div class="flex flex-col gap-1.5">
             <label :for="IM_BINDING_ACCOUNT_INPUT_ID" class="text-sm font-medium">{{ t("userSettings.imBinding.fields.account") }}</label>
             <div class="relative w-full items-center">
@@ -207,21 +180,15 @@ const unbindDialogOpen = ref(false)
             @click="handleVerify"
           >
             <Loader2 v-if="sending" class="size-4 animate-spin" />
-            <template v-else-if="platform === 'qq'">
-              <Send class="size-4" />
-              {{ t("userSettings.imBinding.actions.sendEmailCode") }}
-            </template>
-            <template v-else>
-              <ShieldCheck class="size-4" />
-              {{ t("userSettings.imBinding.actions.generateCode") }}
-            </template>
+            <Send v-else class="size-4" />
+            {{ t("userSettings.imBinding.actions.sendEmailCode") }}
           </Button>
         </div>
         <p v-if="accountError" :id="ACCOUNT_ERROR_ID" role="alert" class="text-xs text-destructive">{{ accountError }}</p>
         <p v-if="sendError" :id="SEND_ERROR_ID" role="alert" class="text-xs text-destructive">{{ sendError }}</p>
 
         <Turnstile
-          v-if="platform === 'qq' && isTurnstileEnabled"
+          v-if="isTurnstileEnabled"
           ref="turnstileRef"
           @verify="onTurnstileVerify"
           @invalid="onTurnstileInvalid"
@@ -234,35 +201,29 @@ const unbindDialogOpen = ref(false)
       <DialogHeader>
         <DialogTitle>{{ t("userSettings.imBinding.dialog.title") }}</DialogTitle>
         <DialogDescription>
-          <span v-if="dialogMode === 'qq'">{{ t("userSettings.imBinding.dialog.qqDescription") }}</span>
-          <span v-else>{{ t("userSettings.imBinding.dialog.otherDescription") }}</span>
+          {{ t("userSettings.imBinding.dialog.qqDescription") }}
         </DialogDescription>
       </DialogHeader>
 
       <DialogBody class="gap-2">
-        <template v-if="dialogMode === 'qq'">
-          <div class="relative w-full items-center">
-            <Input
-              :id="IM_BINDING_CODE_INPUT_ID"
-              v-model="qqInputCode"
-              :placeholder="t('userSettings.imBinding.dialog.qqCodePlaceholder')"
-              :aria-label="t('userSettings.imBinding.dialog.qqCodePlaceholder')"
-              :aria-invalid="dialogError ? 'true' : undefined"
-              :aria-describedby="dialogError ? CODE_ERROR_ID : undefined"
-              class="pl-10 text-base font-mono"
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              @input="clearDialogError"
-              @keydown.enter.prevent="handleDialogVerify"
-            />
-            <span class="absolute start-0 inset-y-0 flex items-center justify-center px-2">
-              <Key class="size-4 text-muted-foreground" />
-            </span>
-          </div>
-        </template>
-        <p v-else class="select-all py-2 text-center font-mono text-2xl font-semibold tabular-nums [overflow-wrap:anywhere]" data-testid="im-binding-generated-code">
-          {{ generatedCode }}
-        </p>
+        <div class="relative w-full items-center">
+          <Input
+            :id="IM_BINDING_CODE_INPUT_ID"
+            v-model="qqInputCode"
+            :placeholder="t('userSettings.imBinding.dialog.qqCodePlaceholder')"
+            :aria-label="t('userSettings.imBinding.dialog.qqCodePlaceholder')"
+            :aria-invalid="dialogError ? 'true' : undefined"
+            :aria-describedby="dialogError ? CODE_ERROR_ID : undefined"
+            class="pl-10 text-base font-mono"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            @input="clearDialogError"
+            @keydown.enter.prevent="handleDialogVerify"
+          />
+          <span class="absolute start-0 inset-y-0 flex items-center justify-center px-2">
+            <Key class="size-4 text-muted-foreground" />
+          </span>
+        </div>
         <p v-if="dialogError" :id="CODE_ERROR_ID" role="alert" class="text-sm text-destructive">{{ dialogError }}</p>
       </DialogBody>
 

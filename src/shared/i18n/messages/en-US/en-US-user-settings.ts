@@ -308,8 +308,7 @@ export default {
     "imBinding": {
       "title": "Bind my QQ (verify it's you)",
       "fields": {
-        "platform": "Platform",
-        "account": "Account"
+        "account": "QQ number"
       },
       "status": {
         "verified": "Verified",
@@ -321,18 +320,15 @@ export default {
         "description": "You can no longer query your data through HarukiBot with this account, and everyone under “Allow other QQ accounts to query my data” is removed too",
         "confirm": "Confirm"
       },
-      "selectPlatformPlaceholder": "Select platform",
-      "accountPlaceholder": "Enter account ID",
+      "accountPlaceholder": "Enter QQ number",
       "emailVerifyRequiredHint": "Verify your email before binding",
       "actions": {
         "sendEmailCode": "Send email code",
-        "bindAccountEmail": "Link QQ {qq} with your account email",
-        "generateCode": "Generate code"
+        "bindAccountEmail": "Link QQ {qq} with your account email"
       },
       "dialog": {
         "title": "Social platform verification",
         "qqDescription": "Enter the code sent to your QQ mailbox",
-        "otherDescription": "Send the code below to HarukiBot in a private message on that platform, then come back and click Verify",
         "qqCodePlaceholder": "Enter email verification code",
         "verifyButton": "Verify"
       },
@@ -343,22 +339,14 @@ export default {
         "sendFailedFallback": "The code was not sent. Check the QQ number and retry; if it keeps failing, try again later.",
         "verificationCodeSentTitle": "Verification code sent",
         "verificationCodeSentDescription": "Please check QQ {account}'s mailbox",
-        "generateFailedTitle": "Generation failed",
-        "generateFailedFallback": "The code was not generated. Try again later.",
         "incompleteResponseDescription": "Incomplete response data; generate a new code",
-        "codeGeneratedTitle": "Verification code generated",
         "missingQQAccountDescription": "Please enter QQ account first",
         "invalidQQAccountDescription": "QQ number must be digits only",
-        "invalidQQBotAccountDescription": "The official QQ bot user ID (QID) has the wrong length; copy it in full from the bot's reply",
-        "missingAccountDescription": "Please enter the account ID to bind",
         "verifyFailedTitle": "Verification failed",
         "verifyFailedFallback": "Verification did not pass. Check the code and retry; if it expired, send a new one.",
         "inputQQCodeDescription": "Please enter the code from email",
         "verifySuccessTitle": "Verification successful",
-        "missingStatusTokenDescription": "Verification timed out. Please generate a new code.",
         "notVerifiedTitle": "Not verified",
-        "notVerifiedDescription": "Verification is not completed yet",
-        "notVerifiedFallbackDescription": "Please complete verification on the social platform and try again",
         "unboundSuccessTitle": "Unbound"
       }
     },

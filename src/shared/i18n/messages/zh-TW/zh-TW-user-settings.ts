@@ -308,8 +308,7 @@ export default {
     "imBinding": {
       "title": "綁定我的 QQ（驗證本人）",
       "fields": {
-        "platform": "平台",
-        "account": "帳號"
+        "account": "QQ 號"
       },
       "status": {
         "verified": "已驗證",
@@ -321,18 +320,15 @@ export default {
         "description": "取消後無法再用這個帳號通過 HarukiBot 查詢你的資料，「允許其他 QQ 查詢我的資料」裡的授權也會全部刪除",
         "confirm": "確認"
       },
-      "selectPlatformPlaceholder": "選擇平台",
-      "accountPlaceholder": "請輸入帳號 ID",
+      "accountPlaceholder": "請輸入 QQ 號",
       "emailVerifyRequiredHint": "驗證信箱後才能綁定",
       "actions": {
         "sendEmailCode": "傳送郵件驗證碼",
-        "bindAccountEmail": "用帳號信箱綁定 QQ {qq}",
-        "generateCode": "生成驗證碼"
+        "bindAccountEmail": "用帳號信箱綁定 QQ {qq}"
       },
       "dialog": {
         "title": "綁定社交平台驗證",
         "qqDescription": "輸入 QQ 信箱收到的驗證碼",
-        "otherDescription": "在對應平台私聊 HarukiBot 傳送下方驗證碼，然後回來點「驗證」",
         "qqCodePlaceholder": "請輸入郵件驗證碼",
         "verifyButton": "驗證"
       },
@@ -343,22 +339,14 @@ export default {
         "sendFailedFallback": "驗證碼沒有發出去，請檢查 QQ 號後重試；多次失敗請稍後再試",
         "verificationCodeSentTitle": "驗證碼已傳送",
         "verificationCodeSentDescription": "請前往QQ {account} 的信箱查收",
-        "generateFailedTitle": "生成失敗",
-        "generateFailedFallback": "驗證碼沒有生成，請稍後重試",
         "incompleteResponseDescription": "返回資料不完整，請重新生成驗證碼",
-        "codeGeneratedTitle": "驗證碼已生成",
         "missingQQAccountDescription": "請先填寫 QQ 號",
         "invalidQQAccountDescription": "QQ 號必須為純數字",
-        "invalidQQBotAccountDescription": "QQ 官方 Bot 的使用者 ID（QID）長度不對，請從 Bot 返回的訊息完整複製",
-        "missingAccountDescription": "請填寫需要綁定的帳號 ID",
         "verifyFailedTitle": "驗證失敗",
         "verifyFailedFallback": "驗證沒有通過，請確認驗證碼無誤後重試；驗證碼過期請重新發送",
         "inputQQCodeDescription": "請輸入郵件中的驗證碼",
         "verifySuccessTitle": "驗證成功",
-        "missingStatusTokenDescription": "驗證已超時，請重新生成驗證碼",
         "notVerifiedTitle": "未完成驗證",
-        "notVerifiedDescription": "您還沒有完成驗證",
-        "notVerifiedFallbackDescription": "請在社交平台完成驗證後再試",
         "unboundSuccessTitle": "已取消綁定"
       }
     },
