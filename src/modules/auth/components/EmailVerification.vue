@@ -18,6 +18,7 @@ import { useRetryWait } from "@/composables/useRetryWait"
 import { useTurnstileToken } from "@/composables/useTurnstileToken"
 import { CLOUDFLARE_TURNSTILE_ENABLED } from "@/config/turnstile"
 import { buildSecondFactorLoginLocation, forgetKratosSessionState, loadKratosSessionState } from "@/core/session/assurance"
+import { syncAccount } from "@/core/session/bootstrap"
 import { isAddressUnverified } from "@/core/session/email-verification"
 import { resolveUserSettingsFromKratosSession } from "@/core/session/kratos-client"
 import { checkLiveSession } from "@/core/session/live-session"
@@ -71,9 +72,19 @@ watch(code, () => {
 })
 
 function leave() {
+  if (gone) {
+    // They went on to another page, which stays and just gets the account.
+    syncAccount().catch(() => false)
+    return
+  }
   step.value = "loading"
   window.location.replace(target.value)
 }
+
+// Confirmed in another tab.
+watch(() => userStore.isVerificationRequired, (required) => {
+  if (!required && userStore.userId) leave()
+})
 
 /** Nobody is signed in, or only with the first factor: the sign-in page comes first and leads back here. */
 async function openSignIn(needsSecondFactor: boolean) {

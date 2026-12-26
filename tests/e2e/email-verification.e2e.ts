@@ -36,6 +36,10 @@ const session = (email: string, verified: boolean): Answer => ({
     identity: { id: "identity-1", traits: { email, name: "Kanade" }, verifiable_addresses: [{ value: email, verified }] },
   },
 })
+const CONFIRMED: Answer = {
+  status: 200,
+  body: { status: 200, message: "ok", updatedData: { userId: "user-1", name: "Kanade", emailInfo: { email: ADDRESS, verified: true } } },
+}
 const NO_SESSION = refusal(401, "No valid session credentials found in the request.")
 const SECOND_FACTOR: Answer = { status: 403, body: { error: { id: "session_aal2_required" } } }
 const NO_ACCOUNT = refusal(401, "invalid user session")
@@ -93,7 +97,7 @@ async function serve(page: Page, changes: Partial<Services> = {}) {
         // What Kratos and the backend know from then on.
         if (services.verify.status === 200) {
           services.whoami = session(ADDRESS, true)
-          services.me = { status: 200, body: { status: 200, message: "ok", updatedData: { userId: "user-1", name: "Kanade", emailInfo: { email: ADDRESS, verified: true } } } }
+          services.me = CONFIRMED
         }
         return services.verify
       },
@@ -230,6 +234,62 @@ for (const [answer, text] of [
     await expect(sendButton(page)).toBeEnabled()
   })
 }
+
+/** Stays set for as long as the page is not loaded again. */
+const markDocument = (page: Page) => page.evaluate(() => { document.documentElement.dataset.marked = "" })
+const isMarked = (page: Page) => page.evaluate(() => document.documentElement.dataset.marked === "")
+
+test("a confirmation that arrives after the page was left takes nobody away from the next one", async ({ page }) => {
+  await serve(page)
+  let answer: () => void = () => undefined
+  const waiting = new Promise<void>((resolve) => { answer = resolve })
+  await page.route(`**${API}/verify`, async (route) => {
+    if (route.request().method() === "POST") await waiting
+    await route.fallback()
+  })
+  await page.goto("/user/verification?return_to=/cards")
+  await haveCode(page).click()
+  const submitted = page.waitForRequest((request) => request.url().endsWith("/verify") && request.method() === "POST")
+  await enterCode(page, "12345678")
+  await submitted
+  await page.getByRole("link", { name: /工具箱|Haruki/ }).first().click()
+  await expect.poll(() => pathOf(page)).toBe("/")
+  await markDocument(page)
+
+  // The account, which the app started without, is there all the same.
+  const account = page.waitForResponse((response) => response.url().endsWith("/api/user/me") && response.status() === 200)
+  answer()
+  await account
+  await page.waitForTimeout(300)
+  expect([pathOf(page), await isMarked(page)]).toEqual(["/", true])
+})
+
+test("a confirmation in one tab is enough for the others", async ({ context, page }) => {
+  const reader = await context.newPage()
+  const asked = await context.newPage()
+  const others = [await serve(reader), await serve(asked)]
+  await serve(page)
+  await reader.goto("/user/verification")
+  await expect(address(reader)).toHaveText(ADDRESS)
+  await reader.getByRole("link", { name: /工具箱|Haruki/ }).first().click()
+  await expect.poll(() => pathOf(reader)).toBe("/")
+  await markDocument(reader)
+  await asked.goto("/user/verification?return_to=/tos")
+  await expect(address(asked)).toHaveText(ADDRESS)
+
+  await page.goto("/user/verification?return_to=/about")
+  await haveCode(page).click()
+  for (const { services } of others) {
+    services.whoami = session(ADDRESS, true)
+    services.me = CONFIRMED
+  }
+  const account = reader.waitForResponse((response) => response.url().endsWith("/api/user/me") && response.status() === 200)
+  await enterCode(page, "12345678")
+  await expect.poll(() => pathOf(page)).toBe("/about")
+  await expect.poll(() => pathOf(asked)).toBe("/tos")
+  await account
+  expect([pathOf(reader), await isMarked(reader)]).toEqual(["/", true])
+})
 
 test("an address that changed meanwhile starts over with the new one", async ({ page }) => {
   const { services } = await serve(page, { verify: refusal(409, "the email address has changed, please request a new code") })

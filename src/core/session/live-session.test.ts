@@ -136,6 +136,20 @@ describe("a document that Back brings back", () => {
 })
 
 describe("what another tab did", () => {
+  it("gives the account to a tab that waited for the address to be confirmed", async () => {
+    useUserStore().setSessionStatus("signed-in")
+    useUserStore().setVerificationRequired(true)
+    services.whoami = whoamiActive()
+    otherTab.postMessage({ userId: "user-1" })
+    await settle()
+    expect(useUserStore().userId).toBeNull()
+
+    services.me = account({ userId: "user-1", name: "Haruki" })
+    otherTab.postMessage({ userId: "user-1" })
+    await settle()
+    expect([useUserStore().userId, useUserStore().isVerificationRequired, reloads]).toEqual(["user-1", false, 0])
+  })
+
   it("signs a signed-out tab in", async () => {
     useUserStore().setSessionStatus("signed-out")
     services.me = account({ userId: "user-1", name: "Haruki" })
