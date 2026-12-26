@@ -460,7 +460,18 @@ test.describe("admin user pages", () => {
     await confirmation.getByRole("button", { name: "确认修改" }).click()
     const success = page.locator("[data-sonner-toast][data-type=success]")
     await expect(success).toContainText("邮箱已更新")
-    await expect(success).toContainText("原来的登录方式仍然有效：第三方账号、密码。如果账号被盗，请再重置密码。")
+    const note = "原来的登录方式仍然有效：第三方账号、密码。如果账号被盗，请再重置密码。"
+    await expect(success).toContainText(note)
+
+    // Also when the page cannot load the account again after the change.
+    await page.route(`**/api/admin/users/${targetId}/detail`, (route) => route.fulfill({ status: 500, contentType: "application/json", body: "{}" }))
+    await page.getByRole("button", { name: "修改邮箱" }).click()
+    await page.getByRole("dialog").getByLabel("新邮箱地址").fill("newer@example.test")
+    await page.getByRole("dialog").getByRole("button", { name: "确认修改" }).click()
+    await confirmation.getByRole("button", { name: "确认修改" }).click()
+    const warning = page.locator("[data-sonner-toast][data-type=warning]")
+    await expect(warning).toContainText("操作成功，但有后续异常")
+    await expect(warning).toContainText(note)
   })
 
   test("says that a temporary password was lost when the admin leaves before or after it arrives", async ({ page }) => {

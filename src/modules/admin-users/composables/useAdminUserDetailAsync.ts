@@ -119,9 +119,11 @@ export function createAdminUserDetailAsync(actionLoading: Ref<boolean>, taskLoad
       } catch (error: unknown) {
         if (!hasLeft()) {
           logger.error("Post-success callback failed", error)
-          toast.warning(translate("common.postSuccessWarningTitle"), {
-            description: extractErrorMessage(error, translate("common.postSuccessWarningDescription")),
-          })
+          const description = extractErrorMessage(error, translate("common.postSuccessWarningDescription"))
+          // The note is about what was done, not about what could not be loaded after it.
+          toast.warning(translate("common.postSuccessWarningTitle"), note && !warning
+            ? { description: `${description}\n${note}`, duration: NOTE_DURATION }
+            : { description })
           return
         }
       }

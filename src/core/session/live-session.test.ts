@@ -91,6 +91,50 @@ function signInHere(userId: string) {
   useUserStore().setSessionStatus("signed-in")
 }
 
+describe("a document that Back brings back", () => {
+  it("stays as it is for somebody who never signed in", async () => {
+    await endSession("expired")
+    showPage({ persisted: true })
+    await settle()
+    expect([reloads, services.calls]).toEqual([0, []])
+  })
+
+  it("starts over when a later document signed in, out or somebody else in, also when nobody answers", () => {
+    services.whoami = { status: 503 }
+    for (const [here, later] of [[null, "user-1"], ["user-1", null], ["user-1", "user-2"]]) {
+      if (here) signInHere(here)
+      sessionStorage.setItem("user", JSON.stringify({ userId: here }))
+      showPage({ persisted: true })
+      expect(reloads).toBe(0)
+      sessionStorage.setItem("user", JSON.stringify({ userId: later }))
+      showPage({ persisted: true })
+      expect(reloads).toBe(1)
+      reloads = 0
+    }
+  })
+
+  it("starts over when the account of this document was signed out", async () => {
+    useUserStore().setUser({ userId: "user-1", name: "Haruki" })
+    useUserStore().setSessionStatus("signed-in")
+    await endSession("sign-out")
+    showPage({ persisted: false })
+    expect(reloads).toBe(0)
+    showPage({ persisted: true })
+    expect(reloads).toBe(1)
+  })
+
+  it("asks whose session it is now when it still shows an account", async () => {
+    useUserStore().setUser({ userId: "user-1", name: "Haruki" })
+    useUserStore().setSessionStatus("signed-in")
+    services.whoami = WHOAMI_NONE
+    showPage({ persisted: true })
+    await settle()
+    expect(useUserStore().sessionStatus).toBe("signed-out")
+    expect(useUserStore().userId).toBeNull()
+    expect(router.currentRoute.value.path).toBe("/user/login")
+  })
+})
+
 describe("what another tab did", () => {
   it("signs a signed-out tab in", async () => {
     useUserStore().setSessionStatus("signed-out")
@@ -143,28 +187,5 @@ describe("what another tab did", () => {
     otherTab.postMessage({ userId: null })
     await settle()
     expect([useUserStore().sessionStatus, router.currentRoute.value.path]).toEqual(["signed-out", "/cards"])
-  })
-})
-
-describe("a document that Back brings back", () => {
-  it("starts over when the account of this document was signed out", async () => {
-    useUserStore().setUser({ userId: "user-1", name: "Haruki" })
-    useUserStore().setSessionStatus("signed-in")
-    await endSession("sign-out")
-    showPage({ persisted: false })
-    expect(reloads).toBe(0)
-    showPage({ persisted: true })
-    expect(reloads).toBe(1)
-  })
-
-  it("asks whose session it is now when it still shows an account", async () => {
-    useUserStore().setUser({ userId: "user-1", name: "Haruki" })
-    useUserStore().setSessionStatus("signed-in")
-    services.whoami = WHOAMI_NONE
-    showPage({ persisted: true })
-    await settle()
-    expect(useUserStore().sessionStatus).toBe("signed-out")
-    expect(useUserStore().userId).toBeNull()
-    expect(router.currentRoute.value.path).toBe("/user/login")
   })
 })

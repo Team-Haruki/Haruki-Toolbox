@@ -49,6 +49,8 @@ export const useUserStore = defineStore("user", () => {
      * is not linked to it. Only an administrator can change that.
      */
     const isEmailUnlinked = ref(false)
+    /** This document showed an account that it had to forget. */
+    const hasForgottenAccount = ref(false)
     const isLoggedIn = computed(() => sessionStatus.value === "signed-in")
     /** Neither signed in nor signed out yet: show a neutral placeholder, not the signed-out page. */
     const isSessionPending = computed(() => sessionStatus.value === "checking")
@@ -118,6 +120,7 @@ export const useUserStore = defineStore("user", () => {
 
     /** Forgets the account and marks the session as over. */
     function clearUser() {
+        hasForgottenAccount.value ||= isLoggedIn.value || userId.value !== null
         replaceUser({})
         kratosIdentityId.value = null
         setSessionStatus("signed-out")
@@ -147,6 +150,7 @@ export const useUserStore = defineStore("user", () => {
         sessionStatus,
         settingsSyncState,
         isEmailUnlinked,
+        hasForgottenAccount,
         isLoggedIn,
         isSessionPending,
         isAccountPending,
