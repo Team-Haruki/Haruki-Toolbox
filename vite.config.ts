@@ -1,12 +1,13 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
-import { defineConfig, loadEnv, type Plugin, type ProxyOptions, type Rolldown } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type Rolldown } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { cubismCorePlugin } from './scripts/cubism-core-plugin.ts'
+import { devServicesPlugin } from './scripts/dev-services-plugin.ts'
 import { pageScriptsPlugin } from './scripts/page-scripts-plugin.ts'
 
 const packagePattern = (...packages: string[]) =>
@@ -185,28 +186,22 @@ const appBuildInfo = {
     minSupportedVersion: resolveMinSupportedVersion(appVersion),
 }
 
-const localDevHost = 'haruki-dev-local.seiunx.com'
-const localDevCert = new URL('./certs/haruki-dev-local.seiunx.com.pem', import.meta.url)
-const localDevKey = new URL('./certs/haruki-dev-local.seiunx.com-key.pem', import.meta.url)
-
-function resolveLocalDevServer(command: string, mode: string) {
-    // Playwright must behave the same in local checkouts and CI, where the
-    // gitignored development certificates are unavailable. That holds for
-    // both of its modes: `e2e` and the real-Kratos `kratos`.
-    if (command !== 'serve' || mode === 'e2e' || mode === 'kratos' || !existsSync(localDevCert) || !existsSync(localDevKey)) {
-        return undefined
+/**
+ * The deployed services `bun run dev` works with (`.env.development`). The
+ * browser tests bring their own: neither `e2e` nor `kratos` has these.
+ */
+function resolveDevServices(command: string, env: Record<string, string>) {
+    if (command !== 'serve' || !env.HARUKI_DEV_SITE_URL) {
+        return null
     }
-
-    return {
-        host: '127.0.0.1',
-        allowedHosts: [localDevHost],
-        port: 5173,
-        strictPort: true,
-        https: {
-            cert: readFileSync(localDevCert),
-            key: readFileSync(localDevKey),
+    return devServicesPlugin({
+        site: env.HARUKI_DEV_SITE_URL,
+        auth: env.HARUKI_DEV_AUTH_TARGET,
+        apis: {
+            '/toolbox-api/direct': env.HARUKI_DEV_API_DIRECT_TARGET,
+            '/toolbox-api/cdn': env.HARUKI_DEV_API_CDN_TARGET,
         },
-    }
+    }, 5173)
 }
 
 // Pages most visitors never open: their chunks stay a pay-on-use download.
@@ -366,19 +361,6 @@ function buildSekaiStationProxy(target: string) {
     }
 }
 
-function buildDevServerConfig(command: string, mode: string, proxy: Record<string, ProxyOptions> | undefined) {
-    const localDevServer = resolveLocalDevServer(command, mode)
-
-    if (!localDevServer && !proxy) {
-        return undefined
-    }
-
-    return {
-        ...localDevServer,
-        ...(proxy ? { proxy } : {}),
-    }
-}
-
 export default defineConfig(({ command, mode }) => {
     const env = loadEnv(mode, process.cwd(), '')
     const trackerProxyTarget = normalizeProxyTarget(env.HARUKI_EVENT_TRACKER_PROXY_TARGET)
@@ -455,6 +437,7 @@ export default defineConfig(({ command, mode }) => {
                     enabled: false,
                 },
             }),
+            resolveDevServices(command, env),
             // Its floating button would lie over what the browser tests press.
             command === 'serve' && mode !== 'e2e' ? vueDevTools() : null,
         ].filter(Boolean),
@@ -468,7 +451,9 @@ export default defineConfig(({ command, mode }) => {
                 '@': path.resolve(import.meta.dirname, './src'),
             },
         },
-        server: buildDevServerConfig(command, mode, devProxy),
+        server: devProxy
+            ? { proxy: devProxy }
+            : undefined,
         preview: devProxy
             ? { proxy: devProxy }
             : undefined,

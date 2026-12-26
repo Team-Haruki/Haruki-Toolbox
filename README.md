@@ -16,6 +16,7 @@
    ```bash
    bun run dev
    ```
+   The site opens on `http://localhost:5173` and uses the deployed services. Sign in with a password there: Google sign-in, passkeys and security keys only work on the site's own domain.
 4. Run the following command to build:
    ```bash
    bun run build
