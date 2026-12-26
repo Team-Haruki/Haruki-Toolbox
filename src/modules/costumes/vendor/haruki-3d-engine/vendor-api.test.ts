@@ -33,8 +33,7 @@ test("every relative import of the vendored files resolves inside the directory"
   }
 })
 
-// Only the CostumeShop entry is published here. The engine's other players (MV, Virtual Live, StreamingLive,
-// MySekai, audio) and its source maps stay in the private engine repository.
+// Only the costume shop belongs here, not the game's other players, and no source maps.
 test("the vendored files carry only the CostumeShop entry, without source maps", () => {
   const files = [
     ...readdirSync(directory).filter((name) => name.endsWith(".js")),

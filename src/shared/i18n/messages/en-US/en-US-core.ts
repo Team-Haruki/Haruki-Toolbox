@@ -972,6 +972,7 @@ export default {
       }
     },
     "viewer": {
+      "browserTooOld": "Your browser is too old. Update it and try again",
       "loadError": "Failed to load the 3D model",
       "loadingProgress": "Downloading models {done}/{total} · {mb} MB",
       "loadingPrepare": "Preparing…",

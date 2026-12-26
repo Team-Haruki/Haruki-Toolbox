@@ -1,4 +1,7 @@
 import type { SekaiRegion } from "@/types"
+import { isRecord } from "@/lib/record-utils"
+import { TranslatedError } from "@/lib/translated-error"
+import { translate } from "@/shared/i18n"
 import { resolveSekaiAssetRootUrl } from "@/shared/sekai/data-sources"
 import type { SekaiAssetEndpointPreference } from "@/shared/sekai/types"
 import type { Haruki3DKernel, HarukiCostumeShopContent } from "../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js"
@@ -24,9 +27,18 @@ export function resolveCostumeContentBaseUrl(preference: SekaiAssetEndpointPrefe
   return `${root}/${region}/android/`
 }
 
-/** The engine bundle (~0.6 MB, plus shader tables loaded per material) is loaded on demand. */
+/** The engine bundle (~0.4 MB compressed, plus shader tables loaded per material) is loaded on demand. */
 export function loadCostumeEngine() {
-  return import("../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js")
+  return import("../vendor/haruki-3d-engine/haruki-3d-engine-costume-shop.js").catch((error: unknown) => {
+    throw explainEngineError(error)
+  })
+}
+
+/** Chrome before 115 does not compile the engine's WebAssembly on the page's thread: trying again cannot help. */
+export function explainEngineError(error: unknown): unknown {
+  return error instanceof RangeError && error.message.includes("disallowed on the main thread")
+    ? new TranslatedError(translate("costumes.viewer.browserTooOld"), { cause: error })
+    : error
 }
 
 export type CostumeEngine = Awaited<ReturnType<typeof loadCostumeEngine>>
@@ -77,7 +89,10 @@ async function openMirror(
         }
         const response = new Response(await readMirrorFile(url, undefined, readCurrent))
         current = await response.clone().json().catch(() => null)
-        return response
+        // The page reads the smaller copies itself (progress, second route): the engine only hears of the plain ones.
+        return isRecord(current)
+          ? new Response(JSON.stringify({ ...current, packedBundles: undefined, packedFiles: undefined }))
+          : response
       },
     })
     return { mirror: content, description: describeMirror(base, current) }

@@ -972,6 +972,7 @@ export default {
       }
     },
     "viewer": {
+      "browserTooOld": "瀏覽器版本過低，請更新後再試",
       "loadError": "3D 模型載入失敗",
       "loadingProgress": "正在下載模型 {done}/{total} · {mb} MB",
       "loadingPrepare": "正在準備…",

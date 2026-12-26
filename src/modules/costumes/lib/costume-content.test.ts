@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
+import { TranslatedError } from "@/lib/translated-error"
 import { isAssetHostDown, markAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import {
   acquireCostumeContent,
+  explainEngineError,
   resolveCostumeContentBaseUrl,
   showArchiveBackdrop,
   type CostumeContentLease,
@@ -377,10 +379,21 @@ it("asks for a bundle's smaller copy by its catalog row where current.json names
   const row = { bundleName: "shader/live", hash: "h", crc: -1, fileSize: 2 } as HarukiOriginalAssetBundleElement
   for (const [packedBundles, copies] of [["packed/", ["packed/shader/live-4294967295-2.bundle.br"]], [undefined, []], ["https://elsewhere.example/", []]] as const) {
     const base = `https://packed-${copies.length}-${typeof packedBundles}.example/raw-bundles/jp/android/`
-    const requested = serve({ [base]: { version: "1", current: { packedBundles } } })
+    const requested = serve({ [base]: { version: "1", current: { packedBundles, packedFiles: "files/" } } })
+    // The engine is not told of the copies: it would read them past the loading bar and the second route.
     const { content } = await acquire(base).open()
     // What the test mirror serves is no bundle, so the plain one follows.
     await content.provideBundle(row, context())
     expect(requested.slice(1).map((url) => url.replace(base, ""))).toEqual([...copies, "bundles/shader/live.bundle?h=h"])
+  }
+})
+
+it("says that the browser is too old where the engine cannot start, and leaves other errors alone", () => {
+  const refused = new RangeError("WebAssembly.Module is disallowed on the main thread, if the buffer size is larger than 4KB.")
+  const explained = explainEngineError(refused)
+  expect(explained).toBeInstanceOf(TranslatedError)
+  expect((explained as TranslatedError).cause).toBe(refused)
+  for (const other of [new RangeError("could not allocate memory"), new TypeError("Failed to fetch")]) {
+    expect(explainEngineError(other)).toBe(other)
   }
 })
