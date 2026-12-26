@@ -298,6 +298,36 @@ test("a session that a ban could not end can be signed out on /logout", async ({
   expect(services.count("/self-service/logout")).toBe(1)
 })
 
+test("an address whose account is not linked says so on every page, asks no further and can sign out", async ({ page }) => {
+  const services = await mockServices(page, {
+    "/api/user/me": { status: 403, body: { status: 403, message: "an account with this email address exists but is not linked to this sign-in, please contact an administrator" } },
+    "/sessions/whoami": WHOAMI_ACTIVE,
+    "/self-service/logout/browser": LOGOUT_FLOW,
+    "/self-service/logout": { status: 204 },
+  })
+  await page.goto("/")
+  const notice = page.getByTestId("unlinked-email-notice")
+  await expect(notice).toContainText("这个邮箱已有 Haruki 工具箱账号，但还没有和你现在的登录方式关联")
+  await expect(notice.getByRole("link")).toHaveAttribute("href", /^mailto:/)
+  await expect(accountButton(page, /Kanade/)).toBeVisible()
+
+  // The first retry of a sync that failed for another reason comes after a second.
+  const tries = services.count("/api/user/me")
+  await page.waitForTimeout(2500)
+  expect(services.count("/api/user/me")).toBe(tries)
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0)
+
+  await page.getByRole("link", { name: "关于", exact: true }).first().click()
+  await expect(page).toHaveURL(/\/about$/)
+  await expect(notice).toBeVisible()
+
+  await forgetSession(services)
+  await notice.getByRole("button", { name: SIGN_OUT }).click()
+  await page.waitForURL(/\/user\/login$/)
+  await expect(notice).toHaveCount(0)
+  expect(services.count("/self-service/logout")).toBe(1)
+})
+
 test("a new upload code is not offered while nobody knows whether there is one", async ({ page }) => {
   const services = await mockServices(page, { "/api/user/me": DOWN, "/sessions/whoami": WHOAMI_ACTIVE })
   await page.goto("/upload-data?tab=ios")

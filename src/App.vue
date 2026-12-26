@@ -160,7 +160,14 @@ async function syncUserSettings() {
     stopSyncRetry()
   } catch (e) {
     // The bootstrap's own request may have settled it, or the session ended.
-    if (!needsAccountSync() || scheduleSyncRetry(e)) return
+    if (!needsAccountSync()) return
+    if (userStore.isEmailUnlinked) {
+      // The answer stays the same; the layout says what to do.
+      stopSyncRetry()
+      userStore.setSettingsSyncState("failed")
+      return
+    }
+    if (scheduleSyncRetry(e)) return
     userStore.setSettingsSyncState("failed")
     logger.error("Failed to sync settings", e)
     // The retries above run silently; a backend that stays unreachable is

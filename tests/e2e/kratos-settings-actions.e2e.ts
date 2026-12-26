@@ -20,9 +20,14 @@ const SIGNED_IN_USER = {
   gameAccountBindings: [],
 }
 
-async function openSettings(page: Page, fixture: string): Promise<Request[]> {
+async function openSettings(
+  page: Page,
+  fixture: string,
+  body = readFileSync(join(FIXTURE_DIR, `${fixture}.json`), "utf8"),
+  path = "/user/settings?flow=e2e-flow&section=mfa",
+  group = "passkey",
+): Promise<Request[]> {
   const appOrigin = new URL(test.info().project.use.baseURL ?? "http://127.0.0.1:4173").origin
-  const body = readFileSync(join(FIXTURE_DIR, `${fixture}.json`), "utf8")
   const posts: Request[] = []
   await page.route("**/*", (route) => {
     const request = route.request()
@@ -52,8 +57,8 @@ async function openSettings(page: Page, fixture: string): Promise<Request[]> {
     return route.abort()
   })
   await signIn(page, SIGNED_IN_USER)
-  await page.goto("/user/settings?flow=e2e-flow&section=mfa")
-  await expect(page.locator("[data-kratos-group='passkey']")).toBeVisible()
+  await page.goto(path)
+  await expect(page.locator(`[data-kratos-group='${group}']`)).toBeVisible()
   return posts
 }
 
@@ -161,3 +166,22 @@ test("only new backup codes that are not confirmed yet hold the page", async ({ 
   await openSettings(page, "settings-keys-registered")
   expect(await isUpdateHeld(page)).toBe(false)
 })
+
+for (const section of ["", "&section=mfa"]) {
+  test(`after a recovery only the password can be set, not what the flow lists from before${section}`, async ({ page }) => {
+    const recorded = JSON.parse(readFileSync(join(FIXTURE_DIR, "settings-after-recovery.json"), "utf8")) as { ui: { nodes: Array<{ group: string; attributes: { name?: string } }> } }
+    const keys = JSON.parse(readFileSync(join(FIXTURE_DIR, "settings-keys-registered.json"), "utf8")) as typeof recorded
+    // An account that had a passkey and a security key: Kratos still lists them.
+    recorded.ui.nodes.push(...keys.ui.nodes.filter((node) => node.attributes.name?.endsWith("_remove")))
+    await openSettings(page, "settings-keys-registered", JSON.stringify(recorded), `/user/settings?flow=e2e-flow${section}`, "password")
+
+    await expect(page.getByTestId("kratos-settings-messages")).toContainText("账号已成功找回")
+    await expect(page.locator("[data-kratos-group]")).toHaveCount(1)
+    await expect(page.getByLabel("新密码", { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: /移除/ })).toHaveCount(0)
+
+    await page.getByRole("link", { name: "设置其他登录方式" }).click()
+    await expect(page).toHaveURL(/\/user\/settings$/)
+    await expect(page.locator("[data-kratos-group]")).toHaveCount(0)
+  })
+}

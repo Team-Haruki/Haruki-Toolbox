@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label"
 import { useAdminReauthDialog } from "@/modules/admin/composables/useAdminReauthDialog"
 
 const { t } = useI18n()
-const { open, password, submitting, inlineError, setOpen, submit } = useAdminReauthDialog()
+const { open, password, submitting, waiting, errorText, setOpen, submit } = useAdminReauthDialog()
 
 // The prompt opens from inside other dialogs (a ConfirmDialog whose action
 // answered "reauthentication required"). While it is up those dialogs are
@@ -67,18 +67,18 @@ onBeforeUnmount(() => {
             name="password"
             autocomplete="current-password"
             :disabled="submitting"
-            :aria-invalid="inlineError ? true : undefined"
-            :aria-describedby="inlineError ? 'admin-reauth-error' : undefined"
+            :aria-invalid="errorText ? true : undefined"
+            :aria-describedby="errorText ? 'admin-reauth-error' : undefined"
           />
-          <p v-if="inlineError" id="admin-reauth-error" role="alert" class="text-sm text-destructive">
-            {{ inlineError }}
+          <p v-if="errorText" id="admin-reauth-error" role="alert" class="text-sm text-destructive">
+            {{ errorText }}
           </p>
         </DialogBody>
         <DialogFooter>
           <DialogClose as-child>
             <Button type="button" variant="outline">{{ t("common.cancel") }}</Button>
           </DialogClose>
-          <Button type="submit" :disabled="submitting">
+          <Button type="submit" :disabled="submitting || waiting">
             <LucideLoader2 v-if="submitting" class="size-4 animate-spin" />
             {{ t("admin.reauth.submit") }}
           </Button>

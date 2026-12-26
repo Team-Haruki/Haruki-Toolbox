@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import { useI18n } from "vue-i18n"
+import { useEventListener, useTimeoutFn } from "@vueuse/core"
 import { useKratosActionList } from "@/modules/auth/composables/useKratosActionList"
 import { useKratosBrowserFlow, type KratosFlowMessage } from "@/modules/auth/composables/useKratosBrowserFlow"
 import { KRATOS_RESEND_CODE_LABEL_ID } from "@/modules/auth/lib/kratos-labels"
@@ -65,11 +66,29 @@ const requestMessages = computed<KratosFlowMessage[]>(() => {
 const codeSubmitFields = computed(() => submitFields.value.filter((field) => field.labelId !== KRATOS_RESEND_CODE_LABEL_ID))
 const orderedActions = useKratosActionList(codeSubmitFields, buttonFields)
 
+// The browser posts the form itself, and the answer can take 15 seconds.
+const posting = ref(false)
+// Nothing tells the page that the person stopped the navigation, so it does not wait forever.
+const { start: expectAnswer } = useTimeoutFn(() => {
+  posting.value = false
+}, 30_000, { immediate: false })
+
 function handleSubmit(event: Event) {
-  if (!validateVisibleFields(event)) {
+  if (posting.value || !validateVisibleFields(event)) {
     event.preventDefault()
+    return
   }
+  // Not yet: a disabled button would be missing from what is about to be posted.
+  setTimeout(() => {
+    posting.value = true
+    expectAnswer()
+  })
 }
+
+// "Back" can bring the page back as it was left.
+useEventListener(window, "pageshow", (event) => {
+  if (event.persisted) posting.value = false
+})
 
 function setFieldValue(name: string, value: string) {
   fieldValues[name] = value
@@ -95,6 +114,7 @@ function setFieldValue(name: string, value: string) {
       :values="fieldValues"
       :errors="fieldErrors"
       :ready="action !== ''"
+      :posting="posting"
       :alternatives-label="t('auth.common.otherMethods')"
       :fallback-submit-label="submitLabel || t('auth.resetPassword.submit')"
       @submit="handleSubmit"

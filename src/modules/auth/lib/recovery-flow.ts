@@ -53,3 +53,12 @@ const LONGEST_ADDRESS_BYTES = 254
 export function isRecoveryAddress(address: string): boolean {
   return /^[^@ \t\r\n]+@[^ \t\r\n]+$/.test(address) && new TextEncoder().encode(address).length <= LONGEST_ADDRESS_BYTES
 }
+
+/**
+ * Whether a settings flow is the one that Kratos opens after a recovery. The
+ * backend can take every sign-in method off the account just before that, but
+ * the flow still lists them: only its password form is up to date.
+ */
+export function isSettingsFlowOfRecovery(requestUrl: string): boolean {
+  return /^[^?#]*\/self-service\/recovery(?:[?#]|$)/.test(requestUrl)
+}

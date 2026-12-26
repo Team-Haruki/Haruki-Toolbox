@@ -16,6 +16,8 @@ import UserDetailSection from "./UserDetailSection.vue"
  * verified, how many sharing switches are on, and edit / unbind.
  */
 const props = defineProps<{
+  /** False when this admin may only look at the account: nothing that changes it is offered. */
+  canManage: boolean
   loading: boolean
   busy: boolean
   error: ErrorDescription | null
@@ -73,7 +75,7 @@ function sharingText(binding: AdminUserGameBinding): string[] {
     data-testid="admin-user-game-bindings"
     @retry="emit('retry')"
   >
-    <template #actions>
+    <template v-if="canManage" #actions>
       <Button variant="outline" size="sm" :disabled="busy || loading" @click="emit('add')">
         <LucidePlus class="size-4" aria-hidden="true" /> {{ t("adminUsers.detail.game.add") }}
       </Button>
@@ -105,7 +107,7 @@ function sharingText(binding: AdminUserGameBinding): string[] {
             <span v-for="part in sharingText(binding)" :key="part">{{ part }}</span>
           </p>
         </div>
-        <div class="ml-auto flex shrink-0 items-center gap-0.5">
+        <div v-if="canManage" class="ml-auto flex shrink-0 items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon"

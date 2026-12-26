@@ -71,6 +71,7 @@ export default {
     "accountDeletionBusy": "該帳號有進行中的引繼任務或刪除操作，請等待結束後重試",
     "accountDeletionUnavailable": "刪除尚未完成，請稍後重試",
     "qqBindingExists": "該 QQ 已綁定工具箱帳號。如需換綁，請先在原帳號解除綁定；無法登入原帳號時請聯絡管理員。",
+    "qqNeedsCode": "帳號信箱不能確認這個 QQ 號，請用驗證碼綁定",
     "emailVerificationRequired": "請先完成信箱驗證，再綁定社交平台帳號",
     "codeInvalidOrExpired": "驗證碼無效或已過期。請重新獲取驗證碼後再試。",
     "codeTooManyAttempts": "驗證嘗試次數過多。請重新獲取驗證碼後再試。",
@@ -83,6 +84,8 @@ export default {
     "invalidVerificationCode": "驗證碼不正確。請檢查後重新輸入。",
     "reauthRequired": "需要重新驗證密碼後才能繼續",
     "adminSecondFactorRequired": "管理後台需要先完成兩步驗證",
+    "adminTargetForbidden": "只有超級管理員可以修改管理員帳號",
+    "emailNotLinked": "這個信箱已有 Haruki 工具箱帳號，但還沒有和你現在的登入方式關聯。請聯絡管理員處理。",
     "consentChallengeExpired": "授權請求已過期或無效。請回到發起授權的應用重新開始。",
     "loginChallengeRequired": "缺少授權參數。請回到發起授權的應用重新開始。",
     "oauthChallengeTooLong": "這個請求的地址太長，無法處理。請回到發起請求的應用重新開始。",
@@ -111,6 +114,7 @@ export default {
     "common": {
       "cancel": "取消",
       "loadingFlow": "正在載入…",
+      "takesAWhile": "最多需要 15 秒",
       "restartFlow": "重新開始",
       "otherMethods": "其他方式",
       "triggerUnavailable": "通行密鑰暫時不可用，請使用其他方式繼續",
@@ -302,6 +306,8 @@ export default {
         "4070005": "驗證頁面停留時間過長，已自動重新整理，請重新操作",
         "4070006": "驗證碼無效或已使用，請檢查後重新輸入，或重新發送驗證碼",
         "4990001": "這個驗證碼不能用來找回帳號。請開啟我們剛發到你信箱的郵件裡的連結，輸入同一封郵件裡的驗證碼。幾分鐘內沒收到的話，請重新發送。",
+        "4990002": "找回沒有完成：驗證碼不是在本站的頁面提交的。請開啟郵件裡的連結，在開啟的頁面輸入驗證碼。",
+        "4990003": "找回沒有完成，你還沒有登入。請等幾分鐘，再重新發送郵件。",
         "5000001": "登入服務發生了內部錯誤，請稍後重試",
         "5000002": "當前沒有可用的登入方式，請聯絡管理員",
         "5000003": "你的組織要求使用單點登入，但還沒有配置登入方式。請聯絡管理員。"

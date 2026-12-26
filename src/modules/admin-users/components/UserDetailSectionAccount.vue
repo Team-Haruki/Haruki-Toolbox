@@ -41,6 +41,8 @@ type PendingAction =
  */
 const props = defineProps<{
   user: AdminUserDetail
+  /** False when this admin may only look at the account: nothing that changes it is offered. */
+  canManage: boolean
   isSuperAdmin: boolean
   /** An account-level action (ban, role change, …) is running. */
   actionLoading: boolean
@@ -145,12 +147,14 @@ const allowCN = computed(() => props.user.userData.allowCNMysekai ?? false)
         <Switch
           id="allowCNMysekai"
           :model-value="allowCN"
-          :disabled="busy"
+          :disabled="busy || !canManage"
           @update:model-value="emit('toggle-cn-mysekai', !!$event)"
         />
       </SettingsRow>
 
+      <!-- The backend leaves the code of an account out that this admin may not change: whether there is one is unknown. -->
       <SettingsRow
+        v-if="canManage"
         :icon="LucideQrCode"
         :label="t('adminUsers.detail.ios.title')"
         :help="uploadCode ? t('adminUsers.detail.account.iosHelp') : t('adminUsers.detail.ios.empty')"

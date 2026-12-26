@@ -29,6 +29,16 @@ test("a mailed code signs in and goes on to the password; the link works once", 
   await expect(page).toHaveURL(/\/user\/settings/)
   expect((await probeSession(page)).status).toBe(200)
 
+  // The flow of the recovery takes the new password and nothing else, also once it is saved.
+  await expect(page.getByTestId("kratos-settings-messages")).toContainText("账号已成功找回")
+  const groups = page.locator("[data-kratos-group]")
+  await expect(groups).toHaveCount(1)
+  await page.getByLabel("新密码", { exact: true }).fill(`New-${identity.password}`)
+  await page.getByRole("button", { name: "保存密码", exact: true }).click()
+  await expect(page.getByTestId("kratos-settings-messages")).toContainText("设置已保存")
+  await expect(groups).toHaveCount(1)
+  await expect(groups).toHaveAttribute("data-kratos-group", "password")
+
   const other = await (await browser.newContext()).newPage()
   await mockBackend(other)
   await other.goto(link)

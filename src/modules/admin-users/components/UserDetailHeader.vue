@@ -50,6 +50,8 @@ type PendingAction = "ban" | "delete" | "forceLogout" | "resetPassword"
  */
 const props = defineProps<{
   user: AdminUserDetail
+  /** False when this admin may only look at the account: nothing that changes it is offered. */
+  canManage: boolean
   actionLoading: boolean
   actions: UserDetailHeaderActions
 }>()
@@ -149,7 +151,7 @@ async function copyUserId() {
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 @min-[52rem]:shrink-0 @min-[52rem]:justify-end">
+      <div v-if="canManage" class="flex flex-wrap items-center gap-2 @min-[52rem]:shrink-0 @min-[52rem]:justify-end">
         <LucideLoader2 v-if="actionLoading" class="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
         <Button v-if="user.banned" variant="outline" size="sm" :disabled="actionLoading" @click="emit('unban')">
           <LucideShieldOff class="size-4" aria-hidden="true" /> {{ t("adminUsers.detail.info.unban") }}
@@ -209,6 +211,7 @@ async function copyUserId() {
             {{ user.userData.emailInfo?.verified ? t("adminUsers.common.verified") : t("adminUsers.common.unverified") }}
           </UserChip>
           <Button
+            v-if="canManage"
             type="button"
             variant="ghost"
             size="icon"

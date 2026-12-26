@@ -10,6 +10,9 @@ type ActionReply = { data?: unknown; status?: number; message?: string }
 
 interface SetupOptions {
   failGameBindings?: boolean
+  /** Who looks, and at whom. */
+  viewerRole?: "admin" | "super_admin"
+  targetRole?: "user" | "admin"
   /** Listed next to the target user. */
   otherUsers?: { userId: string; name: string }[]
   /** Answers a write; `null` lets the default handling (or the abort) have it. */
@@ -19,6 +22,7 @@ interface SetupOptions {
 async function setup(page: Page, options: SetupOptions = {}) {
   const writes: unknown[] = []
   const searches: string[] = []
+  const viewerRole = options.viewerRole ?? "super_admin"
   let deleted = false
   let failDelete = true
   let failGameBindings = options.failGameBindings === true
@@ -34,7 +38,7 @@ async function setup(page: Page, options: SetupOptions = {}) {
       const answer = options.onAction?.(req.method(), url.pathname.replace("/api/admin/users", ""), req.postDataJSON())
       if (answer) return reply(answer.data ?? null, answer.status, answer.message)
     }
-    if (url.pathname === "/api/user/admin-1/get-settings") return reply({ userId: "admin-1", name: "Admin", role: "super_admin" })
+    if (url.pathname === "/api/user/admin-1/get-settings") return reply({ userId: "admin-1", name: "Admin", role: viewerRole })
     if (url.pathname === "/api/admin/tickets") return reply({ items: [], total: 0 })
     if (url.pathname === "/api/admin/statistics/dashboard") {
       return reply({
@@ -56,7 +60,7 @@ async function setup(page: Page, options: SetupOptions = {}) {
     if (url.pathname === `/api/admin/users/${targetId}/detail`) {
       return deleted ? reply(null, 404, "user not found") : reply({
         userData: {
-          userId: targetId, name: "社交绑定旧账号", role: "user", emailInfo: { email: "old@example.test", verified: true },
+          userId: targetId, name: "社交绑定旧账号", role: options.targetRole ?? "user", emailInfo: { email: "old@example.test", verified: true },
           gameAccountBindings: [{ server: "jp", userId: "7412589630147852", verified: true, isDefault: true }],
           authorizeSocialPlatformInfo: [],
         },
@@ -88,7 +92,7 @@ async function setup(page: Page, options: SetupOptions = {}) {
     }
     return route.abort()
   })
-  await signIn(page, { userId: "admin-1", name: "Admin", role: "super_admin" })
+  await signIn(page, { userId: "admin-1", name: "Admin", role: viewerRole })
   return { writes, searches, recover: () => { failDelete = false }, recoverGameBindings: () => { failGameBindings = false } }
 }
 
@@ -336,6 +340,88 @@ test.describe("admin user pages", () => {
       if (success) await expect(page.getByText(success, { exact: true })).toHaveCount(0)
     })
   }
+
+  // Writes to these blocks answer 403 for an ordinary admin.
+  for (const { viewerRole, targetRole, changes } of [
+    { viewerRole: "admin", targetRole: "admin", changes: false },
+    { viewerRole: "admin", targetRole: "user", changes: true },
+    { viewerRole: "super_admin", targetRole: "admin", changes: true },
+  ] as const) {
+    test(`${viewerRole} ${changes ? "changes" : "only looks at"} the account of a ${targetRole}`, async ({ page }) => {
+      await setup(page, { viewerRole, targetRole })
+      await page.route(`**/api/admin/users/${targetId}/social-platform`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 200, message: "ok", updatedData: { exists: true, socialPlatform: { platform: "qq", userId: "10001", verified: true } } }) }))
+      await page.route(`**/api/admin/users/${targetId}/oauth-authorizations`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 200, message: "ok", updatedData: { total: 1, items: [{ consentRequestId: "c1", clientId: "bot", clientName: "Haruki Bot", scopes: [] }] } }) }))
+      await page.goto(`/admin/users/${targetId}`)
+      await expect(page.locator("[data-binding]")).toHaveCount(2)
+      await expect(page.getByTestId("admin-user-oauth")).toContainText("Haruki Bot")
+      await expect(page.getByTestId("admin-user-social")).toContainText("10001")
+
+      await expect(page.getByTestId("admin-user-view-only")).toHaveCount(changes ? 0 : 1)
+      const buttons = {
+        header: page.getByTestId("admin-user-header").getByRole("button", { name: /^(封禁|强制登出|重置密码|永久删除|修改邮箱)$/ }),
+        social: page.getByTestId("admin-user-social").getByRole("button"),
+        authorized: page.getByTestId("admin-user-authorized-socials").getByRole("button"),
+        game: page.getByTestId("admin-user-game-bindings").getByRole("button"),
+        oauth: page.getByTestId("admin-user-oauth").getByRole("button"),
+      }
+      const counts = Object.fromEntries(await Promise.all(Object.entries(buttons).map(async ([key, locator]) => [key, await locator.count()])))
+      expect(counts).toEqual(changes
+        ? { header: 5, social: 2, authorized: 1, game: 5, oauth: 1 }
+        : { header: 0, social: 0, authorized: 0, game: 0, oauth: 0 })
+
+      const account = page.getByTestId("admin-user-account")
+      const allowCN = account.getByRole("switch")
+      if (changes) {
+        await expect(allowCN).toBeEnabled()
+        await expect(account).toContainText("暂无上传码")
+      } else {
+        await expect(page.getByTestId("admin-user-view-only")).toHaveText("只有超级管理员可以修改管理员账号")
+        await expect(allowCN).toBeDisabled()
+        // Whether there is a code is not known: the backend leaves it out.
+        await expect(account).not.toContainText("上传码")
+      }
+    })
+  }
+
+  test("does not call a password or an address changed that may not have lasted", async ({ page }) => {
+    let email = "old@example.test"
+    const addresses: unknown[] = []
+    await setup(page, {
+      onAction: (_method, path, body) => {
+        if (path === `/${targetId}/reset-password`) return { data: { userId: targetId, forceLogout: true, clearedSessions: true, temporaryPassword: "0f1e2d3c4b5a6978", changeUnconfirmed: true } }
+        if (path !== `/${targetId}/email`) return null
+        addresses.push(body)
+        email = "new@example.test"
+        return { data: { userId: targetId, email, verified: false, ...(addresses.length === 1 ? { changeUnconfirmed: true } : {}) }, message: "user email updated" }
+      },
+    })
+    await page.route(`**/api/admin/users/${targetId}/detail`, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: 200, message: "ok", updatedData: { userData: { userId: targetId, name: "社交绑定旧账号", role: "user", emailInfo: { email, verified: true } }, banned: false } }) }))
+    await page.goto(`/admin/users/${targetId}`)
+    const warning = page.locator("[data-sonner-toast][data-type=warning]")
+
+    await page.getByRole("button", { name: "重置密码", exact: true }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认重置" }).click()
+    await expect(page.getByTestId("admin-user-temporary-password")).toHaveText("0f1e2d3c4b5a6978")
+    await expect(warning).toContainText("密码可能没有重置")
+    await page.getByRole("button", { name: "我已保存" }).click()
+    await warning.getByRole("button", { name: "关闭" }).click()
+
+    const changeEmail = async () => {
+      await page.getByRole("button", { name: "修改邮箱" }).click()
+      await page.getByRole("dialog").getByLabel("新邮箱地址").fill("new@example.test")
+      await page.getByRole("dialog").getByRole("button", { name: "确认修改" }).click()
+      await page.getByRole("alertdialog").getByRole("button", { name: "确认修改" }).click()
+    }
+    await changeEmail()
+    await expect(warning).toContainText("邮箱可能没有更新")
+    await expect(page.getByText("邮箱已更新", { exact: true })).toHaveCount(0)
+    await expect(page.getByTestId("admin-user-header")).toContainText("new@example.test")
+
+    // The same address again, although the page shows it as the current one.
+    await changeEmail()
+    await expect(page.getByText("邮箱已更新", { exact: true })).toBeVisible()
+    expect(addresses).toEqual(Array(2).fill({ email: "new@example.test" }))
+  })
 
   test("warns when an e-mail change could not clear the sessions", async ({ page }) => {
     await setup(page, {

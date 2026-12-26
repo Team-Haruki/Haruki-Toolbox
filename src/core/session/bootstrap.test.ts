@@ -99,6 +99,22 @@ describe("bootstrapSession", () => {
     expect(accountData.cleared).toBe(0)
   })
 
+  it("marks an address whose account is not linked, until the backend has a record", async () => {
+    const store = useUserStore()
+    services.me = refused(403, "an account with this email address exists but is not linked to this sign-in, please contact an administrator")
+    services.whoami = whoamiActive()
+    await runBootstrap()
+    expect([store.sessionStatus, store.isEmailUnlinked]).toEqual(["signed-in", true])
+
+    services.me = account({ userId: "user-1", name: "Haruki" })
+    await syncAccount()
+    expect([store.settingsSyncState, store.isEmailUnlinked]).toEqual(["synced", false])
+
+    services.me = refused(403, "forbidden")
+    await syncAccount().catch(() => undefined)
+    expect(store.isEmailUnlinked).toBe(false)
+  })
+
   it("does not mix a cached account with the one Kratos knows", async () => {
     const store = useUserStore()
     store.setUser({ ...CACHED, role: "admin" })

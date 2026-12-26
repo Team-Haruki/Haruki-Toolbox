@@ -32,6 +32,17 @@ export async function verifyQQ(userId: string, qq: string, oneTimePassword: stri
     )
 }
 
+/** Binds the QQ number of the account's own verified address; the backend knows both. */
+export async function bindQQOfAccountEmail(userId: string): Promise<APIResponse<SocialPlatformInfo>> {
+    return await request<APIResponse<SocialPlatformInfo>>(
+        buildUserApiPath(userId, "social-platform", "verify-qq-mail"),
+        {
+            method: "POST",
+            data: { useAccountEmail: true }
+        }
+    )
+}
+
 export async function generateSocialPlatformVerificationCode(toolboxUserId: string, platform: SocialPlatform, platformUserId: string): Promise<GenerateSocialPlatformVerificationCodeResponse> {
     const payload: SocialPlatformVerificationRequestPayload = {platform, userId: platformUserId}
     return await request<GenerateSocialPlatformVerificationCodeResponse>(

@@ -3,16 +3,18 @@ import { toast } from "vue-sonner"
 import { useI18n } from "vue-i18n"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { useTurnstileToken } from "@/composables/useTurnstileToken"
-import { describeError } from "@/lib/error-utils"
+import { describeError, isBackendMessage } from "@/lib/error-utils"
 import { useUserStore } from "@/shared/stores/user"
 import type { SocialPlatform } from "@/types/social-platform"
 import {
+  bindQQOfAccountEmail,
   clearSocialPlatformBinding,
   generateSocialPlatformVerificationCode,
   getSocialPlatformVerificationStatus,
   sendQQMailVerificationCode,
   verifyQQ,
 } from "@/modules/user-settings/api/im-binding"
+import { qqOfAccountEmail } from "@/modules/user-settings/lib/account-email-qq"
 import { resolveRequiredUserId } from "@/modules/user-settings/lib/current-user"
 import {
   extractGeneratedCodeResult,
@@ -40,7 +42,12 @@ export function useIMBindingSettings() {
   const isEmailVerified = computed(() => userStore.emailInfo?.verified === true)
   const canRetryCurrentVerification = computed(() => !!current.value && !current.value.verified)
   const isCurrentQQBinding = computed(() => current.value?.platform === QQ_PLATFORM)
+  /** The QQ number that can be bound without a code; "" when there is none. */
+  const accountEmailQQ = computed(() =>
+    isEmailVerified.value && !current.value ? qqOfAccountEmail(userStore.emailInfo?.email) : ""
+  )
   const sending = ref(false)
+  const bindingAccountEmail = ref(false)
   const clearing = ref(false)
   const qqInputCode = ref("")
   const verifying = ref(false)
@@ -192,6 +199,41 @@ export function useIMBindingSettings() {
     await generateVerificationCode(userId, accountId)
   }
 
+  /** Binds the QQ number of the account's address, or goes on to the code when the address no longer proves it. */
+  async function handleBindAccountEmail() {
+    const qq = accountEmailQQ.value
+    const userId = requireUserId()
+    if (!qq || !userId || sending.value) return
+
+    clearAccountError()
+    let needsCode = false
+    const response = await runAsyncAction(bindingAccountEmail, () => bindQQOfAccountEmail(userId), {
+      errorTitle: t("userSettings.imBinding.toast.verifyFailedTitle"),
+      onError(error) {
+        needsCode = isBackendMessage(error, "qqNeedsCode")
+        if (!needsCode) {
+          sendError.value = describeError(error, t("userSettings.common.actionFailedTitle")).message
+        }
+      },
+    })
+
+    if (needsCode) {
+      platform.value = QQ_PLATFORM
+      account.value = qq
+      await sendQQVerificationCode(userId, qq)
+      return
+    }
+    if (!response) return
+
+    const updated = extractUpdatedSocial(response)
+    if (!updated) {
+      sendError.value = t("userSettings.imBinding.toast.incompleteResponseDescription")
+      return
+    }
+    userStore.setUser({ socialPlatformInfo: updated })
+    toast.success(t("userSettings.imBinding.toast.verifySuccessTitle"))
+  }
+
   async function handleRetryCurrentVerification() {
     if (!ensureEmailVerified()) return
 
@@ -337,7 +379,9 @@ export function useIMBindingSettings() {
     isEmailVerified,
     canRetryCurrentVerification,
     isCurrentQQBinding,
+    accountEmailQQ,
     sending,
+    bindingAccountEmail,
     clearing,
     qqInputCode,
     verifying,
@@ -356,6 +400,7 @@ export function useIMBindingSettings() {
     clearAccountError,
     clearDialogError,
     handleVerify,
+    handleBindAccountEmail,
     handleRetryCurrentVerification,
     handleDialogVerify,
     handleUnbind,

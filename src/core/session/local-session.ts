@@ -30,6 +30,7 @@ function isCachedAccount(live: UserSettings): boolean {
 export function applyAccount(account: UserSettings) {
   const userStore = useUserStore()
   userStore.replaceUser(account)
+  userStore.setEmailUnlinked(false)
   userStore.setSettingsSyncState("synced")
   userStore.setSessionStatus("signed-in")
 }
@@ -56,6 +57,8 @@ export function adoptKratosSession(session: KratosWhoAmIResponse) {
 /** Forgets the account of this document. Whether the session itself ended is up to the caller. */
 export function clearLocalSession() {
   epoch += 1
-  useUserStore().clearUser()
+  const userStore = useUserStore()
+  userStore.clearUser()
+  userStore.setEmailUnlinked(false)
   forgetKratosSessionState()
 }

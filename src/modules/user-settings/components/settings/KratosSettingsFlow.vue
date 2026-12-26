@@ -16,6 +16,7 @@ import KratosFlowMessages from "@/modules/auth/components/KratosFlowMessages.vue
 import KratosSettingsActions from "@/modules/user-settings/components/settings/KratosSettingsActions.vue"
 import { getKratosPublicUrl } from "@/core/session/kratos-client"
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
+import { isSettingsFlowOfRecovery } from "@/modules/auth/lib/recovery-flow"
 import { formatKratosProviderName } from "@/modules/auth/lib/kratos-messages"
 import { resolveBrowserOrigin, resolveSettingsReturnOrigin } from "@/modules/auth/lib/return-to"
 import { SECOND_FACTOR_REDIRECT_QUERY, resolveSecondFactorRedirect } from "@/core/session/assurance"
@@ -102,6 +103,7 @@ const {
   submitLabel,
   action,
   flowReturnTo,
+  flowRequestUrl,
   method,
   invokeVisibleFieldAction,
   restartFlow,
@@ -153,7 +155,13 @@ function readSectionFromReturnTo(value: string): string {
   }
 }
 
+const isAfterRecovery = computed(() => isSettingsFlowOfRecovery(flowRequestUrl.value))
+
 const requestedSection = computed(() => {
+  if (isAfterRecovery.value) {
+    return "password"
+  }
+
   const direct = normalizeSection(route.query.section)
   if (direct) {
     return direct
@@ -502,7 +510,7 @@ const secondFactorNotice = computed(() => {
     <PageHeader
       size="compact"
       :title="pageTitle"
-      :description="secondFactorRedirect ? undefined : t('userSettings.kratosFlow.description')"
+      :description="secondFactorRedirect || isAfterRecovery ? undefined : t('userSettings.kratosFlow.description')"
       :back="isLeavingForKratos ? null : { name: 'user.settings' }"
       :back-label="t('userSettings.kratosFlow.redirect.backToSettings')"
     />
@@ -575,6 +583,10 @@ const secondFactorNotice = computed(() => {
 
       <div v-if="generalMessages.length > 0" class="min-w-0 rounded-xl border bg-card px-4 py-3" data-testid="kratos-settings-messages">
         <KratosFlowMessages :messages="generalMessages" />
+        <!-- This flow's other sections can be out of date; the settings page starts new ones. -->
+        <Button v-if="isAfterRecovery" as-child variant="outline" size="sm" class="mt-3 pointer-coarse:h-10">
+          <router-link :to="{ name: 'user.settings' }">{{ t("userSettings.kratosFlow.setUpOtherMethod") }}</router-link>
+        </Button>
       </div>
 
       <SettingsGroup

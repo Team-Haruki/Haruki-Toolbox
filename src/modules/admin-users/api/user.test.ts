@@ -122,9 +122,11 @@ describe("admin user api", () => {
     const { updateUserEmail } = await import("./user")
     const data = { userId: "1", email: "new@example.test", verified: false }
     await respondWith(data, "user email updated")
-    expect(await updateUserEmail("1", "new@example.test")).toEqual({ clearedSessions: true })
+    expect(await updateUserEmail("1", "new@example.test")).toEqual({ clearedSessions: true, changeUnconfirmed: false })
     await respondWith(data, "user email updated, but failed to clear user sessions")
-    expect(await updateUserEmail("1", "new@example.test")).toEqual({ clearedSessions: false })
+    expect(await updateUserEmail("1", "new@example.test")).toEqual({ clearedSessions: false, changeUnconfirmed: false })
+    await respondWith({ ...data, changeUnconfirmed: true }, "user email updated")
+    expect(await updateUserEmail("1", "new@example.test")).toEqual({ clearedSessions: true, changeUnconfirmed: true })
   })
 })
 

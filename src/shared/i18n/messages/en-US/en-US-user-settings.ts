@@ -169,6 +169,7 @@ export default {
         "mfa": "Two-step verification",
         "oidc": "Linked sign-in accounts"
       },
+      "setUpOtherMethod": "Set up another sign-in method",
       "status": {
         "on": "Turned on",
         "pending": "Waiting for confirmation",
@@ -325,6 +326,7 @@ export default {
       "emailVerifyRequiredHint": "Verify your email before binding",
       "actions": {
         "sendEmailCode": "Send email code",
+        "bindAccountEmail": "Link QQ {qq} with your account email",
         "generateCode": "Generate code"
       },
       "dialog": {

@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="A extends KratosFormAction">
 import { computed, useTemplateRef } from "vue"
+import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import KratosActionButton from "@/modules/auth/components/KratosActionButton.vue"
 import KratosFieldInput from "@/modules/auth/components/KratosFieldInput.vue"
@@ -34,6 +35,8 @@ const props = withDefaults(defineProps<{
   ready: boolean
   /** A passkey request is running: every button waits for it. */
   busy?: boolean
+  /** The form is on its way, which takes a while: the primary button says so. */
+  posting?: boolean
   /**
    * Whether a form with nothing but shortcuts fills its first one. Off when
    * the page's own notice already carries the action to take.
@@ -45,6 +48,7 @@ const props = withDefaults(defineProps<{
   fallbackSubmitLabel: string
 }>(), {
   busy: false,
+  posting: false,
   promoteShortcut: true,
 })
 
@@ -54,6 +58,7 @@ const emit = defineEmits<{
   "update:value": [name: string, value: string]
 }>()
 
+const { t } = useI18n()
 const formElement = useTemplateRef<HTMLFormElement>("formElement")
 defineExpose({ form: formElement })
 
@@ -62,7 +67,7 @@ const hasNoActions = computed(() => props.actions.length === 0)
 const firstFieldKey = computed(
   () => layout.value.primary?.fields[0]?.key ?? layout.value.alternatives.find((block) => block.fields.length > 0)?.fields[0]?.key ?? "",
 )
-const buttonsDisabled = computed(() => !props.ready || props.busy)
+const buttonsDisabled = computed(() => !props.ready || props.busy || props.posting)
 // A form with nothing but shortcuts (a passkey-only re-authentication) still
 // needs one filled button to act on.
 const promoteFirstShortcut = computed(
@@ -105,11 +110,13 @@ const captionOnShortcuts = computed(() => layout.value.primary !== null && layou
             v-if="layout.primary?.action"
             :action="layout.primary.action"
             :disabled="buttonsDisabled"
+            :busy="posting"
             @trigger="emit('trigger', $event)"
           />
           <Button v-else-if="hasNoActions" type="submit" size="lg" class="w-full" :disabled="!ready">
             {{ fallbackSubmitLabel }}
           </Button>
+          <p v-if="posting" class="text-center text-xs text-muted-foreground" role="status">{{ t("auth.common.takesAWhile") }}</p>
           <KratosActionButton
             v-for="item in layout.resend"
             :key="item.key"

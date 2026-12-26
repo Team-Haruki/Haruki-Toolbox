@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed } from "vue"
 import { useI18n } from "vue-i18n"
-import { signOutAndLeave } from "@/core/session/end-session"
+import { useSignOut } from "@/shared/lib/use-sign-out"
 import {useUserStore} from "@/shared/stores/user";
 
 import {
@@ -18,7 +18,6 @@ import {
 import { toast } from "vue-sonner"
 import { copyTextToClipboard } from "@/lib/clipboard"
 import { confirmedEmail } from "@/lib/email"
-import { extractErrorMessage } from "@/lib/error-utils"
 import {
   useSidebar,
   SidebarMenu,
@@ -48,22 +47,7 @@ const displayName = computed(() => (
   userStore.isLoggedIn ? userStore.name : t("sidebarUser.guestName")
 ))
 
-const signingOut = ref(false)
-
-async function handleLogout() {
-  if (signingOut.value) return
-  signingOut.value = true
-  try {
-    await signOutAndLeave()
-  } catch (error: unknown) {
-    signingOut.value = false
-    toast.error(t("core.auth.signOutFailedTitle"), {
-      id: "sign-out-failed",
-      description: extractErrorMessage(error),
-      action: { label: t("core.loadError.retry"), onClick: () => void handleLogout() },
-    })
-  }
-}
+const { signOut } = useSignOut()
 
 async function copyToolboxId() {
   const id = userStore.userId
@@ -182,7 +166,7 @@ const maskedEmail = computed(() => {
           </RouterLink>
           <DropdownMenuSeparator v-if="userStore.isLoggedIn"/>
 
-          <DropdownMenuItem v-if="userStore.isLoggedIn" @click="handleLogout">
+          <DropdownMenuItem v-if="userStore.isLoggedIn" @click="signOut">
             <LogOut class="mr-2 h-4 w-4"/>
             {{ t("sidebarUser.logout") }}
           </DropdownMenuItem>

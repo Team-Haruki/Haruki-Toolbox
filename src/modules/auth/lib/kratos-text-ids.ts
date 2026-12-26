@@ -62,7 +62,7 @@ export const KRATOS_TEXT_IDS_NEWER: readonly number[] = [
 ]
 
 /** Not from Kratos: messages the Toolbox backend adds to a flow. */
-const BACKEND_TEXT_IDS: readonly number[] = [4990001]
+const BACKEND_TEXT_IDS: readonly number[] = [4990001, 4990002, 4990003]
 
 export const KRATOS_TEXT_IDS: readonly number[] = [...KRATOS_TEXT_IDS_V26_2, ...KRATOS_TEXT_IDS_NEWER, ...BACKEND_TEXT_IDS]
 

@@ -12,6 +12,8 @@ import UserDetailSection from "./UserDetailSection.vue"
 
 /** The user's main social binding: at most one account, with edit and delete. */
 defineProps<{
+  /** False when this admin may only look at the account: nothing that changes it is offered. */
+  canManage: boolean
   loading: boolean
   busy: boolean
   error: ErrorDescription | null
@@ -47,7 +49,7 @@ function platformMeta(platform: string) {
     data-testid="admin-user-social"
     @retry="emit('retry')"
   >
-    <template #empty-action>
+    <template v-if="canManage" #empty-action>
       <Button variant="outline" size="sm" class="mt-1" :disabled="busy" @click="emit('edit')">
         <LucidePlus class="size-4" aria-hidden="true" /> {{ t("adminUsers.detail.social.add") }}
       </Button>
@@ -68,7 +70,7 @@ function platformMeta(platform: string) {
         </div>
         <p class="mt-0.5 font-mono text-xs tabular-nums text-muted-foreground [overflow-wrap:anywhere]">{{ socialPlatform.userId }}</p>
       </div>
-      <div class="ml-auto flex shrink-0 items-center gap-0.5">
+      <div v-if="canManage" class="ml-auto flex shrink-0 items-center gap-0.5">
         <Button
           variant="ghost"
           size="icon"

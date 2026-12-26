@@ -18,6 +18,8 @@ import UserDetailSection from "./UserDetailSection.vue"
  * of them at once (the admin endpoint revokes per user).
  */
 const props = defineProps<{
+  /** False when this admin may only look at the account: nothing that changes it is offered. */
+  canManage: boolean
   loading: boolean
   busy: boolean
   error: ErrorDescription | null
@@ -74,7 +76,7 @@ const description = computed(() => {
     data-testid="admin-user-oauth"
     @retry="emit('retry')"
   >
-    <template v-if="authorizations.length > 0" #actions>
+    <template v-if="canManage && authorizations.length > 0" #actions>
       <Button
         variant="outline"
         size="sm"

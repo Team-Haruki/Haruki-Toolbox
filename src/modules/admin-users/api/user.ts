@@ -89,12 +89,15 @@ export async function resetPassword(userId: string, data?: ResetPasswordRequest)
 }
 
 /** The response says only in its message that the user's sessions were left behind. */
-export async function updateUserEmail(userId: string, email: string): Promise<{ clearedSessions: boolean }> {
-  const res = await request<APIResponse<{ userId: string; email: string; verified: boolean }>>(`${userBase(userId)}/email`, {
+export async function updateUserEmail(userId: string, email: string): Promise<{ clearedSessions: boolean; changeUnconfirmed: boolean }> {
+  const res = await request<APIResponse<{ userId: string; email: string; verified: boolean; changeUnconfirmed?: boolean }>>(`${userBase(userId)}/email`, {
     method: "PUT",
     data: { email },
   })
-  return { clearedSessions: !/failed to clear user sessions/i.test(res.message ?? "") }
+  return {
+    clearedSessions: !/failed to clear user sessions/i.test(res.message ?? ""),
+    changeUnconfirmed: res.updatedData?.changeUnconfirmed === true,
+  }
 }
 
 /** Batch routes answer 200 with one outcome per user, whatever happened to them. */

@@ -9,6 +9,7 @@ import { useWebLayout } from "@/modules/web/composables/useWebLayout"
 import ScrollJumpButtons from "@/modules/web/components/ScrollJumpButtons.vue"
 import { WEB_NAV_SECTIONS } from "@/config/navigation"
 import SidebarRouteSync from "@/modules/web/components/SidebarRouteSync.vue"
+import UnlinkedEmailNotice from "@/modules/web/components/UnlinkedEmailNotice.vue"
 import TopBarBrand from "@/modules/web/components/TopBarBrand.vue"
 import ErrorBoundary from "@/shared/components/ErrorBoundary.vue"
 import { hasStoredMusicQueue, musicDock } from "@/modules/music-library/lib/music-dock"
@@ -349,6 +350,7 @@ watch(
       <!-- SidebarInset is the page's single <main> landmark. -->
       <div class="flex min-w-0 flex-1 flex-col">
         <div class="flex min-w-0 w-full flex-1 flex-col items-center px-4 py-3 sm:p-4 xl:p-6">
+          <UnlinkedEmailNotice v-if="userStore.isEmailUnlinked" />
           <router-view v-slot="{ Component, route }">
             <Transition name="page-fade" mode="out-in">
               <!-- Keyed by path: query-only changes (filters, tabs, pagination)

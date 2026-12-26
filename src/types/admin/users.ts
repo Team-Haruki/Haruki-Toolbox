@@ -86,6 +86,8 @@ export interface AdminResetPasswordResult {
   temporaryPassword?: string
   forceLogout: boolean
   clearedSessions?: boolean
+  /** Another change of the account may have undone this one. */
+  changeUnconfirmed?: boolean
 }
 
 export interface UserActivity {
