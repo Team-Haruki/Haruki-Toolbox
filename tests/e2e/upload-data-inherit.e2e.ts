@@ -846,6 +846,60 @@ test.describe("transfer-code upload", () => {
     await expect(validity).toHaveCount(0)
   })
 
+  test("leads an account without a MySekai photo to the photo mission", async ({ page }) => {
+    await signIn(page, { activeJob: true })
+    const ran = {
+      bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "done", vault_store_credential: "done",
+      login: "done", fetch_suite: "done", fetch_mysekai: "done", upload: "failed",
+    } as const
+    const refused = { upload_type: "mysekai", code_state: "used", vault_entry_id: "entry-1", error: { code: "mysekai_photo_missing", message: "后端文案" } }
+    let snapshot = job("failed", { ...ran, issue_new_code: "done", vault_store_code: "done" }, { ...refused, new_code: NEW_CODE })
+    await mockApi(page, { snapshot: () => snapshot })
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => ws.close({ code: 1000 }))
+
+    await page.goto("/upload-data?tab=inherit")
+    const guide = page.getByTestId("inherit-photo-guide")
+    await expect(guide).toContainText(/没有完成拍照任务|photo mission in your MySekai beginner missions is not finished/)
+    await expect(guide).toContainText(/下方的新引继码|the new code below/)
+    await expect(guide).not.toContainText("后端文案")
+    await expect(guide.getByRole("button")).toHaveCount(0)
+    // One notice, above the code it tells the owner to use.
+    await expect(page.getByTestId("inherit-job-error")).toHaveCount(0)
+    const code = page.getByTestId("inherit-new-code")
+    await expect(code).toBeVisible()
+    expect((await guide.boundingBox())!.y).toBeLessThan((await code.boundingBox())!.y)
+
+    snapshot = job("failed", { ...ran, issue_new_code: "failed", vault_store_code: "skipped" }, {
+      ...refused, warnings: [{ code: "issue_code_failed", message: "未能签发新引继码" }],
+    })
+    await page.reload()
+    await expect(guide).toContainText(/保险库获取新引继码|new code from the vault/)
+    await expect(guide.getByRole("button")).toBeVisible()
+  })
+
+  test("brings the photo guide into view when the refusal arrives while the new code is being read", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 })
+    await signIn(page, { activeJob: true })
+    await mockApi(page, { snapshot: AFTER_CODE })
+    let refuse = () => {}
+    await page.routeWebSocket(/\/api\/inherit\/jobs\/.+\/ws/, (ws) => {
+      ws.send(JSON.stringify({ type: "snapshot", job: AFTER_CODE() }))
+      refuse = () => ws.send(JSON.stringify({
+        type: "event",
+        event: { step: "upload", status: "failed", error_code: "mysekai_photo_missing", at: new Date().toISOString() },
+        job: { ...FAILED_AFTER_CODE(), upload_type: "mysekai", error: { code: "mysekai_photo_missing", message: "后端文案" } },
+      }))
+    })
+
+    await page.goto("/upload-data")
+    await page.getByRole("button", { name: /我已记下|I have written it down/ }).scrollIntoViewIfNeeded()
+    await expect(page.getByTestId("inherit-photo-guide")).toHaveCount(0)
+    refuse()
+    await expect(page.locator("#inherit-photo-guide-title")).toBeInViewport()
+    await expect(page.getByTestId("inherit-photo-guide")).toBeFocused()
+    await expect(page.getByTestId("inherit-live")).toHaveText(/烤森拍照任务未完成|The MySekai photo mission is not finished/)
+  })
+
   test("an interrupted transfer still hands over the new code, or leads to the vault", async ({ page }) => {
     await signIn(page, { activeJob: true })
     const ran = { bootstrap: "done", preview: "done", awaiting_confirm: "done", execute: "done", vault_store_credential: "done" } as const

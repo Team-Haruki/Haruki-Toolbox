@@ -596,7 +596,8 @@ export default {
           "server": "Select region",
           "serverPlaceholder": "Select region",
           "dataType": "Select data type",
-          "dataTypePlaceholder": "Select data type"
+          "dataTypePlaceholder": "Select data type",
+          "mysekaiPhotoNote": "Finish the photo mission in the MySekai beginner missions first; otherwise the upload fails and still uses up the code"
         },
         "prep": {
           "bind": "Bind this game account under Game account bindings first; otherwise the data is not saved, even if the upload reports success.",
@@ -727,12 +728,21 @@ export default {
         "announce": {
           "created": "Reading the account; progress is shown below",
           "awaiting_confirm": "Account details loaded; check them and confirm",
-          "new_code": "Your new transfer code is ready; write it down"
+          "new_code": "Your new transfer code is ready; write it down",
+          "photo_missing": "The MySekai photo mission is not finished; follow the steps shown"
         },
         "resumeFailed": {
           "title": "A transfer may be in progress, but it cannot be reached right now",
           "description": "{reason} Its progress shows again once the connection is back; you can also submit again and the Toolbox reattaches to the running transfer",
           "retry": "Retry"
+        },
+        "photoGuide": {
+          "title": "MySekai photo mission not finished",
+          "restore": "The code you entered is used up; log in on your device with the new code below",
+          "restoreFromVault": "The code you entered is used up; get a new code from the vault below and log in on your device",
+          "takePhoto": "Enter MySekai and continue the beginner missions until the photo mission is done",
+          "uploadAgain": "Create a new transfer code in the game, then come back and upload again",
+          "noRetry": "Uploading again before that fails the same way and uses up another code"
         },
         "codeValidity": {
           "valid": "The code you entered was not used and is still valid",
@@ -766,6 +776,7 @@ export default {
           "login_failed": "The transfer went through and the sign-in info is in the vault, but signing in to the game failed. Later, press “Re-issue” in the vault below to get a new transfer code.",
           "fetch_failed": "Fetching the game data failed. The new code (if one was issued) is shown on this page and kept in the vault.",
           "mysekai_unavailable": "Fetching MySekai data failed; the MySekai tutorial may not be finished. The new code (if one was issued) is shown on this page and kept in the vault.",
+          "mysekai_photo_missing": "The photo mission in your MySekai beginner missions is not finished; continue the beginner missions first",
           "upload_failed": "Saving the data failed. The new code (if one was issued) is shown on this page and kept in the vault.",
           "upload_forbidden": "This game account is bound to another Haruki Toolbox user, so it cannot be uploaded. The new code (if one was issued) is shown on this page and kept in the vault.",
           "job_interrupted": "The server restarted and this transfer was interrupted",

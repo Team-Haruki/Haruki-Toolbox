@@ -6,6 +6,7 @@ import {
   hasJobStartedExecuting,
   INHERIT_JOB_STEPS,
   isNewCodeUnsaved,
+  isPhotoMissing,
   isReusableInheritPassword,
   isValidVaultPin,
   jobMomentBetween,
@@ -254,6 +255,16 @@ describe("job moments", () => {
     const withCode = job({ status: "running", new_code: NEW_CODE })
     expect(jobMomentBetween(awaiting, withCode)).toBe("new_code")
     expect(jobMomentBetween(withCode, job({ status: "succeeded", new_code: NEW_CODE }))).toBeNull()
+  })
+
+  it("points at the photo guide once, even when the new code arrives with it", () => {
+    const running = job({ status: "running" })
+    const refused = job({ status: "failed", new_code: NEW_CODE, error: { code: "mysekai_photo_missing", message: "" } })
+    expect(isPhotoMissing(running)).toBe(false)
+    expect(isPhotoMissing(refused)).toBe(true)
+    expect(isPhotoMissing(job({ status: "failed", error: { code: "upload_failed", message: "" } }))).toBe(false)
+    expect(jobMomentBetween(running, refused)).toBe("photo_missing")
+    expect(jobMomentBetween(refused, refused)).toBeNull()
   })
 
   it("stays quiet for a job the page only just picked up", () => {

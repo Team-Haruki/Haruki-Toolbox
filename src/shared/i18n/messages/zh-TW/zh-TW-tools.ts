@@ -596,7 +596,8 @@ export default {
           "server": "選擇區服",
           "serverPlaceholder": "請選擇區服",
           "dataType": "選擇資料類型",
-          "dataTypePlaceholder": "請選擇資料類型"
+          "dataTypePlaceholder": "請選擇資料類型",
+          "mysekaiPhotoNote": "需先完成烤森新手任務中的拍照任務，否則上傳會失敗，引繼碼也會用掉"
         },
         "prep": {
           "bind": "先在「遊戲帳號管理」綁定這個帳號，否則即使提示成功，資料也不會儲存。",
@@ -727,12 +728,21 @@ export default {
         "announce": {
           "created": "已開始讀取帳號資訊，進度顯示在下方",
           "awaiting_confirm": "帳號資訊已讀取，請核對並確認",
-          "new_code": "新的引繼碼已簽發，請記下"
+          "new_code": "新的引繼碼已簽發，請記下",
+          "photo_missing": "烤森拍照任務未完成，請按提示操作"
         },
         "resumeFailed": {
           "title": "有一次引繼可能正在進行，但暫時無法連線",
           "description": "{reason}連線恢復後會繼續顯示它的進度；也可以直接重新提交，工具箱會接回正在進行的引繼",
           "retry": "重試連線"
+        },
+        "photoGuide": {
+          "title": "烤森拍照任務未完成",
+          "restore": "你輸入的引繼碼已用掉，請用下方的新引繼碼在裝置上登入帳號",
+          "restoreFromVault": "你輸入的引繼碼已用掉，請到下方保險庫獲取新引繼碼，再在裝置上登入帳號",
+          "takePhoto": "進入烤森，繼續做新手任務，直到完成拍照任務",
+          "uploadAgain": "在遊戲裡生成新的引繼碼，回到這裡重新上傳",
+          "noRetry": "完成拍照前再上傳也會失敗，還會多用掉一個引繼碼"
         },
         "codeValidity": {
           "valid": "你輸入的引繼碼沒有被使用，仍然有效",
@@ -766,6 +776,7 @@ export default {
           "login_failed": "引繼已完成，登入資訊已存入保險庫，但登入遊戲失敗。請稍後在下方保險庫中點「重新簽發」，獲取新的引繼碼。",
           "fetch_failed": "獲取遊戲資料失敗。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
           "mysekai_unavailable": "獲取烤森資料失敗，可能還沒有完成烤森教程。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
+          "mysekai_photo_missing": "你的烤森新手任務中沒有完成拍照任務，請先繼續完成烤森新手任務",
           "upload_failed": "資料儲存失敗。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
           "upload_forbidden": "這個遊戲帳號已被其他 Haruki 工具箱使用者綁定，無法上傳。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
           "job_interrupted": "伺服器重啟，這次引繼中斷了",

@@ -5,6 +5,7 @@ import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
 import { RouterLink, useRoute, useRouter } from "vue-router"
 import {
+  Camera,
   Database,
   Dices,
   Globe,
@@ -139,13 +140,14 @@ function goToVault() {
 }
 
 // A turn of the job the page made on its own (the panel replacing the form,
-// the preview waiting to be confirmed, the new code) is scrolled into view
+// the preview waiting to be confirmed, the new code, the missing photo) is scrolled into view
 // and focused, and read out through the live region below.
 const liveMessage = ref("")
 const MOMENT_TARGETS: Record<InheritJobMoment, string> = {
   created: "inherit-job",
   awaiting_confirm: "inherit-confirm",
   new_code: "inherit-job-code",
+  photo_missing: "inherit-photo-guide",
 }
 watch(inheritJob.moment, async (moment) => {
   if (!moment) return
@@ -324,6 +326,10 @@ watch(
                     <RouterLink :to="{ name: 'user.harukiBotAuthorization' }" :class="['ms-1 font-medium text-primary underline-offset-4 hover:underline', touchLinkClass]">
                       {{ t("tools.uploadData.inheritTab.prep.mysekaiQQLink") }}
                     </RouterLink>
+                  </p>
+                  <p v-if="form.dataType.value === 'mysekai'" class="flex items-start gap-1.5 text-xs text-muted-foreground" data-testid="inherit-mysekai-photo-note">
+                    <Camera class="mt-px size-3.5 shrink-0" aria-hidden="true" />
+                    {{ t("tools.uploadData.inheritTab.fields.mysekaiPhotoNote") }}
                   </p>
                 </div>
               </div>
