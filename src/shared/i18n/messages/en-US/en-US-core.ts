@@ -44,6 +44,7 @@ export default {
     "invalidServer": "The selected game server is invalid. Pick a server again and retry.",
     "uploadProcessFailed": "The uploaded data could not be processed. Make sure the file is complete, unmodified capture data, then upload it again.",
     "uploadOwnerBanned": "The owner of this game account is banned, so nothing can be uploaded for it",
+    "uploadCNMysekai": "Due to legal restrictions, CN MySekai uploads are not provided",
     "uploadTooLarge": "This data is too large to be saved. Check that you picked the right capture file.",
     "uploadsBusy": "Too many large files are being processed, so nothing was saved. Try again in {wait}.",
     "mysekaiRetrieveFailed": "MySekai (home area) data could not be retrieved; this game account may not have finished the MySekai tutorial yet. Finish it in the game and try again.",

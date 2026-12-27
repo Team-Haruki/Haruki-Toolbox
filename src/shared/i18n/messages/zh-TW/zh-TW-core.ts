@@ -44,6 +44,7 @@ export default {
     "invalidServer": "選擇的遊戲伺服器無效。請重新選擇伺服器後再試。",
     "uploadProcessFailed": "上傳的資料無法處理。請確認檔案是完整、未修改的抓包資料，然後重新上傳。",
     "uploadOwnerBanned": "這個遊戲帳號的所有者已被封禁，無法上傳",
+    "uploadCNMysekai": "由於法規限制，本站不提供國服烤森（MySekai）資料上傳",
     "uploadTooLarge": "資料太大，伺服器無法儲存。請確認上傳的是正確的抓包資料檔案。",
     "uploadsBusy": "正在處理的大檔案太多，這次沒有儲存。請在 {wait}後重試。",
     "mysekaiRetrieveFailed": "無法獲取烤森資料（MySekai），可能是這個遊戲帳號還沒有完成烤森（MySekai）教程。請在遊戲裡完成教程後再試。",

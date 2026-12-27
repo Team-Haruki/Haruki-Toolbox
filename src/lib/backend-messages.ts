@@ -31,6 +31,7 @@ const EXACT_MESSAGES: Record<string, string> = {
   "failed to process upload": "uploadProcessFailed",
   "upload is not allowed for this bound account": "uploadNotAllowed",
   "account owner is banned": "uploadOwnerBanned",
+  "cn mysekai upload is not allowed": "uploadCNMysekai",
   "upload is too large": "uploadTooLarge",
   "too many large uploads are being processed, please try again later": "uploadsBusy",
   "retrieve mysekai data failed, it seems you may not have completed the tutorial yet.": "mysekaiRetrieveFailed",

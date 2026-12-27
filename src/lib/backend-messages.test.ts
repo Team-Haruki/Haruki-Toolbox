@@ -28,6 +28,7 @@ describe("resolveBackendMessage", () => {
     expect(key("upload is too large")).toBe("uploadTooLarge")
     expect(key("too many large uploads are being processed, please try again later")).toBe("uploadsBusy")
     expect(key("account owner is banned")).toBe("uploadOwnerBanned")
+    expect(key("cn mysekai upload is not allowed")).toBe("uploadCNMysekai")
     expect(key("upload is not allowed for this bound account")).toBe("uploadNotAllowed")
     expect(key("challenge is too long")).toBe("oauthChallengeTooLong")
     expect(key("too many requests")).toBe("rateLimited")
