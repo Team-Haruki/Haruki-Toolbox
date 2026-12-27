@@ -28,6 +28,7 @@ import {
   findJobStep,
   hasJobWarning,
   isNewCodeUnsaved,
+  isPhotoMissing,
   isTerminalJobStatus,
   type InheritJob,
   type InheritNewCode,
@@ -39,6 +40,7 @@ import InheritJobConfirm from "@/modules/tools/components/inherit/InheritJobConf
 import InheritJobSteps from "@/modules/tools/components/inherit/InheritJobSteps.vue"
 import InheritJobPhases from "@/modules/tools/components/inherit/InheritJobPhases.vue"
 import InheritNewCodeCard from "@/modules/tools/components/inherit/InheritNewCodeCard.vue"
+import InheritPhotoGuide from "@/modules/tools/components/inherit/InheritPhotoGuide.vue"
 
 const props = defineProps<{
   job: InheritJob
@@ -89,6 +91,7 @@ const issueFailed = computed(() => hasJobWarning(props.job, "issue_code_failed")
 const otherWarnings = computed(() => props.job.warnings.filter((warning) =>
   warning.code !== "issue_code_failed" && !(warning.code === "vault_store_failed" && props.newCode)))
 const validity = computed(() => enteredCodeValidity(props.job))
+const photoMissing = computed(() => isPhotoMissing(props.job))
 const connectionLive = computed(() => props.connectionState === "live")
 
 /**
@@ -164,6 +167,8 @@ function dismiss() {
     <CardContent class="space-y-4">
       <InheritJobPhases :job="job" />
 
+      <InheritPhotoGuide v-if="photoMissing" :has-new-code="newCode !== null" @go-vault="emit('go-vault')" />
+
       <InheritNewCodeCard
         v-if="newCode"
         :inherit-id="newCode.inheritId"
@@ -234,7 +239,7 @@ function dismiss() {
       </Alert>
 
       <Alert
-        v-else-if="(job.status === 'failed' || job.status === 'cancelled') && job.error"
+        v-else-if="(job.status === 'failed' || job.status === 'cancelled') && job.error && !photoMissing"
         :variant="failureTone === 'danger' ? 'destructive' : 'default'"
         :class="failureTone === 'danger' ? 'border-destructive/50 bg-destructive/5' : failureTone === 'warning' ? 'border-amber-500/40 bg-amber-500/5 text-amber-900 dark:text-amber-100' : ''"
         :data-tone="failureTone"

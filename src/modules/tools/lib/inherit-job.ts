@@ -336,9 +336,10 @@ export function isNewCodeUnsaved(job: InheritJob): boolean {
 
 /**
  * The turns of a followed job the page brings into view: it just started,
- * the account preview is in and waits for the owner, or a new code arrived.
+ * the account preview is in and waits for the owner, a new code arrived, or the
+ * data was refused because the account has no MySekai photo.
  */
-export type InheritJobMoment = "created" | "awaiting_confirm" | "new_code"
+export type InheritJobMoment = "created" | "awaiting_confirm" | "new_code" | "photo_missing"
 
 /**
  * Which of those turns `next` is, seen after `previous` (null for a job the
@@ -347,8 +348,19 @@ export type InheritJobMoment = "created" | "awaiting_confirm" | "new_code"
 export function jobMomentBetween(previous: InheritJob | null, next: InheritJob): Exclude<InheritJobMoment, "created"> | null {
   if (!previous || previous.id !== next.id) return null
   if (next.status === "awaiting_confirm" && previous.status !== "awaiting_confirm") return "awaiting_confirm"
+  // Before the code: this guide stands above the code card and says to use it.
+  if (isPhotoMissing(next) && !isPhotoMissing(previous)) return "photo_missing"
   if (next.newCode && !previous.newCode) return "new_code"
   return null
+}
+
+/**
+ * The transfer went through, but the account has not taken a MySekai photo,
+ * which the backend needs to accept the data. Only playing on helps, so the
+ * page shows steps instead of a plain error.
+ */
+export function isPhotoMissing(job: InheritJob): boolean {
+  return job.status === "failed" && job.error?.code === "mysekai_photo_missing"
 }
 
 /**
@@ -467,6 +479,7 @@ export const KNOWN_JOB_ERROR_CODES = [
   "login_failed",
   "fetch_failed",
   "mysekai_unavailable",
+  "mysekai_photo_missing",
   "upload_failed",
   "upload_forbidden",
   "job_interrupted",
