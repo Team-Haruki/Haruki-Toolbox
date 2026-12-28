@@ -7,14 +7,20 @@
 // usual retries and candidates carry on). A 2xx means the host answers but the
 // image still broke (cut short), which counts as the host failing. Once a host
 // failed, images go to the twin first for a while instead of each waiting for
-// its own failure.
+// its own failure; a host that fails again soon after stays behind for longer.
 
 import { imageCrossOrigin } from "@/lib/sekai-image-hosts"
 import type { SekaiAssetEndpointPreference } from "./types"
 import { SEKAI_ASSET_ENDPOINT_ROOTS, resolveSekaiAssetFallbackRootUrl } from "./data-sources"
 
-/** How long a failed host stays behind its twin. */
+/** How long a failed host stays behind its twin: one failure may be the visitor's own connection. */
 export const ASSET_HOST_DOWN_MS = 60_000
+/**
+ * How long it stays there when it fails again within this time of its last
+ * failure: a CDN node with a bad line to the origin fails every few requests,
+ * and each of them would keep the visitor waiting.
+ */
+export const ASSET_HOST_DOWN_AGAIN_MS = 10 * 60_000
 /** A probe that has not answered by then counts as the host failing. */
 const ASSET_HOST_PROBE_TIMEOUT_MS = 5_000
 /** How long a 404 counts: a page stays open for hours, and the file may be added meanwhile. */
@@ -30,6 +36,8 @@ const TWIN_ROOTS: readonly (readonly [string, string])[] = (
 })
 
 const downUntil = new Map<string, number>()
+/** root → when that host failed last */
+const failedAt = new Map<string, number>()
 /** URLs a probe found missing (4xx): asked once per page. */
 const missing = new Set<string>()
 /** root → a probe running against that host */
@@ -50,12 +58,21 @@ export function resolveAssetHostTwinUrl(url: string | null | undefined): string 
   return pair ? `${pair[1]}${url.slice(pair[0].length)}` : null
 }
 
-/** `url`'s host failed: images on it go to their twin first for ASSET_HOST_DOWN_MS. */
+/** `url`'s host failed: images on it go to their twin first for a while. */
 export function markAssetHostDown(url: string, now = Date.now()): void {
   const pair = rootOf(url)
-  if (pair) {
-    downUntil.set(pair[0], now + ASSET_HOST_DOWN_MS)
+  if (!pair) {
+    return
   }
+  const [root] = pair
+  // Requests under way when the host failed report that same failure once more.
+  if (isAssetHostDown(url, now)) {
+    return
+  }
+  const last = failedAt.get(root)
+  const again = last !== undefined && now - last < ASSET_HOST_DOWN_AGAIN_MS
+  failedAt.set(root, now)
+  downUntil.set(root, now + (again ? ASSET_HOST_DOWN_AGAIN_MS : ASSET_HOST_DOWN_MS))
 }
 
 export function isAssetHostDown(url: string | null | undefined, now = Date.now()): boolean {
@@ -77,6 +94,7 @@ export function isAssetHostDown(url: string | null | undefined, now = Date.now()
 /** @internal Test hook: forget every failed host. */
 export function resetAssetHostState(): void {
   downUntil.clear()
+  failedAt.clear()
   missing.clear()
   probing.clear()
   questions.clear()
