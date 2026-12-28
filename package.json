@@ -1,7 +1,7 @@
 {
   "name": "haruki-toolbox",
   "private": true,
-  "version": "9.61.0",
+  "version": "9.62.0",
   "type": "module",
   "harukiToolbox": {
     "minSupportedVersion": "9.61.0"
