@@ -6,7 +6,8 @@ chunks it loads. The kernel reads original game content supplied by the host (se
 asset CDN, `<asset root>/raw-bundles/<region>/android/` (with `master/characters/<id>.json`, all written by the asset updater), through
 `createMirrorContent(base, { masterLayout: "characters", fetch })`; see `../../lib/costume-content.ts`.
 
-Built from Prsk-3D `7134712` (branch `fix/original-rgb24`, on `fix/toolbox-costume-shop`: `00086dd5` with bounded caches, the restart of a
+Built from Prsk-3D `0eb5235e` (branch `fix/borrowed-hair`, on `fix/original-rgb24` and `fix/toolbox-costume-shop`: `00086dd5` with
+borrowed hair that joins the face without gaps and takes exactly the wearer's hair colours but for its ornaments, bounded caches, the restart of a
 part worker that failed to load, `releaseCostumeShopContent`, the spring bones' length limits, the motion of a load
 that was superseded or failed, textures with mip levels, in ETC or in RGB24, meshes and materials kept in another part's bundle,
 and the few parts the game ships in an unusual form).
