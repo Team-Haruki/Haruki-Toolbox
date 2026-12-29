@@ -57,13 +57,11 @@ export default {
         "uploadLogs": "Track player data uploads and failure causes",
         "logs": "Inspect system logs",
         "oauthClients": "Manage OAuth clients, secrets and callbacks",
-        "webhooks": "Manage platform webhook deliveries",
         "config": "Adjust system-level configuration (super admins only)"
       },
       "dashboard": "Dashboard",
       "users": "Users",
       "oauthClients": "OAuth clients",
-      "webhooks": "Webhooks",
       "logs": "System logs",
       "uploadLogs": "Upload logs",
       "content": "Content",
@@ -116,7 +114,6 @@ export default {
       "notConfigured": "Not set",
       "notSet": "Not set",
       "privateApiToken": "Private API token",
-      "webhookJwtSecret": "Webhook JWT secret",
       "privateApiUserAgent": "Private API User-Agent"
     },
     "runtime": {
@@ -141,7 +138,21 @@ export default {
         "disableTitle": "Turn off OAuth2 device authorization?",
         "disableDescription": "Issuing device codes and accepting approvals on /device stop immediately. Tokens already issued are not affected; revoke a client's authorizations if needed.",
         "confirmEnable": "Turn on",
-        "confirmDisable": "Turn off"
+        "confirmDisable": "Turn off",
+        "enabled": "OAuth2 device authorization turned on",
+        "disabled": "OAuth2 device authorization turned off"
+      },
+      "webhookDelivery": {
+        "label": "Webhooks of OAuth apps",
+        "description": "Tells OAuth apps when a user's data was updated. When off, no app is told, even with its own webhook enabled.",
+        "enableTitle": "Turn on webhook delivery?",
+        "enableDescription": "OAuth apps will be told about data updates again. This change applies system-wide immediately.",
+        "disableTitle": "Turn off webhook delivery?",
+        "disableDescription": "No OAuth app will be told about data updates any more, and queued notifications are dropped.",
+        "confirmEnable": "Turn on",
+        "confirmDisable": "Turn off",
+        "enabled": "Webhook delivery turned on",
+        "disabled": "Webhook delivery turned off"
       }
     },
     "toast": {
@@ -149,8 +160,6 @@ export default {
       "runtimeUpdated": "Runtime configuration updated",
       "saveFailedTitle": "Failed to save",
       "saveFailedFallback": "Save failed",
-      "deviceFlowEnabled": "OAuth2 device authorization turned on",
-      "deviceFlowDisabled": "OAuth2 device authorization turned off",
       "switchNotApplied": "The backend did not apply the switch (it may not support it yet); the value it reports is shown"
     },
     "loadError": "Failed to load configuration",
@@ -938,151 +947,6 @@ export default {
       "apiErrors": {
         "publicClientHasNoSecret": "Public clients have no secret to rotate. To get one, change the client type to confidential: saving issues a secret once.",
         "unsupportedGrantType": "Grant types can only be authorization code, device code and refresh token"
-      }
-    }
-  },
-  "adminWebhooks": {
-    "common": {
-      "fallback": "—"
-    },
-    "status": {
-      "enabled": "Enabled",
-      "disabled": "Disabled",
-      "configured": "Configured",
-      "notConfigured": "Not configured"
-    },
-    "actions": {
-      "refresh": "Refresh",
-      "create": "Create endpoint",
-      "edit": "Edit",
-      "delete": "Delete",
-      "subscribers": "Subscribers",
-      "copyToken": "Copy token",
-      "cancel": "Cancel"
-    },
-    "settings": {
-      "title": "Webhook settings",
-      "globalStatusHint": "Both the global switch and endpoint switch must be enabled before callbacks are sent",
-      "jwtSecretStatusHint": "With a JWT secret configured, creating an endpoint or changing its credential returns a usable token",
-      "secretAlertDescription": "You can still create and edit endpoints, but the backend will not return a usable webhook token until a JWT secret is configured",
-      "enableSwitchLabel": "Enable webhook delivery globally",
-      "jwtSecretLabel": "Webhook JWT secret",
-      "jwtSecretPlaceholder": "Leave empty to keep the current secret",
-      "jwtSecretHelp": "Only enter a value when you want to replace the current JWT secret",
-      "noChanges": "No changes to save",
-      "disableDialog": {
-        "title": "Disable global webhook delivery?",
-        "description": "No endpoint will receive callbacks any more, even those that are enabled individually. Queued deliveries are dropped.",
-        "confirm": "Disable delivery"
-      }
-    },
-    "list": {
-      "title": "Webhook endpoints",
-      "description": "View and manage registered webhook callback endpoints",
-      "generatedAt": "Generated at {date}",
-      "total": "{total} endpoints"
-    },
-    "table": {
-      "callbackUrl": "Callback URL",
-      "credential": "Credential",
-      "subscriptions": "Subscriptions",
-      "createdAt": "Created at",
-      "actions": "Actions",
-      "empty": "No webhook endpoints",
-      "endpoint": "Endpoint",
-      "bearerTitle": "Callbacks carry an Authorization: Bearer header"
-    },
-    "overview": {
-      "total": "Endpoints",
-      "enabledDisabled": "{enabled} enabled · {disabled} disabled",
-      "delivering": "Delivering",
-      "globalOn": "Global delivery is on",
-      "globalOff": "Global delivery is off: no callbacks are sent",
-      "subscriptions": "Subscriptions",
-      "endpointsWithSubscribers": "{count} endpoints have subscribers",
-      "jwtSecret": "JWT secret",
-      "withBearer": "{count} with a bearer token",
-      "rankTitle": "Subscriptions by endpoint",
-      "rankHint": "The most subscribed endpoints and their share of all subscriptions, counted from the list above",
-      "rankEmpty": "No subscriptions yet",
-      "rankRest": "{count} subscriptions on the other endpoints"
-    },
-    "form": {
-      "createTitle": "Create webhook endpoint",
-      "editTitle": "Edit webhook endpoint",
-      "description": "Configure callback address, credential, bearer token, and endpoint status",
-      "idLabel": "Endpoint ID",
-      "idPlaceholder": "Optional; leave empty to auto-generate",
-      "idHelp": "If left empty, the backend will generate the next numeric ID automatically",
-      "callbackUrlLabel": "Callback URL",
-      "callbackUrlPlaceholder": "https://example.com/webhook",
-      "credentialLabel": "Credential",
-      "credentialPlaceholder": "Optional; leave empty to auto-generate",
-      "credentialHelp": "If left empty, the backend will generate a random credential",
-      "credentialEditHelp": "A new credential makes the current token invalid at once and issues a new one",
-      "keepPlaceholder": "Leave empty to keep the current one",
-      "bearerLabel": "Bearer token",
-      "bearerPlaceholder": "Optional; leave empty for no Authorization header",
-      "bearerHelp": "When set, the backend will send `Authorization: Bearer TOKEN` on callback requests",
-      "clearBearerLabel": "Clear bearer token",
-      "enabledLabel": "Enable this endpoint",
-      "groups": {
-        "endpoint": "Endpoint",
-        "auth": "Credential and authentication"
-      }
-    },
-    "deleteDialog": {
-      "title": "Delete webhook endpoint",
-      "description": "Delete endpoint {id}? This also removes all subscriber relationships bound to this endpoint.",
-      "confirm": "Delete endpoint"
-    },
-    "tokenDialog": {
-      "title": "Webhook token",
-      "description": "Save the webhook token for endpoint {id}, it will not be shown again",
-      "headerNameLabel": "Header name",
-      "tokenLabel": "Webhook token",
-      "tokenHelp": "This token is used when calling webhook subscriber APIs. Store it securely.",
-      "confirmSaved": "I have saved it"
-    },
-    "subscribers": {
-      "title": "Subscribers for {id}",
-      "description": "These subscriber bindings will receive callbacks from this endpoint when both switches are enabled",
-      "generatedAt": "Generated at {date}",
-      "userId": "User ID",
-      "server": "Server",
-      "dataType": "Data type",
-      "createdAt": "Created at",
-      "empty": "No subscribers bound to this endpoint",
-      "totalLabel": "Subscriptions",
-      "usersLabel": "Users",
-      "byServer": "By region",
-      "byDataType": "By data type",
-      "partial": "{loaded} of {total} subscriptions loaded; users and splits count only these",
-      "loadMore": "Load more"
-    },
-    "toast": {
-      "loadFailedFallback": "Operation failed",
-      "loadSettingsFailedTitle": "Failed to load webhook settings",
-      "saveSettingsFailedTitle": "Failed to save webhook settings",
-      "loadEndpointsFailedTitle": "Failed to load webhook endpoints",
-      "loadSubscribersFailedTitle": "Failed to load subscribers",
-      "createFailedTitle": "Failed to create endpoint",
-      "saveFailedTitle": "Failed to save endpoint",
-      "settingsSaved": "Webhook settings saved",
-      "created": "Webhook endpoint created",
-      "saved": "Webhook endpoint saved",
-      "deleted": "Webhook endpoint deleted",
-      "savedWithoutToken": "Endpoint saved. No token was returned because the JWT secret is not configured.",
-      "copyFailedTitle": "Failed to copy token",
-      "copyFailedEmpty": "Token is empty",
-      "copyFailedClipboardUnsupported": "Clipboard is not supported in this environment",
-      "copied": "Token copied to clipboard",
-      "validation": {
-        "callbackRequired": "Callback URL is required",
-        "callbackInvalid": "Callback URL must be a valid http or https URL",
-        "idInvalid": "Endpoint ID cannot contain a slash",
-        "credentialInvalid": "Credential cannot contain a slash",
-        "jwtSecretInvalid": "JWT secret cannot be an empty string"
       }
     }
   },

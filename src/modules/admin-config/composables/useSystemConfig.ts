@@ -7,6 +7,7 @@ import {
   RUNTIME_SWITCH_KEYS,
   buildRuntimeSwitchPayload,
   readRuntimeSwitch,
+  type RuntimeSwitchName,
 } from "@/modules/admin-config/lib/runtime-switch"
 import {
   EMPTY_ALLOWED_KEYS_DRAFT,
@@ -61,11 +62,14 @@ export function useSystemConfig() {
     !runtimeLoading.value && !runtimeLoadError.value && runtimeJson.value !== formatRuntimeEditorJson(runtimeConfig.value)
   )
 
-  const deviceFlowEnabled = computed(() => readRuntimeSwitch(runtimeConfig.value, RUNTIME_SWITCH_KEYS.oauth2DeviceFlow))
-  const deviceFlowDialogOpen = ref(false)
-  // The value the confirm dialog applies; kept after closing so its text does not flip mid-animation.
-  const deviceFlowTarget = ref(false)
-  const deviceFlowSaving = ref(false)
+  const switchDialogOpen = ref(false)
+  // What the confirm dialog applies; kept after closing so its text does not flip mid-animation.
+  const switchTarget = ref<{ name: RuntimeSwitchName; enabled: boolean }>({ name: "oauth2DeviceFlow", enabled: false })
+  const switchSaving = ref(false)
+
+  function isSwitchOn(name: RuntimeSwitchName): boolean {
+    return readRuntimeSwitch(runtimeConfig.value, RUNTIME_SWITCH_KEYS[name])
+  }
 
   watch(runtimeJson, () => {
     runtimeValidationError.value = null
@@ -224,15 +228,15 @@ export function useSystemConfig() {
     toast.success(t("adminConfig.toast.runtimeUpdated"))
   }
 
-  function requestDeviceFlowChange(enabled: boolean) {
+  function requestSwitchChange(name: RuntimeSwitchName, enabled: boolean) {
     // Reloading after the switch would overwrite unsaved edits in the editor.
-    if (runtimeLoading.value || runtimeLoadError.value || runtimeDirty.value || deviceFlowSaving.value) return
-    deviceFlowTarget.value = enabled
-    deviceFlowDialogOpen.value = true
+    if (runtimeLoading.value || runtimeLoadError.value || runtimeDirty.value || switchSaving.value) return
+    switchTarget.value = { name, enabled }
+    switchDialogOpen.value = true
   }
 
-  function setDeviceFlowDialogOpen(open: boolean) {
-    deviceFlowDialogOpen.value = open
+  function setSwitchDialogOpen(open: boolean) {
+    switchDialogOpen.value = open
   }
 
   /**
@@ -240,24 +244,24 @@ export function useSystemConfig() {
    * passes the same backend checks. Runs inside the confirm dialog: a failed
    * PUT rejects and is shown there; the reload afterwards reports inline.
    */
-  async function confirmDeviceFlowChange() {
-    const enabled = deviceFlowTarget.value
-    if (deviceFlowSaving.value) return
+  async function confirmSwitchChange() {
+    const { name, enabled } = switchTarget.value
+    if (switchSaving.value) return
 
-    deviceFlowSaving.value = true
+    switchSaving.value = true
     try {
-      await updateRuntimeConfig(buildRuntimeSwitchPayload(RUNTIME_SWITCH_KEYS.oauth2DeviceFlow, enabled))
+      await updateRuntimeConfig(buildRuntimeSwitchPayload(RUNTIME_SWITCH_KEYS[name], enabled))
     } finally {
-      deviceFlowSaving.value = false
+      switchSaving.value = false
     }
     await loadRuntimeConfig({ silent: true })
     if (runtimeLoadError.value) return
     // A backend that does not know the switch accepts the PUT and ignores it.
-    if (deviceFlowEnabled.value !== enabled) {
+    if (isSwitchOn(name) !== enabled) {
       toast.warning(t("adminConfig.toast.switchNotApplied"))
       return
     }
-    toast.success(enabled ? t("adminConfig.toast.deviceFlowEnabled") : t("adminConfig.toast.deviceFlowDisabled"))
+    toast.success(t(`adminConfig.runtimeSwitches.${name}.${enabled ? "enabled" : "disabled"}`))
   }
 
   onMounted(() => {
@@ -283,10 +287,9 @@ export function useSystemConfig() {
     runtimeDirty,
     runtimeValidationError,
     runtimeSaveDialogOpen,
-    deviceFlowEnabled,
-    deviceFlowDialogOpen,
-    deviceFlowTarget,
-    deviceFlowSaving,
+    switchDialogOpen,
+    switchTarget,
+    switchSaving,
     loadApiKeys,
     loadRuntimeConfig,
     setApiKeyInput,
@@ -299,8 +302,9 @@ export function useSystemConfig() {
     requestSaveRuntimeConfig,
     setRuntimeSaveDialogOpen,
     confirmSaveRuntimeConfig,
-    requestDeviceFlowChange,
-    setDeviceFlowDialogOpen,
-    confirmDeviceFlowChange,
+    isSwitchOn,
+    requestSwitchChange,
+    setSwitchDialogOpen,
+    confirmSwitchChange,
   }
 }

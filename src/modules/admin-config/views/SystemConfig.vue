@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, type Component } from "vue"
 import { useI18n } from "vue-i18n"
 import {
   LucideKeyRound,
@@ -23,6 +23,7 @@ import ConfigCredentialsGroup from "@/modules/admin-config/components/ConfigCred
 import ConfigJsonEditor from "@/modules/admin-config/components/ConfigJsonEditor.vue"
 import { useSystemConfig } from "@/modules/admin-config/composables/useSystemConfig"
 import { readRuntimeFlag, summarizeRuntimeSecrets } from "@/modules/admin-config/lib/runtime-facts"
+import type { RuntimeSwitchName } from "@/modules/admin-config/lib/runtime-switch"
 
 const { t } = useI18n()
 
@@ -43,10 +44,9 @@ const {
   runtimeDirty,
   runtimeValidationError,
   runtimeSaveDialogOpen,
-  deviceFlowEnabled,
-  deviceFlowDialogOpen,
-  deviceFlowTarget,
-  deviceFlowSaving,
+  switchDialogOpen,
+  switchTarget,
+  switchSaving,
   loadApiKeys,
   loadRuntimeConfig,
   setApiKeyInput,
@@ -59,14 +59,25 @@ const {
   requestSaveRuntimeConfig,
   setRuntimeSaveDialogOpen,
   confirmSaveRuntimeConfig,
-  requestDeviceFlowChange,
-  setDeviceFlowDialogOpen,
-  confirmDeviceFlowChange,
+  isSwitchOn,
+  requestSwitchChange,
+  setSwitchDialogOpen,
+  confirmSwitchChange,
 } = useSystemConfig()
 
-const deviceFlowSwitchDisabled = computed(() =>
-  runtimeLoading.value || !!runtimeLoadError.value || runtimeDirty.value || deviceFlowSaving.value
+const SWITCHES: ReadonlyArray<{ name: RuntimeSwitchName; id: string; icon: Component }> = [
+  { name: "oauth2DeviceFlow", id: "runtime-switch-oauth2-device-flow", icon: LucideMonitorSmartphone },
+  { name: "webhookDelivery", id: "runtime-switch-webhook-delivery", icon: LucideWebhook },
+]
+
+const switchesDisabled = computed(() =>
+  runtimeLoading.value || !!runtimeLoadError.value || runtimeDirty.value || switchSaving.value
 )
+
+/** A text of the switch that the confirm dialog is about. */
+function switchText(key: string): string {
+  return t(`adminConfig.runtimeSwitches.${switchTarget.value.name}.${key}`)
+}
 
 const runtimeReady = computed(() => !runtimeLoading.value && !runtimeLoadError.value)
 
@@ -86,7 +97,7 @@ const statusFacts = computed<SettingsFact[]>(() => {
     {
       key: "deviceFlow",
       label: t("adminConfig.status.deviceFlow"),
-      value: config ? onOff(deviceFlowEnabled.value) : "—",
+      value: config ? onOff(isSwitchOn("oauth2DeviceFlow")) : "—",
       icon: LucideMonitorSmartphone,
     },
     {
@@ -126,21 +137,23 @@ const statusFacts = computed<SettingsFact[]>(() => {
       <div class="@container flex min-w-0 flex-col gap-5">
         <SettingsGroup :title="t('adminConfig.runtimeSwitches.title')" surface="card" data-testid="config-switches">
           <SettingsRow
-            :icon="LucideMonitorSmartphone"
-            :tone="runtimeReady && deviceFlowEnabled ? 'success' : 'default'"
-            :label="t('adminConfig.runtimeSwitches.oauth2DeviceFlow.label')"
-            :help="t('adminConfig.runtimeSwitches.oauth2DeviceFlow.description')"
-            label-for="runtime-switch-oauth2-device-flow"
+            v-for="item in SWITCHES"
+            :key="item.name"
+            :icon="item.icon"
+            :tone="runtimeReady && isSwitchOn(item.name) ? 'success' : 'default'"
+            :label="t(`adminConfig.runtimeSwitches.${item.name}.label`)"
+            :help="t(`adminConfig.runtimeSwitches.${item.name}.description`)"
+            :label-for="item.id"
           >
             <Skeleton v-if="runtimeLoading" class="h-5 w-9 rounded-full" />
             <template v-else>
-              <LucideLoader2 v-if="deviceFlowSaving" class="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
+              <LucideLoader2 v-if="switchSaving && switchTarget.name === item.name" class="size-4 shrink-0 animate-spin text-muted-foreground" aria-hidden="true" />
               <Switch
-                id="runtime-switch-oauth2-device-flow"
+                :id="item.id"
                 class="shrink-0"
-                :model-value="deviceFlowEnabled"
-                :disabled="deviceFlowSwitchDisabled"
-                @update:model-value="requestDeviceFlowChange(Boolean($event))"
+                :model-value="isSwitchOn(item.name)"
+                :disabled="switchesDisabled"
+                @update:model-value="requestSwitchChange(item.name, Boolean($event))"
               />
             </template>
           </SettingsRow>
@@ -222,13 +235,13 @@ const statusFacts = computed<SettingsFact[]>(() => {
     </div>
 
     <ConfirmDialog
-      :open="deviceFlowDialogOpen"
-      :title="deviceFlowTarget ? t('adminConfig.runtimeSwitches.oauth2DeviceFlow.enableTitle') : t('adminConfig.runtimeSwitches.oauth2DeviceFlow.disableTitle')"
-      :description="deviceFlowTarget ? t('adminConfig.runtimeSwitches.oauth2DeviceFlow.enableDescription') : t('adminConfig.runtimeSwitches.oauth2DeviceFlow.disableDescription')"
-      :confirm-label="deviceFlowTarget ? t('adminConfig.runtimeSwitches.oauth2DeviceFlow.confirmEnable') : t('adminConfig.runtimeSwitches.oauth2DeviceFlow.confirmDisable')"
-      :destructive="!deviceFlowTarget"
-      :on-confirm="confirmDeviceFlowChange"
-      @update:open="setDeviceFlowDialogOpen"
+      :open="switchDialogOpen"
+      :title="switchText(switchTarget.enabled ? 'enableTitle' : 'disableTitle')"
+      :description="switchText(switchTarget.enabled ? 'enableDescription' : 'disableDescription')"
+      :confirm-label="switchText(switchTarget.enabled ? 'confirmEnable' : 'confirmDisable')"
+      :destructive="!switchTarget.enabled"
+      :on-confirm="confirmSwitchChange"
+      @update:open="setSwitchDialogOpen"
     />
 
     <ConfirmDialog

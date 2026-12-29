@@ -1444,7 +1444,6 @@ export default {
       "users": "用户管理",
       "userDetail": "用户详情",
       "oauthClients": "OAuth客户端管理",
-      "webhooks": "Webhook 管理",
       "logs": "系统日志",
       "uploadLogs": "上传日志",
       "content": "内容运营",

@@ -10,13 +10,13 @@ import type { RuntimeConfig } from "@/types/admin"
  * its `internal/modules/admin/config.go`). The HarukiProxy shared key, unpack
  * key, user agent and version left it when shared-key uploads were closed
  * (backend 9.3.0): HarukiProxy v3 signs in with OAuth2 and has no settings
- * here.
+ * here. The JWT secret of the webhooks that were not an app's own is no longer
+ * listed either; a backend may still report it.
  */
 
 /** The `…Configured` members: whether each secret has a value. */
 export const RUNTIME_SECRET_KEYS = [
   "privateApiTokenConfigured",
-  "webhookJwtSecretConfigured",
 ] as const
 
 export type RuntimeSecretKey = (typeof RUNTIME_SECRET_KEYS)[number]

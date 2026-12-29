@@ -1444,7 +1444,6 @@ export default {
       "users": "User management",
       "userDetail": "User detail",
       "oauthClients": "OAuth client management",
-      "webhooks": "Webhook management",
       "logs": "System logs",
       "uploadLogs": "Upload logs",
       "content": "Content management",

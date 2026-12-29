@@ -1,5 +1,5 @@
 // AUTO-GENERATED zh-TW locale bundle (OpenCC s2twp from zh-CN).
-// Namespaces: admin, adminConfig, adminRisk, adminBotSecurity, adminContent, adminOAuthClients, adminWebhooks, adminSponsors, adminStatistics, adminGameBindings, adminUsers
+// Namespaces: admin, adminConfig, adminRisk, adminBotSecurity, adminContent, adminOAuthClients, adminSponsors, adminStatistics, adminGameBindings, adminUsers
 export default {
   "admin": {
     "pagination": {
@@ -57,13 +57,11 @@ export default {
         "uploadLogs": "追蹤玩家資料上傳記錄與失敗原因",
         "logs": "檢視系統執行日誌",
         "oauthClients": "管理 OAuth 客戶端、金鑰與回撥",
-        "webhooks": "管理平台 Webhook 推送",
         "config": "調整系統級配置（僅超級管理員可見）"
       },
       "dashboard": "儀表盤",
       "users": "使用者管理",
       "oauthClients": "OAuth客戶端",
-      "webhooks": "Webhook 管理",
       "logs": "系統日誌",
       "uploadLogs": "上傳日誌",
       "content": "內容運營",
@@ -116,7 +114,6 @@ export default {
       "notConfigured": "未配置",
       "notSet": "未設定",
       "privateApiToken": "私有 API Token",
-      "webhookJwtSecret": "Webhook JWT 金鑰",
       "privateApiUserAgent": "私有 API User-Agent"
     },
     "runtime": {
@@ -141,7 +138,21 @@ export default {
         "disableTitle": "關閉 OAuth2 裝置授權？",
         "disableDescription": "將立即停止簽發裝置碼和受理 /device 頁的批准。已簽發的令牌不受影響，需要時請按客戶端撤銷授權。",
         "confirmEnable": "開啟",
-        "confirmDisable": "關閉"
+        "confirmDisable": "關閉",
+        "enabled": "OAuth2 裝置授權已開啟",
+        "disabled": "OAuth2 裝置授權已關閉"
+      },
+      "webhookDelivery": {
+        "label": "OAuth 應用的 Webhook 推送",
+        "description": "使用者資料更新時通知 OAuth 應用。關閉後，應用自己的 Webhook 即使已啟用也收不到通知。",
+        "enableTitle": "開啟 Webhook 推送？",
+        "enableDescription": "OAuth 應用將重新收到資料更新通知。此更改立即應用於整個系統。",
+        "disableTitle": "關閉 Webhook 推送？",
+        "disableDescription": "所有 OAuth 應用都不會再收到資料更新通知，已排隊的通知將被丟棄。",
+        "confirmEnable": "開啟",
+        "confirmDisable": "關閉",
+        "enabled": "Webhook 推送已開啟",
+        "disabled": "Webhook 推送已關閉"
       }
     },
     "toast": {
@@ -149,8 +160,6 @@ export default {
       "runtimeUpdated": "執行時配置更新成功",
       "saveFailedTitle": "儲存失敗",
       "saveFailedFallback": "儲存失敗",
-      "deviceFlowEnabled": "OAuth2 裝置授權已開啟",
-      "deviceFlowDisabled": "OAuth2 裝置授權已關閉",
       "switchNotApplied": "後端沒有應用該開關（可能尚不支援），當前仍顯示後端返回的值"
     },
     "loadError": "載入配置失敗",
@@ -938,151 +947,6 @@ export default {
       "apiErrors": {
         "publicClientHasNoSecret": "Public 客戶端沒有可輪換的 Secret。如需 Secret，請把客戶端類型改為 Confidential，儲存時會生成一次。",
         "unsupportedGrantType": "授權類型只能是授權碼、裝置碼和重新整理令牌"
-      }
-    }
-  },
-  "adminWebhooks": {
-    "common": {
-      "fallback": "—"
-    },
-    "status": {
-      "enabled": "啟用",
-      "disabled": "停用",
-      "configured": "已配置",
-      "notConfigured": "未配置"
-    },
-    "actions": {
-      "refresh": "重新整理",
-      "create": "建立 endpoint",
-      "edit": "編輯",
-      "delete": "刪除",
-      "subscribers": "檢視訂閱者",
-      "copyToken": "複製 Token",
-      "cancel": "取消"
-    },
-    "settings": {
-      "title": "Webhook 設定",
-      "globalStatusHint": "只有全域性開關和 endpoint 開關都開啟時，才會真正傳送回撥",
-      "jwtSecretStatusHint": "配置好 JWT 金鑰後，建立 endpoint 或更換憑證時才會返回可用的 token",
-      "secretAlertDescription": "您仍然可以建立和編輯 endpoint，但在配置 JWT 金鑰之前，後端不會返回可用的 webhook token",
-      "enableSwitchLabel": "全域性啟用 webhook 投遞",
-      "jwtSecretLabel": "Webhook JWT 金鑰",
-      "jwtSecretPlaceholder": "留空表示保持當前金鑰不變",
-      "jwtSecretHelp": "只有在您想替換當前金鑰時才需要填寫新值",
-      "noChanges": "沒有需要儲存的更改",
-      "disableDialog": {
-        "title": "關閉全域性 webhook 投遞？",
-        "description": "關閉後所有 endpoint 都不會再收到回撥，即使它們各自處於啟用狀態。已排隊的投遞將被丟棄。",
-        "confirm": "關閉投遞"
-      }
-    },
-    "list": {
-      "title": "Webhook endpoints",
-      "description": "檢視並管理已註冊的 webhook 回撥地址",
-      "generatedAt": "生成時間：{date}",
-      "total": "共 {total} 個 endpoint"
-    },
-    "table": {
-      "callbackUrl": "回撥地址",
-      "credential": "憑證",
-      "subscriptions": "訂閱數",
-      "createdAt": "建立時間",
-      "actions": "操作",
-      "empty": "暫無 webhook endpoint",
-      "endpoint": "Endpoint",
-      "bearerTitle": "回撥請求會附帶 Authorization: Bearer 頭"
-    },
-    "overview": {
-      "total": "Endpoint 總數",
-      "enabledDisabled": "啟用 {enabled} · 停用 {disabled}",
-      "delivering": "正在投遞",
-      "globalOn": "全域性投遞已啟用",
-      "globalOff": "全域性投遞已關閉，不會發送任何回撥",
-      "subscriptions": "訂閱總數",
-      "endpointsWithSubscribers": "{count} 個 endpoint 有訂閱者",
-      "jwtSecret": "JWT 金鑰",
-      "withBearer": "{count} 個帶 Bearer",
-      "rankTitle": "訂閱分佈",
-      "rankHint": "訂閱數最多的 endpoint 及其佔全部訂閱的比例，按上方列表統計",
-      "rankEmpty": "還沒有任何訂閱",
-      "rankRest": "其餘 endpoint 共 {count} 個訂閱"
-    },
-    "form": {
-      "createTitle": "建立 webhook endpoint",
-      "editTitle": "編輯 webhook endpoint",
-      "description": "配置回撥地址、憑證、Bearer Token 和 endpoint 開關",
-      "idLabel": "Endpoint ID",
-      "idPlaceholder": "可選，留空則自動生成",
-      "idHelp": "如果留空，後端會自動生成下一個數字字串 ID",
-      "callbackUrlLabel": "回撥地址",
-      "callbackUrlPlaceholder": "https://example.com/webhook",
-      "credentialLabel": "憑證",
-      "credentialPlaceholder": "可選，留空則自動生成",
-      "credentialHelp": "如果留空，後端會自動生成隨機憑證",
-      "credentialEditHelp": "更換憑證會讓現有 token 立即失效，並生成新的 token",
-      "keepPlaceholder": "留空則保持不變",
-      "bearerLabel": "Bearer Token",
-      "bearerPlaceholder": "可選，留空則不附帶 Authorization 頭",
-      "bearerHelp": "填寫後，後端會在回撥請求中附帶 `Authorization: Bearer TOKEN`",
-      "clearBearerLabel": "清空 Bearer Token",
-      "enabledLabel": "啟用當前 endpoint",
-      "groups": {
-        "endpoint": "Endpoint",
-        "auth": "憑證與認證"
-      }
-    },
-    "deleteDialog": {
-      "title": "刪除 webhook endpoint",
-      "description": "確認刪除 endpoint {id} 嗎？刪除後會一併移除它關聯的所有訂閱關係。",
-      "confirm": "刪除 endpoint"
-    },
-    "tokenDialog": {
-      "title": "Webhook Token",
-      "description": "請儲存 endpoint {id} 的 webhook token，之後不會再次顯示",
-      "headerNameLabel": "請求頭名稱",
-      "tokenLabel": "Webhook Token",
-      "tokenHelp": "呼叫 webhook subscriber 介面時需要使用這個 token，請妥善保管",
-      "confirmSaved": "我已儲存"
-    },
-    "subscribers": {
-      "title": "{id} 的訂閱者",
-      "description": "當全域性開關和該 endpoint 開關都開啟時，這些訂閱關係會接收到回撥",
-      "generatedAt": "生成時間：{date}",
-      "userId": "使用者 ID",
-      "server": "區服",
-      "dataType": "資料類型",
-      "createdAt": "建立時間",
-      "empty": "當前 endpoint 暫無訂閱者",
-      "totalLabel": "訂閱數",
-      "usersLabel": "訂閱使用者",
-      "byServer": "按區服",
-      "byDataType": "按資料類型",
-      "partial": "已載入 {loaded} / {total} 個訂閱，使用者數與分佈只統計已載入的部分",
-      "loadMore": "載入更多"
-    },
-    "toast": {
-      "loadFailedFallback": "操作失敗",
-      "loadSettingsFailedTitle": "載入 webhook 設定失敗",
-      "saveSettingsFailedTitle": "儲存 webhook 設定失敗",
-      "loadEndpointsFailedTitle": "載入 webhook endpoint 失敗",
-      "loadSubscribersFailedTitle": "載入訂閱者失敗",
-      "createFailedTitle": "建立 endpoint 失敗",
-      "saveFailedTitle": "儲存 endpoint 失敗",
-      "settingsSaved": "Webhook 設定已儲存",
-      "created": "Webhook endpoint 已建立",
-      "saved": "Webhook endpoint 已儲存",
-      "deleted": "Webhook endpoint 已刪除",
-      "savedWithoutToken": "Endpoint 已儲存，但由於 JWT 金鑰未配置，後端沒有返回 token",
-      "copyFailedTitle": "複製 Token 失敗",
-      "copyFailedEmpty": "Token 為空",
-      "copyFailedClipboardUnsupported": "當前環境不支援剪貼簿操作",
-      "copied": "Token 已複製到剪貼簿",
-      "validation": {
-        "callbackRequired": "回撥地址不能為空",
-        "callbackInvalid": "回撥地址必須是合法的 http 或 https URL",
-        "idInvalid": "Endpoint ID 不能包含斜槓",
-        "credentialInvalid": "憑證不能包含斜槓",
-        "jwtSecretInvalid": "JWT 金鑰不能是空字串"
       }
     }
   },

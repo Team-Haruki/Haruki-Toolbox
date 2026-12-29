@@ -1,13 +1,14 @@
-import { describe, expect, test } from "bun:test"
+import "@/core/session/session-test-storage"
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test"
 import { nextTick } from "vue"
 import { createMemoryHistory, createRouter, type RouteRecordRaw } from "vue-router"
+import { installStorageStubs } from "@/core/session/session-test-storage"
 import { GA_MEASUREMENT_ID, installAnalytics, REPORTED_ROUTES, reportedPagePath } from "@/lib/analytics"
 
 // By its address: a typed import would make every page part of the unit tests' type check.
 const { webRoutes } = await import(new URL("../modules/web/routes.ts", import.meta.url).href) as { webRoutes: RouteRecordRaw[] }
 
 const ORIGIN = "https://haruki.seiunx.com"
-const DISABLED = `ga-disable-${GA_MEASUREMENT_ID}` as const
 
 /** The app's own route table, without its views and redirects. */
 function withoutViews(routes: readonly RouteRecordRaw[]): RouteRecordRaw[] {
@@ -75,114 +76,157 @@ describe("reportedPagePath", () => {
 })
 
 describe("installAnalytics", () => {
-  type Command = [string, ...unknown[]]
-  type View = Window & Record<typeof DISABLED, boolean> & { dataLayer?: IArguments[] }
+  type Extras = { referrer?: string, cookie?: string, more?: Record<string, unknown> }
 
-  function setUp({ referrer = "", optedOut = false } = {}) {
-    const scripts: { src: string, onload?: () => void }[] = []
+  beforeEach(installStorageStubs)
+  afterEach(() => {
+    installStorageStubs()
+    setSystemTime()
+  })
+
+  /** One opened document; the browser's storage outlives it. */
+  function open({ referrer = "", cookie = "", more = {} }: Extras = {}) {
+    const requests: { url: URL, init: RequestInit }[] = []
+    const written: string[] = []
     const view = {
-      ...(optedOut ? { [DISABLED]: true } : {}),
+      ...more,
       location: { origin: ORIGIN },
+      screen: { width: 390, height: 844 },
+      navigator: { language: "zh-CN" },
       document: {
         title: "Haruki Toolbox",
         referrer,
-        createElement: () => ({ src: "" }),
-        head: { append: (script: { src: string }) => scripts.push(script) },
+        location: { hostname: "haruki.seiunx.com" },
+        get cookie() {
+          return cookie
+        },
+        set cookie(value: string) {
+          written.push(value)
+        },
       },
-    } as unknown as View
+      fetch: (url: string, init: RequestInit) => {
+        requests.push({ url: new URL(url), init })
+        return Promise.reject(new TypeError("blocked"))
+      },
+    } as unknown as Window
     const router = createAppRouter()
     installAnalytics(router, view, true)
-
-    const taken: Command[] = []
-    /** The tag as it behaves once loaded: it works through the queue and takes an event if the flag is down at that moment. */
-    function loadTag(ready: () => boolean = () => true) {
-      const read = (command: IArguments) => {
-        if (ready() && view[DISABLED] !== true) {
-          taken.push(Array.from(command) as Command)
-        }
+    async function visit(...paths: string[]) {
+      for (const path of paths) {
+        await router.push(path)
+        await nextTick()
       }
-      view.dataLayer!.forEach(read)
-      view.dataLayer!.push = (...commands) => {
-        commands.forEach(read)
-        return 0
-      }
-      scripts[0].onload?.()
+      return requests.map(({ url }) => Object.fromEntries(url.searchParams))
     }
-    const visits = () => taken.map(([, , page]) => page as Record<string, string>)
-    return { loadTag, router, scripts, taken, view, visits }
+    return { requests, visit, written }
   }
 
-  test("loads the tag with the first page that is counted", async () => {
-    const { loadTag, router, scripts, view, visits } = setUp()
-    await router.push("/admin/users?q=someone")
-    await nextTick()
-    expect(scripts).toEqual([])
-    expect(view.dataLayer).toBeUndefined()
-
-    await router.push("/cards?q=someone")
-    await nextTick()
-    expect(scripts.map(({ src }) => src)).toEqual([`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`])
-    expect(Object.prototype.toString.call(view.dataLayer?.[0])).toBe("[object Arguments]")
-    expect(view.dataLayer!.map((command) => Array.from(command)).slice(1)).toEqual([["config", GA_MEASUREMENT_ID, { send_page_view: false }]])
-
-    loadTag()
-    expect(visits()).toEqual([{ page_location: `${ORIGIN}/cards`, page_referrer: "", page_title: "Haruki Toolbox" }])
+  test("sends a visit and nothing that is not listed", async () => {
+    setSystemTime(new Date("2026-12-26T00:00:00Z"))
+    const { requests, visit } = open()
+    const [hit] = await visit("/cards?q=someone")
+    expect(requests[0].url.href).toStartWith("https://www.google-analytics.com/g/collect?")
+    expect(requests[0].init).toEqual({ method: "POST", mode: "no-cors", credentials: "omit", keepalive: true, signal: expect.any(AbortSignal) })
+    expect(hit).toEqual({
+      v: "2",
+      tid: GA_MEASUREMENT_ID,
+      _p: expect.stringMatching(/^\d+$/),
+      cid: expect.stringMatching(/^\d+\.1798243200$/),
+      sr: "390x844",
+      ul: "zh-cn",
+      _s: "1",
+      dl: `${ORIGIN}/cards`,
+      dr: "",
+      dt: "Haruki Toolbox",
+      sid: "1798243200",
+      sct: "1",
+      seg: "0",
+      en: "page_view",
+      _fv: "1",
+      _nsi: "1",
+      _ss: "1",
+    })
   })
 
-  test("counts a page once, not each change of its filters, and lets the tag take nothing else", async () => {
-    const { loadTag, router, scripts, taken, view, visits } = setUp()
-    await router.push("/cards")
-    await nextTick()
-    loadTag()
-    for (const path of ["/cards?page=2", "/cards/12", "/user/afdian/callback?code=abc&state=def", "/events"]) {
-      await router.push(path)
-      expect(view[DISABLED]).toBe(true)
-      await nextTick()
-      expect(view[DISABLED]).toBe(true)
-    }
-    expect(scripts).toHaveLength(1)
-    expect(taken.every(([command, name]) => command === "event" && name === "page_view")).toBe(true)
-    expect(visits().map((visit) => [visit.page_location, visit.page_referrer])).toEqual([
-      [`${ORIGIN}/cards`, ""],
-      [`${ORIGIN}/cards/12`, `${ORIGIN}/cards`],
-      [`${ORIGIN}/events`, `${ORIGIN}/cards/12`],
+  test("counts a page once, not each change of its filters, and no page that is not listed", async () => {
+    const { visit } = open()
+    const hits = await visit("/admin/users?q=someone", "/cards", "/cards?page=2", "/cards/12", "/user/afdian/callback?code=abc&state=def", "/events")
+    expect(hits.map(({ dl, dr, _s, seg }) => [dl, dr, _s, seg])).toEqual([
+      [`${ORIGIN}/cards`, "", "1", "0"],
+      [`${ORIGIN}/cards/12`, `${ORIGIN}/cards`, "2", "1"],
+      [`${ORIGIN}/events`, `${ORIGIN}/cards/12`, "3", "1"],
     ])
   })
 
-  test("offers a visit again that the tag put off while it was starting", async () => {
-    const { loadTag, router, visits } = setUp()
-    let ready = false
-    await router.push("/cards")
-    await nextTick()
-    loadTag(() => ready)
-    await router.push("/events")
-    await nextTick()
-    expect(visits()).toEqual([])
+  test("knows a visitor again, in the same session or half an hour later in a new one", async () => {
+    setSystemTime(new Date("2026-12-26T00:00:00Z"))
+    const [first] = await open().visit("/cards")
+    setSystemTime(new Date("2026-12-26T00:29:00Z"))
+    const [reopened] = await open().visit("/cards")
+    expect(reopened).toMatchObject({ cid: first.cid, sid: first.sid, sct: "1", seg: "1" })
+    expect(reopened).not.toHaveProperty("_ss")
 
-    ready = true
-    await new Promise((resolve) => setTimeout(resolve, 400))
-    expect(visits().map((visit) => visit.page_location)).toEqual([`${ORIGIN}/cards`, `${ORIGIN}/events`])
+    setSystemTime(new Date("2026-12-26T01:00:00Z"))
+    const [later] = await open().visit("/cards")
+    expect(later).toMatchObject({ cid: first.cid, sid: "1798246800", sct: "2", seg: "0", _ss: "1" })
+    expect(later).not.toHaveProperty("_fv")
   })
 
-  test("cleans a referrer of this site and keeps another site's", async () => {
-    const own = setUp({ referrer: `${ORIGIN}/user/login?redirect=%2Fdevice%3Fuser_code%3DBCDF-GHJK` })
-    await own.router.push("/")
-    await nextTick()
-    own.loadTag()
-    expect(own.visits()[0].page_referrer).toBe(ORIGIN)
-
-    const other = setUp({ referrer: "https://search.example/" })
-    await other.router.push("/")
-    await nextTick()
-    other.loadTag()
-    expect(other.visits()[0].page_referrer).toBe("https://search.example/")
+  test("takes over the visitor of Google's tag and removes its cookies", async () => {
+    const { visit, written } = open({ cookie: "theme=dark; _ga=GA1.1.1113036105.1798265191; _ga_3VHNZT3G3P=GS2.1.s1798265191$o1" })
+    const hits = await visit("/cards", "/events")
+    expect(hits.map(({ cid }) => cid)).toEqual(["1113036105.1798265191", "1113036105.1798265191"])
+    expect(hits[0]).not.toHaveProperty("_fv")
+    expect(written).toEqual([
+      "_ga=; path=/; max-age=0; domain=seiunx.com",
+      "_ga_3VHNZT3G3P=; path=/; max-age=0; domain=seiunx.com",
+    ])
   })
 
-  test("respects an opt-out that is set before the app starts", async () => {
-    const { router, scripts } = setUp({ optedOut: true })
-    await router.push("/")
-    await nextTick()
-    expect(scripts).toEqual([])
+  test("keeps one visitor for as long as the page where nothing can be stored", async () => {
+    localStorage.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError")
+    }
+    const hits = await open().visit("/cards", "/events")
+    expect(hits[1]).toMatchObject({ cid: hits[0].cid, sid: hits[0].sid, sct: "1" })
+  })
+
+  test("goes on with its own session where an old visit cannot be overwritten", async () => {
+    setSystemTime(new Date("2026-12-26T00:00:00Z"))
+    const [first] = await open().visit("/cards")
+    localStorage.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError")
+    }
+    setSystemTime(new Date("2026-12-26T01:00:00Z"))
+    const hits = await open().visit("/cards", "/events")
+    expect(hits.map((hit) => [hit.cid, hit.sid, hit.sct, "_ss" in hit])).toEqual([
+      [first.cid, "1798246800", "2", true],
+      [first.cid, "1798246800", "2", false],
+    ])
+  })
+
+  test("does not trust what it finds in the storage", async () => {
+    for (const value of ["{", "7", JSON.stringify({ id: "someone@example.com", session: 1, sessionCount: 1, lastVisit: Date.now() })]) {
+      localStorage.setItem("haruki:analytics:visitor", value)
+      const [hit] = await open().visit("/cards")
+      expect(hit).toMatchObject({ cid: expect.stringMatching(/^\d+\.\d+$/), _fv: "1" })
+    }
+  })
+
+  test("cleans a referrer of this site and names only the site of another one", async () => {
+    const [own] = await open({ referrer: `${ORIGIN}/user/login?redirect=%2Fdevice%3Fuser_code%3DBCDF-GHJK` }).visit("/")
+    expect(own.dr).toBe(ORIGIN)
+    const [other] = await open({ referrer: "https://search.example/results?q=someone" }).visit("/")
+    expect(other.dr).toBe("https://search.example/")
+    const [app] = await open({ referrer: "android-app://com.example.reader/" }).visit("/")
+    expect(app.dr).toBe("android-app://com.example.reader/")
+  })
+
+  test("respects Google's two ways of opting out", async () => {
+    for (const more of [{ [`ga-disable-${GA_MEASUREMENT_ID}`]: true }, { _gaUserPrefs: { ioo: () => true } }]) {
+      expect(await open({ more }).visit("/")).toEqual([])
+    }
+    expect(localStorage.getItem("haruki:analytics:visitor")).toBeNull()
   })
 
   test("does nothing outside production builds", async () => {

@@ -22,29 +22,24 @@ describe("readRuntimeText", () => {
 
 describe("summarizeRuntimeSecrets", () => {
   it("counts the set secrets among the reported ones", () => {
-    expect(summarizeRuntimeSecrets({
-      privateApiTokenConfigured: true,
-      webhookJwtSecretConfigured: false,
-    })).toEqual({ configured: 1, known: 2 })
-    expect(summarizeRuntimeSecrets({
-      privateApiTokenConfigured: true,
-      webhookJwtSecretConfigured: true,
-    })).toEqual({ configured: 2, known: 2 })
+    expect(summarizeRuntimeSecrets({ privateApiTokenConfigured: true })).toEqual({ configured: 1, known: 1 })
+    expect(summarizeRuntimeSecrets({ privateApiTokenConfigured: false })).toEqual({ configured: 0, known: 1 })
   })
 
   it("does not count what the backend no longer reports", () => {
-    // The HarukiProxy shared key went with shared-key uploads (backend 9.3.0).
+    // The HarukiProxy shared key went with shared-key uploads (backend 9.3.0),
+    // the webhook JWT secret goes with the webhooks that were not an app's own.
     expect(summarizeRuntimeSecrets({
       privateApiTokenConfigured: true,
       harukiProxySecretConfigured: true,
       harukiProxyUnpackKeyConfigured: true,
+      webhookJwtSecretConfigured: true,
     })).toEqual({ configured: 1, known: 1 })
-    expect(RUNTIME_SECRET_KEYS).toEqual(["privateApiTokenConfigured", "webhookJwtSecretConfigured"])
+    expect(RUNTIME_SECRET_KEYS).toEqual(["privateApiTokenConfigured"])
     expect(RUNTIME_TEXT_KEYS).toEqual(["privateApiUserAgent"])
   })
 
   it("leaves out secrets the backend does not report", () => {
-    expect(summarizeRuntimeSecrets({ privateApiTokenConfigured: true })).toEqual({ configured: 1, known: 1 })
     expect(summarizeRuntimeSecrets({})).toEqual({ configured: 0, known: 0 })
     expect(summarizeRuntimeSecrets(null)).toEqual({ configured: 0, known: 0 })
   })
