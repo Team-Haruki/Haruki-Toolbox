@@ -87,6 +87,7 @@ const DISABLED_FLAG = `ga-disable-${GA_MEASUREMENT_ID}` as const
 const VISITOR_KEY = "haruki:analytics:visitor"
 /** Analytics counts a new session after half an hour without a visit. */
 const SESSION_PAUSE_MS = 30 * 60_000
+const SEND_TIMEOUT_MS = 10_000
 
 type AnalyticsWindow = Window & {
   readonly [DISABLED_FLAG]?: boolean
@@ -150,7 +151,9 @@ function createSender(view: AnalyticsWindow) {
   return function send(visit: Visit) {
     const now = Date.now()
     const seconds = Math.floor(now / 1000)
-    const known = readVisitor(storage) ?? last
+    const stored = readVisitor(storage)
+    // Another tab may have written a newer one; a storage that is full still holds an old one.
+    const known = last !== null && (stored === null || stored.lastVisit < last.lastVisit) ? last : stored
     const continues = known !== null && now - known.lastVisit < SESSION_PAUSE_MS
     const visitor: Visitor = {
       id: known?.id ?? cookieId ?? `${Math.floor(Math.random() * 2 ** 31)}.${seconds}`,
@@ -187,15 +190,25 @@ function createSender(view: AnalyticsWindow) {
       ...(continues ? {} : { _nsi: "1", _ss: "1" }),
     })
     // Blocked or offline, the visit is lost, and nobody needs to know.
-    view.fetch(`${COLLECT_URL}?${query}`, { method: "POST", mode: "no-cors", credentials: "omit", keepalive: true }).catch(() => undefined)
+    view.fetch(`${COLLECT_URL}?${query}`, {
+      method: "POST",
+      mode: "no-cors",
+      credentials: "omit",
+      keepalive: true,
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    }).catch(() => undefined)
   }
 }
 
-/** Where the first page was opened from: another site as the browser names it, a page of this one by the same rule as a visit. */
+/** Where the first page was opened from: another site without the page, a page of this one by the same rule as a visit. */
 function reportedReferrer(router: Router, view: Window): string {
   const { referrer } = view.document
+  if (!referrer) {
+    return ""
+  }
   if (!referrer.startsWith(`${view.location.origin}/`)) {
-    return referrer
+    const { protocol, host } = new URL(referrer)
+    return `${protocol}//${host}/`
   }
   const path = reportedPagePath(router.resolve(referrer.slice(view.location.origin.length)))
   return path === null ? view.location.origin : `${view.location.origin}${path}`

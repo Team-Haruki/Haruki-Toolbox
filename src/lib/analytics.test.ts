@@ -126,7 +126,7 @@ describe("installAnalytics", () => {
     const { requests, visit } = open()
     const [hit] = await visit("/cards?q=someone")
     expect(requests[0].url.href).toStartWith("https://www.google-analytics.com/g/collect?")
-    expect(requests[0].init).toEqual({ method: "POST", mode: "no-cors", credentials: "omit", keepalive: true })
+    expect(requests[0].init).toEqual({ method: "POST", mode: "no-cors", credentials: "omit", keepalive: true, signal: expect.any(AbortSignal) })
     expect(hit).toEqual({
       v: "2",
       tid: GA_MEASUREMENT_ID,
@@ -191,6 +191,20 @@ describe("installAnalytics", () => {
     expect(hits[1]).toMatchObject({ cid: hits[0].cid, sid: hits[0].sid, sct: "1" })
   })
 
+  test("goes on with its own session where an old visit cannot be overwritten", async () => {
+    setSystemTime(new Date("2026-12-26T00:00:00Z"))
+    const [first] = await open().visit("/cards")
+    localStorage.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError")
+    }
+    setSystemTime(new Date("2026-12-26T01:00:00Z"))
+    const hits = await open().visit("/cards", "/events")
+    expect(hits.map((hit) => [hit.cid, hit.sid, hit.sct, "_ss" in hit])).toEqual([
+      [first.cid, "1798246800", "2", true],
+      [first.cid, "1798246800", "2", false],
+    ])
+  })
+
   test("does not trust what it finds in the storage", async () => {
     for (const value of ["{", "7", JSON.stringify({ id: "someone@example.com", session: 1, sessionCount: 1, lastVisit: Date.now() })]) {
       localStorage.setItem("haruki:analytics:visitor", value)
@@ -199,11 +213,13 @@ describe("installAnalytics", () => {
     }
   })
 
-  test("cleans a referrer of this site and keeps another site's", async () => {
+  test("cleans a referrer of this site and names only the site of another one", async () => {
     const [own] = await open({ referrer: `${ORIGIN}/user/login?redirect=%2Fdevice%3Fuser_code%3DBCDF-GHJK` }).visit("/")
     expect(own.dr).toBe(ORIGIN)
-    const [other] = await open({ referrer: "https://search.example/" }).visit("/")
+    const [other] = await open({ referrer: "https://search.example/results?q=someone" }).visit("/")
     expect(other.dr).toBe("https://search.example/")
+    const [app] = await open({ referrer: "android-app://com.example.reader/" }).visit("/")
+    expect(app.dr).toBe("android-app://com.example.reader/")
   })
 
   test("respects Google's two ways of opting out", async () => {

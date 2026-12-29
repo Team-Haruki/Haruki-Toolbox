@@ -894,6 +894,7 @@ test.describe("transfer-code upload", () => {
     await page.goto("/upload-data")
     await page.getByRole("button", { name: /我已记下|I have written it down/ }).scrollIntoViewIfNeeded()
     await expect(page.getByTestId("inherit-photo-guide")).toHaveCount(0)
+    await expect(page.getByTestId("inherit-job-connection")).toHaveAttribute("data-state", "live")
     refuse()
     await expect(page.locator("#inherit-photo-guide-title")).toBeInViewport()
     await expect(page.getByTestId("inherit-photo-guide")).toBeFocused()
