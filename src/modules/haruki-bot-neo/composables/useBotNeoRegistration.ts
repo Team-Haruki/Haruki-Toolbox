@@ -4,7 +4,7 @@ import { toast } from "vue-sonner"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { useRetryWait } from "@/composables/useRetryWait"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
-import { describeError, readApiErrorStatus } from "@/lib/error-utils"
+import { describeError, isBackendMessage, readApiErrorStatus } from "@/lib/error-utils"
 import { formatWait, readRetryAfter } from "@/lib/retry-after"
 import {
   getBotNeoStatus,
@@ -152,7 +152,11 @@ export function useBotNeoRegistration() {
           }
 
           const message = describeError(error, t("botNeo.toast.sendFailedFallback")).message
-          formError.value = message
+          if (isBackendMessage(error, "mailboxRefused")) {
+            qqError.value = message
+          } else {
+            formError.value = message
+          }
           toast.error(t("botNeo.toast.sendFailedTitle"), { description: message })
         },
       },

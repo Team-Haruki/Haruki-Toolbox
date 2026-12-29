@@ -95,6 +95,17 @@ test("binds a typed QQ number with the code from its mailbox", async ({ page }) 
   expect(sent).toEqual([["send-qq-mail", { qq: "123456" }], ["verify-qq-mail", { qq: "123456", oneTimePassword: "246810" }]])
 })
 
+test("says when the mailbox of the number takes no mail", async ({ page }) => {
+  await openBinding(page, { emailInfo: { email: "ena@example.com", verified: true } }, {
+    "send-qq-mail": [422, "this mailbox does not accept our emails"],
+  })
+  const card = page.getByTestId("im-binding")
+  await card.getByLabel("QQ 号").fill("123456")
+  await card.getByRole("button", { name: "发送邮件验证码" }).click()
+  await expect(card.getByRole("alert")).toHaveText("邮件发不到这个邮箱，请检查地址或换一个")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
 test("a number that is bound but not verified can be verified or removed, another platform only removed", async ({ page }) => {
   await openBinding(page, { ...QQ_ADDRESS, socialPlatformInfo: { platform: "qq", userId: "123456", verified: false } })
   const card = page.getByTestId("im-binding")

@@ -223,6 +223,7 @@ test("too many mails: says how long and still takes a code", async ({ page }) =>
 
 for (const [answer, text] of [
   [refusal(503, "failed to send verification email"), "邮件没有发出，请稍后再试"],
+  [refusal(422, "this mailbox does not accept our emails"), "邮件发不到这个邮箱，请检查地址或换一个"],
   [refusal(503, "captcha service unavailable"), "人机验证暂时不可用，请稍后再试"],
   [refusal(400, "captcha verify failed"), "人机验证未通过。请重新完成验证后再试。"],
 ] as const) {
@@ -232,6 +233,7 @@ for (const [answer, text] of [
     await sendButton(page).click()
     await expect(page.getByRole("alert")).toHaveText(text)
     await expect(sendButton(page)).toBeEnabled()
+    await expect(page.getByRole("button", { name: "邮箱写错了？" })).toBeVisible()
   })
 }
 

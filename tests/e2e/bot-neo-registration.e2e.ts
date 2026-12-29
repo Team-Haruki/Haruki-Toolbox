@@ -155,17 +155,21 @@ test("checks the QQ number and the code next to their fields before asking the s
   await expect(code).toHaveValue("")
 })
 
-test("puts a rejected request where it belongs", async ({ page }) => {
-  await openRegistration(page, { sendMail: fail(409, "already registered") })
-  const qq = page.locator("#bot-neo-qq")
-  await expect(qq).toBeVisible({ timeout: 30_000 })
-  await qq.fill(QQ)
-  await qq.press("Enter")
+for (const [name, answer] of [
+  ["a registered number", fail(409, "already registered")],
+  ["a mailbox that takes no mail", fail(422, "this mailbox does not accept our emails")],
+] as const) {
+  test(`puts the refusal of ${name} next to its field`, async ({ page }) => {
+    await openRegistration(page, { sendMail: answer })
+    const qq = page.locator("#bot-neo-qq")
+    await expect(qq).toBeVisible({ timeout: 30_000 })
+    await qq.fill(QQ)
+    await qq.press("Enter")
 
-  // "Already registered" is about this number: it stays on the first step, next to the field.
-  await expect(page.locator("#bot-neo-qq-error")).toBeVisible()
-  await expect(panel(page)).toHaveAttribute("data-step", "input")
-})
+    await expect(page.locator("#bot-neo-qq-error")).toBeVisible()
+    await expect(panel(page)).toHaveAttribute("data-step", "input")
+  })
+}
 
 test("says a wrong code next to the code field and stays on the step", async ({ page }) => {
   await openRegistration(page, { register: fail(400, "verification code is wrong or expired") })

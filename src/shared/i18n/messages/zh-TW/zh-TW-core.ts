@@ -83,6 +83,7 @@ export default {
     "captchaFailed": "人機驗證未通過。請重新完成驗證後再試。",
     "captchaUnavailable": "人機驗證暫時不可用，請稍後再試",
     "verificationMailNotSent": "郵件沒有發出，請稍後再試",
+    "mailboxRefused": "郵件發不到這個信箱，請檢查地址或換一個",
     "accountCheckUnavailable": "暫時無法確認帳號，請稍後再試",
     "recoveryMailsLimited": "請使用已收到的郵件，或最多等 10 分鐘再試",
     "invalidVerificationCode": "驗證碼不正確。請檢查後重新輸入。",

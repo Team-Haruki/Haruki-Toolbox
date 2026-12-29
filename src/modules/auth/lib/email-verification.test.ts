@@ -51,6 +51,7 @@ describe("readVerificationProblem", () => {
   it("puts the other refusals in words", () => {
     const message = (status: number, text: string) => readVerificationProblem(refusal(status, text), "send").message
     expect(message(503, "failed to send verification email")).toBe("邮件没有发出，请稍后再试")
+    expect(message(422, "this mailbox does not accept our emails")).toBe("邮件发不到这个邮箱，请检查地址或换一个")
     expect(message(503, "captcha service unavailable")).toBe("人机验证暂时不可用，请稍后再试")
     expect(message(503, "verification service unavailable")).toBe("暂时无法确认账号，请稍后再试")
     expect(message(400, "captcha verify failed")).toBe("人机验证未通过。请重新完成验证后再试。")

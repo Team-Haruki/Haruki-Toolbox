@@ -77,6 +77,8 @@ const EXACT_MESSAGES: Record<string, string> = {
   "captcha verify failed": "captchaFailed",
   "captcha service unavailable": "captchaUnavailable",
   "failed to send verification email": "verificationMailNotSent",
+  // Another try does not help here.
+  "this mailbox does not accept our emails": "mailboxRefused",
   "verification service unavailable": "accountCheckUnavailable",
   "failed to validate user status": "accountCheckUnavailable",
   // The mails that were already sent still work.

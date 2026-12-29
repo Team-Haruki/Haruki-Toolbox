@@ -83,6 +83,7 @@ export default {
     "captchaFailed": "The CAPTCHA check failed. Complete it again and retry.",
     "captchaUnavailable": "The CAPTCHA check is not available right now. Try again later.",
     "verificationMailNotSent": "The email could not be sent. Try again later.",
+    "mailboxRefused": "This mailbox does not accept our emails. Check the address or use another one.",
     "accountCheckUnavailable": "Your account could not be checked. Try again later.",
     "recoveryMailsLimited": "Use the email you already received, or wait up to 10 minutes",
     "invalidVerificationCode": "The verification code is incorrect. Check it and enter it again.",
