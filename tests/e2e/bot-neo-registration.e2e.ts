@@ -219,6 +219,36 @@ test("a refused resend leaves the code that arrived usable", async ({ page }) =>
   await expect(page.getByTestId("bot-neo-result")).toBeVisible()
 })
 
+test("says on the code step why a resend was refused", async ({ page }) => {
+  const backend: Backend = {}
+  await openRegistration(page, backend)
+  await page.locator("#bot-neo-qq").fill(QQ)
+  await page.locator("#bot-neo-qq").press("Enter")
+  await expect(page.locator("#bot-neo-code")).toBeVisible()
+
+  backend.sendMail = fail(422, "this mailbox does not accept our emails")
+  await page.getByTestId("bot-neo-resend").click()
+  await expect(page.getByTestId("bot-neo-verify-form").getByText(/邮件发不到这个邮箱|does not accept our emails/)).toBeVisible()
+  await expect(panel(page)).toHaveAttribute("data-step", "verify")
+})
+
+test("does not put the refusal of one number on the next one typed", async ({ page }) => {
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => { answer = resolve })
+  await openRegistration(page, { sendMail: fail(409, "already registered") })
+  await page.route("**/api/haruki-bot-neo/send-mail", async (route) => {
+    await answered
+    await route.fallback()
+  })
+  const qq = page.locator("#bot-neo-qq")
+  await qq.fill(QQ)
+  await qq.press("Enter")
+  await qq.fill("23456789")
+  answer()
+  await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
+  await expect(page.locator("#bot-neo-qq-error")).toHaveCount(0)
+})
+
 test("a number that got too many codes does not hold back another one", async ({ page }) => {
   const mistyped = "1111111111"
   const backend: Backend = {

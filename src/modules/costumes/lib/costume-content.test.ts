@@ -146,6 +146,31 @@ describe("acquireCostumeContent", () => {
     expect(again).toEqual(paths("1").map((path) => base + path))
   })
 
+  it("ends the early catalog download with the signal of the one who took it", async () => {
+    const base = "https://aborted.example/raw-bundles/jp/android/"
+    serve({ [base]: { version: "1" } })
+    const answer = globalThis.fetch
+    let ended = 0
+    globalThis.fetch = (async (input: string, init?: RequestInit) => (
+      input.includes("catalogs/")
+        ? new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            ended += 1
+            reject(new DOMException("aborted", "AbortError"))
+          })
+        })
+        : answer(input, init)
+    )) as typeof fetch
+    const { assetBundleInfo } = (await acquire(base).open()).content
+    const taker = new AbortController()
+    const reading = typeof assetBundleInfo === "function"
+      ? Promise.resolve(assetBundleInfo({ version: "1", signal: taker.signal }))
+      : Promise.resolve(assetBundleInfo)
+    taker.abort()
+    await expect(reading).rejects.toThrow()
+    expect(ended).toBe(1)
+  })
+
   it("keeps the content a while after its last user, then opens it anew", async () => {
     const base = "https://idle.example/raw-bundles/jp/android/"
     const requested = serve({ [base]: { version: "1" } })

@@ -55,16 +55,26 @@ export const IDLE_CONTENT_MS = 60_000
 /** Past the browser's copy of a file, unless the server says it is still the current one. */
 const revalidated: FetchMirrorFile = (url, init) => fetch(url, { ...init, cache: "no-cache" })
 
-/** Starts on a file that is needed for certain: the first one to ask for it takes that download, later ones read it again. */
+/**
+ * Starts on a file that is needed for certain: the first one to ask for it takes that download, and its signal ends it;
+ * later ones read the file again.
+ */
 function readAhead(read: (url: string, signal?: AbortSignal) => Promise<ArrayBuffer>, ahead: string) {
-  let started: Promise<ArrayBuffer> | null = read(ahead)
+  const controller = new AbortController()
+  let started: Promise<ArrayBuffer> | null = read(ahead, controller.signal)
   started.catch(() => {})
   return (url: string, signal?: AbortSignal) => {
     const taken = url === ahead ? started : null
-    if (taken) {
-      started = null
+    if (!taken) {
+      return read(url, signal)
     }
-    return taken ?? read(url, signal)
+    started = null
+    const abort = () => controller.abort(signal?.reason)
+    if (signal?.aborted) {
+      abort()
+    }
+    signal?.addEventListener("abort", abort, { once: true })
+    return taken
   }
 }
 
