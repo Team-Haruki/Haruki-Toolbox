@@ -164,7 +164,7 @@ describe("acquireCostumeContent", () => {
     const { assetBundleInfo } = (await acquire(base).open()).content
     const taker = new AbortController()
     const reading = typeof assetBundleInfo === "function"
-      ? Promise.resolve(assetBundleInfo({ version: "1", signal: taker.signal }))
+      ? Promise.resolve(assetBundleInfo({ signal: taker.signal }))
       : Promise.resolve(assetBundleInfo)
     taker.abort()
     await expect(reading).rejects.toThrow()
