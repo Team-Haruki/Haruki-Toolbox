@@ -119,6 +119,16 @@ describe("loadChartPicture", () => {
     expect(asked).toEqual([url, twin, twin])
   })
 
+  test("asks the chosen host again when the global one fails, not when it lacks the file", async () => {
+    await loadChartPicture(url, host({ [url]: new TypeError("Failed to fetch"), [twin]: "data:image/png;base64,AA==" }).fetchImage)
+    const failing = host({ [url]: "data:image/png;base64,AQ==", [twin]: new TypeError("Failed to fetch") })
+    expect(await loadChartPicture(url, failing.fetchImage)).toBe("data:image/png;base64,AQ==")
+    expect(failing.asked).toEqual([twin, url])
+    const lacking = host({ [url]: "data:image/png;base64,AQ==" })
+    expect(await loadChartPicture(url, lacking.fetchImage)).toBeNull()
+    expect(lacking.asked).toEqual([twin])
+  })
+
   test("is null when no host has the file", async () => {
     expect(await loadChartPicture(url, host({}).fetchImage)).toBeNull()
     expect(await loadChartPicture(twin, host({}).fetchImage)).toBeNull()

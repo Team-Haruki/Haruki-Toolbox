@@ -1,4 +1,4 @@
-import { VIRTUAL_SINGER_UNIT } from "./units"
+import { SEKAI_UNITS, VIRTUAL_SINGER_UNIT, type SekaiUnit } from "./units"
 
 /**
  * The characters this build was written for: ids 1 to 26, the last six of
@@ -17,6 +17,14 @@ export const KNOWN_VIRTUAL_SINGER_IDS: ReadonlySet<number> = new Set(
 
 export function isKnownCharacterId(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= KNOWN_CHARACTER_COUNT
+}
+
+/** The unit of a known character, four to each in the units' order; null for others. The master data names it, too. */
+export function knownCharacterUnit(id: number): SekaiUnit | null {
+  if (!isKnownCharacterId(id)) {
+    return null
+  }
+  return id >= FIRST_VIRTUAL_SINGER_ID ? VIRTUAL_SINGER_UNIT : SEKAI_UNITS[Math.floor((id - 1) / 4)]
 }
 
 /**

@@ -76,6 +76,48 @@ test("goes on to the code when the address no longer proves the number", async (
   expect(sent).toEqual([["verify-qq-mail", { useAccountEmail: true }], ["send-qq-mail", { qq: "123456" }]])
 })
 
+test("binds a typed QQ number with the code from its mailbox", async ({ page }) => {
+  const sent = await openBinding(page, { emailInfo: { email: "ena@example.com", verified: true } }, {
+    "send-qq-mail": [200, "verification code sent"],
+    "verify-qq-mail": [200, "social platform verified", BOUND],
+  })
+  const card = page.getByTestId("im-binding")
+  await card.getByLabel("QQ 号").fill("12a")
+  await card.getByRole("button", { name: "发送邮件验证码" }).click()
+  await expect(card.getByRole("alert")).toContainText("QQ 号必须为纯数字")
+  await card.getByLabel("QQ 号").fill("123456")
+  await card.getByRole("button", { name: "发送邮件验证码" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByPlaceholder("请输入邮件验证码").fill("246810")
+  await dialog.getByRole("button", { name: "验证", exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(card).toContainText("已验证")
+  expect(sent).toEqual([["send-qq-mail", { qq: "123456" }], ["verify-qq-mail", { qq: "123456", oneTimePassword: "246810" }]])
+})
+
+test("says when the mailbox of the number takes no mail", async ({ page }) => {
+  await openBinding(page, { emailInfo: { email: "ena@example.com", verified: true } }, {
+    "send-qq-mail": [422, "this mailbox does not accept our emails"],
+  })
+  const card = page.getByTestId("im-binding")
+  await card.getByLabel("QQ 号").fill("123456")
+  await card.getByRole("button", { name: "发送邮件验证码" }).click()
+  await expect(card.getByRole("alert")).toHaveText("邮件发不到这个邮箱，请检查地址或换一个")
+  await expect(page.getByRole("dialog")).toHaveCount(0)
+})
+
+test("a number that is bound but not verified can be verified or removed, another platform only removed", async ({ page }) => {
+  await openBinding(page, { ...QQ_ADDRESS, socialPlatformInfo: { platform: "qq", userId: "123456", verified: false } })
+  const card = page.getByTestId("im-binding")
+  await expect(card.getByRole("button", { name: "发送邮件验证码" })).toBeVisible()
+  await expect(card.getByRole("button", { name: "取消绑定" })).toBeVisible()
+
+  await openBinding(page, { ...QQ_ADDRESS, socialPlatformInfo: { platform: "discord", userId: "ena", verified: false } })
+  await expect(card).toContainText("Discord")
+  await expect(card.getByRole("button", { name: "取消绑定" })).toBeVisible()
+  await expect(card.getByRole("button", { name: "发送邮件验证码" })).toHaveCount(0)
+})
+
 test("says when another account has the number", async ({ page }) => {
   const sent = await openBinding(page, QQ_ADDRESS, { "verify-qq-mail": [409, "QQ binding already exists"] })
   await bindWithAddress(page).click()

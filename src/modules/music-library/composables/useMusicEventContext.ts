@@ -69,6 +69,7 @@ export function useMusicEventContext(
       events: eventsIndex.list,
       cardLinksByEvent: eventsIndex.cardLinksByEvent,
       cardsById: cardsIndex.byId,
+      supplyTypeMap: cardsIndex.supplyTypeMap,
       unitByCharacter,
       bannerCharacterUnitIdByEvent: eventMusicsIndex.bannerCharacterUnitIdByEvent,
       characterUnitsById: charactersIndex.characterUnitById,

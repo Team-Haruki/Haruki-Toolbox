@@ -4,7 +4,7 @@ import { toast } from "vue-sonner"
 import { runAsyncAction } from "@/composables/useAsyncAction"
 import { useRetryWait } from "@/composables/useRetryWait"
 import { copyTextToClipboard, isClipboardSupported } from "@/lib/clipboard"
-import { describeError, readApiErrorStatus } from "@/lib/error-utils"
+import { describeError, isBackendMessage, readApiErrorStatus } from "@/lib/error-utils"
 import { formatWait, readRetryAfter } from "@/lib/retry-after"
 import {
   getBotNeoStatus,
@@ -61,6 +61,16 @@ export function useBotNeoRegistration() {
       description: t("botNeo.toast.rateLimitedDescription", { wait: formatWait(seconds) }),
     })
     return true
+  }
+
+  /** Shows why `qq` was refused: under its field, or above the buttons of the code step, which has no such field. */
+  function showNumberRefusal(qq: number, message: string) {
+    if (step.value !== "input") {
+      formError.value = message
+    } else if (Number(qqNumber.value.trim()) === qq) {
+      // Another number may have been typed meanwhile; the toast still names the refusal.
+      qqError.value = message
+    }
   }
 
   function focusField(id: string) {
@@ -128,7 +138,7 @@ export function useBotNeoRegistration() {
           if (isQQNumberLimit(error)) {
             limitedNumber.value = String(qq)
             numberWait.start(readRetryAfter(error) ?? 0)
-            qqError.value = t("botNeo.toast.numberLimited")
+            showNumberRefusal(qq, t("botNeo.toast.numberLimited"))
             toast.error(t("botNeo.toast.rateLimitedTitle"), { description: t("botNeo.toast.numberLimited") })
             return
           }
@@ -136,7 +146,7 @@ export function useBotNeoRegistration() {
           if (waitAfterRefusal(error, sendWait)) return
 
           if (readApiErrorStatus(error) === 409) {
-            qqError.value = t("botNeo.toast.alreadyRegisteredDescription")
+            showNumberRefusal(qq, t("botNeo.toast.alreadyRegisteredDescription"))
             toast.error(t("botNeo.toast.alreadyRegisteredTitle"), {
               description: t("botNeo.toast.alreadyRegisteredDescription"),
             })
@@ -152,7 +162,11 @@ export function useBotNeoRegistration() {
           }
 
           const message = describeError(error, t("botNeo.toast.sendFailedFallback")).message
-          formError.value = message
+          if (isBackendMessage(error, "mailboxRefused")) {
+            showNumberRefusal(qq, message)
+          } else {
+            formError.value = message
+          }
           toast.error(t("botNeo.toast.sendFailedTitle"), { description: message })
         },
       },

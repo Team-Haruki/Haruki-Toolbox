@@ -16,7 +16,9 @@ const characters = [
   { id: 24, unit: "piapro" },
 ]
 
-const cards = [
+type CardRow = { id: number; characterId: number | null; cardRarityType: string; cardSupplyId?: number }
+
+const cards: CardRow[] = [
   // Event 1 cards: banner 4★ is the lowest 4★ cardId (109, chr 2); the VS
   // member (luka, 24) must not make the event count as mixed.
   { id: 109, characterId: 2, cardRarityType: "rarity_4" },
@@ -67,6 +69,8 @@ const events = [
   { id: 7, eventType: "marathon", startAt: null },
 ]
 
+const indexCards = (rows: readonly CardRow[]) => new Map(rows.map((card) => [card.id, { cardSupplyId: 1, ...card }]))
+
 function buildInput(): EventBoxCatalogInput {
   const cardLinksByEvent = new Map<number, { cardId: number }[]>()
   for (const link of eventCards) {
@@ -77,7 +81,10 @@ function buildInput(): EventBoxCatalogInput {
   return {
     events,
     cardLinksByEvent,
-    cardsById: new Map(cards.map((card) => [card.id, { characterId: card.characterId, cardRarityType: card.cardRarityType }])),
+    cardsById: indexCards(cards),
+    supplyTypeMap: new Map([
+      [1, "normal"], [3, "term_limited"], [4, "colorful_festival_limited"], [5, "bloom_festival_limited"], [6, "unit_event_limited"],
+    ]),
     unitByCharacter: new Map(characters.map((character) => [character.id, character.unit])),
     bannerCharacterUnitIdByEvent: new Map(),
     characterUnitsById: new Map(),
@@ -156,9 +163,9 @@ describe("buildEventBoxMapFromCatalog", () => {
     const input = buildInput()
     input.events = rows.map(([id]) => ({ id, eventType: "marathon", startAt: id }))
     input.cardLinksByEvent = new Map(rows.map(([id, , cards]) => [id, cards.map(([cardId]) => ({ cardId }))]))
-    input.cardsById = new Map(rows.flatMap(([, , cards]) => cards.map(([id, characterId]) => [
-      id, { characterId, cardRarityType: "rarity_4" },
-    ] as const)))
+    input.cardsById = indexCards(rows.flatMap(([, , cards]) => cards.map(([id, characterId]) => ({
+      id, characterId, cardRarityType: "rarity_4", cardSupplyId: id === 1144 || id === 1145 ? 4 : 1,
+    }))))
     input.bannerCharacterUnitIdByEvent = new Map(rows.map(([id, characterId]) => [id, characterId]))
     input.characterUnitsById = new Map([[3, { gameCharacterId: 3 }], [4, { gameCharacterId: 4 }]])
 
@@ -168,6 +175,27 @@ describe("buildEventBoxMapFromCatalog", () => {
     expect(boxes.get(173)).toEqual({ eventId: 173, characterId: 3, boxNumber: 5 })
     expect(boxes.get(203)).toEqual({ eventId: 203, characterId: 3, boxNumber: 6 })
     expect(boxes.get(220)).toEqual({ eventId: 220, characterId: 3, boxNumber: 7 })
+
+    input.bannerCharacterUnitIdByEvent = new Map()
+    expect(buildEventBoxMapFromCatalog(input)).toEqual(boxes)
+  })
+
+  it("does not take an event for a mixed one because of festival cards it carries along", () => {
+    for (const cardSupplyId of [4, 5]) {
+      const input = buildInput()
+      input.cardsById = indexCards([...cards, { id: 199, characterId: 5, cardRarityType: "rarity_4", cardSupplyId }])
+      input.cardLinksByEvent = new Map([...input.cardLinksByEvent, [2, [{ cardId: 199 }, { cardId: 200 }, { cardId: 201 }]]])
+      expect(buildEventBoxMapFromCatalog(input)).toEqual(map)
+    }
+  })
+
+  it("still takes it for a mixed one because of other limited cards", () => {
+    for (const cardSupplyId of [3, 6]) {
+      const input = buildInput()
+      input.cardsById = indexCards([...cards, { id: 199, characterId: 5, cardRarityType: "rarity_4", cardSupplyId }])
+      input.cardLinksByEvent = new Map([...input.cardLinksByEvent, [2, [{ cardId: 199 }, { cardId: 200 }, { cardId: 201 }]]])
+      expect(buildEventBoxMapFromCatalog(input).has(2)).toBe(false)
+    }
   })
 
   it("handles empty indexes", () => {
@@ -175,6 +203,7 @@ describe("buildEventBoxMapFromCatalog", () => {
       events: [],
       cardLinksByEvent: new Map(),
       cardsById: new Map(),
+      supplyTypeMap: new Map(),
       unitByCharacter: new Map(),
       bannerCharacterUnitIdByEvent: new Map(),
       characterUnitsById: new Map(),

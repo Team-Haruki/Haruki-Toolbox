@@ -5,6 +5,9 @@ export type EventBoxInfo = {
   boxNumber: number
 }
 
+/** Festival cards that an event carries along; its own banner has no part in them. */
+const FESTIVAL_SUPPLY_TYPES: ReadonlySet<string | undefined> = new Set(["colorful_festival_limited", "bloom_festival_limited"])
+
 type EventBoxCard = { characterId: number; rarity: string }
 type EventBoxCandidate = { id: number; startAt: number }
 
@@ -13,8 +16,10 @@ export type EventBoxCatalogInput = {
   events: readonly { id: number; eventType: string | null; startAt: number | null }[]
   /** eventId → event card links. */
   cardLinksByEvent: ReadonlyMap<number, readonly { cardId: number }[]>
-  /** cardId → card (character + rarity). */
-  cardsById: ReadonlyMap<number, { characterId: number | null; cardRarityType: string }>
+  /** cardId → card (character, rarity and how it is handed out). */
+  cardsById: ReadonlyMap<number, { characterId: number | null; cardRarityType: string; cardSupplyId: number | null }>
+  /** cardSupplyId → cardSupplyType. */
+  supplyTypeMap: ReadonlyMap<number, string>
   /** characterId → unit (null for unknown). */
   unitByCharacter: ReadonlyMap<number, string | null>
   /** Explicit story banner references, resolved through gameCharacterUnits. */
@@ -87,16 +92,17 @@ function assignEventBoxes(
 /**
  * Community "N箱" (box) counting: prefer the explicit event story banner,
  * falling back to the lowest-id 4★ event card when story metadata is absent.
- * Additional festival cards can precede the banner card (e.g. event 162), so
- * card ids must not override the story banner. The box number is the ordinal
- * of that event among the character's banner events, ordered by startAt.
- * Mixed events (event cards spanning multiple non-VS units) and World Link
- * (world_bloom) events count as nobody's box.
+ * Festival cards that an event carries along are left out: they can precede
+ * the banner card (event 162) and belong to another unit (event 229). The box
+ * number is the ordinal of that event among the character's banner events,
+ * ordered by startAt. Mixed events (event cards spanning multiple non-VS units)
+ * and World Link (world_bloom) events count as nobody's box.
  */
 export function buildEventBoxMapFromCatalog(input: EventBoxCatalogInput): Map<number, EventBoxInfo> {
   const cardById = new Map<number, EventBoxCard>()
   for (const [id, card] of input.cardsById) {
-    if (card.characterId != null) {
+    const supplyType = card.cardSupplyId == null ? undefined : input.supplyTypeMap.get(card.cardSupplyId)
+    if (card.characterId != null && !FESTIVAL_SUPPLY_TYPES.has(supplyType)) {
       cardById.set(id, { characterId: card.characterId, rarity: card.cardRarityType })
     }
   }

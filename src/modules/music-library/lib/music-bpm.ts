@@ -180,13 +180,14 @@ async function fetchText(url: string): Promise<string> {
   return response.text()
 }
 
-/** The chart text at `url`, read from the global host while the chosen one is failing. */
+/** The chart text at `url`, read from the global host while the chosen one is failing, and from that one if `global` fails too. */
 export async function fetchMusicScore(
   url: string,
   fetchFile: (url: string) => Promise<string> = fetchText,
 ): Promise<string> {
   const first = preferAssetHost(url)
-  const { value, usedFallback } = await loadWithAssetFallback(first, resolveAssetHostTwinUrl(first), fetchFile)
+  const second = first === url ? resolveAssetHostTwinUrl(url) : url
+  const { value, usedFallback } = await loadWithAssetFallback(first, second, fetchFile)
   if (usedFallback) {
     markAssetHostDown(first)
   }

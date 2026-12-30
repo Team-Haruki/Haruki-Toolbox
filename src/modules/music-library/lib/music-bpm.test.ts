@@ -91,6 +91,23 @@ describe("fetchMusicScore", () => {
     expect(asked).toEqual([url, twin, twin])
   })
 
+  it("asks the chosen host again when the global one fails meanwhile", async () => {
+    const asked: string[] = []
+    const failing = new Set([url])
+    const fetchFile = async (address: string) => {
+      asked.push(address)
+      if (failing.has(address)) {
+        throw new TypeError("Failed to fetch")
+      }
+      return SIMPLE_CHART
+    }
+    await fetchMusicScore(url, fetchFile)
+    failing.delete(url)
+    failing.add(twin)
+    expect(await fetchMusicScore(url, fetchFile)).toBe(SIMPLE_CHART)
+    expect(asked).toEqual([url, twin, twin, url])
+  })
+
   it("takes a 404 for an answer", async () => {
     const asked: string[] = []
     await expect(fetchMusicScore(url, async (address) => {

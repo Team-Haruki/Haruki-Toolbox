@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test"
+import { TranslatedError } from "@/lib/translated-error"
 import { isAssetHostDown, markAssetHostDown, resetAssetHostState } from "@/shared/sekai/asset-image-fallback"
 import {
   acquireCostumeContent,
+  explainEngineError,
   resolveCostumeContentBaseUrl,
   showArchiveBackdrop,
   type CostumeContentLease,
@@ -105,6 +107,9 @@ async function readAll(content: HarukiCostumeShopContent) {
   await content.provideBundle(bundle, context())
 }
 
+/** What opening version 1 of a mirror asks for: the catalog is started on before the engine wants it. */
+const opening = ["current.json", "catalogs/1.msgpack"]
+
 const paths = (version: string) => [`catalogs/${version}.msgpack`, "master/characters/3.json", "bundles/shader/live.bundle?h=h"]
 
 describe("acquireCostumeContent", () => {
@@ -130,6 +135,42 @@ describe("acquireCostumeContent", () => {
     expect(requested).toHaveLength(2)
   })
 
+  it("reads the catalog once although it is asked for early, and again after that download failed", async () => {
+    const base = "https://early.example/raw-bundles/jp/android/"
+    const requested = serve({ [base]: { version: "1", missing: ["catalogs/"] } })
+    const { content } = await acquire(base).open()
+    await expect(readAll(content)).rejects.toThrow("HTTP 404")
+    expect(requested).toEqual(opening.map((file) => base + file))
+    const again = serve({ [base]: { version: "1" } })
+    await readAll(content)
+    expect(again).toEqual(paths("1").map((path) => base + path))
+  })
+
+  it("ends the early catalog download with the signal of the one who took it", async () => {
+    const base = "https://aborted.example/raw-bundles/jp/android/"
+    serve({ [base]: { version: "1" } })
+    const answer = globalThis.fetch
+    let ended = 0
+    globalThis.fetch = (async (input: string, init?: RequestInit) => (
+      input.includes("catalogs/")
+        ? new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            ended += 1
+            reject(new DOMException("aborted", "AbortError"))
+          })
+        })
+        : answer(input, init)
+    )) as typeof fetch
+    const { assetBundleInfo } = (await acquire(base).open()).content
+    const taker = new AbortController()
+    const reading = typeof assetBundleInfo === "function"
+      ? Promise.resolve(assetBundleInfo({ signal: taker.signal }))
+      : Promise.resolve(assetBundleInfo)
+    taker.abort()
+    await expect(reading).rejects.toThrow()
+    expect(ended).toBe(1)
+  })
+
   it("keeps the content a while after its last user, then opens it anew", async () => {
     const base = "https://idle.example/raw-bundles/jp/android/"
     const requested = serve({ [base]: { version: "1" } })
@@ -142,7 +183,7 @@ describe("acquireCostumeContent", () => {
     back.release()
     await wait(40)
     expect((await acquire(base).open()).content).not.toBe(content)
-    expect(requested).toHaveLength(2)
+    expect(requested).toEqual([opening, opening].flatMap((files) => files.map((file) => base + file)))
     await expect(first.open()).rejects.toThrow("released")
   })
 
@@ -155,7 +196,7 @@ describe("acquireCostumeContent", () => {
     const next = acquire(en, 60_000)
     left.release()
     await acquire(jp).open()
-    expect(requested).toEqual([jp, jp].map((base) => `${base}current.json`))
+    expect(requested).toEqual([jp, jp].flatMap((base) => opening.map((file) => base + file)))
     next.release()
   })
 
@@ -269,8 +310,11 @@ describe("the China route", () => {
     serve({ [china]: { version: "1" }, [global]: { version: "1" } })
     const { content } = await acquire(china).open()
     const requested = serve({ [china]: { status: 502 }, [global]: { version: "1" } })
+    // The catalog came with the opening; asked for again it is read again.
     await readAll(content)
-    expect(requested).toEqual([china + paths("1")[0], ...paths("1").map((path) => global + path)])
+    await readAll(content)
+    const [catalog, master, model] = paths("1")
+    expect(requested).toEqual([china + master, ...[master, model, catalog, master, model].map((path) => global + path)])
   })
 
   it("ends in a clear error when both hosts lack the mirror", async () => {
@@ -342,13 +386,13 @@ describe("the characters' rows in columns", () => {
 
   let mirrors = 0
 
-  /** Character 3's rows from a mirror of its own, and the files asked for after `current.json`. */
+  /** Character 3's rows from a mirror of its own, and the files asked for after the opening ones. */
   async function read(mirror: Mirror) {
     const root = `https://compact-${++mirrors}.example/raw-bundles/jp/android/`
     const requested = serve({ [root]: { version: "1", ...mirror } })
     const { content } = await acquire(root).open()
     const rows: unknown = await content.provideMasterData(3)
-    return { rows, requested: requested.slice(1).map((url) => url.replace(root, "")) }
+    return { rows, requested: requested.slice(opening.length).map((url) => url.replace(root, "")) }
   }
 
   it("come from the directory current.json names, with its version", async () => {
@@ -377,10 +421,21 @@ it("asks for a bundle's smaller copy by its catalog row where current.json names
   const row = { bundleName: "shader/live", hash: "h", crc: -1, fileSize: 2 } as HarukiOriginalAssetBundleElement
   for (const [packedBundles, copies] of [["packed/", ["packed/shader/live-4294967295-2.bundle.br"]], [undefined, []], ["https://elsewhere.example/", []]] as const) {
     const base = `https://packed-${copies.length}-${typeof packedBundles}.example/raw-bundles/jp/android/`
-    const requested = serve({ [base]: { version: "1", current: { packedBundles } } })
+    const requested = serve({ [base]: { version: "1", current: { packedBundles, packedFiles: "files/" } } })
+    // The engine is not told of the copies: it would read them past the loading bar and the second route.
     const { content } = await acquire(base).open()
     // What the test mirror serves is no bundle, so the plain one follows.
     await content.provideBundle(row, context())
-    expect(requested.slice(1).map((url) => url.replace(base, ""))).toEqual([...copies, "bundles/shader/live.bundle?h=h"])
+    expect(requested.slice(opening.length).map((url) => url.replace(base, ""))).toEqual([...copies, "bundles/shader/live.bundle?h=h"])
+  }
+})
+
+it("says that the browser is too old where the engine cannot start, and leaves other errors alone", () => {
+  const refused = new RangeError("WebAssembly.Module is disallowed on the main thread, if the buffer size is larger than 4KB.")
+  const explained = explainEngineError(refused)
+  expect(explained).toBeInstanceOf(TranslatedError)
+  expect((explained as TranslatedError).cause).toBe(refused)
+  for (const other of [new RangeError("could not allocate memory"), new TypeError("Failed to fetch")]) {
+    expect(explainEngineError(other)).toBe(other)
   }
 })

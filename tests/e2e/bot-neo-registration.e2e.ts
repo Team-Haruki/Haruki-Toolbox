@@ -155,17 +155,21 @@ test("checks the QQ number and the code next to their fields before asking the s
   await expect(code).toHaveValue("")
 })
 
-test("puts a rejected request where it belongs", async ({ page }) => {
-  await openRegistration(page, { sendMail: fail(409, "already registered") })
-  const qq = page.locator("#bot-neo-qq")
-  await expect(qq).toBeVisible({ timeout: 30_000 })
-  await qq.fill(QQ)
-  await qq.press("Enter")
+for (const [name, answer] of [
+  ["a registered number", fail(409, "already registered")],
+  ["a mailbox that takes no mail", fail(422, "this mailbox does not accept our emails")],
+] as const) {
+  test(`puts the refusal of ${name} next to its field`, async ({ page }) => {
+    await openRegistration(page, { sendMail: answer })
+    const qq = page.locator("#bot-neo-qq")
+    await expect(qq).toBeVisible({ timeout: 30_000 })
+    await qq.fill(QQ)
+    await qq.press("Enter")
 
-  // "Already registered" is about this number: it stays on the first step, next to the field.
-  await expect(page.locator("#bot-neo-qq-error")).toBeVisible()
-  await expect(panel(page)).toHaveAttribute("data-step", "input")
-})
+    await expect(page.locator("#bot-neo-qq-error")).toBeVisible()
+    await expect(panel(page)).toHaveAttribute("data-step", "input")
+  })
+}
 
 test("says a wrong code next to the code field and stays on the step", async ({ page }) => {
   await openRegistration(page, { register: fail(400, "verification code is wrong or expired") })
@@ -213,6 +217,36 @@ test("a refused resend leaves the code that arrived usable", async ({ page }) =>
   await code.fill("123456")
   await code.press("Enter")
   await expect(page.getByTestId("bot-neo-result")).toBeVisible()
+})
+
+test("says on the code step why a resend was refused", async ({ page }) => {
+  const backend: Backend = {}
+  await openRegistration(page, backend)
+  await page.locator("#bot-neo-qq").fill(QQ)
+  await page.locator("#bot-neo-qq").press("Enter")
+  await expect(page.locator("#bot-neo-code")).toBeVisible()
+
+  backend.sendMail = fail(422, "this mailbox does not accept our emails")
+  await page.getByTestId("bot-neo-resend").click()
+  await expect(page.getByTestId("bot-neo-verify-form").getByText(/邮件发不到这个邮箱|does not accept our emails/)).toBeVisible()
+  await expect(panel(page)).toHaveAttribute("data-step", "verify")
+})
+
+test("does not put the refusal of one number on the next one typed", async ({ page }) => {
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => { answer = resolve })
+  await openRegistration(page, { sendMail: fail(409, "already registered") })
+  await page.route("**/api/haruki-bot-neo/send-mail", async (route) => {
+    await answered
+    await route.fallback()
+  })
+  const qq = page.locator("#bot-neo-qq")
+  await qq.fill(QQ)
+  await qq.press("Enter")
+  await qq.fill("23456789")
+  answer()
+  await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
+  await expect(page.locator("#bot-neo-qq-error")).toHaveCount(0)
 })
 
 test("a number that got too many codes does not hold back another one", async ({ page }) => {

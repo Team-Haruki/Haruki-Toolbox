@@ -44,6 +44,7 @@ export default {
     "invalidServer": "選擇的遊戲伺服器無效。請重新選擇伺服器後再試。",
     "uploadProcessFailed": "上傳的資料無法處理。請確認檔案是完整、未修改的抓包資料，然後重新上傳。",
     "uploadOwnerBanned": "這個遊戲帳號的所有者已被封禁，無法上傳",
+    "uploadCNMysekai": "由於法規限制，本站不提供國服烤森（MySekai）資料上傳",
     "uploadTooLarge": "資料太大，伺服器無法儲存。請確認上傳的是正確的抓包資料檔案。",
     "uploadsBusy": "正在處理的大檔案太多，這次沒有儲存。請在 {wait}後重試。",
     "mysekaiRetrieveFailed": "無法獲取烤森資料（MySekai），可能是這個遊戲帳號還沒有完成烤森（MySekai）教程。請在遊戲裡完成教程後再試。",
@@ -82,6 +83,7 @@ export default {
     "captchaFailed": "人機驗證未通過。請重新完成驗證後再試。",
     "captchaUnavailable": "人機驗證暫時不可用，請稍後再試",
     "verificationMailNotSent": "郵件沒有發出，請稍後再試",
+    "mailboxRefused": "郵件發不到這個信箱，請檢查地址或換一個",
     "accountCheckUnavailable": "暫時無法確認帳號，請稍後再試",
     "recoveryMailsLimited": "請使用已收到的郵件，或最多等 10 分鐘再試",
     "invalidVerificationCode": "驗證碼不正確。請檢查後重新輸入。",
@@ -972,6 +974,7 @@ export default {
       }
     },
     "viewer": {
+      "browserTooOld": "瀏覽器版本過低，請更新後再試",
       "loadError": "3D 模型載入失敗",
       "loadingProgress": "正在下載模型 {done}/{total} · {mb} MB",
       "loadingPrepare": "正在準備…",

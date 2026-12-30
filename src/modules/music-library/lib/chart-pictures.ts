@@ -133,11 +133,13 @@ export async function loadChartPicture(
   try {
     return await fetchImage(first)
   } catch (error) {
-    if (shouldRetryAssetOnFallback(error)) {
+    const hostFailed = shouldRetryAssetOnFallback(error)
+    if (hostFailed) {
       markAssetHostDown(first)
     }
-    const twin = resolveAssetHostTwinUrl(first)
-    return twin ? fetchImage(twin).catch(() => null) : null
+    // `global` has every file there is: only when it fails is the chosen host asked after it.
+    const second = first === url ? resolveAssetHostTwinUrl(url) : hostFailed ? url : null
+    return second ? fetchImage(second).catch(() => null) : null
   }
 }
 

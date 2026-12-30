@@ -75,6 +75,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   /** Retry was pressed: the caller reloads what it failed to load. */
   retry: []
+  /** A load ended, with the model or an error: the network is free for the rest of the page. */
+  settled: []
 }>()
 
 const { t } = useI18n()
@@ -240,6 +242,7 @@ async function loadRecipe() {
   } finally {
     if (generation === loadGeneration) {
       endLoadProgress()
+      emit("settled")
     }
   }
 }

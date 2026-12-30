@@ -96,13 +96,18 @@ function isAssetEndpointLatencyResult(value: unknown): value is AssetEndpointLat
         && (checkedAt === null || typeof checkedAt === 'number')
 }
 
-/** Another host must be this much faster before pictures move to it. */
+/**
+ * Another host must be this much faster before pictures move to it. The China
+ * CDN fetches the probe from its origin every time, to show whether it can;
+ * nearly all pictures come from its cache and arrive sooner than the probe.
+ */
 const ASSET_ENDPOINT_SWITCH_GAIN_MS = 100
 
 /**
- * The fastest host, except that `current`, the one already in use, is kept
- * while it answers and is about as fast: every picture a visitor has cached
- * comes from there, and changing over loads them all again.
+ * The host in use (`current`, or the default on a first visit), unless the
+ * other one is clearly faster or the only one that answers: every picture a
+ * visitor has cached comes from the host in use, and changing over loads them
+ * all again.
  */
 export function chooseAssetEndpoint(
     results: Readonly<Record<SekaiAssetEndpointPreference, AssetEndpointLatencyResult>>,
@@ -111,8 +116,8 @@ export function chooseAssetEndpoint(
     const elapsedOf = (type: SekaiAssetEndpointPreference) =>
         results[type].status === 'ok' ? results[type].elapsedMs ?? Infinity : Infinity
     const kept = current ?? DEFAULT_SEKAI_ASSET_ENDPOINT
-    const margin = current ? ASSET_ENDPOINT_SWITCH_GAIN_MS : 0
-    return ASSET_ENDPOINT_TYPES.find((type) => type !== kept && elapsedOf(type) + margin < elapsedOf(kept)) ?? kept
+    return ASSET_ENDPOINT_TYPES.find((type) =>
+        type !== kept && elapsedOf(type) + ASSET_ENDPOINT_SWITCH_GAIN_MS < elapsedOf(kept)) ?? kept
 }
 
 /** Saved latency results for today's routes only (drops a retired route's entry). */

@@ -44,6 +44,7 @@ export default {
     "invalidServer": "The selected game server is invalid. Pick a server again and retry.",
     "uploadProcessFailed": "The uploaded data could not be processed. Make sure the file is complete, unmodified capture data, then upload it again.",
     "uploadOwnerBanned": "The owner of this game account is banned, so nothing can be uploaded for it",
+    "uploadCNMysekai": "Due to legal restrictions, CN MySekai uploads are not provided",
     "uploadTooLarge": "This data is too large to be saved. Check that you picked the right capture file.",
     "uploadsBusy": "Too many large files are being processed, so nothing was saved. Try again in {wait}.",
     "mysekaiRetrieveFailed": "MySekai (home area) data could not be retrieved; this game account may not have finished the MySekai tutorial yet. Finish it in the game and try again.",
@@ -82,6 +83,7 @@ export default {
     "captchaFailed": "The CAPTCHA check failed. Complete it again and retry.",
     "captchaUnavailable": "The CAPTCHA check is not available right now. Try again later.",
     "verificationMailNotSent": "The email could not be sent. Try again later.",
+    "mailboxRefused": "This mailbox does not accept our emails. Check the address or use another one.",
     "accountCheckUnavailable": "Your account could not be checked. Try again later.",
     "recoveryMailsLimited": "Use the email you already received, or wait up to 10 minutes",
     "invalidVerificationCode": "The verification code is incorrect. Check it and enter it again.",
@@ -972,6 +974,7 @@ export default {
       }
     },
     "viewer": {
+      "browserTooOld": "Your browser is too old. Update it and try again",
       "loadError": "Failed to load the 3D model",
       "loadingProgress": "Downloading models {done}/{total} · {mb} MB",
       "loadingPrepare": "Preparing…",

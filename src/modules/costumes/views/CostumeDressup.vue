@@ -46,6 +46,7 @@ import CatalogPagination from "@/shared/components/catalog/CatalogPagination.vue
 import CatalogRegionSelect from "@/shared/components/catalog/CatalogRegionSelect.vue"
 import { buildCatalogCharacterMap, resolveSekaiCharacterColor, type CatalogCharacter } from "@/shared/sekai/catalog"
 import { resolveSekaiUnitLabel } from "@/shared/sekai/labels"
+import { knownCharacterUnit } from "@/shared/sekai/rules/roster"
 import { isSekaiUnit } from "@/shared/sekai/rules/units"
 import { loadMasterFilesCacheFirst } from "@/shared/sekai/master-loader"
 import SekaiAssetImage from "@/shared/components/SekaiAssetImage.vue"
@@ -277,7 +278,9 @@ function setBackground(value: AcceptableValue) {
   }
 }
 
-const defaultUnit = computed<string | null>(() => characterMap.value.get(characterId.value)?.unit ?? null)
+// Before the names are there, the parts of a known character can already load; another unit's (a link to Miku's) wait.
+const defaultUnit = computed<string | null>(() => characterMap.value.get(characterId.value)?.unit
+  ?? (characterMap.value.size === 0 && unitOverride.value == null ? knownCharacterUnit(characterId.value) : null))
 const roleCharacterId = computed<number | null>(() => characterId.value)
 // Only a character whose CostumeShop changes unit (Miku) has other unit versions.
 const roleUnit = computed<string | null>(() =>
@@ -325,7 +328,9 @@ const lenderError = computed(() => wornLenderError.value ?? [...lentOutfitErrors
 /** Brings the outfit and the motion to what the role, the server and the lenders have. */
 function settleOutfit() {
   const role = roleData.value
-  if (role == null) {
+  // Who may lend is only known with the characters.
+  const borrows = hairFrom.value != null || headFrom.value != null || bodyFrom.value != null
+  if (role == null || (borrows && characterMap.value.size === 0)) {
     return
   }
   let next = settleLenders(settleOwnParts(outfit.value, role), hairDonorIds.value)
@@ -625,6 +630,14 @@ const visibleGroups = computed<RackGroup[]>(() => {
 // ~2.7k entries for a character — so the rack pages, and follows the current
 // selection to whatever page it sits on when the slot or character changes.
 const RACK_PAGE_SIZE = 48
+/** The thumbnails past the first rows wait for the model: they share its connection, and it is what the page is for. */
+const FIRST_THUMBNAILS = 12
+const THUMBNAILS_WAIT_MS = 4_000
+const allThumbnails = ref(false)
+const thumbnailTimer = setTimeout(() => {
+  allThumbnails.value = true
+}, THUMBNAILS_WAIT_MS)
+onScopeDispose(() => clearTimeout(thumbnailTimer))
 const page = ref(1)
 const pageSize = ref(RACK_PAGE_SIZE)
 const rackAnchor = ref<HTMLElement | null>(null)
@@ -1249,6 +1262,7 @@ watch(() => route.query, () => {
               :background="background"
               class="aspect-auto h-(--stage-height) lg:h-[calc(100vh-11rem)] lg:min-h-96"
               @retry="reloadFailedLists"
+              @settled="allThumbnails = true"
             />
           </div>
           <div class="flex flex-col gap-2">
@@ -1711,7 +1725,7 @@ watch(() => route.query, () => {
                 :aria-label="t(`costumes.dressup.${activeSlot}`)"
               >
                 <div
-                  v-for="group in pagedGroups"
+                  v-for="(group, index) in pagedGroups"
                   :key="group.key"
                   class="flex min-w-0 flex-col gap-1"
                 >
@@ -1729,7 +1743,7 @@ watch(() => route.query, () => {
                         isGroupSelected(group) ? 'ring-primary' : 'ring-transparent group-hover:ring-border',
                       ]"
                     >
-                      <SekaiAssetImage :sources="thumbnailSources(activeOption(group))" :alt="group.name" fit="contain" placeholder-class="bg-transparent" />
+                      <SekaiAssetImage v-if="allThumbnails || index < FIRST_THUMBNAILS" :sources="thumbnailSources(activeOption(group))" :alt="group.name" fit="contain" placeholder-class="bg-transparent" />
                       <span v-if="tileLabels(group).length > 0" class="absolute top-1 left-1 flex flex-col items-start gap-0.5">
                         <span
                           v-for="label in tileLabels(group)"
@@ -1776,7 +1790,7 @@ watch(() => route.query, () => {
                       ]"
                       @click="selectOption(option.id)"
                     >
-                      <SekaiAssetImage :sources="thumbnailSources(option)" :alt="option.colorName || option.name" fit="contain" placeholder-class="bg-transparent" />
+                      <SekaiAssetImage v-if="allThumbnails" :sources="thumbnailSources(option)" :alt="option.colorName || option.name" fit="contain" placeholder-class="bg-transparent" />
                     </button>
                   </div>
                   <span v-else-if="activeOption(group).colorName" class="truncate text-[10px] leading-tight text-muted-foreground">

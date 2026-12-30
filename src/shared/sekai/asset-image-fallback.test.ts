@@ -1,5 +1,6 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test"
 import {
+  ASSET_HOST_DOWN_AGAIN_MS,
   ASSET_HOST_DOWN_MS,
   isAssetHostDown,
   isMissingPicture,
@@ -146,5 +147,29 @@ describe("preferAssetHost", () => {
     markAssetHostDown(THUMB, now)
     expect(preferAssetHost(THUMB, now + 1)).toBe(THUMB_GLOBAL)
     expect(preferAssetHost(THUMB, now + ASSET_HOST_DOWN_MS + 1)).toBe(THUMB)
+  })
+
+  test("keeps a host that fails again soon behind its twin for longer", () => {
+    const first = 1_000_000
+    markAssetHostDown(THUMB, first)
+    const second = first + ASSET_HOST_DOWN_MS + 1
+    markAssetHostDown(THUMB, second)
+    expect(preferAssetHost(THUMB, second + ASSET_HOST_DOWN_MS + 1)).toBe(THUMB_GLOBAL)
+    expect(preferAssetHost(THUMB, second + ASSET_HOST_DOWN_AGAIN_MS + 1)).toBe(THUMB)
+  })
+
+  test("counts the failures of one burst once", () => {
+    const now = 1_000_000
+    markAssetHostDown(THUMB, now)
+    markAssetHostDown(THUMB, now + 5)
+    expect(preferAssetHost(THUMB, now + ASSET_HOST_DOWN_MS + 1)).toBe(THUMB)
+  })
+
+  test("starts over after a quiet while", () => {
+    const now = 1_000_000
+    markAssetHostDown(THUMB, now)
+    const later = now + ASSET_HOST_DOWN_AGAIN_MS + 1
+    markAssetHostDown(THUMB, later)
+    expect(preferAssetHost(THUMB, later + ASSET_HOST_DOWN_MS + 1)).toBe(THUMB)
   })
 })
