@@ -61,6 +61,8 @@ const row = (page: Page, uid: string) => page.getByTestId("game-bindings").locat
 
 test("saves whole switch objects with the ones that were on screen", async ({ page }) => {
   const { writes } = await openBindings(page)
+  // The list counts the switches of the dialog, not the retired ones.
+  await expect(row(page, OTHER_UID)).toContainText(/1\/4.*1\/3/)
   await row(page, OTHER_UID).getByRole("button", { name: "编辑" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByTestId("binding-permissions-suite")).toContainText("包括生日、设备信息和登录令牌")
