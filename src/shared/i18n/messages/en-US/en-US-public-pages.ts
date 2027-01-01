@@ -229,7 +229,7 @@ export default {
     },
     "privacy": {
       "title": "Privacy Policy",
-      "lastUpdated": "Last updated: 2026-12-29",
+      "lastUpdated": "Last updated: 2027-01-01",
       "intro": "This Privacy Policy explains how Haruki Toolbox collects, uses, stores, shares, and protects your information. Haruki Dev Team is a fan-run volunteer development and maintenance group, and we aim to handle data in a clear, limited, and necessary way.",
       "contactLead": "For privacy questions, contact: ",
       "sections": {
@@ -310,11 +310,12 @@ export default {
           "bullets": {
             "noSale": "We do not sell, rent, or share your personal information for advertising profiling.",
             "harukiServices": "Uploaded or bound data is used by default only to provide advanced features in Haruki Toolbox and HarukiBot NEO. Others receive this data only after you turn it on or authorize it yourself, through third-party QQ group bot sync, public API queries, OAuth authorization, game account data grants, or QQ query authorization.",
-            "botSync": "Third-party QQ group bot sync: after you switch on Kaosen Bot, SakuraBot, ResonaBot, or LunaBot in the binding settings, we send the complete uploaded data, with the region and game UID, to the operator of that bot on every upload. The date of birth, device information, login token, linked platforms, and transfer information contained in account data are sent too, whatever your public API and OAuth settings say. Switching it off only stops later uploads. Data already sent is kept by the operator and we cannot take it back; ask the operator of the bot to delete it.",
+            "botSync": "Third-party QQ group bot sync: after you switch on Kaosen Bot, SakuraBot, or ResonaBot in the binding settings, we send the complete uploaded data, with the region and game UID, to the operator of that bot on every upload. The date of birth, device information, login token, linked platforms, and transfer information contained in account data are sent too, whatever your public API and OAuth settings say. Switching it off only stops later uploads. Data already sent is kept by the operator and we cannot take it back; ask the operator of the bot to delete it. Syncing to LunaBot stopped on 2027-01-01; data sent before that is likewise kept by its operator.",
             "grants": "Data grants: a user you grant game account data to, the apps they have authorized, and their iOS module can use the granted data until the grant expires or you revoke it. A person with QQ query authorization can query all your verified game accounts, including ones you bind later, until you delete the authorization.",
             "analytics": "Visit statistics: public pages use Google Analytics. This site sends the visits itself, without loading a Google script and without cookies. Cookies that script left earlier are deleted, and the visitor number in them stays in use. Google receives the page address and title, the referring site, language, screen size, browser information, your IP address, how often you have visited, when the current visit began, and a random number kept in your browser that is not tied to your account, and may process this outside mainland China. Sign-in, account settings, authorization, ticket, and admin pages are not counted, and we do not send your account or game data to it. You can turn this off with your browser's content blocking or the opt-out add-on Google provides, without affecting the service.",
             "google": "If you sign in with Google, Google processes the relevant third-party login information under its own policies.",
             "cdn": "We use Cloudflare, EdgeOne, and CDN services to distribute static assets and improve performance and availability. If you select the CDN route in settings, signed-in requests and uploads also pass through the CDN; OAuth, admin, and transfer-code requests do not use the CDN route.",
+            "tickets": "We may use a third-party AI service to help handle the tickets you submit; the ticket content and the account information needed to handle them are then sent to that service.",
             "email": "We use email services to send account, security, and service-related emails. Ory Kratos/Hydra is self-hosted for authentication and authorization."
           }
         },

@@ -7,8 +7,8 @@ const UID = "7483920184756"
 const OTHER_UID = "7483920184757"
 const NOW = "2026-12-01T04:00:00Z"
 
-const suite = (on: Record<string, boolean> = {}) => ({ allowPublicApi: false, allowSakura: false, allow8823: false, allowResona: false, allowLuna: false, ...on })
-const mysekai = (on: Record<string, boolean> = {}) => ({ allowPublicApi: false, allow8823: false, allowResona: false, allowLuna: false, ...on })
+const suite = (on: Record<string, boolean> = {}) => ({ allowPublicApi: false, allowSakura: false, allow8823: false, allowResona: false, ...on })
+const mysekai = (on: Record<string, boolean> = {}) => ({ allowPublicApi: false, allow8823: false, allowResona: false, ...on })
 
 interface Binding { server: string; userId: string; verified: boolean; isDefault?: boolean; suite: Record<string, boolean>; mysekai: Record<string, boolean> }
 interface Write { path: string; method: string; body: Record<string, unknown> }
@@ -20,8 +20,8 @@ interface Write { path: string; method: string; body: Record<string, unknown> }
 async function openBindings(page: Page, backend: "live" | "new" = "new") {
   const stored: Binding[] = [
     { server: "jp", userId: UID, verified: true, isDefault: true, suite: suite({ allowSakura: true }), mysekai: mysekai() },
-    // The live backend still stores the retired furniture switch.
-    { server: "en", userId: OTHER_UID, verified: true, suite: suite({ allowLuna: true }), mysekai: { ...mysekai({ allow8823: true }), allowFixtureApi: true } },
+    // The backend may still store retired switches: furniture and LunaBot.
+    { server: "en", userId: OTHER_UID, verified: true, suite: { ...suite({ allowResona: true }), allowLuna: true }, mysekai: { ...mysekai({ allow8823: true }), allowFixtureApi: true } },
   ]
   const writes: Write[] = []
 
@@ -61,11 +61,14 @@ const row = (page: Page, uid: string) => page.getByTestId("game-bindings").locat
 
 test("saves whole switch objects with the ones that were on screen", async ({ page }) => {
   const { writes } = await openBindings(page)
+  // The list counts the switches of the dialog, not the retired ones.
+  await expect(row(page, OTHER_UID)).toContainText(/1\/4.*1\/3/)
   await row(page, OTHER_UID).getByRole("button", { name: "编辑" }).click()
   const dialog = page.getByRole("dialog")
   await expect(dialog.getByTestId("binding-permissions-suite")).toContainText("包括生日、设备信息和登录令牌")
   await expect(dialog).not.toContainText("家具")
-  await dialog.locator("#binding-suite-allowLuna").click()
+  await expect(dialog).not.toContainText("LunaBot")
+  await dialog.locator("#binding-suite-allowResona").click()
   await dialog.getByRole("button", { name: "保存" }).click()
   await expect(dialog).toBeHidden()
 
@@ -75,7 +78,7 @@ test("saves whole switch objects with the ones that were on screen", async ({ pa
     body: {
       suite: suite(),
       mysekai: mysekai({ allow8823: true }),
-      expected: { suite: suite({ allowLuna: true }), mysekai: mysekai({ allow8823: true }) },
+      expected: { suite: suite({ allowResona: true }), mysekai: mysekai({ allow8823: true }) },
     },
   }])
 })
@@ -90,19 +93,19 @@ for (const backend of ["live", "new"] as const) {
     await expect(dialog.locator("#binding-suite-allowSakura")).toBeChecked()
 
     stored[0]!.suite = suite()
-    await dialog.locator("#binding-suite-allowLuna").click()
+    await dialog.locator("#binding-suite-allowResona").click()
     await dialog.getByRole("button", { name: "保存" }).click()
     await expect(page.getByText("已在别处更改")).toBeVisible()
     await expect(dialog.locator("#binding-suite-allowSakura")).not.toBeChecked()
-    await expect(dialog.locator("#binding-suite-allowLuna")).not.toBeChecked()
+    await expect(dialog.locator("#binding-suite-allowResona")).not.toBeChecked()
     expect(stored[0]!.suite).toEqual(suite())
     expect(writes).toEqual([])
 
     // Saving what is shown now works.
-    await dialog.locator("#binding-suite-allowLuna").click()
+    await dialog.locator("#binding-suite-allowResona").click()
     await dialog.getByRole("button", { name: "保存" }).click()
     await expect(dialog).toBeHidden()
-    expect(stored[0]!.suite).toEqual(suite({ allowLuna: true }))
+    expect(stored[0]!.suite).toEqual(suite({ allowResona: true }))
   })
 
   test(`a list that is out of date opens with the stored switches (${backend} backend)`, async ({ page }) => {
@@ -112,10 +115,10 @@ for (const backend of ["live", "new"] as const) {
     const dialog = page.getByRole("dialog")
     await expect(dialog.locator("#binding-suite-allowSakura")).not.toBeChecked()
 
-    await dialog.locator("#binding-suite-allowLuna").click()
+    await dialog.locator("#binding-suite-allowResona").click()
     await dialog.getByRole("button", { name: "保存" }).click()
     await expect(dialog).toBeHidden()
-    expect(stored[0]!.suite).toEqual(suite({ allowLuna: true }))
+    expect(stored[0]!.suite).toEqual(suite({ allowResona: true }))
   })
 
   test(`changing the default account leaves every switch alone (${backend} backend)`, async ({ page }) => {
@@ -133,7 +136,7 @@ test("a switch turned off elsewhere while it is being saved stays off", async ({
   const { stored, writes } = await openBindings(page, "new")
   await row(page, UID).getByRole("button", { name: "编辑" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.locator("#binding-suite-allowLuna").click()
+  await dialog.locator("#binding-suite-allowResona").click()
   // After the page read the account for the last time, before the update arrives.
   await page.route("**/game-account/**", (route) => {
     stored[0]!.suite = suite()
@@ -150,13 +153,13 @@ test("nothing is sent when the stored switches cannot be read", async ({ page })
   const { writes } = await openBindings(page, "live")
   await row(page, UID).getByRole("button", { name: "编辑" }).click()
   const dialog = page.getByRole("dialog")
-  await dialog.locator("#binding-suite-allowLuna").click()
+  await dialog.locator("#binding-suite-allowResona").click()
   await page.route(/\/api\/user\/me$/, (route) => route.fulfill({
     status: 500, contentType: "application/json", body: JSON.stringify({ status: 500, message: "failed to query user" }),
   }))
   await dialog.getByRole("button", { name: "保存" }).click()
   await expect(page.getByText("保存失败")).toBeVisible()
-  await expect(dialog.locator("#binding-suite-allowLuna")).toBeChecked()
+  await expect(dialog.locator("#binding-suite-allowResona")).toBeChecked()
   expect(writes).toEqual([])
 })
 

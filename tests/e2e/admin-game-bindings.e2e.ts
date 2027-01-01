@@ -24,8 +24,9 @@ function createBindings() {
       server: "jp",
       gameUserId: "7480000000000001",
       verified: true,
-      suite: { allowPublicApi: true, allowSakura: true, allow8823: false, allowResona: false, allowLuna: false },
-      mysekai: { allowPublicApi: false, allowFixtureApi: true, allow8823: false, allowResona: false, allowLuna: false },
+      // LunaBot is retired; a stored switch of it is neither shown nor counted.
+      suite: { allowPublicApi: true, allowSakura: true, allow8823: false, allowResona: false, allowLuna: true },
+      mysekai: { allowPublicApi: false, allowFixtureApi: true, allow8823: false, allowResona: false },
       owner: { userId: "8532047001", name: "Seiun", email: "seiun@example.com", role: "admin" },
     },
     {
@@ -33,7 +34,7 @@ function createBindings() {
       server: "cn",
       gameUserId: "7480000000000002",
       verified: false,
-      suite: { allowPublicApi: false, allowSakura: false, allow8823: false, allowResona: false, allowLuna: false },
+      suite: { allowPublicApi: false, allowSakura: false, allow8823: false, allowResona: false },
       owner: { userId: "8532047002", name: `a-user-with-${"a-very-long-".repeat(12)}name`, email: "long@example.com", role: "user" },
     },
     {
@@ -155,7 +156,7 @@ test.describe("admin game bindings", () => {
     await expect(first).toContainText("Seiun")
     await expect(first).toContainText(/管理员|Admin/)
     await expect(first).toContainText(/已验证|Verified/)
-    await expect(first).toContainText(/账号 2\/5 · 烤森 0\/4|Suite 2\/5 · MySekai 0\/4/)
+    await expect(first).toContainText(/账号 2\/4 · 烤森 0\/3|Suite 2\/4 · MySekai 0\/3/)
     await expect(first).toContainText(/已开启公开查询|Public query on/)
     await expect(bindingRow(page, "cn:7480000000000002")).toContainText(/未验证|Unverified/)
     // No name: the user id stands in for it.
@@ -190,7 +191,7 @@ test.describe("admin game bindings", () => {
     const publicQuery = suite.getByRole("switch", { name: /公开查询|public/i })
     await expect(publicQuery).toBeChecked()
     await publicQuery.click()
-    await suite.getByRole("switch", { name: /LunaBot/ }).click()
+    await suite.getByRole("switch", { name: /ResonaBot/ }).click()
     await dialog.getByRole("button", { name: /^(保存|Save)$/ }).click()
 
     await expect(dialog).toBeHidden()
@@ -200,8 +201,8 @@ test.describe("admin game bindings", () => {
         path: "/api/admin/users/8532047001/game-account-bindings/jp/7480000000000001",
         query: {},
         body: {
-          suite: { allowPublicApi: false, allowSakura: true, allow8823: false, allowResona: false, allowLuna: true },
-          mysekai: { allowPublicApi: false, allow8823: false, allowResona: false, allowLuna: false },
+          suite: { allowPublicApi: false, allowSakura: true, allow8823: false, allowResona: true },
+          mysekai: { allowPublicApi: false, allow8823: false, allowResona: false },
         },
       },
     ])

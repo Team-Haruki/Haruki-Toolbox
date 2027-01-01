@@ -4,6 +4,7 @@ import type { GameAccountBinding, SekaiRegion } from "@/types/store"
 import { Button } from "@/components/ui/button"
 import GameAccountOption from "@/shared/components/GameAccountOption.vue"
 import SettingsGroup from "@/shared/components/settings/SettingsGroup.vue"
+import { normalizeMysekaiPermissions, normalizeSuitePermissions } from "@/lib/game-binding-permissions"
 import VerificationStatusBadge from "@/modules/user-settings/components/VerificationStatusBadge.vue"
 import { Gamepad2, KeyRound, Pencil, Plus, Star, Trash2 } from "lucide-vue-next"
 
@@ -23,18 +24,18 @@ const emit = defineEmits<{
 const { t } = useI18n()
 
 /**
- * How many of an upload's sharing switches are on, as "3/5". The switches
+ * How many of an upload's sharing switches are on, as "3/4". The switches
  * live in the edit dialog; the list only says how open each upload is.
- * null when the binding carries no settings for that upload.
+ * null when the binding carries no settings for that upload. Normalized
+ * first: the backend may still store switches that are retired.
  */
-function sharingCount(settings: object | null | undefined): string | null {
-  if (settings == null) {
-    return null
-  }
-
-  const values = Object.values(settings)
-  return `${values.filter((value) => value === true).length}/${values.length}`
+function sharingCount(switches: object): string {
+  const values = Object.values(switches)
+  return `${values.filter(Boolean).length}/${values.length}`
 }
+
+const suiteCount = ({ suite }: GameAccountBinding) => suite == null ? null : sharingCount(normalizeSuitePermissions(suite))
+const mysekaiCount = ({ mysekai }: GameAccountBinding) => mysekai == null ? null : sharingCount(normalizeMysekaiPermissions(mysekai))
 </script>
 
 <template>
@@ -71,12 +72,12 @@ function sharingCount(settings: object | null | undefined): string | null {
           </div>
           <!-- Indented under the server name, past the region badge. -->
           <p
-            v-if="account.verified && (sharingCount(account.suite) != null || sharingCount(account.mysekai) != null)"
+            v-if="account.verified && (suiteCount(account) != null || mysekaiCount(account) != null)"
             class="mt-1 flex flex-wrap gap-x-3 pl-8 text-xs tabular-nums text-muted-foreground"
           >
             <span>{{ t("userSettings.gameBinding.sharing.label") }}</span>
-            <span v-if="sharingCount(account.suite) != null">{{ t("userSettings.gameBinding.sharing.suite", { count: sharingCount(account.suite) }) }}</span>
-            <span v-if="sharingCount(account.mysekai) != null">{{ t("userSettings.gameBinding.sharing.mysekai", { count: sharingCount(account.mysekai) }) }}</span>
+            <span v-if="suiteCount(account) != null">{{ t("userSettings.gameBinding.sharing.suite", { count: suiteCount(account) }) }}</span>
+            <span v-if="mysekaiCount(account) != null">{{ t("userSettings.gameBinding.sharing.mysekai", { count: mysekaiCount(account) }) }}</span>
           </p>
         </div>
 

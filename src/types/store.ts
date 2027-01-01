@@ -27,14 +27,12 @@ export interface SuiteDataPrivacySettings {
     allowSakura: boolean,
     allow8823: boolean,
     allowResona: boolean,
-    allowLuna: boolean,
 }
 
 export interface MysekaiDataPrivacySettings {
     allowPublicApi: boolean,
     allow8823: boolean,
     allowResona: boolean,
-    allowLuna: boolean,
 }
 
 export interface GameAccountBinding {

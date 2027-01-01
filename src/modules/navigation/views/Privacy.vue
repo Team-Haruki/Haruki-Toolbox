@@ -31,7 +31,7 @@ const sections = [
   {
     key: "sharing",
     paragraphKeys: ["summary"],
-    bulletKeys: ["noSale", "harukiServices", "botSync", "grants", "analytics", "google", "cdn", "email"],
+    bulletKeys: ["noSale", "harukiServices", "botSync", "grants", "analytics", "google", "cdn", "tickets", "email"],
   },
   {
     key: "security",

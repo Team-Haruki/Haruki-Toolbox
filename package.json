@@ -1,10 +1,10 @@
 {
   "name": "haruki-toolbox",
   "private": true,
-  "version": "9.62.0",
+  "version": "9.63.0",
   "type": "module",
   "harukiToolbox": {
-    "minSupportedVersion": "9.61.0"
+    "minSupportedVersion": "9.63.0"
   },
   "scripts": {
     "dev": "bunx --bun vite",
