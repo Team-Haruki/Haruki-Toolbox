@@ -846,6 +846,36 @@ test.describe("transfer-code upload", () => {
     await expect(validity).toHaveCount(0)
   })
 
+  test("says why a step failed in the page's language, and keeps a reason it does not know", async ({ page }) => {
+    await signIn(page, { activeJob: true })
+    const at = new Date().toISOString()
+    const snapshot = FAILED_AFTER_CODE()
+    const failed = {
+      ...snapshot,
+      steps: snapshot.steps.map((step) => step.name === "fetch_suite"
+        ? {
+            ...step,
+            substeps: [
+              { name: "version_refresh", status: "done", note: "login data=6.0.0 asset=6.0.1", at },
+              { name: "suite", status: "failed", note: "network error", at },
+              { name: "suite_followup", status: "warning", note: "status 503", at },
+              { name: "home_refresh", status: "failed", note: "brand new reason", at },
+            ],
+          }
+        : step),
+    }
+    await mockApi(page, { snapshot: () => failed })
+    await page.goto("/upload-data")
+    const step = page.locator('[data-step="fetch_suite"]')
+    await expect(step.locator('[data-substep="suite"]')).toContainText("工具箱连接游戏服务器失败或超时")
+    await expect(step.locator('[data-substep="suite_followup"]')).toContainText("游戏服务器返回了错误（503）")
+    await expect(step.locator('[data-substep="home_refresh"]')).toContainText("其他错误（brand new reason）")
+    await expect(step.locator('[data-substep="version_refresh"]')).toContainText("login data=6.0.0 asset=6.0.1")
+    await expect(step).not.toContainText("network error")
+    // Whether the entered code still works stays the job record's own line.
+    await expect(page.getByTestId("inherit-code-validity")).toHaveAttribute("data-validity", "used")
+  })
+
   test("leads an account without a MySekai photo to the photo mission", async ({ page }) => {
     await signIn(page, { activeJob: true })
     const ran = {

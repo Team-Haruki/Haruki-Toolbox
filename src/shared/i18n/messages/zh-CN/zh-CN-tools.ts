@@ -711,6 +711,13 @@ export default {
           "mysekai_followup": "同步剩余烤森数据",
           "version_refresh": "重新获取游戏版本"
         },
+        "substepNotes": {
+          "network": "工具箱连接游戏服务器失败或超时",
+          "maintenance": "游戏正在维护",
+          "status": "游戏服务器返回了错误（{status}）",
+          "unchanged": "没有找到更新的游戏版本",
+          "other": "其他错误（{note}）"
+        },
         "stepStatus": {
           "pending": "等待中",
           "running": "进行中",
@@ -774,7 +781,7 @@ export default {
           "execute_uncertain_after_transfer": "引继已完成，但无法确定登录信息是否已保存。请查看下方保险库：如果里面出现了这个账号，可以在那里重新签发引继码；如果没有，请马上联系工具箱管理员。",
           "credential_lost": "引继已完成，但登录信息没能保存，也没有签发新的引继码。请马上联系工具箱管理员，并尝试通过游戏官方找回账号。",
           "login_failed": "引继已完成，登录信息已存入保险库，但登录游戏失败。请稍后在下方保险库中点「重新签发」，获取新的引继码。",
-          "fetch_failed": "获取游戏数据失败。新引继码（如已签发）显示在本页，并已保存在保险库中。",
+          "fetch_failed": "获取游戏数据失败。新引继码（如已签发）显示在本页，并已保存在保险库中，稍后可以用它重新上传。",
           "mysekai_unavailable": "获取烤森数据失败，可能还没有完成烤森教程。新引继码（如已签发）显示在本页，并已保存在保险库中。",
           "mysekai_photo_missing": "你的烤森新手任务中没有完成拍照任务，请先继续完成烤森新手任务",
           "upload_failed": "数据保存失败。新引继码（如已签发）显示在本页，并已保存在保险库中。",

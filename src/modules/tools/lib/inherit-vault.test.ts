@@ -8,7 +8,7 @@ import {
   resolveUnlockMode,
   toUnlockBody,
 } from "@/modules/tools/lib/inherit-vault"
-import { describeInheritApiError, describeJobError, describeJobWarning, formatInheritRemaining } from "@/modules/tools/lib/inherit-messages"
+import { describeInheritApiError, describeJobError, describeJobWarning, describeSubstepNote, formatInheritRemaining } from "@/modules/tools/lib/inherit-messages"
 import { INHERIT_JOB_STEPS, KNOWN_JOB_ERROR_CODES, normalizeInheritJob, type InheritJob } from "@/modules/tools/lib/inherit-job"
 import enUSTools from "@/shared/i18n/messages/en-US/en-US-tools"
 import zhCNTools from "@/shared/i18n/messages/zh-CN/zh-CN-tools"
@@ -131,6 +131,23 @@ describe("inherit messages", () => {
     expect(describeJobError(t, outdated, inheritJobWithSteps({ execute: "done", fetch_suite: "failed" })))
       .toBe("tools.uploadData.inheritJob.errors.game_version_outdated_after_transfer")
     expect(describeJobWarning(t, { code: "game_version_outdated", message: "后端" })).toBe("tools.uploadData.inheritJob.warnings.game_version_outdated")
+  })
+
+  it("says in the page's language why a sub-step failed", () => {
+    const key = "tools.uploadData.inheritJob.substepNotes"
+    for (const status of ["failed", "warning"] as const) {
+      expect(describeSubstepNote(t, { status, note: "network error" })).toBe(`${key}.network`)
+      expect(describeSubstepNote(t, { status, note: "maintenance" })).toBe(`${key}.maintenance`)
+      expect(describeSubstepNote(t, { status, note: "unchanged" })).toBe(`${key}.unchanged`)
+      expect(describeSubstepNote(t, { status, note: "status 403" })).toBe(`${key}.status {"status":"403"}`)
+      // Reasons this build does not know stay readable in a screenshot.
+      for (const note of ["error", "status", "status 403 x", "constructor"]) {
+        expect(describeSubstepNote(t, { status, note })).toBe(`${key}.other ${JSON.stringify({ note })}`)
+      }
+      expect(describeSubstepNote(t, { status, note: "" })).toBe("")
+    }
+    // The versions a refresh found are no failure.
+    expect(describeSubstepNote(t, { status: "done", note: "login data=6.0.0 asset=6.0.1" })).toBe("login data=6.0.0 asset=6.0.1")
   })
 
   it("does not call a transfer uncertain that certainly happened", () => {
