@@ -711,6 +711,13 @@ export default {
           "mysekai_followup": "Syncing remaining MySekai data",
           "version_refresh": "Refresh game version"
         },
+        "substepNotes": {
+          "network": "Toolbox could not reach the game server, or the answer took too long",
+          "maintenance": "The game is under maintenance",
+          "status": "The game server returned an error ({status})",
+          "unchanged": "No newer game version was found",
+          "other": "Other error ({note})"
+        },
         "stepStatus": {
           "pending": "Pending",
           "running": "Running",
@@ -774,7 +781,7 @@ export default {
           "execute_uncertain_after_transfer": "The transfer went through, but it is unclear whether the sign-in info was saved. Check the vault below: if this account shows up there, you can re-issue the code there; if not, contact the Toolbox admins now.",
           "credential_lost": "The transfer went through, but the sign-in info could not be saved and no new code was issued. Contact the Toolbox admins now, and try to recover the account through the game's official support.",
           "login_failed": "The transfer went through and the sign-in info is in the vault, but signing in to the game failed. Later, press “Re-issue” in the vault below to get a new transfer code.",
-          "fetch_failed": "Fetching the game data failed. The new code (if one was issued) is shown on this page and kept in the vault.",
+          "fetch_failed": "Fetching the game data failed. The new code (if one was issued) is shown on this page and kept in the vault; you can upload again later with it.",
           "mysekai_unavailable": "Fetching MySekai data failed; the MySekai tutorial may not be finished. The new code (if one was issued) is shown on this page and kept in the vault.",
           "mysekai_photo_missing": "The photo mission in your MySekai beginner missions is not finished; continue the beginner missions first",
           "upload_failed": "Saving the data failed. The new code (if one was issued) is shown on this page and kept in the vault.",

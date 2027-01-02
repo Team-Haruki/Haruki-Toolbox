@@ -711,6 +711,13 @@ export default {
           "mysekai_followup": "同步剩餘烤森資料",
           "version_refresh": "重新獲取遊戲版本"
         },
+        "substepNotes": {
+          "network": "工具箱連線遊戲伺服器失敗或超時",
+          "maintenance": "遊戲正在維護",
+          "status": "遊戲伺服器返回了錯誤（{status}）",
+          "unchanged": "沒有找到更新的遊戲版本",
+          "other": "其他錯誤（{note}）"
+        },
         "stepStatus": {
           "pending": "等待中",
           "running": "進行中",
@@ -774,7 +781,7 @@ export default {
           "execute_uncertain_after_transfer": "引繼已完成，但無法確定登入資訊是否已儲存。請檢視下方保險庫：如果裡面出現了這個帳號，可以在那裡重新簽發引繼碼；如果沒有，請馬上聯絡工具箱管理員。",
           "credential_lost": "引繼已完成，但登入資訊沒能儲存，也沒有簽發新的引繼碼。請馬上聯絡工具箱管理員，並嘗試通過遊戲官方找回帳號。",
           "login_failed": "引繼已完成，登入資訊已存入保險庫，但登入遊戲失敗。請稍後在下方保險庫中點「重新簽發」，獲取新的引繼碼。",
-          "fetch_failed": "獲取遊戲資料失敗。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
+          "fetch_failed": "獲取遊戲資料失敗。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中，稍後可以用它重新上傳。",
           "mysekai_unavailable": "獲取烤森資料失敗，可能還沒有完成烤森教程。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",
           "mysekai_photo_missing": "你的烤森新手任務中沒有完成拍照任務，請先繼續完成烤森新手任務",
           "upload_failed": "資料儲存失敗。新引繼碼（如已簽發）顯示在本頁，並已儲存在保險庫中。",

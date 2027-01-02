@@ -6,6 +6,7 @@ import {
   isKnownJobWarningCode,
   remainingParts,
   type InheritJob,
+  type InheritJobSubstep,
   type InheritProblem,
 } from "@/modules/tools/lib/inherit-job"
 
@@ -57,6 +58,21 @@ export function describeJobError(t: Translate, problem: InheritProblem, job?: In
 export function describeJobWarning(t: Translate, problem: InheritProblem): string {
   if (isKnownJobWarningCode(problem.code)) return t(`tools.uploadData.inheritJob.warnings.${problem.code}`)
   return problem.message || problem.code
+}
+
+/**
+ * Why a sub-step failed. The backend's note is a short English reason
+ * ("network error", "status 503"); one this build does not know keeps its own
+ * text, so a screenshot still says what happened. A sub-step that went well
+ * may carry a note too (the versions it found), shown as it is.
+ */
+export function describeSubstepNote(t: Translate, { status, note }: Pick<InheritJobSubstep, "status" | "note">): string {
+  if (!note || (status !== "failed" && status !== "warning")) return note
+  const key = "tools.uploadData.inheritJob.substepNotes"
+  if (note === "network error") return t(`${key}.network`)
+  if (note === "maintenance" || note === "unchanged") return t(`${key}.${note}`)
+  const httpStatus = /^status (\d{3})$/.exec(note)?.[1]
+  return httpStatus ? t(`${key}.status`, { status: httpStatus }) : t(`${key}.other`, { note })
 }
 
 /** "2天 3小时" / "3小时 12分" / "4分 9秒" from the shared catalog countdown strings; null once passed. */

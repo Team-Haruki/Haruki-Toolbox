@@ -19,6 +19,7 @@ import {
   type InheritJob,
   type InheritJobStep,
 } from "@/modules/tools/lib/inherit-job"
+import { describeSubstepNote } from "@/modules/tools/lib/inherit-messages"
 
 /**
  * Every step of the job, in order, with its sub-steps, status and duration.
@@ -145,7 +146,7 @@ const rows = computed(() => visibleSteps.value.map((step) => ({
             <span v-if="substep.status === 'warning' || substep.status === 'failed'" class="ms-1 font-medium" :class="STATUS_CLASS[substep.status].replace(' animate-spin', '')">
               {{ statusLabel(substep.status) }}
             </span>
-            <span v-if="substep.note" class="block break-words text-muted-foreground/80">{{ substep.note }}</span>
+            <span v-if="substep.note" class="block break-words text-muted-foreground/80">{{ describeSubstepNote(t, substep) }}</span>
           </span>
         </li>
       </ul>
